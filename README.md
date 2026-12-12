@@ -1,12 +1,32 @@
-# 🌸 PokeFlower
+<p align="center">
+  <img src="docs/screenshots/pokeflower-logo.png" alt="PokeFlower Logo" width="140" />
+</p>
 
-### The Ultimate Pokémon Companion & Online Experience
+<h1 align="center">🌸 PokeFlower</h1>
+
+<h3 align="center">The Ultimate Pokémon Companion &amp; Online Experience</h3>
 
 PokeFlower is a custom Pokémon emulator and companion platform built around an expanded Pokémon experience. Originally forked from [PokeDaisy](https://gitlab.com/pokedaisy/pokedaisy), PokeFlower has evolved into its own multi-game ecosystem, bringing together enhanced emulation, live game data, online multiplayer, cross-game trading, competitive features, and trainer customization.
 
 Designed primarily around **Pokémon HeartGold Reloaded** and **Pokémon Boundless Black 2**, PokeFlower connects multiple Pokémon adventures through a shared online ecosystem.
 
 Whether you're exploring Johto, completing your National Pokédex, battling other trainers, or trading Pokémon between games, PokeFlower aims to bring everything together in one place.
+
+---
+
+## 📸 Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/online-battle-handhelds.jpg" alt="Live Online Multiplayer Battle on Two Handhelds" width="760" />
+  <br />
+  <sub><em>Live online multiplayer battle running side-by-side on two retro handhelds</em></sub>
+</p>
+
+| Live Companion & Gym Clear Records | Trainer Card Studio |
+| :---: | :---: |
+| <img src="docs/screenshots/companion-gym-history.jpg" alt="Side-by-Side Live Companion and Gym Clear Team History" width="420" /> | <img src="docs/screenshots/trainer-card.jpg" alt="Custom Trainer Card Studio with Battle Challenge" width="420" /> |
+| **Cross-Game Online Hub & Leaderboards** | **Expanded Gen 9 & Live Move Effectiveness HUD** |
+| <img src="docs/screenshots/online-hub.jpg" alt="PokeFlower Online Hub for HeartGold Reloaded and Boundless Black 2" width="420" /> | <img src="docs/screenshots/battle-hud-move-advice.jpg" alt="Live Battle HUD with Type Effectiveness Badges" width="420" /> |
 
 ---
 
