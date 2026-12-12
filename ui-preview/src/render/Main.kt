@@ -312,6 +312,15 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     override val fieldPoison get() = poisonOn
     override fun setFieldPoison(on: Boolean) { poisonOn = on }
     override val fieldPoisonSupported get() = true
+    // GAME CLOCK: NIGHT picked; SEASON in the Gen 5 games (-Pgame=BLACK).
+    private var clockPick = com.pokedaisy.app.companion.data.GameClock.Time.NIGHT.id
+    private var seasonPick = com.pokedaisy.app.companion.data.GameClock.Season.WINTER.id
+    override val hasGameClock get() = true
+    override val gameSeasons get() = with(com.pokedaisy.app.companion.data.GameClockKinds) { com.pokedaisy.app.companion.data.activeGame.hasSeasons }
+    override val gameClock get() = clockPick
+    override fun setGameClock(id: Int) { clockPick = id }
+    override val gameSeason get() = seasonPick
+    override fun setGameSeason(id: Int) { seasonPick = id }
     private var battleRetryOn = false
     override val battleRetry get() = battleRetryOn
     override fun setBattleRetry(on: Boolean) { battleRetryOn = on }
@@ -460,8 +469,8 @@ fun boxesSnapshot(): SnapshotView {
     val first = listOf(1, 4, 7, 10, 13, 16, 19, 21, 23, 25, 27, 29, 0, 35, 37, 39, 41, 43, 46, 48, 0, 52, 54, 56, 58, 60, 63, 66, 69, 72)
     val boxes = (0 until 14).map { b ->
         val mons = when (b) {
-            // The first holds an item (the window's last line).
-            0 -> first.mapIndexed { i, sp -> if (sp == 0) null else mon(sp, 5 + i).copy(heldItemId = if (i == 0) 13 else 0) }
+            // The first holds an item (the window's last line); it and the fourth are shiny (the cell's gold and sparkle).
+            0 -> first.mapIndexed { i, sp -> if (sp == 0) null else mon(sp, 5 + i).copy(heldItemId = if (i == 0) 13 else 0, shiny = i == 0 || i == 3) }
             1 -> List(30) { i -> listOf(74, 77, 79, 81, 84).getOrNull(i / 3)?.takeIf { i % 3 == 0 }?.let { mon(it, 20 + i) } }
             else -> List(30) { null }
         }
@@ -1447,8 +1456,10 @@ fun withMyLook(picture: Boolean = false, companion: Boolean = false, wearTheme: 
 
 /** The library's view pick-list (the header's view button), then [label]'s view. */
 fun androidx.compose.ui.test.SkikoComposeUiTest.pickLibraryView(label: String) {
-    onNodeWithContentDescription("Library view").performClick()
-    onNodeWithText(label).performClick()
+    onNodeWithContentDescription("Library view").performSemanticsAction(SemanticsActions.OnClick)
+    // By its action, not a pointer: in MODERN and upright the pick-list's row could be outside the window's input area.
+    // MODERN writes its pick-lists in mixed case ("Spotlight").
+    onNodeWithText(label, ignoreCase = true).performSemanticsAction(SemanticsActions.OnClick)
 }
 
 /** A landscape drawn in code (a dusk sky, a sun, two rows of hills): MY LOOK's stand-in for a player's photo. */
@@ -1813,6 +1824,44 @@ fun fakeMedia(ctx: android.content.Context) {
                 .toString(),
         )
     }
+}
+
+/**
+ * Stand-in covers for the preview library's games in the shapes real ones come in (a tall box, a wide one, a square
+ * cart label): drawn shapes with BOX ART on them, never a game's real art. The immersive views crop them to their
+ * frames; a cover that isn't square once ran over its frame.
+ */
+fun fakeCovers(ctx: android.content.Context, frontSize: Pair<Int, Int> = 320 to 480) {
+    val dir = File(com.pokedaisy.app.AppStorage.root(ctx), "covers").apply { mkdirs() }
+    listOf(
+        Triple("Pokemon - Emerald Version (USA, Europe).gba", java.awt.Color(0x30, 0x90, 0x60), frontSize),
+        Triple("Pokemon Unbound (v2.1.1.1).gba", java.awt.Color(0x60, 0x40, 0xB0), 640 to 360),
+        Triple("firered-hack.gba", java.awt.Color(0xD8, 0x50, 0x30), 400 to 400),
+        Triple("1636 - Pokemon Radical Red.gba", java.awt.Color(0xB0, 0x20, 0x30), 300 to 500),
+        Triple("Pokemon Gaia (v3.2).gba", java.awt.Color(0x30, 0x70, 0xC0), 600 to 300),
+    ).forEach { (rom, tint, size) ->
+        val (w, h) = size
+        val img = BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB)
+        val g = img.createGraphics()
+        g.paint = java.awt.GradientPaint(0f, 0f, tint.brighter(), w.toFloat(), h.toFloat(), tint.darker().darker())
+        g.fillRect(0, 0, w, h)
+        // A frame at the picture's own edges: cut off by the view's crop, it shows where the crop went.
+        g.color = java.awt.Color.YELLOW
+        g.stroke = java.awt.BasicStroke(10f)
+        g.drawRect(5, 5, w - 10, h - 10)
+        g.color = java.awt.Color(255, 255, 255, 200)
+        val r = minOf(w, h) / 2
+        g.fillOval((w - r) / 2, (h - r) / 2, r, r)
+        g.color = java.awt.Color.WHITE
+        g.font = java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, minOf(w, h) / 9)
+        g.drawString("BOX ART", w / 10, h / 6)
+        g.dispose()
+        javax.imageio.ImageIO.write(img, "png", File(dir, "$rom.png"))
+    }
+    // The game in front (Emerald) with ScreenScraper's stand-in media too: its wheel logo makes SPOTLIGHT's title its tallest.
+    val media = File(ctx.filesDir, "media")
+    File(media, "firered-hack.gba").takeIf { it.isDirectory }
+        ?.copyRecursively(File(media, "Pokemon - Emerald Version (USA, Europe).gba"), overwrite = true)
 }
 
 /** Presses [code] (a KeyEvent.KEYCODE_*) on the activity the shot made. */
@@ -2932,6 +2981,15 @@ fun main(args: Array<String>) {
         },
         Shot("$g-settings-qol", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
+        // GAME CLOCK on QUALITY OF LIFE (its pick-list open in the second).
+        Shot("$g-settings-qol-clock", bw, bh, bd, companion("SETTINGS")) {
+            onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onAllNodesWithText("SEASON").let { if (it.fetchSemanticsNodes().isNotEmpty()) it.onFirst().performScrollTo() else onNodeWithText("GAME CLOCK").performScrollTo() }
+        },
+        Shot("$g-settings-qol-clock-pick", bw, bh, bd, companion("SETTINGS")) {
+            onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("GAME CLOCK").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
         Shot("$g-settings-battle", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("How the BATTLE tab helps you", substring = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
@@ -4538,6 +4596,23 @@ fun main(args: Array<String>) {
             pickLibraryView("SPOTLIGHT"); mainClock.advanceTimeBy(800)
         },
         Shot("library-cartridges-phone", 1080, 2400, 2.625f, activity { platformLibrary(); LibraryActivity() }) { pickLibraryView("CARTRIDGES"); mainClock.advanceTimeBy(800) },
+        // The same with covers of every shape and ScreenScraper's (stand-in) fanart behind the game in front.
+        Shot("library-carousel-art-square", tw, th, td, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c, 480 to 480); withScreenScraper { LibraryActivity() } }) { pickLibraryView("CAROUSEL"); mainClock.advanceTimeBy(800) },
+        Shot("library-spotlight-art-square", tw, th, td, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c, 480 to 480); withScreenScraper { LibraryActivity() } }) { pickLibraryView("SPOTLIGHT"); mainClock.advanceTimeBy(800) },
+        Shot("library-cartridges-art-square", tw, th, td, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c, 480 to 480); withScreenScraper { LibraryActivity() } }) { pickLibraryView("CARTRIDGES"); mainClock.advanceTimeBy(800) },
+        Shot("library-grid-art", tw, th, td, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("GRID"); mainClock.advanceTimeBy(800) },
+        Shot("library-cartridges-art", tw, th, td, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("CARTRIDGES"); mainClock.advanceTimeBy(800) },
+        Shot("library-carousel-art", tw, th, td, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("CAROUSEL"); mainClock.advanceTimeBy(800) },
+        Shot("library-spotlight-art", tw, th, td, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("SPOTLIGHT"); mainClock.advanceTimeBy(800) },
+        Shot("library-spotlight-art-modern", tw, th, td, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); com.pokedaisy.app.companion.ui.theme.AppViews.override = com.pokedaisy.app.companion.ui.theme.AppView.MODERN; withScreenScraper { LibraryActivity() } }) { pickLibraryView("SPOTLIGHT"); mainClock.advanceTimeBy(800) },
+        Shot("library-carousel-art-modern", tw, th, td, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); com.pokedaisy.app.companion.ui.theme.AppViews.override = com.pokedaisy.app.companion.ui.theme.AppView.MODERN; withScreenScraper { LibraryActivity() } }) { pickLibraryView("CAROUSEL"); mainClock.advanceTimeBy(800) },
+        Shot("library-cartridges-art-phone", 1080, 2400, 2.625f, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("CARTRIDGES"); mainClock.advanceTimeBy(800) },
+        Shot("library-carousel-art-phone", 1080, 2400, 2.625f, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("CAROUSEL"); mainClock.advanceTimeBy(800) },
+        Shot("library-spotlight-art-short", 1280, 720, 2f, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("SPOTLIGHT"); mainClock.advanceTimeBy(800) },
+        Shot("library-spotlight-art-rgds", 640, 480, 1.5f, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("SPOTLIGHT"); mainClock.advanceTimeBy(800) },
+        Shot("library-carousel-art-short", 1280, 720, 2f, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("CAROUSEL"); mainClock.advanceTimeBy(800) },
+        Shot("library-cartridges-art-short", 1280, 720, 2f, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("CARTRIDGES"); mainClock.advanceTimeBy(800) },
+        Shot("library-spotlight-art-phone", 1080, 2400, 2.625f, activity { platformLibrary(); val c = android.content.Context(); fakeMedia(c); fakeCovers(c); withScreenScraper { LibraryActivity() } }) { pickLibraryView("SPOTLIGHT"); mainClock.advanceTimeBy(800) },
         // MY LOOK > a theme's page (EDIT THEME), made with CREATE A THEME.
         Shot("settings-theme-edit", tw, th, td, activity { withMyLook(); SettingsActivity() }) {
             onNodeWithText("MY LOOK").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

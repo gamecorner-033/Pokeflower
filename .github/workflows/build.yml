@@ -93,7 +93,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Install MinGW-w64 & build tools
-        run: dnf install -y -q mingw64-gcc mingw64-gcc-c++ mingw64-SDL2 mingw64-zlib mingw64-winpthreads-static cmake make ninja-build python3 git zip && dnf clean all
+        run: dnf install -y -q mingw64-gcc mingw64-gcc-c++ mingw64-SDL2 mingw64-zlib mingw64-zlib-static mingw64-winpthreads-static cmake make ninja-build python3 git zip && dnf clean all
       - uses: actions/checkout@v4
         with:
           submodules: false

@@ -157,8 +157,11 @@ Java_com_pokedaisy_app_MgbaCore_pkRunFrame(JNIEnv* env, jobject thiz) {
         g.audioAvail = 2 * pk_nds_read_audio(g.audio, PK_AUDIO_SCRATCH_SAMPLES);
         // EXPAND: the camera's window around the frame (the margins drawn on the overworld only)
         g.wideSkipped = false;
-        // Not drawn (fast-forward's unseen frames, or one whose 3D the frame before skipped): nothing new to show.
-        if (g.wide && g.wideCrc && g.viewW > 0 && g.viewH > 0 && (g.wideSkipNext || !pk_nds_frame_drawn())) {
+        // Not drawn (fast-forward's unseen frames, or one whose 3D the frame before skipped): nothing new to show, with
+        // EXPAND or without. Only EXPAND's were kept back once: without it, DS RESOLUTION's unseen frames went out as the
+        // plain 1x copy between the GPU path's, the picture flipping between the two at every fast-forward speed
+        // (Discord, 1.7.1-beta.2: Diamond at 4x and 6x "a constant visual stutter"; Platinum, with EXPAND, was fine).
+        if (!pk_nds_frame_drawn() || (g.wide && g.wideCrc && g.viewW > 0 && g.viewH > 0 && g.wideSkipNext)) {
             g.wideSkipped = true;
         } else if (pk_nds_scale() <= 1 && g.wide && g.wideCrc && g.viewW > 0 && g.viewH > 0 &&
                    pk_nds_wide_draw(g.wide, g.viewX, g.viewY, g.viewW, g.viewH)) {
@@ -316,6 +319,14 @@ JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkPartnerPlace(JNIEnv* env, jobject thiz, jboolean visible, jint fineX, jint fineY, jint frame,
                                                jboolean hflip, jint blobFrame, jint bob) {
     pk_api_partner_place(visible, fineX, fineY, frame, hflip, blobFrame, bob);
+}
+
+// GAME CLOCK (companion.data.GameClock): the game's clock [seconds] off the device's, mGBA's and melonDS's alike. Before
+// the game starts (kept for its reset), or the emu thread while it runs.
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkSetClockOffset(JNIEnv* env, jobject thiz, jlong seconds) {
+    pk_api_set_clock_offset((int64_t) seconds);
+    pk_nds_set_clock_offset((int64_t) seconds);
 }
 
 // DAY AND NIGHT: the map's and sprites' palettes tinted (256 = as is). Emu thread.
@@ -1336,6 +1347,12 @@ Java_com_pokedaisy_app_MgbaCore_pkNdsFade(JNIEnv* env, jobject thiz) {
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkNdsSetScale(JNIEnv* env, jobject thiz, jint scale) {
     if (pk_nds_active()) pk_nds_set_scale(scale);
+}
+
+// The GPU path waits on the GPU every frame (pk_nds_gpu_waits: the game keeps capturing the 3D). Emu thread, after a frame.
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsGpuWaits(JNIEnv* env, jobject thiz) {
+    return pk_nds_active() && pk_nds_gpu_waits() ? JNI_TRUE : JNI_FALSE;
 }
 
 // The scale in effect (1: software), and whether the GPU path can run here (-1 not tried yet, 0 no, 1 yes).

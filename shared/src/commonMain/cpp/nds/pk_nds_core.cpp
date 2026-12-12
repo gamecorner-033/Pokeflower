@@ -27,7 +27,11 @@ void applyLanguage()
 
 } // namespace
 
-extern "C" void pk_nds_set_language(int lang) { language.store(lang); }
+extern "C" void pk_nds_set_language(int lang)
+{
+    language.store(lang);
+    pk_ndsm_set_language(lang);   // and in melonDS's firmware, which some games read instead
+}
 
 #ifdef PK_NDS_MULTI_CORE
 
@@ -74,6 +78,8 @@ void pk_nds_deinit(void)
 
 bool pk_nds_active(void) { return pk_ndsd_active() || pk_ndsb_active() || pk_ndsm_active(); }
 
+void pk_nds_set_clock_offset(int64_t seconds) { pk_ndsm_set_clock_offset(seconds); }
+
 #define PK_NDS_DISPATCH(ret, name, params, args) \
     ret pk_nds_##name params \
     { \
@@ -107,6 +113,8 @@ bool pk_nds_init(const char* romPath, const char* savePath, int sampleRate)
 void pk_nds_deinit(void) { pk_ndsm_deinit(); }
 
 bool pk_nds_active(void) { return pk_ndsm_active(); }
+
+void pk_nds_set_clock_offset(int64_t seconds) { pk_ndsm_set_clock_offset(seconds); }
 
 #define PK_NDS_DISPATCH(ret, name, params, args) \
     ret pk_nds_##name params \

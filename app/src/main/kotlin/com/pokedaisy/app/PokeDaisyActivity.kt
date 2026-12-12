@@ -1735,6 +1735,15 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         return object : com.pokedaisy.app.companion.CompanionSettings,
             com.pokedaisy.app.companion.StoredCompanionSettings by stored {
         override val bugReports get() = bugReportHost
+        // GAME CLOCK: every game with a clock the cores can move (not Gen 1's, none; not a 3DS / PC game's).
+        override val hasGameClock get() = romKey.isNotEmpty() && !romIs3ds &&
+            com.pokedaisy.app.companion.data.activeGame.let { g -> with(com.pokedaisy.app.companion.data.GameClockKinds) { g.hasClock } }
+        override val gameClockOff get() = if (romIsNds && dsCoreId != DsCore.CORE_MELONDS) "Not on this DS core: melonDS only" else null
+        override val gameSeasons get() = with(com.pokedaisy.app.companion.data.GameClockKinds) { com.pokedaisy.app.companion.data.activeGame.hasSeasons }
+        override val gameClock get() = Prefs(this@PokeDaisyActivity).gameClockFor(romKey)
+        override fun setGameClock(id: Int) { Prefs(this@PokeDaisyActivity).setGameClockFor(romKey, id); applyGameClock() }
+        override val gameSeason get() = Prefs(this@PokeDaisyActivity).gameSeasonFor(romKey)
+        override fun setGameSeason(id: Int) { Prefs(this@PokeDaisyActivity).setGameSeasonFor(romKey, id); applyGameClock() }
         override fun setFfMaxSpeed(v: Float) {
             if (coopTakesSpeed(com.pokedaisy.app.companion.coop.speed.SpeedControl.SETTINGS_FF_SPEED, true)) return
             stored.setFfMaxSpeed(v)
@@ -2420,6 +2429,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             val ds = ::stage.isInitialized && stage.viewport.dsArrange != null
             dsHudClear.value = if (ds) stage.viewport.dsTouchOverGame else 0f
             hudWings.value = ::stage.isInitialized && stage.viewport.wingsPlaced
+            // Over the wings (controlsOnTop) or a DS game's touch screen: a tap on no button reaches what's under them.
+            if (::touchControls.isInitialized) touchControls.passMisses = ds || hudWings.value
             hudFrame.value = r?.let { androidx.compose.ui.geometry.Rect(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy) }
                 ?: if (ds || dx != 0 || dy != 0) androidx.compose.ui.geometry.Rect(dx.toFloat(), dy.toFloat(), (dx + view.width).toFloat(), (dy + view.height).toFloat()) else null
         }
@@ -2501,7 +2512,11 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             editorOverlay = { touchEditor.Content() },
             pictureOverlay = { if (keyCaptureShown) com.pokedaisy.app.companion.ui.KeyCapturePopup(keyCapture) },
             message = hud,
-            onPicture = { fieldHudBounds = it })
+            onPicture = { fieldHudBounds = it },
+            // WINGS' panels fill the sides where the buttons are: the buttons above them (a 1.7.1-beta.1 report: on a
+            // Galaxy, whose touch input windows are off, the wings took every tap and only a controller played). Not while
+            // the HUD has something open over the game (a summary, the bag, the quick menu, a battle list): that stays on top.
+            controlsOnTop = { hudWings.value && !hudPanelOpen.value && !quickMenu.open && !battlePicking.value })
         touchControls.inputExclusions = root::inputExclusions
         // SIDE BARS: behind everything in the game's area, the game's surface showing through its picture.
         sideBarsView = ComposeView(this).apply {
@@ -2774,9 +2789,21 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 longArrayOf(view.framesShown, view.publishedPlain, view.publishedWide, view.publishedGpu, view.publishSkipped,
                     if (view.gpuFrames) 1L else 0L)
             }
-            onPictureProblem = { _, dump ->
+            onPictureProblem = { problem, dump ->
                 Diagnostics.pictureProblem(dump)
-                runOnUiThread { if (!isFinishing) showHud(tr("The picture seems stuck. SETTINGS > SEND A BUG REPORT helps us fix it."), 6000) }
+                runOnUiThread {
+                    if (isFinishing) return@runOnUiThread
+                    // Frames ran and the GL thread drew none of them: its surface went bad (one failed swap stops
+                    // GLSurfaceView for good on it), so the view gets a new one rather than the player a still picture.
+                    val drawn = view.lastDrawNanos
+                    if (problem == com.pokedaisy.app.diag.PictureWatch.Problem.NOT_SHOWN && view.isShown && view.isAttachedToWindow &&
+                        (drawn == 0L || System.nanoTime() - drawn > SURFACE_STALL_NANOS)
+                    ) {
+                        Diagnostics.note(Log.WARN, Diagnostics.TAG, "the game's surface drew nothing for %d ms: a new one".format(
+                            if (drawn == 0L) -1L else (System.nanoTime() - drawn) / 1_000_000))
+                        view.renewSurface()
+                    } else showHud(tr("The picture seems stuck. SETTINGS > SEND A BUG REPORT helps us fix it."), 6000)
+                }
             }
             if (BuildConfig.DEBUG) audioTapDir = getExternalFilesDir("debug")
             this.gba = gba
@@ -3726,6 +3753,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         val r = rom ?: return false
         n3ds?.let { it.start(); return true }
         val st = states ?: return false
+        applyGameClock()
         if (isFinishing || !engine.sleeping && !recoverSaveTrade()) {
             finish()
             return false
@@ -4432,9 +4460,15 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private fun wingsBox(prefs: Prefs): (Int, Int) -> android.graphics.Rect? {
         val k = (kotlin.math.round(resources.displayMetrics.density * 20f / 16f).toInt().coerceAtLeast(2) + prefs.fieldHudStyle.size.step).coerceAtLeast(2)
         val minWing = com.pokedaisy.app.companion.ui.WingsRoom.minWingPx(k)
+        val density = resources.displayMetrics.density
         return { w, h ->
-            com.pokedaisy.app.companion.ui.WingsRoom.gameRect(w, h, stage.viewport.aspect, minWing)
-                ?.let { android.graphics.Rect(it.left, it.top, it.right, it.bottom) }
+            com.pokedaisy.app.companion.ui.WingsRoom.gameRect(w, h, stage.viewport.aspect, minWing)?.takeIf {
+                // The touch controls over the wings: each wing between their rows, or no wings (the HUD's CORNERS).
+                val buttons = if (::touchControls.isInitialized) touchControls.buttonsIn(w.toFloat(), h.toFloat()) else emptyList()
+                com.pokedaisy.app.companion.ui.WingsRoom.fits(buttons, w.toFloat(), h.toFloat(),
+                    androidx.compose.ui.geometry.Rect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat()),
+                    com.pokedaisy.app.companion.ui.WingsRoom.marginPx(density), com.pokedaisy.app.companion.ui.WingsRoom.minRoomPx(k))
+            }?.let { android.graphics.Rect(it.left, it.top, it.right, it.bottom) }
         }
     }
 
@@ -4527,7 +4561,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         if (::engine.isInitialized) engine.dsQuickLoads = on
         dsCornerTaken.value = on && (layout == com.pokedaisy.app.companion.DsLayout.LARGE_SMALL || layout == com.pokedaisy.app.companion.DsLayout.PICTURE_IN_PICTURE)
         // Over the touch screen (beside the game, inset in it, floating over it): a tap on no button reaches it.
-        if (::touchControls.isInitialized) touchControls.passMisses = on
+        if (::touchControls.isInitialized) touchControls.passMisses = on || hudWings.value
         if (!dsFloats.value) dsWindowManual.value = false
         // No stylus left down on a touch screen that went away.
         if (!on) runCatching { MgbaCore.pkNdsTouch(false, 0, 0) }
@@ -4638,6 +4672,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             com.pokedaisy.app.n3ds.N3dsSaves.Ready.Ok -> Unit
         }
         romData = romFile
+        CrashReports.n3dsStarted(
+            this, romFile, header.titleId,
+            intent?.getStringExtra(LibraryActivity.EXTRA_LAUNCHED_FROM) ?: if (fromFrontend) "frontend" else null,
+        )
         romIs3ds = true
         romIsNds = false
         romIsGameBoy = false
@@ -4655,7 +4693,15 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             this, romFile, header.titleId, input,
             // SPOILERS counts what the companion read as seen (the shared sampler does it for the other games).
             onSnapshot = { telemetry.publish(it); n3dsSpoilers?.let { g -> com.pokedaisy.app.companion.Spoilers.onSample(g, it) }; n3dsShinyAlert(it) },
-            onEnded = { status -> if (status != 0 && n3ds != null) { startCover.hide(); showHud(com.pokedaisy.app.companion.i18n.tr("The 3DS game stopped.")) } },
+            onEnded = { status ->
+                if (status != 0 && n3ds != null) {
+                    startCover.hide()
+                    val lost = status == com.pokedaisy.app.n3ds.N3dsNative.STATUS_DEVICE_LOST
+                    showHud(com.pokedaisy.app.companion.i18n.tr(
+                        if (lost) "The graphics driver stopped the 3DS game. Open it again to go on." else "The 3DS game stopped."),
+                        if (lost) 6000L else 1800L)
+                }
+            },
             // The touch screen's surface is laid out where DS LAYOUT places it or on the second display; elsewhere
             // (upright phones, for now) Azahar draws both screens on the one surface.
             wantsTouchSurface = { dsStageOn || n3dsTouchOnSecond },
@@ -4834,9 +4880,12 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
      * screens, so the touch screen floats in for them (and goes once they close); the strip stands for the rest. */
     private fun onN3dsBattle(battle: com.pokedaisy.app.n3ds.Gen6Reader.Battle?) {
         if (n3ds != null) syncDsBottomForBattle(battle?.input ?: com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE)
-        if (n3ds == null || !n3dsBattle.value) return
         val input = battle?.input ?: com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE
         val screen = input == com.pokedaisy.app.companion.data.BATTLE_INPUT_BAG_OPEN || input == com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
+        // The bug report's side of it (see N3dsSession.logBattleInput): what the touch screen did with the bag / party.
+        if (n3ds != null && screen) Diagnostics.note(android.util.Log.INFO, Diagnostics.TAG,
+            "3ds battle: screen $input, buttons ${n3dsBattle.value}, floats $n3dsFloats, floating ${n3dsFloating.value}, scene ${n3ds?.scene}")
+        if (n3ds == null || !n3dsBattle.value) return
         if (screen && !n3dsFloating.value) {
             setN3dsFloating(true)
             n3dsAutoFloat = true
@@ -4919,7 +4968,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         dsPip.value = false
         dsFill.value = false
         dsCornerTaken.value = on && (layout == com.pokedaisy.app.companion.DsLayout.LARGE_SMALL || layout == com.pokedaisy.app.companion.DsLayout.PICTURE_IN_PICTURE)
-        if (::touchControls.isInitialized) touchControls.passMisses = on
+        if (::touchControls.isInitialized) touchControls.passMisses = on || hudWings.value
         if (!on || layout != com.pokedaisy.app.companion.DsLayout.ONE_SCREEN) n3dsFloating.value = false
         // The battle's buttons follow a layout changed mid-battle (DS LAYOUT's hotkey) too.
         n3dsBattle.value = on && layout == com.pokedaisy.app.companion.DsLayout.ONE_SCREEN &&
@@ -5225,6 +5274,24 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
 
     /** SETTINGS > FPS / CPU: frames per second and CPU in the corner; a tap opens the rest (PerfReading). */
 
+    /**
+     * GAME CLOCK for the game about to run (or running): its picks as an offset from now ([com.pokedaisy.app.companion.data.GameClock]),
+     * to the cores (mGBA's, melonDS's: kept for every reset and state load) and to the companion's own reads of the game's
+     * time ([com.pokedaisy.app.companion.data.gameClockShiftSeconds]). Worked out again at each start, so the game starts at the pick.
+     */
+    private fun applyGameClock() {
+        val p = Prefs(this)
+        val moves = romKey.isNotEmpty() && !romIs3ds && !(romIsNds && dsCoreId != DsCore.CORE_MELONDS)
+        val offset = if (!moves) 0L else com.pokedaisy.app.companion.data.GameClock.offsetSeconds(
+            com.pokedaisy.app.companion.data.localNow(),
+            com.pokedaisy.app.companion.data.GameClock.Time.of(p.gameClockFor(romKey)),
+            com.pokedaisy.app.companion.data.GameClock.Season.of(p.gameSeasonFor(romKey)),
+        )
+        com.pokedaisy.app.companion.data.gameClockShiftSeconds = offset
+        if (::engine.isInitialized && engine.running) engine.postToEmu { MgbaCore.pkSetClockOffset(offset) }
+        else MgbaCore.pkSetClockOffset(offset)
+    }
+
     /** The battery's temperature from its broadcast (°C), for the performance panel. */
     @Volatile private var batteryTempC: Float? = null
 
@@ -5462,6 +5529,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         if (touchEditor.isOpen) return
         if (!::touchControls.isInitialized) return
         hudClear.value = touchControls.clearTop to touchControls.clearBottom
+        // WINGS' room depends on where the buttons are ([wingsBox]).
+        if (::stage.isInitialized && stage.viewport.wings != null) stage.viewport.requestLayout()
         // EXPAND held sideways: the HUD keeps to the game's middle columns, where the clearance is measured, not under
         // the buttons in the margins beside them (GitHub #493). In the HUD's own coordinates.
         if (!::stage.isInitialized) return
@@ -5515,7 +5584,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         if (romIs3ds) touchControls.ffOn = n3dsFfOn
         // A co-op shared speed lights it while past 1x (the player's own FF doesn't run meanwhile).
         else if (::engine.isInitialized) touchControls.ffOn = engine.sharedSpeed?.let { it > 1f } ?: engine.fastForwardToggled
+        val wasShown = touchControls.visibility == View.VISIBLE
         touchControls.visibility = if (show) View.VISIBLE else View.GONE
+        // WINGS asks where the buttons are as the stage is laid out ([wingsBox]): shown or hidden, it asks again.
+        if (show != wasShown && ::stage.isInitialized && stage.viewport.wings != null) stage.viewport.requestLayout()
         syncTouchSkin(style, show)
         // UNDER GAME upright: the controls' own strip under the companion (none while they're hidden), so they never lie
         // over the game - with EXPAND, or where nothing is left under the companion (a tablet, a DS game's 4:3).
@@ -6783,6 +6855,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         private const val DPAD_KEYS = CoreKey.UP or CoreKey.DOWN or CoreKey.LEFT or CoreKey.RIGHT
         /** [EmulatorEngine.battleMenuHidden] with the action menu (FIGHT / BAG / POKéMON / RUN) off the screen. */
         private const val BATTLE_MENU_ACTIONS = 160
+        /** [EmulatorView.lastDrawNanos] this long ago while frames run: the GL thread stopped drawing on its surface. */
+        private const val SURFACE_STALL_NANOS = 2_000_000_000L
 
         /** Retail English Emerald (BPEE): the only game co-op presence runs on. */
         /** BIKE / ROD's SELECT presses before giving up, and the frames each waits to see it take (~3 s in all at 1x). */

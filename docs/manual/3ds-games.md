@@ -3,7 +3,7 @@ title: 3DS games
 summary: "Which Nintendo 3DS games play in the Android app, what you need, where their saves go, and what the companion shows for them."
 section: player
 order: 14
-keywords: [3ds, nintendo 3ds, n3ds, citra, azahar, pokemon x, pokemon y, omega ruby, alpha sapphire, sun, moon, x legacy, y legacy, texture pack, .3ds, .cci, .cxi, decrypted]
+keywords: [3ds, nintendo 3ds, n3ds, citra, azahar, pokemon x, pokemon y, omega ruby, alpha sapphire, sun, moon, x legacy, y legacy, texture pack, .3ds, .cci, .cxi, .zcci, compressed, decrypted]
 ---
 
 PokeDaisy plays a few Nintendo 3DS games, with the companion beside them like any other game.
@@ -26,7 +26,7 @@ A US cart holds the game in several languages, and the game plays in the one you
 - An Android device with Android 10 or newer and a 64-bit processor. 3DS games don't play on older or 32-bit devices.
 - A dump of your own cart as a `.3ds`, `.cci` or `.cxi` file, **decrypted**. An encrypted dump shows as `NOT SUPPORTED` in the
   library, and starting it says `ENCRYPTED 3DS GAME`. PokeDaisy never comes with a game or a console's keys, and it doesn't need any keys: a decrypted dump plays
-  as it is.
+  as it is. A dump compressed with Azahar (`.zcci`) plays too, and takes less space.
 - The file unzipped, in one of your linked ROMs folders (see [Link your ROMs folders](library.md#link-your-roms-folders)).
   A 3DS game is played where it is, never copied, so it can be several gigabytes. Picking one with `ADD A ROM FILE`
   links the folder it's in for you.
@@ -75,7 +75,8 @@ in the 3DS folder is copied there (your saves, their backups and texture packs),
 `USE DEFAULT` goes back to the app's own folder the same way.
 
 To play with the same saves as Azahar, pick Azahar's own folder (the one with `sdmc` in it): both apps then read and write
-the same `main` files. Play a game in one app at a time. If the folder you pick already has a save for a game, that save
+the same `main` files. If Azahar keeps its files in a `User` folder inside the one you pick, PokeDaisy uses that `User`
+folder. Play a game in one app at a time. If the folder you pick already has a save for a game, that save
 is the one you play from then on, and the one you had before stays in the old folder: nothing is written over. The old
 folder is never emptied for you.
 
@@ -160,7 +161,8 @@ Their `GUIDE` is one page: `HERE`'s wild Pokémon, then `EVOLUTIONS` with how ea
 
 X Legacy and Y Legacy come as a set of patches in a `.zip`, not as a game. Pick that zip with `PATCH A ROM` (or
 `ADD A ROM FILE`) and PokeDaisy builds the hack from your own decrypted Pokémon X or Y, as a new `.3ds` beside it.
-Your original game isn't changed. It takes a little while and needs about 2 GB of free space.
+Your original game isn't changed. It takes a little while and needs about 2 GB of free space. It needs your X or Y as
+a `.3ds` or `.cci`: a compressed `.zcci` can't be patched, so decompress it in Azahar first.
 
 The hack is a game of its own in the library, with its own save, states and settings, so your X or Y save stays as
 it is. A save from X or Y loads in it if you copy it over.

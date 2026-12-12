@@ -1564,6 +1564,33 @@ scenic FLY came later (the flight section's "Which games"), and so did the WILD 
 `GUIDE_TABLES_ROYAL_SAPPHIRE` beside retail Ruby / Sapphire's, the pin's block landing in the moved table's slots. Its `gamedata/gen3/area_maps.toml` row was scanned into a scratch copy and spliced in
 by hand: `gen_area_maps.py --scan` rewrites the whole file, and only three ROMs sit on the machine it was mapped on.
 
+### Heart and Soul's wild tables: finding the clock
+
+Its headers are 84 bytes (the map id, then four times of day, each five method pointers) and run from
+`GUIDE_TABLES_HEART_AND_SOUL.wildHeaders` to an FF terminator: 167 of them over 165 maps. Only DAY and NIGHT are ever
+filled (166 and 91); MORNING and EVENING carry nothing at all, which is why `TimeOfDayWild.fallback` is the day's.
+
+**The clock was the thing to get right.** HERE picks the set from the game's hour, and the address it read
+(`0x030041D6`, two bytes into `gSaveBlock2Ptr` at `0x030041D4`) was not the clock: on the save here it
+gave hour 1 while the game's own clock widget showed 3:36 AM. It passed the test that existed because an hour of 1 is
+a legal hour, and it happened to land in the same night set, so nothing looked wrong until a reading near a boundary.
+Three things pin the real one, `gLocalTime` at `0x03006090`:
+
+- the whole `struct Time` there reads as a time (days 1611, 3:36:06) where the old address's seconds field read 176;
+- it matches the game's own clock widget, read off a headless screenshot, to the minute;
+- the ROM's code loads it at 28 literal-pool sites. The old address has 597, far too many for a clock, and the EWRAM
+  copy the save image holds has none.
+
+`HeartAndSoulGuideTest` checks all three, so a plausible-looking hour can't pass on its own again, and sweeps every
+header: each set's grass has to add up to 100%, and morning and evening have to read the day's.
+
+**A slot's levels can sit the wrong way round.** That sweep found one map, 0.40, whose grass added up to 90%. Its
+table is whole: twelve slots, all with real species. Slot 3 is WEEZING at "Lv43-42", min above max, and `merge` threw
+it away along with its 10%, so HERE listed seven species where the game rolls eight. The order test was there to drop
+a table read past its end, but it never did that job - random bytes pass it half the time - and the species and level
+checks are what actually hold. A slot whose species isn't 0 and whose levels are both real now counts whichever way
+round the pair sits, read low to high. Every set in the game adds up to 100% after it.
+
 ### Hasep: a Heart and Soul fork that carries its own addresses
 
 Hasep (Marcogn's fork of Heart and Soul) moves the RAM and the code with every build (party +0x58, bag +0xC, the code
@@ -3043,6 +3070,41 @@ Gen II Graphics patches on Red's / Yellow's.
   the frame ends shifts with the timing. Gold / Silver's rows read Crystal's HRAM (hVBlank, hSCX...) and wStateFlags addresses before; they have pokegold's now (hVBlank FFA0, wStateFlags CFE5), and both games' rows carry wLYOverrides (`GB_LY_OVERRIDES`: Crystal 05:D100, Gold / Silver C700). Checked headless both ways in Crystal rev 1 (a map script queued in the Goldenrod
   station: `special MagnetTrain` = 0x0F 0x23 at C010, wMapReentryScript* -> it, wScriptVar 0 / 1) and in the German Gold
   (pokegold's .sym: wMapReentryScriptQueueFlag D183, wScriptVar D173); the field sweep stays as exact as before.
+- **Crystal's opening and title** (`gbIntroFound` / `gbIntro`, 2026-12-07, a player's ask: the logo came in cut at the old
+  edges). CrystalIntro's scenes are whole 32 x 32 BG maps, scrolled (the forest at two speeds, SCX per line), and
+  TitleScreenEntrance brings the logo in with every other line from the left, the rest from the right. The strips draw each
+  line from the BG map at the scroll it was drawn with, noted by a hook on the renderer's `drawRange` (`gbLineScx` / `gbLineScy`),
+  and OAM's sprites past the edges. The film is told by hROMBank $39 with WRAM bank 5 switched in (OPTION shares the ROM bank
+  only), the title by its logo's tiles ($80 on from (0, 3); two rows, as the game copies it in by thirds). At rest the
+  title keeps the bars, which are its black. What the map and OAM don't hold, by scene (`wJumptableIndex`): the running silhouette
+  waits just past the right edge and is dropped at the left one, so it's kept further out until its dash and runs on
+  until it has left the view; the ground's motion lines repeat every 64 px; the close-up's picture ends at the map's last
+  column, so the mane's lines go on as curves of ours (`GB_IN_MANE`) in the picture's colours. Every language's retail Crystal;
+  Crystal Legacy's row lets it through too (its cart wasn't run), Crystal Clear and Polished Crystal keep the bars. A frame
+  the game was late for can end in another bank's code, so a film stays one for 2 frames (`GB_IN_LAG`). Checked headless on the English rev 1 and the German cart: every film frame and the logo's way in rebuilt in
+  the middle pixel for pixel, the field, START menu, OPTION, a battle's start and the battle byte for byte as before; 320 x 144 (a 20:9
+  phone) too.
+- **Gold / Silver's opening and title** (`gbInReadGs`, `gbInComing`, `gbInGsColumn`, 2026-12-07): Crystal's strips over pokegold's
+  film (hROMBank $39 with hInMenu 0: OPTION sets it) and title (told by its attribute map, with hLCDCPointer on SCX). The
+  game makes its sprites just past the screen's edge and drops them past the other, both inside the strips: each is followed
+  from frame to frame (OAM's x is a byte, so where it was tells the side), MAGIKARP, LAPRAS and PIKACHU are drawn on their way in
+  before the game makes them (when: from hSCY / hSCX and wIntroFrameCounter1 / 2), and what's dropped runs on until it has left
+  the view (the title's trail too). A music note still goes where the game drops it. The sea floor's cliff and the grass's bushes
+  don't join up at the map's ends: the cliff turns back, the bushes go on from the same ones elsewhere in the map. Checked
+  headless on both games in all five languages: the film's middle rebuilt pixel for pixel but for 2 frames, the titles but for a
+  few sprite pixels in 3 to 6% of the frames (likely the 10 sprites a line; the middle is always the game's own picture);
+  in German Gold the field, START, OPTION (the main menu's too), a battle's start and the battle byte for byte as before.
+- **Gen 1's openings and Red / Blue's title** (`gbIntro1Now`, `gbIn1Column`, `gbInRbTitle`, 2026-12-07): told by what the BG map holds
+  (the black bars' rows, the logo's tiles; Yellow's scenes only with hLoadedROMBank $3E), so every language works. The bars' rows
+  go on from the map (the plain bars' bands stood a pixel or more off them), Yellow's speed lines cross the whole view (OAM's x wraps at
+  256, so each sprite is drawn on both sides), its sea goes on and its clouds turn back at both ends of their 20 columns. On
+  Red / Blue's title the version's name slides in from the view's edge: drawn ahead during the 36 frames the game waits after the logo's
+  last bounce, its tiles from the cart (`ld hl` / `ld de` at 01:4598, the same in every cart run), and the POKéMON that leaves runs on to the left after the
+  window has covered it. The next one is loaded right before it slides in, so it still starts just past the old edge. Yellow's
+  title is the bars' white already. A Super Game Boy's colours go by screen cell: past the screen the nearest cell's (`gbInSgb`).
+  Checked headless on German, French, Italian and Spanish Red / Blue, English Blue and German / English Yellow: the films' middle rebuilt pixel for pixel but
+  for single frames (the star over the logo, a fade's palette write), the title's too where the window isn't up; in German Red
+  and Yellow the field, START, OPTION, a battle's start and the battle byte for byte as before.
 - **Off the field: plain bars** (the user's call): battles and menu screens get the screen's own background, flat - per
   row, the most common colour in the outer 32 px of both sides over the rows 32 above and below (`gbBackgroundRows`;
   above / below the frame, its top / bottom row's): white in Yellow's menus, battles and trainer card (its thin red border
@@ -3405,10 +3467,19 @@ every frame by `pk_flight_tick` (native, so mgba_dump runs the same code headles
   fieldEffectSpriteId (the surf blob's slot: never both). A save state or REWIND taken in the air loads back flying:
   the tick adopts a marked player (or drops its own flight when the state had none). The app re-sends the same words every
   half second (`syncFlight`), so a resume state taken in the air is adopted as soon as the game is known.
-- **Landing**: ring by ring around the player, the nearest tile inside the current map whose collision is 0, elevation
-  not 15, behaviour on the record's `landOk` list (ground, grass, sand... never water, ledges, doors, warps) and with no
-  one on it (MapGridGet*At / GetObjectEventIdByXY called once, when B is pressed). The bird flies there, comes down,
-  the player is shown with that tile's elevation and the controls unlocked, and the bird leaves.
+- **Landing**: ring by ring around the tile under the shadow's centre when the player asked (B, LAND: `flLandWanted` 2;
+  `(FL_SHADOW_Y + FL_SHADOW_DROP * lift / FL_LIFT) / 16` tiles south, two at full height), around the player at a route's
+  end, the nearest tile inside the current map whose collision is 0, elevation not 15, behaviour on the record's `landOk`
+  list (ground, grass, sand, shallow water... never deep water, ledges, doors, warps) and with no one on it
+  (MapGridGet*At / GetObjectEventIdByXY called once, when B is pressed). The bird flies there, coming down over the last
+  two tiles so the shadow stays put, the player is shown with that tile's elevation and the controls unlocked, and the bird leaves.
+- **Water** (records with the surf words: `setAvatarTransition`, `flagGet` + `surfBadgeFlag`, `partyHasSurf`, the music
+  calls, `musSurf`, `waterOk`, checked by `surfCrcs`; `FieldItemSupport.canFlightWater` sends them, else zeros): when the
+  badge is in and PartyHasMonWithSurf answers yes (asked at B), a tile on `waterOk` counts too, one step further than ground
+  at the same distance (`flLandable` 2), so B over the sea comes down on the water. Landing there runs
+  SetPlayerAvatarTransitionFlags(SURFING) + the surf music; a take-off while surfing keeps the blob's sprite id in the
+  bird's data[7] (`FL_SPR_BLOB`, since the bird takes fieldEffectSpriteId), runs ON_FOOT + the map's music as the bird
+  lifts and destroys the blob. Diving / underwater: refused.
 - **The scenic FLY** (`ScenicFly.kt`): the maps joined to the player's by connections (gMapGroups' headers, layout size,
   connection offsets) laid out on one grid; A* where a step between two maps must be one of their connections; the path
   pulled into staircases (`straighten`); flown with `pk_flight_route` at WALK_FASTER while EmulatorEngine runs the game at
@@ -3483,6 +3554,10 @@ every frame by `pk_flight_tick` (native, so mgba_dump runs the same code headles
   headers and the heal locations' bytes. MapGridGetCollisionAt and MapGridGetElevationAt start with the same 32 bytes, so
   a code match put both on one function: the collision one is placed at English's distance from the elevation one and
   compared past their pools (`ScenicFlyTest.everyLanguageCartsFlightMatchesItsRom` keeps them apart).
+  Water's routines (`FLIGHT_SURF_FUNCS`) are mapped the same way, each optional: a port where one doesn't map keeps
+  the flight without water; the rest get them with `surfCrcs` from their own cart (the badge flag, MUS_SURF and the water
+  tiles stay the English record's). In the file so far only English Ruby / Sapphire rev 0 carry them (spliced in from a run
+  with the English carts alone); a full run with every language's carts brings water to the others.
 - **The FireRed rev 0 hacks** (`FLIGHT_ULTRA_VIOLET` ... `FLIGHT_GS_CHRONICLES`, firered.toml): rev 0's record with each
   hack's map groups and heal locations read through rev 0's literal pools, its own DestroySprite CRC (CFRU hooks it), the
   Saffron stand-in kept only where map 3.11 is still FireRed's. The ones running as FIRERED are picked by config
@@ -4589,6 +4664,77 @@ on it (`boundless_black2_v109*`): the field read, EXPAND's `widecheck`, the riva
 to Accumula Town, WILD ENCOUNTERS OFF for 120 grass steps and a wild battle after. Headless, Bianca's last box before the rival's
 battle only moved on after a B press and a tap (v1.0.8 the same). Not tried: the battle buttons' taps, an in-game save.
 
+**Boundless Black 2 Definitive Edition** (SHA-1 `ce5afaf57b246da29e7279cde92ec11bd1e94017`; `BoundlessBlack2.DEFINITIVE`): Background_Border_33's English community add-on
+(moves from Radical Red 4.1's data, an EV / IV editor, a portable PC, Pokémon Center services, battle previews), a BPS on the
+clean English v1.0.9 cart (CRC32 `362B6CC1` in, `AC6506FC` out, patched SHA-256 `85482b740d46ff165ede3f190a9939822c4dceb8a60f700f98d3dd8ff1414341`; its web patcher checks both
+CRCs). Mapped from the BPS alone (no cart here): its header and all of its ARM9 but the first 0x4000 bytes are literal in
+the patch, so the packed part was unpacked and read as v1.0.8's was. The same header but the ARM9's size, 0x93D90 (the
+native `pk_nds_boundless_black2` takes both sizes); the build is told by the CRC32 of its ARM9 from 0x4000 on
+(`Build.crcFrom`; `4D66F901`), since the unpacked head is v1.0.9's bytes the patch copies. How each value was found:
+- the tables alone in the unpacked ARM9 (0xC7BD4 bytes), each at v1.0.8's offset: the Gen 6 chart at 0xADD26, the 376
+  species words (low 14 bits 650 .. 1025 once each, 656 for species 710) at 0xA3E46, the 287 sorted item ids at 0xB07C4,
+  the 25 machine records (1024 -> 581 .. 1178 -> 431) at 0xB0B52;
+- the buffers: of every shift from -0x8000 to 0x8000, only 0x74 has words pointing at all four of v1.0's dex header, dex
+  data and two flag banks (31 words; no other shift more than two), so `gen5BoundlessConfig` gives it v1.0.8's config
+  (it now picks by `ramShift`);
+- the ITCM: the autoload list (16-byte entries) loads the added code (0x22394 bytes at 0x021FD080) and then the ITCM's
+  second part (0x01FF93A0, 0x6A00 bytes), so the ITCM image sits at 0xBBBB4, 0x200 past v1.0.8's; 232 of the ARM9's 263
+  words pointing into the ITCM land on a `push` there (no other offset from 0xBB800 to 0xBBD00 gets more than 33), and the keep window's first
+  four and last two words are exactly v1.0.8's in `BoundlessBlack2Test`;
+- retail's part: SaveControl and GameSystem still in the code's pools; the patch changes overlays 12, 36, 165, 167, 168 and
+  287 (all six packed, read whole from the patch), and the field functions PC / FLY call are at Black 2's addresses with a
+  `push` each (overlay 12 at 0x021503C0: StartMenuEvent, ScriptEvent, ScriptEventCheck, FldSkill_*; overlay 36 at
+  0x0217F600: FieldEventCheck);
+- its move archive (`/a/0/2/1`) keeps 920 records, some of them changed: the companion reads them from the cart as ever.
+Its site has updated the patch since (four earlier builds, CRC32 `67DC8C0C`, `AC6506FC`, `AD3C1924`, `AF686E89`; v1.0.9.3 of
+8 December 2026 makes `477667DD`, SHA-1 `986b5dc3...`, `BoundlessBlack2.DEFINITIVE_V1_0_9_3_SHA1`, which names it in the library
+beside `DEFINITIVE_SHA1`). v1.0.9.3's ARM9 is the mapped one byte for byte (0x93D90 bytes, `4D66F901` from 0x4000), so `buildOf`
+takes it as `DEFINITIVE`. Played headless on it (2026-12-09, the `nds/` ROM folder's `Pokemon Boundless Black 2 (v1.0.9)
+(Definitive Edition).nds`; the fixtures `boundless_black2_definitive`, `_battle`, `_wild`): v1.0's save loads with CONTINUE;
+the party, place and the hack's Pokédex read as on v1.0.9; the rival's battle at the command menu, where the battle buttons'
+taps (FIGHT, a move, POKéMON, RUN) land on the add-on's restyled panel, Black 2's places; PC anywhere and FLY (to Accumula Town)
+with the cart's ITCM window kept, unchanged after both. The add-on's wild Pokémon walk the grass and are caught there with a
+thrown Ball; one that runs into the player starts a battle the game sets up as a trainer's with no trainer (competitor 1,
++8 / +C 0) and no running, so the companion reads it as a trainer battle. WILD ENCOUNTERS OFF (the zone's rates zeroed) stops
+them appearing: 80 steps in Route 1's grass with none, three or four with it on.
+**Boundless Black 2 Overworld Encounters** (SHA-1 `bae2a16b27cb1c2ca1451403aed379163ecb6e35`; `BoundlessBlack2.OVERWORLD`,
+2026-12-10): the Definitive Edition's maker's smaller add-on, only the walking wild Pokemon, a BPS on the clean v1.0.9 (CRC32
+`362B6CC1` in, `DE403FEA` out). Its header is v1.0.9's but the ARM9's size, 0x91564 (the native check takes it; the build is told
+by the CRC32 of the whole ARM9, `15CCAF85`). Unpacked (0xC4DC8 bytes against v1.0.9's 0xC39B4) the two ARM9s are equal byte for
+byte but for four runs: the module params (0xFB0), one 4-byte call in the added code (0xAB2B6, RAM 0x0220EB16), the ITCM image's
+last 0x60 bytes (ITCM 0x01FFFDA0 .. 0x01FFFE00, above the keep window) and 0x1414 bytes after it. So every table, the buffers
+(ramShift 0x74) and the ITCM image (0xBBBB4) are v1.0.9's, and the 8 KB keep window is v1.0.9's bytes, equal to the running game's
+ITCM. The only overlay it changed is the field's, 36: three 4-byte calls (0x0218022C, 0x021815E6, 0x021A18CA), none at a
+function PC or FLY call or check. Played headless (the `nds/` ROM folder's `Pokemon Boundless Black 2 (v1.0.9) (Overworld
+Encounters).nds`; the fixtures `boundless_black2_overworld`, `_battle`, `_wild`) the same way as the Definitive Edition, with the
+same results: v1.0's save with CONTINUE, the rival's battle, PC anywhere and FLY with the window kept, an OMASTAR Lv 76 that ran
+into the player on Route 1 (a trainer's battle: its RUN says there's no running), and WILD ENCOUNTERS OFF keeping the walking
+Pokemon out of the grass.
+
+**Boundless Black 2 v1.0.10** (SHA-1 `816de7f31deb7a487a78c0584fdab5cf836a00af`, 2026-12-12; `BoundlessBlack2.V1_0_10`): the hack's
+own xdelta over the clean cart (its site lists the patched SHA-256 `0461a6c1...`, which ours matched). The same header but the
+stored ARM9 0x910A4 bytes (CRC32 `11BBA091`; the native `pk_nds_boundless_black2` takes the size), 0xC4DDC unpacked, the added code
+0x237BC bytes from 0x021FD080 (v1.0.9's 0x22394). A real rebuild, not an edit: unlike v1.0.9 over v1.0.8 nothing past retail's
+part sits where it was, and 38 overlays changed: words and calls pointing into the added code, plus four calls that go there
+now (overlay 12 at 0x0216823A and an ARM branch at 0x0215E660, overlay 36 at 0x021A0AA6, overlay 259 at 0x0219F2D4) and one byte
+of overlay 259's data; none at the functions PC and FLY call (Black 2's `pk_nds_call` table checks their first words anyway).
+How each value was found, the two unpacked ARM9s side by side (`scripts/port_nds.py`'s `Cart` unpacks both):
+- the tables, each alone and byte for byte: the chart 0xADD26 -> 0xAE396, the item icon list 0xB07C4 -> 0xB0E34 and the
+  machines 0xB0B52 -> 0xB11C2 (all 0x670 later), the species words 0xA3E46 -> 0xA3ED2 (0x8C); the one function that loads the
+  item icon list's address is v1.0.9's byte for byte, its `movs r4, #0x20; adds r4, #0xFF` (287) included;
+- the buffers: of every shift from -0x10000 to 0x10000 over the ARM9 and every overlay, only +0x5AC from v1.0.9's has words
+  pointing at all four of the dex header, dex data and two flag banks (31, as v1.0.9's), so ramShift 0x620 and a config of its
+  own (`GEN5_BLACK2_BOUNDLESS_V1_0_10`); in the running game "B2DEXEXT" is at 0x02208E24;
+- the ITCM: still the ARM9's last 0x7E00 bytes, now at 0xBCFDC; 230 of the 272 ARM9 words pointing into the ITCM land on a
+  `push` there (v1.0.9's 230 at its own; no other offset over 40). Its keep window differs from v1.0.9's in 75 bytes and equals
+  the running game's ITCM after CONTINUE, after PC anywhere's job and after FLY's;
+- retail's part: Black 2's SaveControl keeps its four references, and the field read, PC and FLY ran as on v1.0.9.
+v1.0.10 has the Overworld Encounters add-on's walking wild Pokemon of its own (one ran into the player on Route 1, set up as a
+trainer's battle with BAG greyed). Played headless on v1.0's save (`boundless_black2_v1010`, `_battle`, `_wild`): CONTINUE to the
+lookout, PC anywhere, FLY to Accumula Town, EXPAND's `widecheck` with the same counts as v1.0.9 on the same walk (both run by one
+script), the walking OMASTAR's battle where a FIGHT tap (128, 80) then a card tap (63, 56) used Tackle, and WILD ENCOUNTERS OFF
+keeping Route 1's grass empty for 40 steps (on, a wild BOLTUND came). Not tried: the rival's battle, an in-game save, Johto's FLY.
+
 **GUIDE.** `scripts/gen_gen4_guide.py` writes `GuideGen4PlatinumGen.kt` / `GuideGen4HeartGoldGen.kt` from the decomps,
 numbers only: every map header's wild set (Platinum's grass with its day / night pair, HG / SS's per time of day and
 each version's own branch, surf, rock smash, rods and HG / SS's night fish), the bosses' teams, and HERE's item balls
@@ -4618,6 +4764,13 @@ sky's colours that the game never shows. The left margin reads that block, so `m
 pixel only where the screen shows its colour on the same row (the platform's) and otherwise reflects the background in
 about the block's edge (2026-11-30, HeartGold and Origin HeartGold; 2026-12-02, Platinum, which keeps the same block;
 `nds_dump`'s `bgdump 3` shows the block).
+A text BG over the field's 3D is carried into the margins as it tiles when it's blended onto the 3D (Platinum's fog: a white
+BG2 at EVA 9 / EVB 7) or, unblended, when it's a sheet: something drawn in 7 of every 8 cells of its map (`sheetLayer`:
+Platinum's blizzard on Route 217 and sandstorm on Route 228, BG2 over the 3D with BLDCNT 0). Before (2026-12-11, a Discord
+report on 1.7.0 beta 3) the snow stopped at the screen's sides and every row it happened to cover edge to edge was streaked
+across them in its edge pixel. Twinleaf, Route 210's fog, Route 216, the X menu and HeartGold's field gave the same wide
+frames byte for byte before and after (`nds_dump` warping with the game's own `Warp` script command, 0xBE: map header,
+x, z). Weather sprites (Route 216's snowflakes, rain) are still drawn only over the screen.
 
 **DS LAYOUT (one screen).** With no second screen, held sideways, `GameViewportView.dsArrange` places the two screens by
 `DsLayouts.arrange` (the game in the top box, `NdsTouchScreenView` in the touch box, edge to edge; behind both the game's own
@@ -4736,6 +4889,16 @@ holds that part, the viewport is the whole view moved onto it), `GPU_PAD` more e
 added once more ahead (`pk_nds_wide_need`, which the slices follow too). Far zoom-outs draw the 3D at a lower scale (a
 budget of 1.75 screens at 8x: a 16:9 window at 1x and its pad stay at 8x). Headless: nds_dump's `NDS_DUMP_GL` build runs
 it through ANGLE (its README).
+**Full GPU clocks while a capture waits** (2026-12-08, Boundless Black 2's 2x stuck at 37-59 fps on a Thor). A display
+capture of the 3D (two screens of 3D, a blur) makes the GPU path read the 3D back at the next frame's line 0
+(`GLRenderer::GetLine`, 52% of the emu thread's time on that title screen, waiting in the driver), so the CPU and GPU take
+turns, the GPU never looks busy and Adreno's governor held it at 125 MHz of 680. `pk_nds_gpu_waits` (a run of 30 frames
+whose next frame captures the 3D, until 120 go by without one) has `GpuClocks.kt` turn the KGSL driver's power control
+off (`pk_gpu_clocks.c`, libadrenotools' turbo call): 37 -> 90-119 fps there. The driver keeps that for the whole device
+after the process ends and the GPU never sleeps meanwhile, so the engine turns it back on at every hold and stop, and a
+marker file (`files/gpu-full-clocks`) has the next start clear one a crash left. Not an Adreno: the call fails once and
+isn't made again. Check it with `/sys/class/kgsl/kgsl-3d0/gpuclk` (readable over adb) and the `gpu clocks:` diag lines.
+
 
 **EXPAND's slices off the emulator's thread** (2026-11-12). With the software renderer the margins are slices, each a
 second SoftRenderer of its own drawing the lists the last VBlank swapped. After each frame they go to four helper threads

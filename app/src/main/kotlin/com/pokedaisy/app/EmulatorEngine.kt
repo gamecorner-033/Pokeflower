@@ -749,10 +749,11 @@ class EmulatorEngine(
         val s = requestedSpeed()
         // The scenic FLY: the trip runs faster (it's a show, nothing to steer), FF's own speed when that's faster still.
         if (scenicAirborne) return maxOf(s, SCENIC_SPEED)
-        // A DS game going to its next screen behind the held pictures (dsHold): the same, nothing to see or hear - unless
-        // FF is on, whose music plays through it (muting it cut the FF music and skipped it ahead): FF's speed then, never
-        // SMART's 1x (nothing to steer behind a held picture).
-        if (dsHeld) return if (s > 1f) s else if (dsHeldFast) Float.POSITIVE_INFINITY else s
+        // A DS game going to its next screen behind the held pictures (dsHold): the speed asked for, never SMART's 1x
+        // (nothing to steer behind a held picture). Not flat out at 1x: the game's song ran ahead meanwhile, so the music
+        // jumped on every menu change, with STEADY's copy standing in or not (Discord, 1.7.0: Black on a Retroid Pocket
+        // Nova, HeartGold on an S25+, every DS core on an RP5). At 1x the hold has the game's own speed and sound.
+        if (dsHeld) return s
         // SMART: menus and the region map's cursor can't be steered sped up -
         // 1x while one is up, and FF (still on) picks up again when it closes.
         // A battle runs fast but where it waits for the player (its menus, bag and party).
@@ -1247,6 +1248,7 @@ class EmulatorEngine(
         } finally {
             // A loop that died mid-game mustn't look alive, or leave a suspend for the next start.
             running = false
+            GpuClocks.want(false)
             gameSession.close()
             onField.value = false
             playback.fieldChanged(0)
@@ -1319,8 +1321,6 @@ class EmulatorEngine(
         // audio goes out instead of the game's. Off for the run if a copy ever fails to start (SPED-UP stands in).
         var dsMusicOn = false
         var dsMusicOk = true
-        // A flat-out DS menu change (dsHeldFast, FF off): its own frames unheard, the copy's music instead (musicStep).
-        var holdMusic = false
         var dsMusicBgm = -1
         var dsMusicWait = -1   // game frames since a copy became due (-1: none due)
         var dsMusicState = -1  // pkNdsBgmState when the copy was taken (-1: taken unsettled, after the longest wait)
@@ -1405,6 +1405,7 @@ class EmulatorEngine(
             if (rewindHold.active && !canRewind) rewindHold.revoke()
             if (loopAction(coopStartupPending || CoopGuards.held || pausedByMenu, !running, pendingSave >= 0) != LoopAction.RUN) {
                 wasHeld = true
+                GpuClocks.want(false)   // no frames, so no GPU waits: the GPU may sleep again
                 // Co-op holds the game: no frame, the last picture stays; saves, suspend, sleep and stop still served.
                 gameAudioPaused = true
                 if (!paused) { paused = true; runCatching { track?.pause(); track?.flush() }; framesWritten = 0L }
@@ -1579,6 +1580,9 @@ class EmulatorEngine(
             // Before the frame is shown: the frame a menu transition starts fading on is never seen.
             if (nds) stepDsHold()
             onFrame?.invoke()
+            // DS RESOLUTION's GPU path waiting on the GPU every frame: full GPU clocks meanwhile (GpuClocks). After the
+            // publish, so a change of the driver's power control never holds up the frame.
+            if (nds) GpuClocks.want(MgbaCore.pkNdsGpuWaits())
             frameCoop?.afterFrame()
             framesRun++
             ticksSinceFrame = 0
@@ -1776,11 +1780,9 @@ class EmulatorEngine(
             if (ffClipNotice.changed(clip)) onFfMusicChanged?.invoke(desired)
             val awaitingClip = steady.awaitingClip
             // A DS game: no clips, the copy (above). Like a clip it follows the FF the player asked for, so it
-            // plays straight through SMART's 1x menus. It also plays through a menu change the hold runs flat out
-            // (dsHeldFast: POKéMON or BAG from Black's X menu, both screens changing), which was silent (GitHub #1143);
-            // the game's own sound comes back after it, the song that much further on.
-            holdMusic = dsHeldFast && !ffWanted
-            val dsBgm = if (nds && dsMusicOk && (mode == FfMusicMode.STEADY && ffWanted || holdMusic)) MgbaCore.pkNdsBgm() else -1
+            // plays straight through SMART's 1x menus. A menu change at 1x runs at the game's own speed with its own
+            // sound ([effectiveSpeed]): the copy never stands in for one.
+            val dsBgm = if (nds && dsMusicOk && mode == FfMusicMode.STEADY && ffWanted) MgbaCore.pkNdsBgm() else -1
             if (dsBgm >= 0) {
                 // A copy is due when FF comes on and for each new song: taken once the sound driver has the song
                 // (a few frames on) and it's settled (pkNdsBgmState: no volume fade runs, and its player isn't
@@ -1831,8 +1833,7 @@ class EmulatorEngine(
             // only as SPED-UP (which STEADY falls back to only for a song or ROM it can't
             // render). Slow-mo stays muted.
             val spedUp = speed > 1f && clip == null && !PlaybackPolicy.muteFastAudio(speed, mode) && !awaitingClip && !dsMusicOn
-            // A flat-out hold with no copy playing yet (or BananaDS / a copy that failed): pause instead of starving the track.
-            wantPaused = rewinding || battleInput.holdFrame || holdMusic && !dsMusicOn ||
+            wantPaused = rewinding || battleInput.holdFrame ||
                 !((speed == 1f && clip == null) || spedUp || dsMusicOn)
         }
 
@@ -1944,7 +1945,7 @@ class EmulatorEngine(
                     queued += w / 2
                     dsMusicFrames += w / 2
                 }
-            } else if (n > 0 && !paused && track != null && !holdMusic) {
+            } else if (n > 0 && !paused && track != null) {
                 // (A flat-out hold's own frames are never heard: the copy's music goes out once it's up.)
                 if (vsyncMode) {
                     // The play head wraps as an unsigned int; the difference doesn't care.
@@ -2038,7 +2039,7 @@ class EmulatorEngine(
             val d = if (now != null && now.size >= 5) LongArray(5) { now[it] - pathLast[it] } else null
             if (now != null && now.size >= 5) pathLast = now.copyOf(5)
             val gpuView = now != null && now.size >= 6 && now[5] != 0L
-            Log.i("pokedaisy", "frames ran=%d drawn=%s plain=%s wide=%s gpu=%s left=%s shown=%s speed=%s ffPerTick=%d hold=%b dsHeld=%b gpuView=%b".format(
+            Diagnostics.note(Log.INFO, "pokedaisy", "frames ran=%d drawn=%s plain=%s wide=%s gpu=%s left=%s shown=%s speed=%s ffPerTick=%d hold=%b dsHeld=%b gpuView=%b".format(
                 ran, if (nds) fpsDrawAsked.toString() else "-",
                 d?.get(1) ?: "-", d?.get(2) ?: "-", d?.get(3) ?: "-", d?.get(4) ?: "-", d?.get(0) ?: "-",
                 speedTag(speed), ffPerTick, battleInput.holdFrame, dsHeld, gpuView,
@@ -2054,7 +2055,7 @@ class EmulatorEngine(
                 com.pokedaisy.app.diag.PictureWatch.flatColor(vw, vh) { buf.get(it) } else null
             val problem = pictureWatch.sample(System.currentTimeMillis(), framesRun, shown, flat) ?: return
             val dump = pictureDump(problem, flat)
-            Log.w("pokedaisy/diag", dump)
+            Diagnostics.note(Log.WARN, Diagnostics.TAG, dump)
             runCatching { onPictureProblem?.invoke(problem, dump) }
         }
 
