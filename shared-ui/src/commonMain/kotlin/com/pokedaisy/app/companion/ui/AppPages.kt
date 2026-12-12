@@ -40,7 +40,7 @@ fun SetupFrame(
     Box(Modifier.fillMaxSize()) {
         AppBackdrop()
         Column(Modifier.fillMaxSize().padding(16.dp)) {
-            OptionTitleWindow("WELCOME TO POKéFLOWER", m, trailing = "${index + 1} / $total",
+            OptionTitleWindow("WELCOME TO POKEFLOWER", m, trailing = "${index + 1} / $total",
                 onBack = if (canGoBack) onBack else null)
             Spacer(Modifier.height(m.u * 4))
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f)) {
@@ -289,7 +289,7 @@ fun AppPageTitle(title: String, m: GbaTextMetrics, onBack: (() -> Unit)? = null,
                  /** Along the screen's top edge (the top-screen Settings: [LibraryHeaderBar]), not a window in the page. */
                  docked: Boolean = false) { KeepCaps {
     if (docked) {
-        if (home) LibraryHeaderBar("POKéFLOWER", m) {
+        if (home) LibraryHeaderBar("POKEFLOWER", m) {
             LibraryHeaderIcon(LibraryIcons.HelpOutline, tr("Help"), m, onClick = onHelp)
         } else LibraryHeaderBar(title, m, onBack = onBack, logo = false)
         // The library's and TOOLS' gap under the header (LibraryFrame's headerGap), so the pages line up.
@@ -297,7 +297,7 @@ fun AppPageTitle(title: String, m: GbaTextMetrics, onBack: (() -> Unit)? = null,
         return@KeepCaps
     }
     if (home) {
-        OptionTitleWindow("POKéFLOWER", m,
+        OptionTitleWindow("POKEFLOWER", m,
             leading = { AppLogo(Modifier.size(m.lineHeight)) }) {
             Spacer(Modifier.width(m.u * 4))
             OptionButton(null, m, onClick = onHelp, icon = LibraryIcons.HelpOutline, contentDescription = tr("Help"))
