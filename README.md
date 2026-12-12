@@ -1,50 +1,257 @@
-# PokeFlower
+# 🌸 PokeFlower
 
-**PokeFlower** is a custom GPL-3.0 Nintendo DS / GBA / GBC emulator and live companion app forked from [**PokeDaisy**](https://gitlab.com/pokedaisy/pokedaisy) (`v1.7.1-beta.1`), built for **Pokémon HeartGold Reloaded** and **Pokémon Boundless Black 2** with a shared multi-game **Online Hub**, **Cross-Game GTS & Trading**, and a **PokeCharms-style Trainer Card Studio**.
+### The Ultimate Pokémon Companion & Online Experience
 
-- **Discord Community:** <https://discord.gg/A7yHJXAQbS>
-- **HeartGold Reloaded on HackDex:** <https://www.hackdex.app/hack/hg-reloaded>
-- **HeartGold Reloaded ROM Repo:** <https://github.com/gamecorner-033/Heartgold-Reloaded>
+PokeFlower is a custom Pokémon emulator and companion platform built around an expanded Pokémon experience. Originally forked from [PokeDaisy](https://gitlab.com/pokedaisy/pokedaisy), PokeFlower has evolved into its own multi-game ecosystem, bringing together enhanced emulation, live game data, online multiplayer, cross-game trading, competitive features, and trainer customization.
 
----
+Designed primarily around **Pokémon HeartGold Reloaded** and **Pokémon Boundless Black 2**, PokeFlower connects multiple Pokémon adventures through a shared online ecosystem.
 
-## Key Features
-
-### Multi-Game Online Hub (`150.136.49.161`)
-- **HeartGold Reloaded & Boundless Black 2 (`v1.0.9` / `v1.0.10`) Connected:** Both flagship Gen 1–9 DS ROM hacks connect to the live PokeFlower Online Hub.
-- **Native Online Battles (`PFB1`):** Play online battles in HeartGold Reloaded directly through PokeFlower across Android, iOS, and handhelds (with DSperate, BananaDS, and melonDS support), plus custom WFC DNS (`150.136.49.161`) for hardware and standard emulators.
-- **Per-Game & Combined Leaderboards:** Filter rankings by **HGRL**, **BB2**, or **ALL** across Badges, Battle Wins, Pokédex Caught, Playtime, and Trades — with automatic Gym Clear team recording.
-- **Cross-Game GTS, Wonder Trade & Link Trade Rooms:** Trade Pokémon directly between **HeartGold Reloaded (Gen 4 `PK4`)** and **Boundless Black 2 (Gen 5 `PK5`)** — PokeFlower automatically converts species, forms, stats, moves, and text encodings between Gen 4 and Gen 5 and places received Pokémon directly into your live PC Box.
-- **Linked Trainer Profiles:** Your HeartGold Reloaded and Boundless Black 2 saves automatically link under one PokeFlower account, with **Trainer Tabs** inside profiles to view each game's stats, badges, party, and gym-clear teams.
-
-### PokeCharms-Style Trainer Card Studio
-- **Live Visual Trainer Cards:** View and customize your Trainer Card right inside the Online Hub (**CARD** / **EDIT CARD**), synced live so other players see your custom card in Lobby and Leaderboards.
-- **Full Customization:** 4 card templates (`HGSS`, `BW2`, `HOLO`, `RETRO`), 12 elemental/regional themes, 9 trainer avatars (with future-proof hooks for in-game player sprite selectors), 10 trainer classes, 18 favorite type badges, and a custom motto.
-- **Verified Live Data:** Automatically displays your real party sprites (including Shiny `★` palettes), verified 16-Badge Case (Johto+Kanto or Unova+Johto), milestone Card Stars, and battle/trade records.
-
-### Flagship ROM Hack Support & Companion QoL
-- **Rebuild-Proof HeartGold Reloaded Support (`HGRL`):** Automatically detects HeartGold Reloaded builds via the embedded `HGRL` ARM9 marker and reads Gen 1–9 species, forms, moves, learnsets, items, icon palettes (`OV 129`), and Fairy-updated type chart (`OV 130`) dynamically from the ROM.
-- **Boundless Black 2 (`v1.0`, `v1.0.8`, `v1.0.9`, `v1.0.10`):** Full 1,025-species National Dex, 18-type Fairy chart, Unova + Johto 512px Town Map, 1 MB save support (including DSperate), and live PC Box sync.
-- **Multiple DS Cores & QoL:** Choose between **DSperate**, **BananaDS**, and **melonDS**; includes **STEADY 1x fast-forward music + 1x SFX/cry mixer**, **Instant Text**, **2x Battle Speed**, **Auto Battle Text**, and full **Save Editor** support.
-- **Handheld-First UI:** D-pad category rail navigation (`UP/DOWN` stays strictly on categories, `LEFT/RIGHT` switches between categories and settings), resizable floating companion window (`Normal` / `Wide` / `Full Screen`), and scrollable small-screen dialogs & Online Hub panes.
+Whether you're exploring Johto, completing your National Pokédex, battling other trainers, or trading Pokémon between games, PokeFlower aims to bring everything together in one place.
 
 ---
 
-## Downloads & Supported Devices
+## ✨ Features
 
-Download builds from the [**Releases**](https://github.com/gamecorner-033/Pokeflower-hgreloaded/releases) page:
+### 🌐 PokeFlower Online Hub
 
-- **Android:** `PokeFlower-<version>.apk` (side-by-side install with separate app ID `com.pokeflower.hgreloaded`).
-- **iOS:** Unsigned `.ipa` (sideload via AltStore / SideStore / TrollStore).
-- **Windows:** `PokeFlower-<version>-windows-x86_64.zip` (extract and run `PokeFlower.exe`).
-- **Nintendo 3DS Note:** The `3ds/` homebrew target is for GB / GBC / GBA only and does not run `.nds` games. On 3DS, play HeartGold Reloaded or Boundless Black 2 natively via **TWiLight Menu++ / nds-bootstrap** — `.sav` files are cross-compatible with PokeFlower.
+A shared online ecosystem connecting supported Pokémon games.
+
+- **Online Battles:** Battle other players online directly through supported games.
+- **Global Leaderboards:** Compete with other trainers and track your progress.
+- **Trainer Profiles:** View trainer information, Pokémon parties, badges, achievements, and statistics.
+- **Cross-Game Trading:** Trade Pokémon between HeartGold Reloaded and Boundless Black 2.
+- **Global Trade System (GTS):** Deposit and search for Pokémon through the online trading system.
+- **Wonder Trade:** Exchange Pokémon with other players.
+- **Link Trade Rooms:** Connect with other trainers for direct trades.
+- **Shared Accounts:** Link multiple supported games under one PokeFlower trainer profile.
+
+The online infrastructure is designed to connect different generations of Pokémon games into one shared community.
 
 ---
 
-## Attribution & License
+### ⚔️ Online Multiplayer & Competitive Play
 
-PokeFlower is free software licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+PokeFlower expands the traditional Pokémon experience with online functionality.
 
-- **Upstream project:** PokeDaisy by its contributors — <https://gitlab.com/pokedaisy/pokedaisy>
-- **HeartGold Reloaded (`hg-engine`):** <https://github.com/gamecorner-033/Heartgold-Reloaded>
-- **Third-party emulator cores & libraries:** See `licenses/` and [`NOTICE`](NOTICE).
+- Native online battle support through the PFB1 protocol.
+- Multiplayer support across Android, iOS, and supported handheld/emulator environments.
+- Custom Wi-Fi Connection (WFC) infrastructure.
+- Automatic Gym Clear team recording.
+- Battle win tracking.
+- Global and game-specific competitive leaderboards.
+
+Supported multiplayer environments include DSperate, BananaDS, melonDS, and compatible hardware configurations.
+
+---
+
+### 🔄 Cross-Game Pokémon Trading
+
+One of PokeFlower's major features is the ability to trade Pokémon between different Pokémon generations.
+
+**Currently supported:**
+- Pokémon HeartGold Reloaded (Generation 4)
+- Pokémon Boundless Black 2 (Generation 5)
+
+**Trading features include:**
+- Global Trade System.
+- Wonder Trade.
+- Direct Link Trades.
+- Cross-game Pokémon conversion.
+- Automatic handling of supported species, forms, stats, moves, and text encodings.
+- Received Pokémon are transferred directly into the destination game's PC storage.
+
+PokeFlower handles the differences between Generation 4 and Generation 5 Pokémon data formats, allowing supported games to communicate with each other.
+
+---
+
+### 🪪 Trainer Card Studio
+
+Create and customize your own trainer identity with the built-in Trainer Card Studio.
+
+Inspired by PokeCharms-style trainer cards, this feature lets you build a personalized trainer profile that other players can see throughout the online ecosystem.
+
+**Customization includes:**
+- 4 Trainer Card templates: `HGSS`, `BW2`, `HOLO`, and `RETRO`.
+- 12 elemental and regional themes.
+- 9 trainer avatars.
+- 10 trainer classes.
+- 18 favorite-type badges.
+- Custom trainer motto.
+- Live Pokémon party sprites.
+- Shiny Pokémon support.
+- Badge progression and achievements.
+- Battle and trading statistics.
+
+Your Trainer Card automatically displays verified information from your connected game saves.
+
+---
+
+### 📱 Live Pokémon Companion
+
+PokeFlower isn't just an emulator. It also provides a companion interface that reads information directly from supported games.
+
+**Available companion features include:**
+- Live Pokémon party information.
+- Pokémon stats and details.
+- Move information and type effectiveness.
+- Expanded National Pokédex.
+- Pokémon evolution information.
+- Level-up learnsets.
+- Item bag information.
+- Repel HUD.
+- Move Advice.
+- In-game map and Pokégear information.
+- Battle information and HUD.
+- Full save editor functionality.
+
+---
+
+### 📖 Expanded Pokémon Support
+
+PokeFlower includes expanded Pokémon data support for its compatible ROM hacks.
+
+#### HeartGold Reloaded
+- Expanded National Pokédex through Generation 9.
+- Support for Pecharunt.
+- Custom Pokémon forms.
+- Custom stats and learnsets.
+- Custom evolutions.
+- Expanded move and item databases.
+- Updated Fairy-type effectiveness chart.
+- Custom Pokémon icon palettes.
+
+#### Boundless Black 2
+- Expanded 1,025-species National Pokédex.
+- 18-type effectiveness chart.
+- Expanded Unova and Johto maps.
+- 1 MB save support.
+- Live PC Box synchronization.
+
+---
+
+### 🎮 Emulator Features
+
+PokeFlower includes multiple emulator cores and quality-of-life improvements.
+
+- DSperate.
+- BananaDS.
+- melonDS.
+- Configurable emulation speed.
+- 2× Battle Speed.
+- Instant Text.
+- Automatic Battle Text.
+- Adjustable audio and sound-effect handling.
+- Save management.
+- Save editor integration.
+
+---
+
+### 🖥️ Multi-Platform Support
+
+PokeFlower is designed to work across multiple platforms, with platform-specific builds and features.
+
+- Android.
+- iOS (sideloaded builds).
+- Windows.
+- Additional handheld and emulator compatibility is available depending on the feature and platform.
+
+---
+
+## 🎮 Supported Games
+
+| Game | Support |
+| --- | --- |
+| Pokémon HeartGold Reloaded | Full companion and online integration |
+| Pokémon Boundless Black 2 | Companion and online integration |
+| Other compatible DS games | Emulator functionality varies |
+
+> **Important:** Some PokeFlower features depend on custom game modifications and are not available in vanilla Pokémon games.
+
+---
+
+## 📥 Downloads & Installation
+
+Official releases can be found here:  
+👉 [Download PokeFlower Releases](https://github.com/gamecorner-033/Pokeflower-hgreloaded/releases)
+
+### Android
+1. Download the latest PokeFlower APK.
+2. Install the APK on your Android device.
+3. Load a supported Pokémon game.
+4. Connect to the PokeFlower ecosystem and enjoy!
+
+PokeFlower uses its own Android package identifier (`com.pokeflower.hgreloaded`), allowing it to coexist with the original PokeDaisy application.
+
+### Windows
+1. Download the latest Windows release.
+2. Extract the ZIP archive.
+3. Run `PokeFlower.exe`.
+4. Load your supported game and save file.
+
+### iOS
+Unsigned IPA builds are available for sideloading through compatible installation tools such as AltStore, SideStore, or TrollStore.
+
+### Nintendo 3DS
+The included 3DS homebrew target supports Game Boy, Game Boy Color, and Game Boy Advance software, not Nintendo DS ROMs.
+
+For HeartGold Reloaded and Boundless Black 2, use **TWiLight Menu++** with **nds-bootstrap**. Compatible save files can be transferred between supported environments and PokeFlower.
+
+---
+
+## 🌍 Community & Links
+
+Join the community, follow development, and explore the projects behind PokeFlower.
+
+- **PokeFlower GitHub:** https://github.com/gamecorner-033/Pokeflower-hgreloaded
+- **Discord Community:** https://discord.gg/A7yHJXAQbS
+- **HeartGold Reloaded:** https://github.com/gamecorner-033/Heartgold-Reloaded
+- **HeartGold Reloaded on HackDex:** https://www.hackdex.app/hack/hg-reloaded
+- **Original PokeDaisy Project:** https://gitlab.com/pokedaisy/pokedaisy
+
+---
+
+## 🛠️ Development & Contributions
+
+PokeFlower is an actively developed project built upon the foundation of PokeDaisy.
+
+The project combines emulator development, game-data integration, custom ROM hack support, online infrastructure, and cross-generation Pokémon compatibility.
+
+Contributions, bug reports, feature suggestions, and community feedback are welcome.
+
+If you encounter a problem, please open an issue in the GitHub repository with:
+- Your device and operating system.
+- PokeFlower version.
+- The Pokémon game you are using.
+- A description of the issue.
+- Relevant logs or screenshots, if available.
+
+---
+
+## 📜 Credits & Licensing
+
+PokeFlower is distributed under the **GNU General Public License v3.0 (GPL-3.0)**.
+
+This project would not exist without the work of the original PokeDaisy developers and the wider open-source emulation community.
+
+**Credits:**
+- **PokeDaisy:** Original application and foundational code.
+- **PokeFlower:** Custom development, integration, expanded game support, online infrastructure, and additional features.
+- **HeartGold Reloaded:** Custom Generation 4 Pokémon game project.
+- **Boundless Black 2:** Custom Generation 5 Pokémon game project.
+- **Third-party libraries and emulator cores:** See `NOTICE` and the applicable third-party licenses.
+
+See the repository's `LICENSE` and `NOTICE` files for complete licensing and attribution information.
+
+---
+
+## ❤️ The Vision
+
+PokeFlower is about bringing the Pokémon community closer together.
+
+Different games, different generations, and different platforms shouldn't have to mean disconnected experiences.
+
+By combining custom Pokémon games, companion functionality, online multiplayer, competitive rankings, and cross-generation trading, PokeFlower aims to create a connected Pokémon ecosystem where your adventures extend beyond a single game.
+
+**One community. Multiple generations. One Pokémon ecosystem.**
+
+Welcome to PokeFlower. 🌸
