@@ -13,9 +13,9 @@ import java.net.URL
  */
 object AppUpdater {
 
-    const val SITE = "https://github.com/gamecorner-033/Pokeflower-hgreloaded"
+    const val SITE = "https://github.com/gamecorner-033/Pokeflower"
     const val RELEASES_PAGE = "$SITE/releases"
-    const val RELEASES_API = "https://api.github.com/repos/gamecorner-033/Pokeflower-hgreloaded/releases"
+    const val RELEASES_API = "https://api.github.com/repos/gamecorner-033/Pokeflower/releases"
 
     class Release(
         val version: String,

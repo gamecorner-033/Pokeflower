@@ -172,7 +172,7 @@ PokeFlower is designed to work across multiple platforms, with platform-specific
 ## 📥 Downloads & Installation
 
 Official releases can be found here:  
-👉 [Download PokeFlower Releases](https://github.com/gamecorner-033/Pokeflower-hgreloaded/releases)
+👉 [Download PokeFlower Releases](https://github.com/gamecorner-033/Pokeflower/releases)
 
 ### Android
 1. Download the latest PokeFlower APK.
@@ -202,7 +202,7 @@ For HeartGold Reloaded and Boundless Black 2, use **TWiLight Menu++** with **nds
 
 Join the community, follow development, and explore the projects behind PokeFlower.
 
-- **PokeFlower GitHub:** https://github.com/gamecorner-033/Pokeflower-hgreloaded
+- **PokeFlower GitHub:** https://github.com/gamecorner-033/Pokeflower
 - **Discord Community:** https://discord.gg/A7yHJXAQbS
 - **HeartGold Reloaded (HackDex):** https://www.hackdex.app/hack/hg-reloaded
 - **Original PokeDaisy Project:** https://gitlab.com/pokedaisy/pokedaisy
