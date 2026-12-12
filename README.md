@@ -204,8 +204,7 @@ Join the community, follow development, and explore the projects behind PokeFlow
 
 - **PokeFlower GitHub:** https://github.com/gamecorner-033/Pokeflower-hgreloaded
 - **Discord Community:** https://discord.gg/A7yHJXAQbS
-- **HeartGold Reloaded:** https://github.com/gamecorner-033/Heartgold-Reloaded
-- **HeartGold Reloaded on HackDex:** https://www.hackdex.app/hack/hg-reloaded
+- **HeartGold Reloaded (HackDex):** https://www.hackdex.app/hack/hg-reloaded
 - **Original PokeDaisy Project:** https://gitlab.com/pokedaisy/pokedaisy
 
 ---
