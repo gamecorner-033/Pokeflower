@@ -548,8 +548,7 @@ fun AppLogo(modifier: Modifier = Modifier) {
 
 /**
  * The PokeFlower emblem drawn smooth: five blossom petals (crimson-coral top petals transitioning to warm HeartGold
- * amber-gold lower petals), two emerald leaves peeking out at the lower sides, and a Poké Ball medallion center with
- * a golden button ring.
+ * amber-gold lower petals), two emerald leaves peeking out at the lower sides, and a clean red-and-white circle center.
  */
 fun DrawScope.drawModernLogo() {
     val s = size.minDimension
@@ -607,7 +606,7 @@ fun DrawScope.drawModernLogo() {
         }
     }
 
-    // Center Poké Ball medallion: dark outer ring, crimson top half, warm white bottom half, dark band, gold button ring.
+    // Center medallion: dark outer ring, crimson top half, warm white bottom half (no center divider band or button).
     val ballR = s * 0.21f
     drawCircle(ink, ballR + out * 0.9f, c)
     clipRect(bottom = c.y) {
@@ -616,11 +615,4 @@ fun DrawScope.drawModernLogo() {
     clipRect(top = c.y) {
         drawCircle(Brush.linearGradient(listOf(white, whiteLow), start = Offset(c.x, c.y), end = Offset(c.x, c.y + ballR)), ballR, c)
     }
-    // Horizontal divider band across the Poké Ball.
-    drawRect(ink, Offset(c.x - ballR, c.y - s * 0.022f), Size(ballR * 2f, s * 0.044f))
-    // Golden center button ring + warm white inner dot.
-    drawCircle(ink, s * 0.105f, c)
-    drawCircle(Brush.radialGradient(listOf(goldLight, amber), c, s * 0.085f), s * 0.078f, c)
-    drawCircle(ink, s * 0.052f, c)
-    drawCircle(white, s * 0.036f, c)
 }

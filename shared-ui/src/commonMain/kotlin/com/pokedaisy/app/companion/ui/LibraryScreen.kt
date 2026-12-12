@@ -412,7 +412,7 @@ fun LibraryFrame(
                 edge = PaddingValues(start = es, top = et, bottom = eb))
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 val sides = PaddingValues(start = if (left) 0.dp else es, end = if (right) 0.dp else ee)
-                if (showHeader) LibraryHeaderBar(if (compactTitle) "" else "POKéDAISY", m, compactActions = compactHeader, actions = header,
+                if (showHeader) LibraryHeaderBar(if (compactTitle) "" else "POKéFLOWER", m, compactActions = compactHeader, actions = header,
                     edge = PaddingValues(start = sides.calculateStartPadding(dir), end = sides.calculateEndPadding(dir), top = et))
                 if (topBar) LibraryNav(section, vertical = false, m, small, toolsBadge = toolsBadge, far = true, onPick = onSection,
                     edge = PaddingValues(start = sides.calculateStartPadding(dir), end = sides.calculateEndPadding(dir), top = if (showHeader) 0.dp else et))
