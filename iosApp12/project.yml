@@ -56,5 +56,6 @@ targets:
           - "$(inherited)"
           - "-lpkcore"
           - "-lz"
+          - "-lresolv"
           - "-lc++"
         ENABLE_BITCODE: NO
