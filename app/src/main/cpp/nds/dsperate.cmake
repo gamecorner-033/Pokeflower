@@ -86,6 +86,27 @@ dsperate_fix(gpu/render3d.cpp "reinterpret_cast<GatherNFn>(sh.gather4)" "reinter
 dsperate_fix(crypto/aes.c
     "#include \"aes.h\"" "#include \"core/crypto/aes.h\""
     "#if defined(__aarch64__) && defined(__GNUC__)" "#if defined(__aarch64__) && defined(__GNUC__) && !defined(__APPLE__)")
+# Apple Mach-O uses __TEXT,__const + leading underscore on C symbols instead of ELF .section .rodata / .previous.
+if(APPLE)
+    dsperate_fix(cheat/analog_db.cpp
+        [=["\t.section .rodata.dsperate_analog_db,\"a\",%progbits\n"]=]
+        [=["\t.section __TEXT,__const\n"]=]
+        [=["\t.globl dsperate_analog_db_begin\ndsperate_analog_db_begin:\n"]=]
+        [=["\t.globl _dsperate_analog_db_begin\n_dsperate_analog_db_begin:\n"]=]
+        [=["\t.globl dsperate_analog_db_end\ndsperate_analog_db_end:\n"]=]
+        [=["\t.globl _dsperate_analog_db_end\n_dsperate_analog_db_end:\n"]=]
+        [=["\t.previous\n"]=]
+        [=["\t.text\n"]=])
+    dsperate_fix(io/dsi_font.cpp
+        [=["\t.globl " sym "_begin\n" sym "_begin:\n"]=]
+        [=["\t.globl _" sym "_begin\n_" sym "_begin:\n"]=]
+        [=["\t.globl " sym "_end\n" sym "_end:\n"]=]
+        [=["\t.globl _" sym "_end\n_" sym "_end:\n"]=]
+        [=["\t.section .rodata.dsperate_dsi_font,\"a\",%progbits\n"]=]
+        [=["\t.section __TEXT,__const\n"]=]
+        [=["\t.previous\n"]=]
+        [=["\t.text\n"]=])
+endif()
 # DSperate and melonDS both bundle tiny-AES-c, each its own build of it (DSperate's has an ARMv8 path): its copy is
 # renamed in all of its sources so each core keeps its own.
 foreach(sym AES_CBC_decrypt_buffer AES_CTR_next_keystream AES_CTR_xcrypt_buffer AES_ECB_encrypt AES_ctx_set_iv AES_force_software AES_init_ctx AES_init_ctx_iv )

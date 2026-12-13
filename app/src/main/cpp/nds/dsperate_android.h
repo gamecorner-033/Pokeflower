@@ -8,6 +8,12 @@
 #ifdef __ANDROID__
 #include <sys/user.h>
 #endif
+#ifdef __APPLE__
+#include <sys/mman.h>
+#ifndef MAP_NORESERVE
+#define MAP_NORESERVE 0
+#endif
+#endif
 #undef PAGE_SIZE
 #undef PAGE_MASK
 
