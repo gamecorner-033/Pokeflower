@@ -44,6 +44,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.pokeflower.hgreloaded
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "12.0"
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         SWIFT_OBJC_BRIDGING_HEADER: PokeFlower12/PokeFlower12-Bridging-Header.h
         HEADER_SEARCH_PATHS:

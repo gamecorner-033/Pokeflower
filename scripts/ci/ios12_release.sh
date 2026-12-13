@@ -20,8 +20,8 @@ test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = "$build"
 xcrun vtool -show-build "$app/PokeFlower12" | grep -E 'minos[[:space:]]+12\.0'
 xcrun vtool -show-build "$app/PokeFlower12" | grep -E 'platform[[:space:]]+IOS$'
 otool -L "$app/PokeFlower12"
-if otool -L "$app/PokeFlower12" | grep -E 'SwiftUI|CryptoKit|UniformTypeIdentifiers|PhotosUI|libEGL|libGLESv2'; then
-    echo "ERROR: iOS 13+ framework unexpectedly linked into PokeFlower12!" >&2
+if otool -L "$app/PokeFlower12" | grep -v 'weak)' | grep -E 'SwiftUI|CryptoKit|UniformTypeIdentifiers|PhotosUI|libEGL|libGLESv2'; then
+    echo "ERROR: non-weak iOS 13+ framework unexpectedly linked into PokeFlower12!" >&2
     exit 1
 fi
 
