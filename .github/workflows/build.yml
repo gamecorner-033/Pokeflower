@@ -35,7 +35,7 @@ jobs:
         run: >-
           git submodule update --init --recursive
           third_party/mgba third_party/rcheevos third_party/melonds
-          third_party/dsperate third_party/bananads third_party/melonds-bananads third_party/zlib
+          third_party/dsperate third_party/bananads third_party/melonds-bananads third_party/zlib third_party/zstd
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
