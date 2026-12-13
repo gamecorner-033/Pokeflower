@@ -38,6 +38,7 @@ object BoundlessBlack2 {
     const val V1_0_8_SHA1 = "381dba947f2f8b9429ac31a816cd5e72313e2550"
     const val V1_0_9_SHA1 = "991eeed0106c972e325f1da3c90b2760769712ff"
     const val V1_0_10_SHA1 = "816de7f31deb7a487a78c0584fdab5cf836a00af"
+    const val V1_0_11_SHA1 = "fff7875fb2667eff08e0d88c2129860684fea761"
     /** The Definitive Edition's patched cart ([DEFINITIVE]), as its submitter's patcher made it. */
     const val DEFINITIVE_SHA1 = "ce5afaf57b246da29e7279cde92ec11bd1e94017"
     /** Its v1.0.9.3 (8 December 2026, the site's patch over a clean v1.0.9, CRC32 477667dd): the same ARM9 as
@@ -89,6 +90,12 @@ object BoundlessBlack2 {
         val arm9Size: Long = SIG_ARM9_SIZE,
         /** Where in those bytes [arm9Crc] starts: 0 the whole ARM9; [DEFINITIVE]'s from its packed part on ([buildOf]). */
         val crcFrom: Int = 0,
+        /** Where this build's ARM9 sits in the cart (0x20 header word). v1.0..v1.0.10 use [SIG_ARM9_OFFSET]; v1.0.11 moved to 0x1D176000. */
+        val arm9Offset: Long = SIG_ARM9_OFFSET,
+        /** Number of added TM/HM entries past TM95 ([NEW_MACHINE_COUNT] in v1.0..v1.0.10, 100 in v1.0.11). */
+        val newMachineCount: Int = NEW_MACHINE_COUNT,
+        /** Byte stride per added machine record (6 in v1.0..v1.0.10, 8 in v1.0.11). */
+        val newMachineStride: Int = 6,
     ) {
         /** "B2DEXEXT" as the game loaded its block: [dexData] - 0x100 ([Gen5ExtraDex]). Another copy 0x80 before the
          * bits is written only by its save code, so it's missing until the player saves in a session (both builds,
@@ -168,7 +175,10 @@ object BoundlessBlack2 {
      */
     val V1_0_10 = Build("v1.0.10", V1_0_10_SHA1, 0x11BBA091L, chart = 0xAE396, newSpecies = 0xA3ED2, itemIconGaps = 0xB0E34,
         itemIconGapCount = 287, newMachines = 0xB11C2, itcmInArm9 = 0xBCFDC, ramShift = 0x620, arm9Size = 0x910A4L)
-    val BUILDS = listOf(V1_0, V1_0_8, DEFINITIVE, OVERWORLD, V1_0_9, V1_0_10)
+    val V1_0_11 = Build("v1.0.11", V1_0_11_SHA1, 0x33D61749L, chart = 0xAEAAA, newSpecies = 0xA4462, itemIconGaps = 0xB19AC,
+        itemIconGapCount = 211, newMachines = 0xB1CBA, itcmInArm9 = 0xBE294, ramShift = 0xD34, arm9Size = 0x920A4L,
+        arm9Offset = 0x1D176000L, newMachineCount = 100, newMachineStride = 8)
+    val BUILDS = listOf(V1_0, V1_0_8, DEFINITIVE, OVERWORLD, V1_0_9, V1_0_10, V1_0_11)
 
     /** Builds the player's game kits describe (a kit's `[boundless]` table, GameKit.kt), looked at before [BUILDS]: a
      * kit naming the cart wins over the app's own row, like any kit for a game the app supports. Set by the activity when a
@@ -180,11 +190,11 @@ object BoundlessBlack2 {
     fun buildOf(read: (Long, Int) -> ByteArray?): Build? {
         val head = read(0, 0x30)?.takeIf { it.size == 0x30 } ?: return null
         if (asciiString(head, 0x0C, 4) != CODE || (head[0x1E].toInt() and 0xFF) != REV ||
-            asciiString(head, 0, TITLE.length) != TITLE ||
-            u32le(head, SIG_OFFSET.toInt()) != SIG_ARM9_OFFSET) return null
+            asciiString(head, 0, TITLE.length) != TITLE) return null
+        val arm9Off = u32le(head, SIG_OFFSET.toInt())
         val size = u32le(head, 0x2C)
-        val sized = (kitBuilds + BUILDS).filter { it.arm9Size == size }.ifEmpty { return null }
-        val arm9 = read(SIG_ARM9_OFFSET, size.toInt())?.takeIf { it.size == size.toInt() } ?: return null
+        val sized = (kitBuilds + BUILDS).filter { it.arm9Offset == arm9Off && it.arm9Size == size }.ifEmpty { return null }
+        val arm9 = read(arm9Off, size.toInt())?.takeIf { it.size == size.toInt() } ?: return null
         return sized.firstOrNull { it.crcFrom < arm9.size && crc32(arm9, it.crcFrom) == it.arm9Crc }
     }
 

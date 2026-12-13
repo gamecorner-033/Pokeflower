@@ -430,8 +430,10 @@ int pk_nds_boundless_black2(const uint8_t* rom, uint32_t romLen)
     const uint8_t* o = rom + 0x20;
     const uint8_t* z = rom + 0x2C;
     uint32_t size = (uint32_t) (z[0] | z[1] << 8 | z[2] << 16 | (uint32_t) z[3] << 24);
-    return (uint32_t) (o[0] | o[1] << 8 | o[2] << 16 | (uint32_t) o[3] << 24) == 0x1D0DA000u &&
-        (size == 0x900A4u || size == 0x902A4u || size == 0x93D90u || size == 0x91564u || size == 0x910A4u || (kitArm9Size != 0 && size == kitArm9Size));
+    uint32_t offset = (uint32_t) (o[0] | o[1] << 8 | o[2] << 16 | (uint32_t) o[3] << 24);
+    return (offset == 0x1D0DA000u &&
+        (size == 0x900A4u || size == 0x902A4u || size == 0x93D90u || size == 0x91564u || size == 0x910A4u || (kitArm9Size != 0 && size == kitArm9Size))) ||
+        (offset == 0x1D176000u && size == 0x920A4u);
 }
 
 const PkNdsFieldGame* pk_nds_field_game_rom(const uint8_t* rom, uint32_t romLen)

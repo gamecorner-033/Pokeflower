@@ -205,7 +205,7 @@ class BoundlessBlack2Test {
             assertFalse(BoundlessBlack2.matches(read))
             // ... but still Boundless Black 2, so NOT SUPPORTED names it and the builds that are.
             assertTrue(BoundlessBlack2.isAnyBuild(read))
-            assertEquals("this Boundless Black 2 build isn't supported: v1.0, v1.0.8, v1.0.9, v1.0.10, the Definitive Edition and the " +
+            assertEquals("this Boundless Black 2 build isn't supported: v1.0, v1.0.8, v1.0.9, v1.0.10, v1.0.11, the Definitive Edition and the " +
                 "Overworld Encounters add-on are (PATCH A ROM makes v1.0.10 from a clean Black 2)", BoundlessBlack2.UNSUPPORTED_BUILD)
         }
         assertTrue(BoundlessBlack2.isAnyBuild { off, len -> java.io.RandomAccessFile(rom, "r").use { f -> ByteArray(len).also { f.seek(off); f.readFully(it) } } })
