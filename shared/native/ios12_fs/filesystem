@@ -1,0 +1,9 @@
+#pragma once
+
+// Drop-in C++17 std::filesystem implementation for iOS 12.0 deployment targets
+// (Apple libc++ restricts std::filesystem to iOS 13.0+ at both compile and link time).
+#include "ghc_filesystem.hpp"
+
+namespace std {
+namespace filesystem = ::ghc::filesystem;
+}

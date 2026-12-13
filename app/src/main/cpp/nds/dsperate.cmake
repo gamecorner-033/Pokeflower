@@ -109,6 +109,8 @@ if(APPLE)
         [=["\t.section __TEXT,__const\n"]=]
         [=["\t.previous\n"]=]
         [=["\t.text\n"]=])
+    dsperate_fix(io/dsi_nand_launch.cpp
+        "std::ofstream f(fs::path(dir) / name," "std::ofstream f((fs::path(dir) / name).c_str(),")
 endif()
 # DSperate and melonDS both bundle tiny-AES-c, each its own build of it (DSperate's has an ARMv8 path): its copy is
 # renamed in all of its sources so each core keeps its own.
