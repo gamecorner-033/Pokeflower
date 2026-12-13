@@ -109,8 +109,18 @@ if(APPLE)
         [=["\t.section __TEXT,__const\n"]=]
         [=["\t.previous\n"]=]
         [=["\t.text\n"]=])
-    dsperate_fix(io/dsi_nand_launch.cpp
-        "std::ofstream f(fs::path(dir) / name," "std::ofstream f((fs::path(dir) / name).c_str(),")
+    if(IOS AND CMAKE_OSX_DEPLOYMENT_TARGET VERSION_LESS 13.0)
+        dsperate_fix(io/dsi_nand_launch.cpp
+            "#include <filesystem>" "#include \"ghc_filesystem.hpp\""
+            "namespace fs = std::filesystem;" "namespace fs = ::ghc::filesystem;"
+            "std::ofstream f(fs::path(dir) / name," "std::ofstream f((fs::path(dir) / name).c_str(),")
+        dsperate_fix(io/dsi_nand_persist.cpp
+            "#include <filesystem>" "#include \"ghc_filesystem.hpp\""
+            "namespace fs = std::filesystem;" "namespace fs = ::ghc::filesystem;")
+        dsperate_fix(io/dsi_sd_card.cpp
+            "#include <filesystem>" "#include \"ghc_filesystem.hpp\""
+            "namespace fs = std::filesystem;" "namespace fs = ::ghc::filesystem;")
+    endif()
 endif()
 # DSperate and melonDS both bundle tiny-AES-c, each its own build of it (DSperate's has an ARMv8 path): its copy is
 # renamed in all of its sources so each core keeps its own.

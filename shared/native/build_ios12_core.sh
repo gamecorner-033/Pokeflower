@@ -18,6 +18,22 @@ for sub in "third_party/mgba/CMakeLists.txt" "third_party/rcheevos/include/rc_cl
     fi
 done
 
+# Redirect melonDS FATStorage std::filesystem -> ghc::filesystem for iOS 12 without modifying submodule patches permanently
+restore_melonds() {
+    git -C "$root/third_party/melonds" checkout -- src/FATStorage.h src/FATStorage.cpp 2>/dev/null || true
+}
+trap restore_melonds EXIT
+python3 - "$root/third_party/melonds" <<'PYEOF'
+import pathlib, sys
+m = pathlib.Path(sys.argv[1])
+for rel in ("src/FATStorage.h", "src/FATStorage.cpp"):
+    p = m / rel
+    t = p.read_text(encoding="utf-8")
+    t = t.replace("#include <filesystem>", '#include "ghc_filesystem.hpp"')
+    t = t.replace("std::filesystem", "::ghc::filesystem")
+    p.write_text(t, encoding="utf-8")
+PYEOF
+
 build="$out/cmake-ios12-arm64"
 cmake -S "$here" -B "$build" -G "Unix Makefiles" \
     -DCMAKE_SYSTEM_NAME=iOS \

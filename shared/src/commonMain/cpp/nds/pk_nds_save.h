@@ -4,7 +4,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#if defined(__APPLE__) && defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && __IPHONE_OS_VERSION_MIN_REQUIRED < 130000
+#include "ghc_filesystem.hpp"
+#else
 #include <filesystem>
+#endif
 #include <sys/stat.h>
 #include <string>
 #include <vector>
@@ -45,7 +49,11 @@ inline bool writeBatteryInPlace(const std::string& destination, const uint8_t* b
 inline bool replaceBatteryFile(const std::string& path, const uint8_t* bytes, size_t count)
 {
     // A save can be linked to another folder. Replace the data at the target and keep the link.
+#if defined(__APPLE__) && defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && __IPHONE_OS_VERSION_MIN_REQUIRED < 130000
+    namespace fs = ::ghc::filesystem;
+#else
     namespace fs = std::filesystem;
+#endif
     fs::path resolved(path);
     for (int links = 0;; ++links) {
         std::error_code error;
