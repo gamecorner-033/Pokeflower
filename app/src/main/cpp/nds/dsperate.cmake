@@ -88,6 +88,9 @@ dsperate_fix(crypto/aes.c
     "#if defined(__aarch64__) && defined(__GNUC__)" "#if defined(__aarch64__) && defined(__GNUC__) && !defined(__APPLE__)")
 # Apple Mach-O uses __TEXT,__const + leading underscore on C symbols instead of ELF .section .rodata / .previous.
 if(APPLE)
+    target_compile_definitions(dsperate_core PRIVATE
+        "DSPERATE_DSI_FONT_DIR=\"${DSPERATE_DIR}/src/core/io/dsi_font\""
+        "DSPERATE_ANALOG_DB_DIR=\"${DSPERATE_DIR}/src/core/cheat/analog_db\"")
     dsperate_fix(cheat/analog_db.cpp
         [=["\t.section .rodata.dsperate_analog_db,\"a\",%progbits\n"]=]
         [=["\t.section __TEXT,__const\n"]=]
