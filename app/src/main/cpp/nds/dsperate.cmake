@@ -83,7 +83,9 @@ dsperate_fix(gpu/kernels_neon.cpp
 # clang won't reinterpret_cast a const void* to a function pointer ("casts away qualifiers"); GCC does.
 dsperate_fix(gpu/render3d.cpp "reinterpret_cast<GatherNFn>(sh.gather4)" "reinterpret_cast<GatherNFn>(const_cast<void*>(sh.gather4))")
 # Apple iOS/macOS arm64 has no <sys/auxv.h>; fall back to portable software AES on Apple targets.
-dsperate_fix(crypto/aes.c "#if defined(__aarch64__) && defined(__GNUC__)" "#if defined(__aarch64__) && defined(__GNUC__) && !defined(__APPLE__)")
+dsperate_fix(crypto/aes.c
+    "#include \"aes.h\"" "#include \"core/crypto/aes.h\""
+    "#if defined(__aarch64__) && defined(__GNUC__)" "#if defined(__aarch64__) && defined(__GNUC__) && !defined(__APPLE__)")
 # DSperate and melonDS both bundle tiny-AES-c, each its own build of it (DSperate's has an ARMv8 path): its copy is
 # renamed in all of its sources so each core keeps its own.
 foreach(sym AES_CBC_decrypt_buffer AES_CTR_next_keystream AES_CTR_xcrypt_buffer AES_ECB_encrypt AES_ctx_set_iv AES_force_software AES_init_ctx AES_init_ctx_iv )
