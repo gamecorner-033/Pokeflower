@@ -160,8 +160,45 @@ jobs:
             dist-ios/source.json
           if-no-files-found: error
 
+  ios12-ipa:
+    runs-on: macos-latest
+    needs: checks
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Init iOS 12 submodules (mGBA, rcheevos, melonDS, DSperate, zlib)
+        run: >-
+          git submodule update --init --recursive
+          third_party/mgba third_party/rcheevos third_party/melonds third_party/dsperate third_party/zlib
+      - name: Build iOS 12.0 native core (DSperate + melonDS + mGBA) & generate Xcode project
+        run: |
+          chmod +x scripts/ci/xcodegen.sh scripts/ci/ios12_release.sh shared/native/build_ios12_core.sh
+          shared/native/build_ios12_core.sh
+          XCODEGEN="$(scripts/ci/xcodegen.sh)"
+          (cd iosApp12 && "$XCODEGEN")
+      - name: Build unsigned iOS 12.5.1-compatible IPA
+        run: |
+          if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+            pf_num="${version##*pokeflower.}"
+            build_num=$((28 + pf_num))
+          else
+            version="$(sed -n 's/^ *versionName =.*"\(.*\)"/\1/p' app/build.gradle.kts)"
+            build_num="$(sed -n 's/^ *versionCode =.*else \([0-9]*\)/\1/p' app/build.gradle.kts)"
+          fi
+          ios_ver="${version%%-*}"
+          scripts/ci/ios12_release.sh "$ios_ver" "$build_num" dist-ios12 "PokeFlower-${version}-iOS12.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios12-ipa
+          path: dist-ios12/PokeFlower-*-iOS12.ipa
+          if-no-files-found: error
+
   release:
-    needs: [checks, android-apk, windows-zip, ios-ipa]
+    needs: [checks, android-apk, windows-zip, ios-ipa, ios12-ipa]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     steps:

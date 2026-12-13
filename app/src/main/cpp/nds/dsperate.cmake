@@ -18,6 +18,10 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
 elseif(ANDROID_ABI STREQUAL "armeabi-v7a")
     # Its ARMv7 recompiler: melonDS has no JIT on 32-bit ARM, which is why the 32-bit devices need this core.
     set(DSPERATE_HOST_ARM32 ON)
+elseif(IOS)
+    # Stock iOS (including iOS 12.5.1 on A7 arm64) runs interpreter + NEON kernels with no JIT.
+    set(DSPERATE_JIT OFF)
+    set(DSPERATE_NEON ON)
 else()
     # x86_64 (the emulator): the interpreter, no NEON kernels.
     set(DSPERATE_JIT OFF)

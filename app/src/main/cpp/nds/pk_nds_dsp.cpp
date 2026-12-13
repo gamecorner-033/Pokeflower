@@ -24,7 +24,9 @@
 #include "core/state/state.h"
 #include "core/cpu/jit/jit.h"
 
+#ifdef __ANDROID__
 #include <android/log.h>
+#endif
 #include <unistd.h>
 
 #include <algorithm>
@@ -40,10 +42,15 @@
 #include <zlib.h>
 
 #define LOG_TAG "pokedaisy/nds"
+#ifdef __ANDROID__
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+#else
+#define LOGI(...) do { fprintf(stderr, "[I/" LOG_TAG "] "); fprintf(stderr, __VA_ARGS__); fprintf(stderr, "\n"); } while (0)
+#define LOGE(...) do { fprintf(stderr, "[E/" LOG_TAG "] "); fprintf(stderr, __VA_ARGS__); fprintf(stderr, "\n"); } while (0)
+#endif
 
-#if defined(__ANDROID__) && __ANDROID_API__ < 28
+#if (defined(__ANDROID__) && __ANDROID_API__ < 28) || (defined(__APPLE__) && defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && __IPHONE_OS_VERSION_MIN_REQUIRED < 130000)
 // dsperate_android.h: DSperate's buffers come from aligned_alloc (API 28) and go back through free().
 extern "C" __attribute__((visibility("hidden"))) void* aligned_alloc(size_t alignment, size_t size)
 {

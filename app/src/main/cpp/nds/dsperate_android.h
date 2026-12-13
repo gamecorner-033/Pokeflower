@@ -5,13 +5,15 @@
 // own constants of those names (mem/page_table.h: its 2 KB guest page) into numbers. Included first, then undefined:
 // their include guards keep them from coming back.
 #include <limits.h>
+#ifdef __ANDROID__
 #include <sys/user.h>
+#endif
 #undef PAGE_SIZE
 #undef PAGE_MASK
 
 #include <stddef.h>
-// aligned_alloc is API 28; the app runs from 26. pk_nds_dsp.cpp defines it (posix_memalign: free() releases it).
-#if defined(__ANDROID__) && __ANDROID_API__ < 28
+// aligned_alloc is Android API 28+ and iOS 13.0+; pk_nds_dsp.cpp defines a posix_memalign fallback for older targets.
+#if (defined(__ANDROID__) && __ANDROID_API__ < 28) || (defined(__APPLE__) && defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && __IPHONE_OS_VERSION_MIN_REQUIRED < 130000)
 #ifdef __cplusplus
 extern "C"
 #endif
