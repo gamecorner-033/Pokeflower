@@ -104,6 +104,16 @@ interface ItemUse {
     fun takeOnlinePc(box: Int, slot: Int, personality: Long, done: (ByteArray?) -> Unit) = done(null)
     fun placeOnlinePc(pk4: ByteArray, preferBox: Int = -1, preferSlot: Int = -1, done: (Pair<Int, Int>?) -> Unit) = done(null)
 
+    /** PF-3B PokeLab: currency-gated PC Box Pokémon editor (deducts live in-game Pokédollars). */
+    fun applyPokeLab(
+        box: Int,
+        slot: Int,
+        personality: Long,
+        badges: Int,
+        action: com.pokedaisy.app.companion.data.PokeLabAction,
+        done: (com.pokedaisy.app.companion.data.PokeLabResult) -> Unit,
+    ) = done(com.pokedaisy.app.companion.data.PokeLabResult(false, "PokeLab unavailable."))
+
     /** Live Gen 4 Party + Main RAM mailbox access for PokeFlower-native Online Battles (all DS cores). */
     fun canOnlineBattle(): Boolean = false
     fun readOnlineParty(done: (List<ByteArray>) -> Unit) = done(emptyList())

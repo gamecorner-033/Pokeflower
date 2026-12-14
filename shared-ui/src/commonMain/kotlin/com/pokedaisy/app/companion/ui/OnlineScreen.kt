@@ -142,6 +142,7 @@ private sealed class PcPickPurpose {
     data object GtsDeposit : PcPickPurpose()
     data object WonderTrade : PcPickPurpose()
     data object BankDeposit : PcPickPurpose()
+    data object PokeLabPick : PcPickPurpose()
     data class GtsTrade(val listing: HubGtsListing) : PcPickPurpose()
     data class RoomOffer(val code: String) : PcPickPurpose()
 }
@@ -154,6 +155,17 @@ private suspend fun ItemUse.takeOnlinePcSuspend(box: Int, slot: Int, personality
 
 private suspend fun ItemUse.placeOnlinePcSuspend(pk4: ByteArray, preferBox: Int = -1, preferSlot: Int = -1): Pair<Int, Int>? =
     suspendCancellableCoroutine { cont -> placeOnlinePc(pk4, preferBox, preferSlot) { if (cont.isActive) cont.resume(it) } }
+
+private suspend fun ItemUse.applyPokeLabSuspend(
+    box: Int,
+    slot: Int,
+    personality: Long,
+    badges: Int,
+    action: com.pokedaisy.app.companion.data.PokeLabAction,
+): com.pokedaisy.app.companion.data.PokeLabResult =
+    suspendCancellableCoroutine { cont ->
+        applyPokeLab(box, slot, personality, badges, action) { if (cont.isActive) cont.resume(it) }
+    }
 
 private suspend fun deliverOnlineTradeMon(
     use: ItemUse,
@@ -228,6 +240,9 @@ fun OnlineScreen(
     var pcSlots by remember { mutableStateOf<List<Gen4PcSlot>>(emptyList()) }
     var pcLoading by remember { mutableStateOf(false) }
     var bankMons by remember { mutableStateOf<List<HubBankMon>>(emptyList()) }
+    var pokeLabSlot by remember { mutableStateOf<Gen4PcSlot?>(null) }
+    var pokeLabBusy by remember { mutableStateOf(false) }
+    var pokeLabMoneyOverride by remember { mutableStateOf<Long?>(null) }
     var battleFormat by remember { mutableStateOf("SINGLES") }
     var battleLevelRule by remember { mutableStateOf("LV50") }
     var chatInput by remember { mutableStateOf("") }
@@ -405,6 +420,10 @@ fun OnlineScreen(
                         showNotice("Bank deposit failed — Pokémon returned to Box ${chosen.box + 1}.")
                     }
                 }
+                is PcPickPurpose.PokeLabPick -> {
+                    pokeLabMoneyOverride = null
+                    pokeLabSlot = chosen
+                }
                 is PcPickPurpose.RoomOffer -> {
                     myRoomOfferSlot = chosen
                     val updated = withContext(Dispatchers.IO) {
@@ -482,11 +501,49 @@ fun OnlineScreen(
         }
     }
 
-    // Back closes card editor, PC picker, or open trainer profile before leaving the tab
-    CompanionBackHandler(enabled = editingCardPlayer != null || pcPickPurpose != null || openProfile != null) {
-        if (editingCardPlayer != null) editingCardPlayer = null
+    // Back closes PokeLab, card editor, PC picker, or open trainer profile before leaving the tab
+    CompanionBackHandler(enabled = pokeLabSlot != null || editingCardPlayer != null || pcPickPurpose != null || openProfile != null) {
+        if (pokeLabSlot != null) pokeLabSlot = null
+        else if (editingCardPlayer != null) editingCardPlayer = null
         else if (pcPickPurpose != null) pcPickPurpose = null
         else openProfile = null
+    }
+
+    pokeLabSlot?.let { labMon ->
+        val badges = OnlineHubClient.badgesMaskFor(snapshot).countOneBits()
+        val liveMoney = pokeLabMoneyOverride ?: (snapshot.money?.toLong() ?: 0L)
+        PokeLabSheet(
+            slot = labMon,
+            myGameId = myGameId,
+            money = liveMoney,
+            badges = badges,
+            busy = pokeLabBusy,
+            notice = notice,
+            onApply = { action ->
+                val use = itemUse ?: return@PokeLabSheet
+                if (pokeLabBusy) return@PokeLabSheet
+                scope.launch {
+                    pokeLabBusy = true
+                    val res = use.applyPokeLabSuspend(labMon.box, labMon.slot, labMon.personality, badges, action)
+                    showNotice(res.message)
+                    if (res.newMoney != null) pokeLabMoneyOverride = res.newMoney
+                    if (res.ok) {
+                        val refreshed = use.readOnlinePcSuspend()
+                            .firstOrNull { it.box == labMon.box && it.slot == labMon.slot }
+                        if (refreshed != null) pokeLabSlot = refreshed
+                    }
+                    pokeLabBusy = false
+                }
+            },
+            onPickAnother = {
+                pokeLabSlot = null
+                openPcPicker(PcPickPurpose.PokeLabPick)
+            },
+            onClose = { pokeLabSlot = null },
+            m = m,
+            small = small,
+        )
+        return
     }
 
     // Controller B / BACK steps out of PC picker, Trainer profile, and GTS inbox before leaving the tab.
@@ -887,10 +944,11 @@ fun OnlineScreen(
             OnlineSubTab.BANK -> BankPane(
                 mons = bankMons,
                 myGameId = myGameId,
-                canPcTrade = itemUse?.canOnlinePcTrade() == true,
+                canPcTrade = itemUse?.canOnlinePc() == true,
                 loading = loading,
                 speciesName = { speciesName(it) },
                 onDeposit = { openPcPicker(PcPickPurpose.BankDeposit) },
+                onOpenPokeLab = { openPcPicker(PcPickPurpose.PokeLabPick) },
                 onWithdraw = { mon ->
                     itemUse?.let { use ->
                         scope.launch {
@@ -956,6 +1014,7 @@ private fun BankPane(
     loading: Boolean,
     speciesName: (Int) -> String,
     onDeposit: () -> Unit,
+    onOpenPokeLab: () -> Unit,
     onWithdraw: (HubBankMon) -> Unit,
     m: ScreenMetrics,
     small: ScreenMetrics,
@@ -973,13 +1032,22 @@ private fun BankPane(
                 OptionColors.valueShadow,
                 small,
             )
-            OptionButton(
-                label = if (canPcTrade) "DEPOSIT PC" else "PC UNAVAIL",
-                m = small,
-                emphasis = canPcTrade,
-                enabled = canPcTrade,
-                onClick = onDeposit,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(m.u * 2)) {
+                OptionButton(
+                    label = "POKELAB",
+                    m = small,
+                    emphasis = canPcTrade,
+                    enabled = canPcTrade,
+                    onClick = onOpenPokeLab,
+                )
+                OptionButton(
+                    label = if (canPcTrade) "DEPOSIT PC" else "PC UNAVAIL",
+                    m = small,
+                    emphasis = canPcTrade,
+                    enabled = canPcTrade,
+                    onClick = onDeposit,
+                )
+            }
         }
         GbaText(
             "Store & move Pokémon freely between HG Reloaded and Boundless Black 2.",

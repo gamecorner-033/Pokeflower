@@ -1,0 +1,349 @@
+package com.pokedaisy.app.companion.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.pokedaisy.app.companion.data.CrossGameMon
+import com.pokedaisy.app.companion.data.Gen4PcSlot
+import com.pokedaisy.app.companion.data.HubGameId
+import com.pokedaisy.app.companion.data.POKELAB_BALLS
+import com.pokedaisy.app.companion.data.POKELAB_NATURES
+import com.pokedaisy.app.companion.data.PokeLabAction
+import com.pokedaisy.app.companion.data.PokeLabEngine
+import com.pokedaisy.app.companion.data.PokeLabStat
+import com.pokedaisy.app.companion.data.speciesName
+
+private val QUICK_NATURES = listOf(3, 13, 15, 10, 5, 8, 20, 23) // Adamant, Jolly, Modest, Timid, Bold, Impish, Calm, Careful
+
+@Composable
+internal fun PokeLabSheet(
+    slot: Gen4PcSlot,
+    myGameId: String,
+    money: Long,
+    badges: Int,
+    busy: Boolean,
+    notice: String?,
+    onApply: (PokeLabAction) -> Unit,
+    onPickAnother: () -> Unit,
+    onClose: () -> Unit,
+    m: ScreenMetrics,
+    small: ScreenMetrics,
+) {
+    val isGen5 = HubGameId.isGen5(myGameId)
+    val decoded = remember(slot.pk4, myGameId) {
+        if (isGen5) CrossGameMon.decodePk5(slot.pk4, myGameId)
+        else CrossGameMon.decodePk4(slot.pk4, myGameId)
+    }
+    var selectedNature by remember(slot.personality) {
+        mutableIntStateOf(decoded?.nature?.coerceIn(0, 24) ?: 0)
+    }
+    var selectedBallIdx by remember(slot.personality) {
+        val curBall = decoded?.pokeball ?: 4
+        val idx = POKELAB_BALLS.indexOfFirst { it.first == curBall }.coerceAtLeast(0)
+        mutableIntStateOf(idx)
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(m.u * 4),
+        verticalArrangement = Arrangement.spacedBy(m.u * 4),
+    ) {
+        // Header bar
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                GbaText("POKELAB STUDIO", OptionColors.value, OptionColors.valueShadow, m)
+                GbaText(
+                    "₽$money  ·  $badges BADGES  ·  Box ${slot.box + 1}",
+                    OptionColors.muted,
+                    OptionColors.mutedShadow,
+                    small,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
+                OptionButton("SWAP MON", small, onClick = onPickAnother)
+                OptionButton("BACK", small, onClick = onClose)
+            }
+        }
+
+        if (!notice.isNullOrBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(OptionColors.rowSelected)
+                    .padding(horizontal = m.u * 4, vertical = m.u * 2),
+            ) {
+                GbaText(notice, OptionColors.value, OptionColors.valueShadow, small, maxLines = 2)
+            }
+        }
+
+        if (decoded == null) {
+            GbaText("Could not decode Pokémon data.", OptionColors.muted, OptionColors.mutedShadow, small)
+            return@Column
+        }
+
+        val name = decoded.nickname.ifBlank { speciesName(decoded.nationalSpecies) }
+        val shinyTag = if (decoded.shiny) " ★" else ""
+        val natName = POKELAB_NATURES.getOrElse(decoded.nature) { "?" }
+        val totalEvs = PokeLabEngine.totalEvs(decoded)
+
+        // Summary card
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .background(OptionColors.rowSelected.copy(alpha = 0.5f))
+                .border(m.u, OptionColors.muted.copy(alpha = 0.4f))
+                .padding(m.u * 4),
+            verticalArrangement = Arrangement.spacedBy(m.u * 2),
+        ) {
+            GbaText(
+                "$name$shinyTag  ·  $natName  ·  Frd ${decoded.friendship}",
+                OptionColors.value,
+                OptionColors.valueShadow,
+                small,
+            )
+            GbaText(
+                "IVs: HP ${PokeLabEngine.ivOf(decoded, PokeLabStat.HP)} / Atk ${PokeLabEngine.ivOf(decoded, PokeLabStat.ATK)} / Def ${PokeLabEngine.ivOf(decoded, PokeLabStat.DEF)} / SpA ${PokeLabEngine.ivOf(decoded, PokeLabStat.SPA)} / SpD ${PokeLabEngine.ivOf(decoded, PokeLabStat.SPDEF)} / Spd ${PokeLabEngine.ivOf(decoded, PokeLabStat.SPD)}",
+                OptionColors.muted,
+                OptionColors.mutedShadow,
+                small,
+                maxLines = 2,
+            )
+            GbaText(
+                "EVs ($totalEvs/510): HP ${decoded.evHp} / Atk ${decoded.evAtk} / Def ${decoded.evDef} / SpA ${decoded.evSpAtk} / SpD ${decoded.evSpDef} / Spd ${decoded.evSpd}",
+                OptionColors.muted,
+                OptionColors.mutedShadow,
+                small,
+                maxLines = 2,
+            )
+        }
+
+        // Scrollable services
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.spacedBy(m.u * 5),
+        ) {
+            // 1. Nature Mint
+            item {
+                val action = PokeLabAction.SetNature(selectedNature)
+                val unlocked = badges >= action.minBadges
+                val canAfford = money >= action.costMoney
+                LabSection("NATURE MINT  (₽15,000 · 3+ Badges)", small, m) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OptionButton("<", small, onClick = { selectedNature = (selectedNature + 24) % 25 })
+                        GbaText(
+                            POKELAB_NATURES[selectedNature],
+                            OptionColors.value,
+                            OptionColors.valueShadow,
+                            small,
+                            Modifier.weight(1f),
+                        )
+                        OptionButton(">", small, onClick = { selectedNature = (selectedNature + 1) % 25 })
+                        OptionButton(
+                            label = if (!unlocked) "LOCKED" else "BUY ₽15K",
+                            m = small,
+                            emphasis = unlocked && canAfford && !busy,
+                            enabled = unlocked && canAfford && !busy,
+                            onClick = { onApply(action) },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                    ) {
+                        for (nIdx in QUICK_NATURES.take(4)) {
+                            OptionButton(
+                                label = POKELAB_NATURES[nIdx].take(4).uppercase(),
+                                m = small,
+                                emphasis = selectedNature == nIdx,
+                                onClick = { selectedNature = nIdx },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 2. Hyper Training (IV -> 31)
+            item {
+                val unlocked = badges >= 8
+                val canAfford = money >= 25_000L
+                LabSection("HYPER TRAINING → 31 IV  (₽25,000 · 8+ Badges)", small, m) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                    ) {
+                        for (st in listOf(PokeLabStat.HP, PokeLabStat.ATK, PokeLabStat.DEF)) {
+                            val cur = PokeLabEngine.ivOf(decoded, st)
+                            OptionButton(
+                                label = "${st.label} $cur",
+                                m = small,
+                                emphasis = unlocked && canAfford && cur < 31 && !busy,
+                                enabled = unlocked && canAfford && cur < 31 && !busy,
+                                onClick = { onApply(PokeLabAction.HyperTrainIv(st)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                    ) {
+                        for (st in listOf(PokeLabStat.SPA, PokeLabStat.SPDEF, PokeLabStat.SPD)) {
+                            val cur = PokeLabEngine.ivOf(decoded, st)
+                            OptionButton(
+                                label = "${st.label} $cur",
+                                m = small,
+                                emphasis = unlocked && canAfford && cur < 31 && !busy,
+                                enabled = unlocked && canAfford && cur < 31 && !busy,
+                                onClick = { onApply(PokeLabAction.HyperTrainIv(st)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. EV Training & Reset
+            item {
+                val canAfford = money >= 5_000L
+                LabSection("EV TRAINING +100 / RESET  (₽5,000 · Anytime)", small, m) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                    ) {
+                        for (st in listOf(PokeLabStat.HP, PokeLabStat.ATK, PokeLabStat.DEF)) {
+                            val cur = PokeLabEngine.evOf(decoded, st)
+                            val canAdd = canAfford && cur < 252 && totalEvs < 510 && !busy
+                            OptionButton(
+                                label = "+${st.label}",
+                                m = small,
+                                emphasis = canAdd,
+                                enabled = canAdd,
+                                onClick = { onApply(PokeLabAction.BoostEv(st, 100)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                    ) {
+                        for (st in listOf(PokeLabStat.SPA, PokeLabStat.SPDEF, PokeLabStat.SPD)) {
+                            val cur = PokeLabEngine.evOf(decoded, st)
+                            val canAdd = canAfford && cur < 252 && totalEvs < 510 && !busy
+                            OptionButton(
+                                label = "+${st.label}",
+                                m = small,
+                                emphasis = canAdd,
+                                enabled = canAdd,
+                                onClick = { onApply(PokeLabAction.BoostEv(st, 100)) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    OptionButton(
+                        label = "RESET ALL EVs (₽5,000)",
+                        m = small,
+                        emphasis = canAfford && totalEvs > 0 && !busy,
+                        enabled = canAfford && totalEvs > 0 && !busy,
+                        onClick = { onApply(PokeLabAction.ResetEvs) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            // 4. Poké Ball Swap
+            item {
+                val (ballId, ballName) = POKELAB_BALLS[selectedBallIdx]
+                val canAfford = money >= 2_000L
+                LabSection("POKÉ BALL SWAP  (₽2,000 · Anytime)", small, m) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OptionButton("<", small, onClick = { selectedBallIdx = (selectedBallIdx + POKELAB_BALLS.size - 1) % POKELAB_BALLS.size })
+                        GbaText(ballName, OptionColors.value, OptionColors.valueShadow, small, Modifier.weight(1f))
+                        OptionButton(">", small, onClick = { selectedBallIdx = (selectedBallIdx + 1) % POKELAB_BALLS.size })
+                        OptionButton(
+                            label = "BUY ₽2K",
+                            m = small,
+                            emphasis = canAfford && decoded.pokeball != ballId && !busy,
+                            enabled = canAfford && decoded.pokeball != ballId && !busy,
+                            onClick = { onApply(PokeLabAction.SetPokeBall(ballId, ballName)) },
+                        )
+                    }
+                }
+            }
+
+            // 5. Max Friendship & Shiny Polish
+            item {
+                val canFriend = money >= 5_000L && decoded.friendship < 255 && !busy
+                val canShiny = badges >= 8 && money >= 100_000L && !decoded.shiny && !busy
+                LabSection("SPECIAL POLISH", small, m) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 3),
+                    ) {
+                        OptionButton(
+                            label = "MAX FRD (₽5K)",
+                            m = small,
+                            emphasis = canFriend,
+                            enabled = canFriend,
+                            onClick = { onApply(PokeLabAction.MaxFriendship) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        OptionButton(
+                            label = if (badges < 8) "SHINY (8 BDG)" else if (decoded.shiny) "ALREADY ★" else "SHINY ★ (₽100K)",
+                            m = small,
+                            emphasis = canShiny,
+                            enabled = canShiny,
+                            onClick = { onApply(PokeLabAction.ShinyPolish) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(m.u * 4)) }
+        }
+    }
+}
+
+@Composable
+private fun LabSection(
+    title: String,
+    small: ScreenMetrics,
+    m: ScreenMetrics,
+    content: @Composable () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .background(OptionColors.rowSelected.copy(alpha = 0.25f))
+            .border(m.u, OptionColors.muted.copy(alpha = 0.3f))
+            .padding(m.u * 3),
+        verticalArrangement = Arrangement.spacedBy(m.u * 2),
+    ) {
+        GbaText(title, OptionColors.label, OptionColors.labelShadow, small)
+        content()
+    }
+}

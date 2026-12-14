@@ -1177,6 +1177,14 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         override fun readOnlinePc(done: (List<com.pokedaisy.app.companion.data.Gen4PcSlot>) -> Unit) = dsFieldActions.readOnlinePc(done)
         override fun takeOnlinePc(box: Int, slot: Int, personality: Long, done: (ByteArray?) -> Unit) = dsFieldActions.takeOnlinePc(box, slot, personality, done)
         override fun placeOnlinePc(pk4: ByteArray, preferBox: Int, preferSlot: Int, done: (Pair<Int, Int>?) -> Unit) = dsFieldActions.placeOnlinePc(pk4, preferBox, preferSlot, done)
+        override fun applyPokeLab(
+            box: Int,
+            slot: Int,
+            personality: Long,
+            badges: Int,
+            action: com.pokedaisy.app.companion.data.PokeLabAction,
+            done: (com.pokedaisy.app.companion.data.PokeLabResult) -> Unit,
+        ) = dsFieldActions.applyPokeLab(box, slot, personality, badges, action, done)
         override fun canOnlineBattle() = romIsNds && dsFieldActions.canOnlineBattle()
         override fun readOnlineParty(done: (List<ByteArray>) -> Unit) = dsFieldActions.readOnlineParty(done)
         override fun readOnlineRam(addr: Long, len: Int, done: (ByteArray?) -> Unit) = dsFieldActions.readOnlineRam(addr, len, done)
