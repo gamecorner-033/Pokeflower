@@ -246,6 +246,7 @@ final class GameViewController: UIViewController {
     private func startEmulation() {
         running = true
         let t = Thread { [weak self] in self?.emulationLoop() }
+        t.stackSize = 4 * 1024 * 1024
         t.qualityOfService = .userInteractive
         t.name = "pokeflower-emu"
         emuThread = t
