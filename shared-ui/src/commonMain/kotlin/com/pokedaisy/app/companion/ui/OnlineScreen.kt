@@ -335,7 +335,7 @@ fun OnlineScreen(
                                 isWifiGts = true,
                                 preferBox = chosen.box,
                                 preferSlot = chosen.slot,
-                                speciesName = speciesName,
+                                speciesName = { speciesName(it) },
                             )
                             val crossTag = if (res.sourceGame != myGameId) " [${HubGameId.shortTag(res.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
                             showNotice("Wonder Trade matched$crossTag! Received ${speciesName(res.species)} Lv.${res.level} from ${res.fromName}. $detail")
@@ -376,7 +376,7 @@ fun OnlineScreen(
                                 isWifiGts = true,
                                 preferBox = chosen.box,
                                 preferSlot = chosen.slot,
-                                speciesName = speciesName,
+                                speciesName = { speciesName(it) },
                             )
                             val crossTag = if (res.sourceGame != myGameId) " [${HubGameId.shortTag(res.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
                             showNotice("Traded$crossTag! Received ${speciesName(res.species)} from ${res.fromName}. $detail")
@@ -453,7 +453,7 @@ fun OnlineScreen(
                 isWifiGts = false,
                 preferBox = offered?.box ?: -1,
                 preferSlot = offered?.slot ?: -1,
-                speciesName = speciesName,
+                speciesName = { speciesName(it) },
             )
             myRoomOfferSlot = null
             val crossTag = if (srcGame != myGameId) " [${HubGameId.shortTag(srcGame)}→${HubGameId.shortTag(myGameId)}]" else ""
@@ -788,7 +788,7 @@ fun OnlineScreen(
                                         recvPk4 = converted,
                                         partnerName = item.fromName,
                                         isWifiGts = true,
-                                        speciesName = speciesName,
+                                        speciesName = { speciesName(it) },
                                     )
                                     val crossTag = if (claimed.sourceGame != myGameId) " [${HubGameId.shortTag(claimed.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
                                     showNotice("Claimed$crossTag ${speciesName(item.species)} from ${item.fromName}. $detail")
