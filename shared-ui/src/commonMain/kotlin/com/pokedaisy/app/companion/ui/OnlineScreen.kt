@@ -153,6 +153,39 @@ private suspend fun ItemUse.takeOnlinePcSuspend(box: Int, slot: Int, personality
 private suspend fun ItemUse.placeOnlinePcSuspend(pk4: ByteArray, preferBox: Int = -1, preferSlot: Int = -1): Pair<Int, Int>? =
     suspendCancellableCoroutine { cont -> placeOnlinePc(pk4, preferBox, preferSlot) { if (cont.isActive) cont.resume(it) } }
 
+private suspend fun deliverOnlineTradeMon(
+    use: ItemUse,
+    sentPk4: ByteArray?,
+    recvPk4: ByteArray,
+    partnerName: String,
+    isWifiGts: Boolean,
+    preferBox: Int = -1,
+    preferSlot: Int = -1,
+    speciesName: (Int) -> String,
+): Pair<Boolean, String> {
+    val anim = com.pokedaisy.app.companion.OnlineTradeBridge.tryRunInGameTrade(
+        itemUse = use,
+        sentPk4 = sentPk4,
+        recvPk4 = recvPk4,
+        partnerName = partnerName,
+        isWifiGts = isWifiGts,
+    )
+    if (anim.usedInGameTrade) {
+        if (!anim.placedInPc) {
+            return false to "In-game trade finished, but all PC Boxes are full!"
+        }
+        val evoPart = if (anim.evolvedSpecies > 0) " It evolved into ${speciesName(anim.evolvedSpecies)}!" else ""
+        val savePart = if (anim.savedOk) " Game auto-saved." else " Save in-game."
+        return true to "Placed in PC Box.$evoPart$savePart"
+    }
+    val placed = use.placeOnlinePcSuspend(recvPk4, preferBox, preferSlot)
+    return if (placed != null) {
+        true to "Placed in Box ${placed.first + 1}, Slot ${placed.second + 1}! Save in-game."
+    } else {
+        false to "All PC Boxes are full!"
+    }
+}
+
 /**
  * The unified ONLINE tab: Lobby + Chat + Option-A Battle Matchmaking,
  * Interactive GTS + Wonder Trade + Inbox, Link Trade Rooms, and Leaderboard with Badge
@@ -294,13 +327,18 @@ fun OnlineScreen(
                         if (converted == null) {
                             showNotice(decision.blockReason ?: "Could not convert received Pokémon for this game.")
                         } else {
-                            val placed = use.placeOnlinePcSuspend(converted, chosen.box, chosen.slot)
+                            val (_, detail) = deliverOnlineTradeMon(
+                                use = use,
+                                sentPk4 = pk4,
+                                recvPk4 = converted,
+                                partnerName = res.fromName,
+                                isWifiGts = true,
+                                preferBox = chosen.box,
+                                preferSlot = chosen.slot,
+                                speciesName = speciesName,
+                            )
                             val crossTag = if (res.sourceGame != myGameId) " [${HubGameId.shortTag(res.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
-                            if (placed != null) {
-                                showNotice("Wonder Trade matched$crossTag! Received ${speciesName(res.species)} Lv.${res.level} from ${res.fromName} in Box ${placed.first + 1}!")
-                            } else {
-                                showNotice("Wonder Trade matched, but all PC Boxes are full!")
-                            }
+                            showNotice("Wonder Trade matched$crossTag! Received ${speciesName(res.species)} Lv.${res.level} from ${res.fromName}. $detail")
                         }
                         refreshAll()
                     } else {
@@ -330,12 +368,18 @@ fun OnlineScreen(
                         if (converted == null) {
                             showNotice(decision.blockReason ?: "Could not convert received Pokémon for this game.")
                         } else {
-                            val placed = use.placeOnlinePcSuspend(converted, chosen.box, chosen.slot)
-                            val crossTag = if (res.sourceGame != myGameId) " [${HubGameId.shortTag(res.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
-                            showNotice(
-                                if (placed != null) "Traded$crossTag! Received ${speciesName(res.species)} from ${res.fromName} in Box ${placed.first + 1}! Save in-game."
-                                else "Trade succeeded, but PC Boxes are full!"
+                            val (_, detail) = deliverOnlineTradeMon(
+                                use = use,
+                                sentPk4 = pk4,
+                                recvPk4 = converted,
+                                partnerName = res.fromName,
+                                isWifiGts = true,
+                                preferBox = chosen.box,
+                                preferSlot = chosen.slot,
+                                speciesName = speciesName,
                             )
+                            val crossTag = if (res.sourceGame != myGameId) " [${HubGameId.shortTag(res.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
+                            showNotice("Traded$crossTag! Received ${speciesName(res.species)} from ${res.fromName}. $detail")
                         }
                         refreshAll()
                     }
@@ -397,16 +441,23 @@ fun OnlineScreen(
                 showNotice(decision.blockReason ?: "Could not convert trade partner's Pokémon.")
                 return@LaunchedEffect
             }
-            if (offered != null) {
+            val sentPk4 = if (offered != null) {
                 use.takeOnlinePcSuspend(offered.box, offered.slot, offered.personality)
-            }
-            val placed = use.placeOnlinePcSuspend(converted, offered?.box ?: -1, offered?.slot ?: -1)
+            } else null
+            val partnerName = if (room.hostId == playerId) (room.guestName ?: "Trainer") else room.hostName
+            val (_, detail) = deliverOnlineTradeMon(
+                use = use,
+                sentPk4 = sentPk4,
+                recvPk4 = converted,
+                partnerName = partnerName,
+                isWifiGts = false,
+                preferBox = offered?.box ?: -1,
+                preferSlot = offered?.slot ?: -1,
+                speciesName = speciesName,
+            )
             myRoomOfferSlot = null
             val crossTag = if (srcGame != myGameId) " [${HubGameId.shortTag(srcGame)}→${HubGameId.shortTag(myGameId)}]" else ""
-            showNotice(
-                if (placed != null) "Link Trade$crossTag complete! Received Pokémon placed in Box ${placed.first + 1}. Save in-game!"
-                else "Link Trade complete, but PC Boxes are full!"
-            )
+            showNotice("Link Trade$crossTag complete! $detail")
         }
     }
 
@@ -731,12 +782,16 @@ fun OnlineScreen(
                                 if (converted == null) {
                                     showNotice(decision.blockReason ?: "Could not convert inbox Pokémon.")
                                 } else {
-                                    val placed = use.placeOnlinePcSuspend(converted)
-                                    val crossTag = if (claimed.sourceGame != myGameId) " [${HubGameId.shortTag(claimed.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
-                                    showNotice(
-                                        if (placed != null) "Claimed$crossTag ${speciesName(item.species)} into Box ${placed.first + 1}, Slot ${placed.second + 1}! Save in-game."
-                                        else "Claimed, but all PC Boxes are full!"
+                                    val (_, detail) = deliverOnlineTradeMon(
+                                        use = use,
+                                        sentPk4 = null,
+                                        recvPk4 = converted,
+                                        partnerName = item.fromName,
+                                        isWifiGts = true,
+                                        speciesName = speciesName,
                                     )
+                                    val crossTag = if (claimed.sourceGame != myGameId) " [${HubGameId.shortTag(claimed.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
+                                    showNotice("Claimed$crossTag ${speciesName(item.species)} from ${item.fromName}. $detail")
                                 }
                                 refreshAll()
                             } else {
