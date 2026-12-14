@@ -139,6 +139,18 @@ object OnlineBattleBridge {
             return
         }
 
+        val legality = com.pokedaisy.app.companion.data.PfLegalityEngine.validateParty(
+            party,
+            com.pokedaisy.app.companion.data.HubGameId.HGRELOADED,
+        )
+        if (!legality.legal) {
+            state = state.copy(
+                phase = OnlineBattlePhase.ERROR,
+                statusText = "Party legality check failed: ${legality.issues.firstOrNull() ?: "Illegal Pokémon"}",
+            )
+            return
+        }
+
         val session = withContext(Dispatchers.IO) {
             runCatching {
                 OnlineHubClient.battleSessionReady(challenge.id, playerId, trainerName, party)

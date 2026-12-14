@@ -23,6 +23,7 @@ import com.pokedaisy.app.companion.data.Gen4PcSlot
 import com.pokedaisy.app.companion.data.HubGameId
 import com.pokedaisy.app.companion.data.POKELAB_BALLS
 import com.pokedaisy.app.companion.data.POKELAB_NATURES
+import com.pokedaisy.app.companion.data.PfLegalityEngine
 import com.pokedaisy.app.companion.data.PokeLabAction
 import com.pokedaisy.app.companion.data.PokeLabEngine
 import com.pokedaisy.app.companion.data.PokeLabStat
@@ -102,6 +103,8 @@ internal fun PokeLabSheet(
         val shinyTag = if (decoded.shiny) " ★" else ""
         val natName = POKELAB_NATURES.getOrElse(decoded.nature) { "?" }
         val totalEvs = PokeLabEngine.totalEvs(decoded)
+        val legality = remember(decoded, myGameId) { PfLegalityEngine.validate(decoded, myGameId) }
+        val legalBadge = if (legality.legal) "LEGAL" else "FLAGGED"
 
         // Summary card
         Column(
@@ -112,11 +115,20 @@ internal fun PokeLabSheet(
             verticalArrangement = Arrangement.spacedBy(m.u * 2),
         ) {
             GbaText(
-                "$name$shinyTag  ·  $natName  ·  Frd ${decoded.friendship}",
+                "$name$shinyTag  ·  $natName  ·  Frd ${decoded.friendship}  ·  [$legalBadge]",
                 OptionColors.value,
                 OptionColors.valueShadow,
                 small,
             )
+            if (!legality.legal && legality.issues.isNotEmpty()) {
+                GbaText(
+                    "Issues: ${legality.issues.joinToString("; ")}",
+                    OptionColors.label,
+                    OptionColors.labelShadow,
+                    small,
+                    maxLines = 2,
+                )
+            }
             GbaText(
                 "IVs: HP ${PokeLabEngine.ivOf(decoded, PokeLabStat.HP)} / Atk ${PokeLabEngine.ivOf(decoded, PokeLabStat.ATK)} / Def ${PokeLabEngine.ivOf(decoded, PokeLabStat.DEF)} / SpA ${PokeLabEngine.ivOf(decoded, PokeLabStat.SPA)} / SpD ${PokeLabEngine.ivOf(decoded, PokeLabStat.SPDEF)} / Spd ${PokeLabEngine.ivOf(decoded, PokeLabStat.SPD)}",
                 OptionColors.muted,

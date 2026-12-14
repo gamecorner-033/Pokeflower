@@ -409,8 +409,9 @@ fun OnlineScreen(
                         showNotice("Could not remove Pokémon from PC Box.")
                         return@launch
                     }
+                    val legalStatus = if (com.pokedaisy.app.companion.data.PfLegalityEngine.validateRaw(pk4, myGameId).legal) "LEGAL" else "FLAGGED"
                     val ok = withContext(Dispatchers.IO) {
-                        runCatching { OnlineHubClient.bankDeposit(playerId, trainerName, chosen, pk4, sourceGame = myGameId) }.getOrDefault(false)
+                        runCatching { OnlineHubClient.bankDeposit(playerId, trainerName, chosen, pk4, sourceGame = myGameId, legalStatus = legalStatus) }.getOrDefault(false)
                     }
                     if (ok) {
                         showNotice("Deposited ${speciesName(chosen.species)} Lv.${chosen.level} into PokeFlower Bank! Save in-game.")
@@ -1081,7 +1082,8 @@ private fun BankPane(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 GbaText("$name$shinyTag  Lv.${mon.level}", OptionColors.value, OptionColors.valueShadow, small)
-                                GbaText("[$originTag$crossTag]", OptionColors.muted, OptionColors.mutedShadow, small)
+                                val legalTag = if (mon.legalStatus == "LEGAL" || mon.legalStatus == "FLAGGED") " · ${mon.legalStatus}" else ""
+                                GbaText("[$originTag$crossTag]$legalTag", OptionColors.muted, OptionColors.mutedShadow, small)
                             }
                             OptionButton(
                                 label = "WITHDRAW",

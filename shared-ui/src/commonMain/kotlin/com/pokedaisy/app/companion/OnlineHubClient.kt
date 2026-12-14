@@ -963,6 +963,7 @@ object OnlineHubClient {
         mon: Gen4PcSlot,
         pk4: ByteArray,
         sourceGame: String = HubGameId.HGRELOADED,
+        legalStatus: String = "UNCHECKED",
     ): Boolean {
         val res = postJson("/api/v1/bank/deposit", buildJsonObject {
             put("player_id", playerId)
@@ -974,6 +975,7 @@ object OnlineHubClient {
             put("shiny", mon.shiny)
             put("nickname", mon.nickname)
             put("held_item", mon.heldItem)
+            put("legal_status", legalStatus)
             put("pk4_b64", encodePk4(pk4))
         })
         return res.bool("ok")
