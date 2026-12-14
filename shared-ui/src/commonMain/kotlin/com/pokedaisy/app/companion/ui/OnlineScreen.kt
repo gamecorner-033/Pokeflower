@@ -74,6 +74,7 @@ private enum class OnlineSubTab(val label: String) {
     LOBBY("LOBBY"),
     GTS("GTS"),
     TRADE("TRADE"),
+    BANK("BANK"),
     BOARD("BOARD"),
 }
 
@@ -140,6 +141,7 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
 private sealed class PcPickPurpose {
     data object GtsDeposit : PcPickPurpose()
     data object WonderTrade : PcPickPurpose()
+    data object BankDeposit : PcPickPurpose()
     data class GtsTrade(val listing: HubGtsListing) : PcPickPurpose()
     data class RoomOffer(val code: String) : PcPickPurpose()
 }
@@ -225,6 +227,7 @@ fun OnlineScreen(
     var pcPickPurpose by remember { mutableStateOf<PcPickPurpose?>(null) }
     var pcSlots by remember { mutableStateOf<List<Gen4PcSlot>>(emptyList()) }
     var pcLoading by remember { mutableStateOf(false) }
+    var bankMons by remember { mutableStateOf<List<HubBankMon>>(emptyList()) }
     var battleFormat by remember { mutableStateOf("SINGLES") }
     var battleLevelRule by remember { mutableStateOf("LV50") }
     var chatInput by remember { mutableStateOf("") }
@@ -258,6 +261,7 @@ fun OnlineScreen(
                                 activeRoom = OnlineHubClient.tradeState(r.code, playerId) ?: r
                             }
                         }
+                        OnlineSubTab.BANK -> bankMons = OnlineHubClient.bankList(playerId)
                         OnlineSubTab.BOARD -> leaderboard = OnlineHubClient.fetchLeaderboard(boardSort, boardGame)
                     }
                 }
@@ -382,6 +386,23 @@ fun OnlineScreen(
                             showNotice("Traded$crossTag! Received ${speciesName(res.species)} from ${res.fromName}. $detail")
                         }
                         refreshAll()
+                    }
+                }
+                is PcPickPurpose.BankDeposit -> {
+                    val pk4 = use.takeOnlinePcSuspend(chosen.box, chosen.slot, chosen.personality)
+                    if (pk4 == null) {
+                        showNotice("Could not remove Pokémon from PC Box.")
+                        return@launch
+                    }
+                    val ok = withContext(Dispatchers.IO) {
+                        runCatching { OnlineHubClient.bankDeposit(playerId, trainerName, chosen, pk4, sourceGame = myGameId) }.getOrDefault(false)
+                    }
+                    if (ok) {
+                        showNotice("Deposited ${speciesName(chosen.species)} Lv.${chosen.level} into PokeFlower Bank! Save in-game.")
+                        refreshAll()
+                    } else {
+                        use.placeOnlinePcSuspend(pk4, chosen.box, chosen.slot)
+                        showNotice("Bank deposit failed — Pokémon returned to Box ${chosen.box + 1}.")
                     }
                 }
                 is PcPickPurpose.RoomOffer -> {
@@ -863,6 +884,47 @@ fun OnlineScreen(
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
 
+            OnlineSubTab.BANK -> BankPane(
+                mons = bankMons,
+                myGameId = myGameId,
+                canPcTrade = itemUse?.canOnlinePcTrade() == true,
+                loading = loading,
+                speciesName = { speciesName(it) },
+                onDeposit = { openPcPicker(PcPickPurpose.BankDeposit) },
+                onWithdraw = { mon ->
+                    itemUse?.let { use ->
+                        scope.launch {
+                            val claimed = withContext(Dispatchers.IO) {
+                                runCatching { OnlineHubClient.bankWithdraw(mon.id, playerId) }.getOrNull()
+                            }
+                            if (claimed != null) {
+                                val (converted, decision) = CrossGameMon.convertForTarget(claimed.pk4, claimed.sourceGame, myGameId)
+                                if (converted == null) {
+                                    showNotice(decision.blockReason ?: "Could not convert Pokémon for this game.")
+                                } else {
+                                    val (_, detail) = deliverOnlineTradeMon(
+                                        use = use,
+                                        sentPk4 = null,
+                                        recvPk4 = converted,
+                                        partnerName = "PF Bank",
+                                        isWifiGts = true,
+                                        speciesName = { speciesName(it) },
+                                    )
+                                    val crossTag = if (claimed.sourceGame != myGameId) " [${HubGameId.shortTag(claimed.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
+                                    showNotice("Withdrew$crossTag ${speciesName(mon.species)} Lv.${mon.level}. $detail")
+                                }
+                                refreshAll()
+                            } else {
+                                showNotice("Could not withdraw from PokeFlower Bank.")
+                            }
+                        }
+                    }
+                },
+                m = m,
+                small = small,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+
             OnlineSubTab.BOARD -> LeaderboardPane(
                 entries = leaderboard,
                 sort = boardSort,
@@ -882,6 +944,88 @@ fun OnlineScreen(
                 small = small,
                 modifier = Modifier.fillMaxWidth().weight(1f),
             )
+        }
+    }
+}
+
+@Composable
+private fun BankPane(
+    mons: List<HubBankMon>,
+    myGameId: String,
+    canPcTrade: Boolean,
+    loading: Boolean,
+    speciesName: (Int) -> String,
+    onDeposit: () -> Unit,
+    onWithdraw: (HubBankMon) -> Unit,
+    m: ScreenMetrics,
+    small: ScreenMetrics,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(m.u * 4)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GbaText(
+                "POKEFLOWER BANK (${mons.size})",
+                OptionColors.value,
+                OptionColors.valueShadow,
+                small,
+            )
+            OptionButton(
+                label = if (canPcTrade) "DEPOSIT PC" else "PC UNAVAIL",
+                m = small,
+                emphasis = canPcTrade,
+                enabled = canPcTrade,
+                onClick = onDeposit,
+            )
+        }
+        GbaText(
+            "Store & move Pokémon freely between HG Reloaded and Boundless Black 2.",
+            OptionColors.muted,
+            OptionColors.mutedShadow,
+            small,
+            maxLines = 2,
+        )
+        Box(
+            modifier = Modifier.fillMaxWidth().weight(1f)
+                .background(OptionColors.rowSelected.copy(alpha = 0.35f))
+                .border(m.u, OptionColors.muted.copy(alpha = 0.4f))
+                .padding(m.u * 3),
+        ) {
+            when {
+                loading && mons.isEmpty() -> GbaText("Loading Bank...", OptionColors.muted, OptionColors.mutedShadow, small)
+                mons.isEmpty() -> GbaText("Your PokeFlower Bank is empty. Tap DEPOSIT PC to store Pokémon from your PC Boxes.", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
+                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(m.u * 3)) {
+                    items(mons, key = { it.id }) { mon ->
+                        val name = mon.nickname.ifBlank { speciesName(mon.species) }
+                        val shinyTag = if (mon.shiny) " ★" else ""
+                        val originTag = HubGameId.shortTag(mon.sourceGame)
+                        val crossTag = if (mon.sourceGame != myGameId) " → ${HubGameId.shortTag(myGameId)}" else ""
+                        Row(
+                            modifier = Modifier.fillMaxWidth()
+                                .background(OptionColors.rowSelected.copy(alpha = 0.55f))
+                                .border(m.u, OptionColors.muted.copy(alpha = 0.35f))
+                                .padding(horizontal = m.u * 4, vertical = m.u * 3),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                GbaText("$name$shinyTag  Lv.${mon.level}", OptionColors.value, OptionColors.valueShadow, small)
+                                GbaText("[$originTag$crossTag]", OptionColors.muted, OptionColors.mutedShadow, small)
+                            }
+                            OptionButton(
+                                label = "WITHDRAW",
+                                m = small,
+                                emphasis = canPcTrade,
+                                enabled = canPcTrade,
+                                onClick = { onWithdraw(mon) },
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

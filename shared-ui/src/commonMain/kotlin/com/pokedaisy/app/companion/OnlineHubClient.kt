@@ -934,4 +934,69 @@ object OnlineHubClient {
             receivedSourceGame = r.str("received_source_game").ifEmpty { null },
         )
     }
+
+    // ---- PF-3A: Cross-Game PokeFlower Bank (HgReloaded <-> Boundless Black 2) ----
+
+    suspend fun bankList(playerId: String): List<HubBankMon> {
+        val res = getJson("/api/v1/bank?player_id=${encodeQ(playerId)}")
+        if (!res.bool("ok")) return emptyList()
+        val arr = res["mons"] as? JsonArray ?: return emptyList()
+        return arr.mapNotNull { el ->
+            val o = el as? JsonObject ?: return@mapNotNull null
+            HubBankMon(
+                id = o.int("id"),
+                sourceGame = o.str("source_game", HubGameId.HGRELOADED),
+                species = o.int("species"),
+                form = o.int("form"),
+                level = o.int("level", 1),
+                shiny = o.bool("shiny"),
+                nickname = o.str("nickname"),
+                heldItem = o.int("held_item"),
+                legalStatus = o.str("legal_status", "UNCHECKED"),
+            )
+        }
+    }
+
+    suspend fun bankDeposit(
+        playerId: String,
+        trainerName: String,
+        mon: Gen4PcSlot,
+        pk4: ByteArray,
+        sourceGame: String = HubGameId.HGRELOADED,
+    ): Boolean {
+        val res = postJson("/api/v1/bank/deposit", buildJsonObject {
+            put("player_id", playerId)
+            put("trainer_name", trainerName)
+            put("source_game", sourceGame)
+            put("species", mon.species)
+            put("form", mon.form)
+            put("level", mon.level)
+            put("shiny", mon.shiny)
+            put("nickname", mon.nickname)
+            put("held_item", mon.heldItem)
+            put("pk4_b64", encodePk4(pk4))
+        })
+        return res.bool("ok")
+    }
+
+    suspend fun bankWithdraw(bankId: Int, playerId: String): HubClaimResult? {
+        val res = postJson("/api/v1/bank/withdraw", buildJsonObject {
+            put("bank_id", bankId)
+            put("player_id", playerId)
+        })
+        val raw = if (res.bool("ok")) decodePk4(res.str("pk4_b64")) else null
+        return raw?.let { HubClaimResult(it, res.str("source_game", HubGameId.HGRELOADED)) }
+    }
 }
+
+data class HubBankMon(
+    val id: Int,
+    val sourceGame: String = HubGameId.HGRELOADED,
+    val species: Int,
+    val form: Int = 0,
+    val level: Int = 1,
+    val shiny: Boolean = false,
+    val nickname: String = "",
+    val heldItem: Int = 0,
+    val legalStatus: String = "UNCHECKED",
+)
