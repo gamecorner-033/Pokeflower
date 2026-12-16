@@ -119,6 +119,8 @@ data class HubPlayer(
     val tradesCompleted: Int = 0,
     val shiniesCaught: Int = 0,
     val gymClearsRecorded: Int = 0,
+    val e4Clears: Int = 0,
+    val e4BestMoves: Int = 0,
     val friendCode: String = "",
     val rank: Int = 0,
     val gender: Int = 0,
@@ -136,9 +138,19 @@ data class HubGymClear(
     val team: List<HubMonSummary>,
 )
 
+data class HubElite4Clear(
+    val clearNumber: Int,
+    val movesUsed: Int,
+    val avgLevel: Int,
+    val clearedAt: Long,
+    val playMinutes: Int,
+    val team: List<HubMonSummary>,
+)
+
 data class HubPlayerProfile(
     val player: HubPlayer,
     val gymClears: List<HubGymClear>,
+    val elite4Clears: List<HubElite4Clear> = emptyList(),
     val linkedTrainers: List<HubPlayerProfile> = emptyList(),
 )
 
@@ -389,6 +401,8 @@ object OnlineHubClient {
             tradesCompleted = o.int("trades_completed"),
             shiniesCaught = o.int("shinies_caught"),
             gymClearsRecorded = o.int("gym_clears_recorded"),
+            e4Clears = o.int("e4_clears"),
+            e4BestMoves = o.int("e4_best_moves"),
             friendCode = o.str("friend_code"),
             rank = o.int("rank"),
             gender = o.int("gender"),
@@ -425,6 +439,7 @@ object OnlineHubClient {
         snapshot: SnapshotView,
         status: String = "ONLINE",
         newGymClears: List<Pair<Int, List<HubMonSummary>>> = emptyList(),
+        newElite4Clear: Pair<Int, List<HubMonSummary>>? = null,
     ): HubHeartbeatResult {
         val party = partySummaries(snapshot.party)
         val shinies = snapshot.party.count { it.shiny }
@@ -473,6 +488,23 @@ object OnlineHubClient {
                             })
                         })
                     }
+                })
+            }
+            if (newElite4Clear != null) {
+                val (movesUsed, e4Team) = newElite4Clear
+                put("elite4_clear", buildJsonObject {
+                    put("moves_used", movesUsed)
+                    put("team", buildJsonArray {
+                        e4Team.forEach { m ->
+                            add(buildJsonObject {
+                                put("species", m.species)
+                                put("name", m.name)
+                                put("level", m.level)
+                                put("shiny", m.shiny)
+                                put("moves", buildJsonArray { m.moves.forEach { add(JsonPrimitive(it)) } })
+                            })
+                        }
+                    })
                 })
             }
         }
@@ -550,7 +582,20 @@ object OnlineHubClient {
                 )
             }.getOrNull()
         }.orEmpty()
-        return HubPlayerProfile(player = player, gymClears = clears)
+        val e4Clears = (o["elite4_clears"] as? JsonArray)?.mapNotNull { el ->
+            runCatching {
+                val c = el.jsonObject
+                HubElite4Clear(
+                    clearNumber = c.int("clear_number", 1),
+                    movesUsed = c.int("moves_used"),
+                    avgLevel = c.int("avg_level"),
+                    clearedAt = c.lng("cleared_at"),
+                    playMinutes = c.int("play_minutes"),
+                    team = (c["team"] as? JsonArray)?.mapNotNull { runCatching { parseMon(it.jsonObject) }.getOrNull() }.orEmpty(),
+                )
+            }.getOrNull()
+        }.orEmpty()
+        return HubPlayerProfile(player = player, gymClears = clears, elite4Clears = e4Clears)
     }
 
     suspend fun fetchPlayerProfile(playerId: String): HubPlayerProfile? {

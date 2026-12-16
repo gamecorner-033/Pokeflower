@@ -79,7 +79,7 @@ private enum class OnlineSubTab(val label: String) {
 }
 
 private val STATUS_OPTIONS = listOf("ONLINE", "LFB", "LFT")
-private val LEADERBOARD_SORTS = listOf("badges" to "BADGE", "wins" to "WINS", "dex" to "DEX", "playtime" to "TIME", "trades" to "TRD")
+private val LEADERBOARD_SORTS = listOf("badges" to "BADGE", "wins" to "WINS", "e4" to "E4", "dex" to "DEX", "playtime" to "TIME", "trades" to "TRD")
 private val QUICK_CHATS = listOf("LF Battle!", "LF Trade!", "GG!", "Check GTS!")
 
 /**
@@ -97,17 +97,91 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
     val playerId = if (active) OnlineHubClient.playerIdFor(snapshot) else ""
     var lastBadges by remember(snapshot.game, playerId) { mutableIntStateOf(-1) }
     var lastSyncTick by remember(snapshot.game, playerId) { mutableIntStateOf(0) }
+    var hadRecentBattle by remember(snapshot.game, playerId) { mutableStateOf(false) }
+
+    // Live Elite 4 Gauntlet & Move Counter (tracks PP decreases across E4 + Champion battles)
+    var inE4Run by remember(snapshot.game, playerId) { mutableStateOf(false) }
+    var e4MovesUsed by remember(snapshot.game, playerId) { mutableIntStateOf(0) }
+    var lastPartyPp by remember(snapshot.game, playerId) { mutableStateOf<List<List<Int>>>(emptyList()) }
+    var e4ReportedInHof by remember(snapshot.game, playerId) { mutableStateOf(false) }
 
     val currentBadges = if (active) OnlineHubClient.badgesMaskFor(snapshot) else -1
+    val locLower = snapshot.location.mapSecName.lowercase()
 
-    // Detect a single newly earned badge bit (0 -> 1) after the save's initial badges have loaded.
-    // Ignoring multi-badge jumps prevents title-screen / save-load transitions from stamping all
-    // previously earned badges with the player's current higher-level party.
+    // Keep hadRecentBattle armed during battle and for 45s after battle ends (prevents save-load false gym triggers)
+    LaunchedEffect(active, playerId, snapshot.inBattle) {
+        if (!active || playerId.isEmpty()) return@LaunchedEffect
+        if (snapshot.inBattle) {
+            hadRecentBattle = true
+        } else if (hadRecentBattle) {
+            delay(45_000)
+            hadRecentBattle = false
+        }
+    }
+
+    // Track Elite 4 gauntlet entry, live moves used (via PP deltas in battle), and Hall of Fame completion
+    val partyPpKey = if (active) snapshot.party.map { m -> m.moves.map { it.pp } } else emptyList()
+    LaunchedEffect(active, playerId, locLower, snapshot.inBattle, partyPpKey) {
+        if (!active || playerId.isEmpty()) return@LaunchedEffect
+        val isHof = locLower.contains("hall of fame")
+        val isLeague = locLower.contains("indigo plateau") ||
+            locLower.contains("pokemon league") ||
+            locLower.contains("pokémon league") ||
+            locLower.contains("champion") ||
+            locLower.contains("will") ||
+            locLower.contains("koga") ||
+            locLower.contains("bruno") ||
+            locLower.contains("karen") ||
+            locLower.contains("lance")
+
+        if (isLeague && snapshot.inBattle && !inE4Run) {
+            inE4Run = true
+            e4MovesUsed = 0
+            e4ReportedInHof = false
+        }
+        if (inE4Run && snapshot.inBattle && lastPartyPp.size == partyPpKey.size) {
+            var deltaMoves = 0
+            for (i in partyPpKey.indices) {
+                val curM = partyPpKey[i]
+                val prevM = lastPartyPp[i]
+                val n = minOf(curM.size, prevM.size)
+                for (j in 0 until n) {
+                    if (prevM[j] > curM[j]) deltaMoves++
+                }
+            }
+            if (deltaMoves in 1..4) e4MovesUsed += deltaMoves
+        }
+        lastPartyPp = partyPpKey
+
+        if (isHof && !e4ReportedInHof) {
+            e4ReportedInHof = true
+            val moves = e4MovesUsed.coerceAtLeast(1)
+            val team = OnlineHubClient.partySummaries(snapshot.party)
+            inE4Run = false
+            e4MovesUsed = 0
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    OnlineHubClient.heartbeat(
+                        snapshot = snapshot,
+                        newElite4Clear = moves to team,
+                    )
+                }
+            }
+        } else if (!isHof && !isLeague) {
+            e4ReportedInHof = false
+            if (inE4Run) {
+                inE4Run = false
+                e4MovesUsed = 0
+            }
+        }
+    }
+
+    // Detect a single newly earned badge bit (0 -> 1) right after a real battle (never on save/state load).
     LaunchedEffect(active, playerId, currentBadges) {
         if (!active || playerId.isEmpty() || currentBadges < 0) return@LaunchedEffect
         val prev = lastBadges
         lastBadges = currentBadges
-        if (prev >= 0) {
+        if (prev >= 0 && hadRecentBattle) {
             val newlyEarned = (0 until 16).filter { bit ->
                 ((prev shr bit) and 1) == 0 && ((currentBadges shr bit) and 1) == 1
             }
@@ -1623,8 +1697,9 @@ private fun LeaderboardPane(
                             )
                             val hours = e.playMinutes / 60
                             val mins = e.playMinutes % 60
+                            val e4Tag = if (e.e4Clears > 0) " · E4 ${e.e4Clears}x" else ""
                             GbaText(
-                                "Badges ${e.badgeCount}/16 · ${e.battleWins}W-${e.battleLosses}L · Dex ${e.pokedexCaught} · ${hours}h${mins}m",
+                                "Badges ${e.badgeCount}/16 · ${e.battleWins}W-${e.battleLosses}L$e4Tag · Dex ${e.pokedexCaught} · ${hours}h${mins}m",
                                 OptionColors.muted,
                                 OptionColors.mutedShadow,
                                 small,
@@ -1633,6 +1708,7 @@ private fun LeaderboardPane(
                         }
                         val metric = when (sort) {
                             "wins" -> "${e.battleWins}W"
+                            "e4" -> if (e.e4BestMoves > 0) "${e.e4Clears}x/${e.e4BestMoves}m" else "${e.e4Clears}x"
                             "dex" -> "${e.pokedexCaught}"
                             "playtime" -> "${e.playMinutes / 60}h"
                             "trades" -> "${e.tradesCompleted}"
@@ -1770,6 +1846,41 @@ private fun TrainerProfileView(
                                 small,
                             )
                             TeamSummaryRow(clear.team, small, u)
+                        }
+                    }
+                }
+
+                // Hall of Fame — Elite 4 Rematches & Moves Used
+                val e4Summary = if (p.e4Clears > 0) {
+                    "HALL OF FAME — ${p.e4Clears} CLEAR${if (p.e4Clears == 1) "" else "S"}" +
+                        if (p.e4BestMoves > 0) " · BEST ${p.e4BestMoves} MOVES" else ""
+                } else {
+                    "HALL OF FAME — ELITE 4 CLEARS"
+                }
+                GbaText(e4Summary, OptionColors.value, OptionColors.valueShadow, small)
+                if (active.elite4Clears.isEmpty()) {
+                    GbaText(
+                        "Elite 4 winning teams, rematch count, and moves used are recorded automatically in the Hall of Fame!",
+                        OptionColors.muted,
+                        OptionColors.mutedShadow,
+                        small,
+                        maxLines = 3,
+                    )
+                } else {
+                    active.elite4Clears.forEach { run ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
+                                .padding(vertical = u * 2),
+                        ) {
+                            GbaText(
+                                "Hall of Fame #${run.clearNumber} — ${run.movesUsed} Moves Used (Avg Lv.${run.avgLevel})",
+                                OptionColors.label,
+                                OptionColors.labelShadow,
+                                small,
+                            )
+                            TeamSummaryRow(run.team, small, u)
                         }
                     }
                 }
