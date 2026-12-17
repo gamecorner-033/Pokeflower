@@ -278,6 +278,7 @@ The `SPEED OPTIONS` page:
 | `GAME CLOCK` | **`REAL`**, `MORNING`, `DAY`, `NIGHT` | The time of day this game starts at, its clock running on from there. Kept per game. | [Controls](controls.md#game-clock) |
 | `SEASON` | **`REAL`**, `SPRING`, `SUMMER`, `AUTUMN`, `WINTER` | Black, White, Black 2 and White 2: the season this game is in. Kept per game. | [Controls](controls.md#game-clock) |
 | `EASY FISHING` | `ON`, **`OFF`** | `ON` makes a rod always bite, reeled in with one press. `N/A` where it can't work. | [Controls](controls.md#easy-fishing) |
+| `MIRAGE ISLAND` | `ON`, **`OFF`** | Ruby, Sapphire and Emerald: the island off Route 130 is there every day. Pauses achievements while on. `N/A` where it can't work. | [Controls](controls.md#mirage-island) |
 
 ### Game screen
 

@@ -1191,6 +1191,7 @@ object PokeDaisyHost {
                 ra.setShinyOddsActive(p.shiny?.active == true)
                 ra.setExpShareActive(currentOptions.expShareActive)
                 ra.setAlwaysCatchActive(currentOptions.alwaysCatchActive)
+                ra.setMirageIslandActive(currentOptions.mirageIslandActive)
                 ra.setFlightAnywhere(false)
                 achievementsAttached = true
                 IosAchievements.attach(romPath.toPath(), restoredProgress, track = !blocked)
@@ -1249,6 +1250,7 @@ object PokeDaisyHost {
                 ra.setShinyOddsActive(p.shiny?.active == true)
                 ra.setExpShareActive(currentOptions.expShareActive)
                 ra.setAlwaysCatchActive(currentOptions.alwaysCatchActive)
+                ra.setMirageIslandActive(currentOptions.mirageIslandActive)
                 if (flewAnywhere && currentSettings.flightArea == com.pokedaisy.app.companion.FlightAreaMode.SEEN) {
                     flewAnywhere = false
                     ra.setFlightAnywhere(false)

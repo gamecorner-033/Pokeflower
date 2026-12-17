@@ -223,7 +223,7 @@ fun CompanionSettingsScreen(
             val textOptions = if (page == Page.HOME) settings?.textLooks else null
             val shinyAlertSupported = if (page == Page.HOME) settings?.shinyAlertSupported else null
             val shinyHuntCount = if (page == Page.HOME && settings?.shinyAlert == true) settings.shinyHuntCount else null
-            val quietOptions = if (page == Page.HOME) settings?.let { listOf(it.lowHpBeepSupported, it.fieldPoisonSupported, it.alwaysCatchSupported, it.easyFishingSupported) } else null
+            val quietOptions = if (page == Page.HOME) settings?.let { listOf(it.lowHpBeepSupported, it.fieldPoisonSupported, it.alwaysCatchSupported, it.easyFishingSupported, it.mirageIslandSupported) } else null
             val nuzlockeSupported = if (page == Page.HOME) settings?.nuzlockeSupported else null
             val refillSupported = if (page == Page.HOME) settings?.repelRefillSupported else null
             // The host's own rows with their values: one that flips in place (iOS's CRASH REPORTS) showed its old value.
@@ -1259,6 +1259,14 @@ private fun homeRows(
             subtitle = "A rod always bites, one press reels in",
         ) {
             if (s.easyFishingSupported) { s.setEasyFishing(!s.easyFishing); changed() }
+        },
+        // The island off Route 130 always there (MirageIsland.kt): its check always answers yes. Pauses achievements.
+        SettingRow(
+            tk("MIRAGE ISLAND"), if (s.mirageIslandSupported) onOff(s.mirageIsland) else tk("N/A"), setting = SharedSetting.MIRAGE_ISLAND,
+            enabled = s.mirageIslandSupported, labelBadge = NewFeatures.badge(NewFeatures.MIRAGE_ISLAND),
+            subtitle = "The island off Route 130 is always there",
+        ) {
+            if (s.mirageIslandSupported) { s.setMirageIsland(!s.mirageIsland); changed() }
         },
         // A state as each trainer battle starts; after a loss the card asks to go back to it (BattleRetryAsk).
         SettingRow(

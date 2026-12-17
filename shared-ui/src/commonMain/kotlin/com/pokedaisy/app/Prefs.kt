@@ -323,6 +323,10 @@ class Prefs(
     var easyFishing: Boolean
         get() = p.getBoolean("easy_fishing", false)
         set(v) = p.edit().putBoolean("easy_fishing", v).apply()
+    /** MIRAGE ISLAND: the island off Route 130 always there (MirageIsland.kt). Off. */
+    var mirageIsland: Boolean
+        get() = p.getBoolean("mirage_island", false)
+        set(v) = p.edit().putBoolean("mirage_island", v).apply()
 
     /** AUTO REFILL: another REPEL of the kind working goes on before it runs out (RepelRefill.kt). */
     var repelRefill: Boolean
