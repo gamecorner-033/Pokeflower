@@ -983,7 +983,7 @@ object OnlineHubClient {
     // ---- PF-3A: Cross-Game PokeFlower Bank (HgReloaded <-> Boundless Black 2) ----
 
     suspend fun bankList(playerId: String): List<HubBankMon> {
-        val res = getJson("/api/v1/bank?player_id=${encodeQ(playerId)}")
+        val res = getJson("/api/v1/bank?player_id=$playerId")
         if (!res.bool("ok")) return emptyList()
         val arr = res["mons"] as? JsonArray ?: return emptyList()
         return arr.mapNotNull { el ->

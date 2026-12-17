@@ -538,6 +538,7 @@ fun OnlineScreen(
                         OnlineSubTab.TRADE -> activeRoom?.let { r ->
                             activeRoom = OnlineHubClient.tradeState(r.code, playerId) ?: r
                         }
+                        OnlineSubTab.BANK -> bankMons = OnlineHubClient.bankList(playerId)
                     }
                 }
             }
@@ -618,10 +619,13 @@ fun OnlineScreen(
                         box = 0,
                         slot = 0,
                         species = gen.mon.nationalSpecies,
+                        form = gen.mon.form,
                         level = gen.mon.metLevel,
                         shiny = gen.mon.shiny,
+                        isEgg = gen.mon.isEgg,
                         nickname = gen.mon.nickname,
-                        otName = gen.mon.otName,
+                        heldItem = gen.mon.heldItem,
+                        moves = gen.mon.moves.toList(),
                         personality = gen.mon.personality,
                         pk4 = gen.rawBytes,
                     )
@@ -630,7 +634,7 @@ fun OnlineScreen(
                             OnlineHubClient.bankDeposit(
                                 playerId = playerId,
                                 trainerName = trainerName,
-                                slot = fakeSlot,
+                                mon = fakeSlot,
                                 pk4 = gen.rawBytes,
                                 sourceGame = myGameId,
                                 legalStatus = if (gen.legality.legal) "LEGAL" else "FLAGGED",
@@ -722,6 +726,8 @@ fun OnlineScreen(
                 is PcPickPurpose.WonderTrade -> "PICK MON FOR WONDER TRADE"
                 is PcPickPurpose.GtsTrade -> "PICK MON TO TRADE"
                 is PcPickPurpose.RoomOffer -> "PICK MON TO OFFER (${p.code})"
+                is PcPickPurpose.BankDeposit -> "PICK MON TO DEPOSIT TO BANK"
+                is PcPickPurpose.PokeLabPick -> "PICK MON TO EDIT IN POKELAB"
             },
             slots = pcSlots,
             loading = pcLoading,
