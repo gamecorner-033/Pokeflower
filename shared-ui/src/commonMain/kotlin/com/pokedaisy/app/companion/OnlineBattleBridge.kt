@@ -211,8 +211,11 @@ object OnlineBattleBridge {
             OnlineBattlePhase.WAITING_TURN -> {
                 val hdr = itemUse.readOnlineRamSuspend(PFB_MAILBOX_ADDR, 0x28) ?: return
                 if (hdr.size < 0x28 || readU32Le(hdr, 0x00) != PFB_MAGIC) {
-                    // If the game was reset mid-battle, mailbox magic is cleared; close the hub session cleanly.
-                    if (cur.phase == OnlineBattlePhase.IN_BATTLE || cur.phase == OnlineBattlePhase.WAITING_TURN) {
+                    // If the game was reset mid-battle or returned to title, mailbox magic is cleared; close the hub session cleanly.
+                    if (cur.phase == OnlineBattlePhase.LAUNCHING ||
+                        cur.phase == OnlineBattlePhase.IN_BATTLE ||
+                        cur.phase == OnlineBattlePhase.WAITING_TURN
+                    ) {
                         if (finishReportedChallenge != cur.challengeId) {
                             finishReportedChallenge = cur.challengeId
                             withContext(Dispatchers.IO) {
@@ -326,6 +329,45 @@ object OnlineBattleBridge {
                         }
                     }
 
+                    PFB_STATE_IDLE -> {
+                        if (cur.phase == OnlineBattlePhase.IN_BATTLE || cur.phase == OnlineBattlePhase.WAITING_TURN) {
+                            if (finishReportedChallenge != cur.challengeId) {
+                                finishReportedChallenge = cur.challengeId
+                                withContext(Dispatchers.IO) {
+                                    runCatching { OnlineHubClient.battleSessionCancel(cur.challengeId, cur.playerId) }
+                                }
+                            }
+                            state = OnlineBattleUiState()
+                            activeSession = null
+                            mailboxWrittenForChallenge = 0
+                            lastSubmittedTurnKey = ""
+                            turnWaitKey = ""
+                        }
+                    }
+
+                    PFB_STATE_FORFEIT_WIN,
+                    PFB_STATE_FORFEIT_LOSE -> {
+                        val isWin = (mbState == PFB_STATE_FORFEIT_WIN)
+                        val resultStr = if (isWin) "WIN" else "LOSE"
+                        if (finishReportedChallenge != cur.challengeId) {
+                            finishReportedChallenge = cur.challengeId
+                            val sess = activeSession
+                            val oppId = sess?.let { if (it.isHost) it.guestId else it.hostId } ?: cur.opponentId
+                            val winnerId = if (isWin) cur.playerId else oppId
+                            withContext(Dispatchers.IO) {
+                                runCatching { OnlineHubClient.battleSessionFinish(cur.challengeId, cur.playerId, winnerId) }
+                            }
+                            // Wait for PfbField_BattleTask overworld restore & fade-in before clearing mailbox
+                            delay(1_500L)
+                            clearMailbox(itemUse)
+                        }
+                        state = cur.copy(
+                            phase = OnlineBattlePhase.FINISHED,
+                            finishedResult = resultStr,
+                            statusText = if (isWin) "VICTORY (Forfeit) vs ${cur.opponentName}!" else "FORFEIT vs ${cur.opponentName}.",
+                        )
+                    }
+
                     PFB_STATE_ENDED -> {
                         val resultStr = when (mbResult) {
                             PFB_RESULT_WIN -> "WIN"
@@ -346,6 +388,8 @@ object OnlineBattleBridge {
                                     runCatching { OnlineHubClient.battleSessionCancel(cur.challengeId, cur.playerId) }
                                 }
                             }
+                            // Wait for PfbField_BattleTask overworld restore & fade-in before clearing mailbox
+                            delay(1_500L)
                             clearMailbox(itemUse)
                         }
                         state = cur.copy(
@@ -553,7 +597,20 @@ fun OnlineBattleBridgeEffect(snapshot: SnapshotView, itemUse: ItemUse?) {
         phase != OnlineBattlePhase.FINISHED &&
         phase != OnlineBattlePhase.ERROR
     LaunchedEffect(active, running) {
-        if (!active || !running || itemUse == null) return@LaunchedEffect
+        if (!running) return@LaunchedEffect
+        if (!active || itemUse == null) {
+            // Game was reset or closed mid-battle: auto-cancel the Hub session after a short grace window
+            // so the user never has to manually tap Forfeit after a reset.
+            delay(3_500L)
+            val cur = OnlineBattleBridge.state
+            if (cur.phase == OnlineBattlePhase.IN_BATTLE ||
+                cur.phase == OnlineBattlePhase.WAITING_TURN ||
+                cur.phase == OnlineBattlePhase.LAUNCHING
+            ) {
+                runCatching { OnlineBattleBridge.forfeit(null) }
+            }
+            return@LaunchedEffect
+        }
         while (OnlineBattleBridge.state.phase != OnlineBattlePhase.IDLE &&
             OnlineBattleBridge.state.phase != OnlineBattlePhase.FINISHED &&
             OnlineBattleBridge.state.phase != OnlineBattlePhase.ERROR

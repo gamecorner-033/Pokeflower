@@ -27,8 +27,8 @@
 #define PF_HUB_HOST      L"150.136.49.161"
 #define PF_HUB_PORT      80
 #define PF_PK_SIZE       136
-#define PF_PFB1_OFF      0x3F8000u
-#define PF_PFB1_MAGIC    0x31424650u /* "PFB1" */
+#define PF_PFB1_OFF      0x3C7300u
+#define PF_PFB1_MAGIC    0x50464231u /* "PFB1" matching include/pfb_battle.h */
 #define PF_MAX_PC_SLOTS  540
 
 typedef struct {
