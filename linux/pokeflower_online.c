@@ -194,7 +194,8 @@ static void pf_generate_pk(
   uint16_t tid = 13370, sid = 42069;
   uint32_t pid = pf_find_pid(seed ^ ((uint32_t)species * 0x9E3779B9u), tid, sid, nature, shiny);
   wr_u32(p + 0x00, pid);
-  wr_u16(p + 0x08, (uint16_t)species);
+  uint16_t game_species = (uint16_t)((!is_gen5 && species >= 494) ? (species + 50) : species);
+  wr_u16(p + 0x08, game_species);
   wr_u16(p + 0x0C, tid);
   wr_u16(p + 0x0E, sid);
   uint32_t exp = (level <= 1) ? 0u : (uint32_t)(level * level * level);

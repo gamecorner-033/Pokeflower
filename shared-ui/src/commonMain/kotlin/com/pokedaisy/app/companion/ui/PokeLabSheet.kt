@@ -19,8 +19,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.pokedaisy.app.companion.data.BoundlessBlack2
 import com.pokedaisy.app.companion.data.CrossGameMon
 import com.pokedaisy.app.companion.data.Gen4PcSlot
+import com.pokedaisy.app.companion.data.HgReloaded
 import com.pokedaisy.app.companion.data.HubGameId
 import com.pokedaisy.app.companion.data.POKELAB_BALLS
 import com.pokedaisy.app.companion.data.POKELAB_NATURES
@@ -433,7 +435,15 @@ internal fun PokeGeneratorSheet(
     val previewResult = remember(previewSpec, myGameId) {
         PokeLabEngine.generateMon(previewSpec, myGameId)
     }
-    val spLabel = speciesNameLookup(speciesId).ifBlank { speciesName(speciesId) }
+    val gameSpeciesId = remember(speciesId, myGameId) {
+        val mapped = if (HubGameId.isGen5(myGameId)) {
+            BoundlessBlack2.speciesOf(speciesId)
+        } else {
+            HgReloaded.speciesOf(speciesId)
+        }
+        if (mapped > 0) mapped else speciesId
+    }
+    val spLabel = speciesNameLookup(gameSpeciesId).ifBlank { speciesName(gameSpeciesId) }
     val natLabel = POKELAB_NATURES.getOrElse(nature) { "Hardy" }
     val legalLabel = if (previewResult.legality.legal) "LEGAL" else "FLAGGED"
 

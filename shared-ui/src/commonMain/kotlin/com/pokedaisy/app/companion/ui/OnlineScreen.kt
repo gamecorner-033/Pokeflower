@@ -56,8 +56,10 @@ import com.pokedaisy.app.companion.OnlineBattleBridge
 import com.pokedaisy.app.companion.OnlineBattlePhase
 import com.pokedaisy.app.companion.OnlineHubClient
 import com.pokedaisy.app.companion.badgeDefsForGame
+import com.pokedaisy.app.companion.data.BoundlessBlack2
 import com.pokedaisy.app.companion.data.CrossGameMon
 import com.pokedaisy.app.companion.data.Gen4PcSlot
+import com.pokedaisy.app.companion.data.HgReloaded
 import com.pokedaisy.app.companion.data.HubGameId
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.hasData
@@ -603,7 +605,8 @@ fun OnlineScreen(
                     pokeLabBusy = true
                     val placed = use.placeOnlinePcSuspend(gen.rawBytes)
                     if (placed != null) {
-                        val spLabel = speciesName(gen.mon.nationalSpecies)
+                        val gSp = if (HubGameId.isGen5(myGameId)) BoundlessBlack2.speciesOf(gen.mon.nationalSpecies) else HgReloaded.speciesOf(gen.mon.nationalSpecies)
+                        val spLabel = speciesName(if (gSp > 0) gSp else gen.mon.nationalSpecies)
                         showNotice("Generated $spLabel Lv.${gen.mon.metLevel} into PC Box ${placed.first + 1}, Slot ${placed.second + 1}! Save in-game.")
                     } else {
                         showNotice("Could not place into PC Box (boxes full or save not loaded).")
@@ -642,7 +645,9 @@ fun OnlineScreen(
                         }.getOrDefault(false)
                     }
                     if (ok) {
-                        showNotice("Generated ${speciesName(gen.mon.nationalSpecies)} Lv.${gen.mon.metLevel} directly into PokeFlower Bank!")
+                        val gSp = if (HubGameId.isGen5(myGameId)) BoundlessBlack2.speciesOf(gen.mon.nationalSpecies) else HgReloaded.speciesOf(gen.mon.nationalSpecies)
+                        val spLabel = speciesName(if (gSp > 0) gSp else gen.mon.nationalSpecies)
+                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} directly into PokeFlower Bank!")
                         refreshAll()
                     } else {
                         showNotice("Could not deposit generated Pokémon into PokeFlower Bank.")

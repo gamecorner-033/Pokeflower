@@ -129,5 +129,16 @@ class PfLegalityAndLabTest {
         assertEquals(13, decodedB2.nature)
         assertFalse(decodedB2.shiny)
         assertTrue(PfLegalityEngine.validate(decodedB2, HubGameId.BOUNDLESS_BLACK2).legal)
+
+        // Regression test: Gen 9 species (Lechonk = National #915 -> HG Reloaded internal #965, NOT #1015 Varoom!)
+        val lechonkGen = PokeLabEngine.generateMon(
+            PokeGenSpec(nationalSpecies = 915, level = 50, nature = 3),
+            HubGameId.HGRELOADED,
+        )
+        assertTrue(lechonkGen.legality.legal)
+        assertEquals(965, HgReloaded.speciesOf(915))
+        val decodedLechonk = CrossGameMon.decodePk4(lechonkGen.rawBytes, HubGameId.HGRELOADED)
+        assertNotNull(decodedLechonk)
+        assertEquals(915, decodedLechonk.nationalSpecies)
     }
 }

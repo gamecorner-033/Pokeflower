@@ -374,7 +374,7 @@ object CrossGameMon {
         }
         wU32(b, 0x30, mon.ivWord)
         wU8(b, 0x38, mon.fatefulGenderForm)
-        encodeGen4String(mon.nickname.ifBlank { speciesName(mon.nationalSpecies) }, b, 0x40, 11)
+        encodeGen4String(mon.nickname.ifBlank { speciesName(species) }, b, 0x40, 11)
         wU8(b, 0x57, 7) // HeartGold origin byte for clean Gen 4 display
         encodeGen4String(mon.otName.ifBlank { "Trainer" }, b, 0x60, 8)
         wU16(b, 0x78, mon.metLocation.coerceIn(0, 0xFFFF))
@@ -411,7 +411,7 @@ object CrossGameMon {
         wU8(b, 0x38, mon.fatefulGenderForm)
         wU8(b, 0x39, mon.nature.coerceIn(0, 24))
         wU8(b, 0x3A, if (mon.hiddenAbility) 1 else 0)
-        encodeGen5String(mon.nickname.ifBlank { speciesName(mon.nationalSpecies) }, b, 0x40, 11)
+        encodeGen5String(mon.nickname.ifBlank { speciesName(species) }, b, 0x40, 11)
         wU8(b, 0x57, 23) // Black 2 origin byte
         encodeGen5String(mon.otName.ifBlank { "Trainer" }, b, 0x60, 8)
         wU16(b, 0x78, 30001) // Poké Transfer / Cross-Game Hub met location
