@@ -109,7 +109,7 @@ class PfLegalityAndLabTest {
 
         val b2Gen = PokeLabEngine.generateMon(
             PokeGenSpec(
-                nationalSpecies = 658, // Greninja
+                nationalSpecies = 448, // Lucario (valid in BB2 even without ROM table loaded)
                 level = 100,
                 nature = 13, // Jolly
                 shiny = false,
@@ -125,7 +125,7 @@ class PfLegalityAndLabTest {
         assertEquals(0x88, b2Gen.rawBytes.size)
         val decodedB2 = CrossGameMon.decodePk5(b2Gen.rawBytes, HubGameId.BOUNDLESS_BLACK2)
         assertNotNull(decodedB2)
-        assertEquals(658, decodedB2.nationalSpecies)
+        assertEquals(448, decodedB2.nationalSpecies)
         assertEquals(13, decodedB2.nature)
         assertFalse(decodedB2.shiny)
         assertTrue(PfLegalityEngine.validate(decodedB2, HubGameId.BOUNDLESS_BLACK2).legal)

@@ -1161,8 +1161,8 @@ private fun BankPane(
     onOpenPokeLab: () -> Unit,
     onOpenGenerator: () -> Unit,
     onWithdraw: (HubBankMon) -> Unit,
-    m: ScreenMetrics,
-    small: ScreenMetrics,
+    m: GbaTextMetrics,
+    small: GbaTextMetrics,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(m.u * 4)) {

@@ -46,8 +46,8 @@ internal fun PokeLabSheet(
     onApply: (PokeLabAction) -> Unit,
     onPickAnother: () -> Unit,
     onClose: () -> Unit,
-    m: ScreenMetrics,
-    small: ScreenMetrics,
+    m: GbaTextMetrics,
+    small: GbaTextMetrics,
 ) {
     val isGen5 = HubGameId.isGen5(myGameId)
     val decoded = remember(slot.pk4, myGameId) {
@@ -348,8 +348,8 @@ internal fun PokeLabSheet(
 @Composable
 private fun LabSection(
     title: String,
-    small: ScreenMetrics,
-    m: ScreenMetrics,
+    small: GbaTextMetrics,
+    m: GbaTextMetrics,
     content: @Composable () -> Unit,
 ) {
     Column(
@@ -392,8 +392,8 @@ internal fun PokeGeneratorSheet(
     onGenerateToPc: (PokeGenResult) -> Unit,
     onGenerateToBank: (PokeGenResult) -> Unit,
     onClose: () -> Unit,
-    m: ScreenMetrics,
-    small: ScreenMetrics,
+    m: GbaTextMetrics,
+    small: GbaTextMetrics,
 ) {
     var speciesId by remember { mutableIntStateOf(151) }
     var level by remember { mutableIntStateOf(50) }
