@@ -4,7 +4,7 @@ final class OnlineHubViewController: UIViewController, UITableViewDataSource {
     private let hubBase = "http://150.136.49.161"
     private let onClose: (() -> Void)?
 
-    private let tabSegment = UISegmentedControl(items: ["Lobby", "E4 / Board", "GTS", "Bank"])
+    private let tabSegment = UISegmentedControl(items: ["Lobby", "E4 / Board", "GTS", "PokeStore"])
     private let gameSegment = UISegmentedControl(items: ["HG Reloaded", "Boundless B2", "All"])
     private let tableView = UITableView(frame: .zero, style: .plain)
     private let refresh = UIRefreshControl()

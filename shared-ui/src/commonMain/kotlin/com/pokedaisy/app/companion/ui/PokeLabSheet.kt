@@ -457,7 +457,7 @@ internal fun PokeGeneratorSheet(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                GbaText("POKEBANK GENERATOR", OptionColors.value, OptionColors.valueShadow, m)
+                GbaText("POKESTORE GENERATOR", OptionColors.value, OptionColors.valueShadow, m)
                 GbaText(
                     "${HubGameId.label(myGameId)}  ·  #${speciesId.toString().padStart(4, '0')} $spLabel  ·  [$legalLabel]",
                     OptionColors.muted,
@@ -623,7 +623,7 @@ internal fun PokeGeneratorSheet(
                             modifier = Modifier.weight(1f),
                         )
                         OptionButton(
-                            label = "SEND TO BANK",
+                            label = "SEND TO STORE",
                             m = small,
                             emphasis = !busy && previewResult.legality.legal,
                             enabled = !busy && previewResult.legality.legal,

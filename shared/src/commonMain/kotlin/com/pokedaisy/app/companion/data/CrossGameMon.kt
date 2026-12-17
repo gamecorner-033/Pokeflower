@@ -2,7 +2,7 @@ package com.pokedaisy.app.companion.data
 
 /**
  * Universal cross-game Pokémon record (`PFMon`) and Gen 4 (`PK4`) <-> Gen 5 (`PK5`) converter
- * for the PokeFlower Online Hub (Cross-Game GTS, Wonder Trade, Link Trade Rooms, and PokeBank).
+ * for the PokeFlower Online Hub (Cross-Game GTS, Wonder Trade, Link Trade Rooms, and PokeStore).
  *
  * Structured with pluggable [PfMonTransferPolicy] and [PfMonLegalityChecker] hooks so
  * in-game currency gating (Pokédollars / BP) and per-game legality rules can be attached
@@ -40,7 +40,7 @@ data class PfLegalityReport(
     val issues: List<String> = emptyList(),
 )
 
-/** Pluggable policy gate for PokeBank / PokeLab / Cross-Game Transfers (currency + progression rules). */
+/** Pluggable policy gate for PokeStore / PokeLab / Cross-Game Transfers (currency + progression rules). */
 interface PfMonTransferPolicy {
     fun checkTransfer(
         mon: PfMon,

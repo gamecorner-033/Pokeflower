@@ -77,7 +77,7 @@ private enum class OnlineSubTab(val label: String) {
     LOBBY("LOBBY"),
     GTS("GTS"),
     TRADE("TRADE"),
-    BANK("BANK"),
+    BANK("STORE"),
     BOARD("BOARD"),
 }
 
@@ -492,7 +492,7 @@ fun OnlineScreen(
                         runCatching { OnlineHubClient.bankDeposit(playerId, trainerName, chosen, pk4, sourceGame = myGameId, legalStatus = legalStatus) }.getOrDefault(false)
                     }
                     if (ok) {
-                        showNotice("Deposited ${speciesName(chosen.species)} Lv.${chosen.level} into PokeFlower Bank! Save in-game.")
+                        showNotice("Deposited ${speciesName(chosen.species)} Lv.${chosen.level} into PokeStore! Save in-game.")
                         refreshAll()
                     } else {
                         use.placeOnlinePcSuspend(pk4, chosen.box, chosen.slot)
@@ -647,10 +647,10 @@ fun OnlineScreen(
                     if (ok) {
                         val gSp = if (HubGameId.isGen5(myGameId)) BoundlessBlack2.speciesOf(gen.mon.nationalSpecies) else HgReloaded.speciesOf(gen.mon.nationalSpecies)
                         val spLabel = speciesName(if (gSp > 0) gSp else gen.mon.nationalSpecies)
-                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} directly into PokeFlower Bank!")
+                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} directly into PokeStore!")
                         refreshAll()
                     } else {
-                        showNotice("Could not deposit generated Pokémon into PokeFlower Bank.")
+                        showNotice("Could not deposit generated Pokémon into PokeStore.")
                     }
                     pokeLabBusy = false
                 }
@@ -731,7 +731,7 @@ fun OnlineScreen(
                 is PcPickPurpose.WonderTrade -> "PICK MON FOR WONDER TRADE"
                 is PcPickPurpose.GtsTrade -> "PICK MON TO TRADE"
                 is PcPickPurpose.RoomOffer -> "PICK MON TO OFFER (${p.code})"
-                is PcPickPurpose.BankDeposit -> "PICK MON TO DEPOSIT TO BANK"
+                is PcPickPurpose.BankDeposit -> "PICK MON TO DEPOSIT TO POKESTORE"
                 is PcPickPurpose.PokeLabPick -> "PICK MON TO EDIT IN POKELAB"
             },
             slots = pcSlots,
@@ -1129,7 +1129,7 @@ fun OnlineScreen(
                                 }
                                 refreshAll()
                             } else {
-                                showNotice("Could not withdraw from PokeFlower Bank.")
+                                showNotice("Could not withdraw from PokeStore.")
                             }
                         }
                     }
@@ -1184,7 +1184,7 @@ private fun BankPane(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GbaText(
-                "POKEFLOWER BANK (${mons.size})",
+                "POKESTORE (${mons.size})",
                 OptionColors.value,
                 OptionColors.valueShadow,
                 small,
@@ -1227,7 +1227,7 @@ private fun BankPane(
         ) {
             when {
                 loading && mons.isEmpty() -> GbaText("Loading Bank...", OptionColors.muted, OptionColors.mutedShadow, small)
-                mons.isEmpty() -> GbaText("Your PokeFlower Bank is empty. Tap DEPOSIT PC to store Pokémon from your PC Boxes.", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
+                mons.isEmpty() -> GbaText("Your PokeStore is empty. Tap DEPOSIT PC to store Pokémon from your PC Boxes.", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(m.u * 3)) {
                     items(mons, key = { it.id }) { mon ->
                         val name = mon.nickname.ifBlank { speciesName(mon.species) }

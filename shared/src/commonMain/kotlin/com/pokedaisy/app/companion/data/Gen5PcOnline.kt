@@ -2,7 +2,7 @@ package com.pokedaisy.app.companion.data
 
 /**
  * Live Gen 5 (Black 2 / White 2 / Boundless Black 2) PC Box `.pk5` reader & writer
- * for the PokeFlower Online Hub (Cross-Game GTS, Wonder Trade, Link Trade Rooms, and PokeBank).
+ * for the PokeFlower Online Hub (Cross-Game GTS, Wonder Trade, Link Trade Rooms, and PokeStore).
  *
  * Operates via DS Main RAM `calls.read()` / `calls.write()` on the emulator thread against
  * the live save image ([gen5Image]), where boxes sit at `+0x400 + box * 0x1000` (24 boxes x 30 slots x 136 bytes).

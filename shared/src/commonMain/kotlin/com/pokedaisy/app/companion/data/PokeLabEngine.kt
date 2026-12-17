@@ -355,7 +355,7 @@ object PokeLabEngine {
 
     /**
      * Forges a brand-new, legal Gen 4 (`PK4`) or Gen 5 (`PK5`) Pokémon from scratch
-     * ready to place directly into an in-game PC Box or deposit into PokeFlower Bank.
+     * ready to place directly into an in-game PC Box or deposit into PokeStore.
      */
     fun generateMon(spec: PokeGenSpec, targetGame: String): PokeGenResult {
         val isGen5 = HubGameId.isGen5(targetGame)

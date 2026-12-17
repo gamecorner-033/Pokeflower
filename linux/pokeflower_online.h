@@ -3,7 +3,7 @@
  *   - Live Heartbeat, Gym Clear & Elite 4 Tracking (Rematches, Teams, Moves Used)
  *   - Live PFB1 Online Battle Mailbox Bridge (0x023F8000 in HG Reloaded Main RAM)
  *   - Live PC Box Read / Deposit / Withdraw / Trade Injection (Gen 4 PK4 & Gen 5 PK5)
- *   - PokeBank Editor & Legal PK4/PK5 Pokemon Generator
+ *   - PokeStore Editor & Legal PK4/PK5 Pokemon Generator
  *   - Runtime ROM Trainer Sprite Extraction (/a/0/5/8 & /a/0/7/1 — zero repo assets)
  *   - Full Interactive Online Hub Web UI served on /<code>/online
  */
