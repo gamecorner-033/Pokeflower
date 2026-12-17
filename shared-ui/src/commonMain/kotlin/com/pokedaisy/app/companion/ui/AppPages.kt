@@ -314,6 +314,8 @@ object AppLinks {
     const val SITE_URL = "https://pokedaisy.com"
     /** HeartGold Reloaded HackDex listing. */
     const val HACKDEX_URL = "https://www.hackdex.app/hack/hg-reloaded"
+    /** HeartGold Reloaded Interactive Walkthrough & Pokédex Guide. */
+    const val GUIDE_URL = "https://gamecorner-033.github.io/HgReloaded-walkthrough/"
 }
 
 /**
@@ -352,7 +354,7 @@ fun AppAboutBar(version: String, m: GbaTextMetrics, onOpenUrl: (String) -> Unit)
         GbaText("  ·  ", OptionColors.label, OptionColors.labelShadow, small)
         FooterLink("Discord", m, small, icon = { DiscordMark() }) { onOpenUrl(Discord.URL) }
         GbaText("  ·  ", OptionColors.label, OptionColors.labelShadow, small)
-        FooterLink("pokedaisy.com", m, small, icon = { SiteDaisy() }) { onOpenUrl(AppLinks.SITE_URL) }
+        FooterLink("Guide", m, small, icon = { SiteDaisy() }) { onOpenUrl(AppLinks.GUIDE_URL) }
     }
 }
 
@@ -372,7 +374,7 @@ fun AppAboutFooter(version: String, m: GbaTextMetrics, onOpenUrl: (String) -> Un
             GbaText("  ·  ", OptionColors.label, OptionColors.labelShadow, small)
             FooterLink("Discord", m, small, icon = { DiscordMark() }) { onOpenUrl(Discord.URL) }
             GbaText("  ·  ", OptionColors.label, OptionColors.labelShadow, small)
-            FooterLink("pokedaisy.com", m, small, icon = { SiteDaisy() }) { onOpenUrl(AppLinks.SITE_URL) }
+            FooterLink("Guide", m, small, icon = { SiteDaisy() }) { onOpenUrl(AppLinks.GUIDE_URL) }
         }
     }
 }
