@@ -952,7 +952,8 @@ object NdsArt {
             val e = if (bank == 0xFF) null else encounters?.member(bank)
             if (e != null && e.size >= 2) rates += listOf(map, u8(e, 0), u8(e, 1))
         }
-        OriginHeartGold.Data(types, moves, categories, chart, forms, machines, rates.toIntArray())
+        val placeIds = IntArray(OriginHeartGold.MAP_HEADER_COUNT) { u8(headers, it * 24 + OriginHeartGold.MAP_HEADER_PLACE_OFFSET) }
+        OriginHeartGold.Data(types, moves, categories, chart, forms, machines, rates.toIntArray(), placeIds)
     }
 
     /**

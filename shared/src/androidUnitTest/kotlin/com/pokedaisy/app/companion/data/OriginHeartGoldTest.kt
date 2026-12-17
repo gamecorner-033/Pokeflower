@@ -89,8 +89,33 @@ class OriginHeartGoldTest {
         assertEquals(listOf(33, 43, 108, 52), t.party[0].moves.toList())
     }
 
+    private fun names(places: List<String>) = NdsArt.Names(emptyList(), emptyList(), emptyList(), places, 'E')
+
+    private fun data(placeIds: IntArray) = OriginHeartGold.Data(
+        emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), IntArray(0), IntArray(0), placeIds,
+    )
+
+    // Origin gave 54 of HeartGold's map headers other places: Lavender Town's tower (155) read as SPROUT TOWER.
+    @Test
+    fun `place - a header is named by the cart's own table`() {
+        val places = MutableList(235) { "" }.also { it[142] = "Lavender Town"; it[204] = "Sprout Tower" }
+        NdsArt.names = names(places)
+        OriginHeartGold.data = data(IntArray(540).also { it[155] = 142 })
+        assertEquals("Lavender Town", GEN4_ORIGIN_HEARTGOLD.placeName(155))
+        for (retail in listOf(GEN4_HEARTGOLD_US, GEN4_SOULSILVER_US)) assertEquals("Sprout Tower", retail.placeName(155))
+    }
+
+    @Test
+    fun `place - none until the cart is read, rather than HeartGold's`() {
+        assertNull(GEN4_ORIGIN_HEARTGOLD.placeName(155))
+        OriginHeartGold.data = data(IntArray(540).also { it[155] = 142 })
+        assertNull(GEN4_ORIGIN_HEARTGOLD.placeName(155))
+    }
+
     @Test
     fun `save - money, the place and the bag's pockets (151 TM slots)`() {
+        NdsArt.names = names(List(139) { if (it == 138) "Pallet Town" else "" })
+        OriginHeartGold.data = data(IntArray(540).also { it[49] = 138 })
         val t = read()
         assertEquals(3000L, t.money)
         assertEquals(49, t.mapNum)
@@ -241,8 +266,9 @@ class OriginHeartGoldTest {
         assertEquals("Rash Mint", names.items[780])
         // Battle INFO / BATTLE FOCUS name a battler's ability from these (its ids run past Gen 4's).
         assertEquals(listOf("Stench", "Blaze", "Pixilate"), listOf(1, 66, 182).map { names.ability(it) })
-        assertEquals("Pallet Town", names.places[GEN4_ORIGIN_HEARTGOLD.mapPlaceIds.getValue(49)])
         val data = NdsArt.readOrigin(rom.toOkioPath())!!
+        assertEquals(listOf("Pallet Town", "Lavender Town", "Rock Tunnel", "Mt. Moon"),
+            listOf(49, 155, 342, 524).map { names.places[data.placeIds[it]] })
         assertEquals(SpeciesTypes(9, 9), data.speciesTypes[700])           // Sylveon: Fairy
         assertEquals(SpeciesTypes(16, 7), data.speciesTypes[887])          // Dragapult: Dragon / Ghost
         assertEquals(SpeciesTypes(9, 9), data.speciesTypes[35])            // Clefairy, Fairy here

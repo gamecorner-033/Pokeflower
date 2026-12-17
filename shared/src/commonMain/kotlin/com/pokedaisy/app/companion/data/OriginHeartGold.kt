@@ -38,6 +38,8 @@ object OriginHeartGold {
     /** The ARM9's map headers (sMapHeaders, 0x020F37C4: HeartGold's 540, 24 bytes each, the encounter bank first). */
     const val MAP_HEADERS_OFFSET = 0x4000L + 0xF37C4
     const val MAP_HEADER_COUNT = 540
+    /** A header's map section (MapHeader_GetMapSec): the low byte of its u16 at +0x12. */
+    const val MAP_HEADER_PLACE_OFFSET = 0x12
 
     /** Species ids: the National Dex to 1025, its forms to 1440 (personal records 0-1440). */
     const val LAST_NATIONAL = 1025
@@ -75,6 +77,8 @@ object OriginHeartGold {
         val machines: IntArray,
         /** WILD ENCOUNTERS' cart rates: map header, walking rate, surfing rate, ... (MgbaCore.pkNdsWildRates). */
         val wildRates: IntArray,
+        /** By map header: its place, a line of the cart's location names. */
+        val placeIds: IntArray,
     ) {
         fun formSpecies(species: Int, form: Int): Int =
             if (form == 0) species else forms[(species.toLong() shl 8) or form.toLong()] ?: species

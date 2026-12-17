@@ -45,6 +45,9 @@ data class Gen4Config(
     val mapPlaces: Map<Int, String>,
     /** Each map header's place as a line of the cart's location names ([NdsArt.Names.places]). */
     val mapPlaceIds: Map<Int, Int> = emptyMap(),
+    /** A hack that reassigned the map headers' places reads them from its cart, instead of [mapPlaceIds] and [mapPlaces];
+     * null until the cart is read. */
+    val cartPlaceIds: (() -> IntArray?)? = null,
     /** The companion's pocket for an item (the game's own; the rest under ITEMS). */
     val itemPockets: Map<Int, Int>,
     /** FLY's spots by spawn id - 1 (the town map's destinations; nds/pk_nds_call.cpp checks and flies to them). */
@@ -281,8 +284,11 @@ fun gen4FlyResult(error: Int): FlyResult = when (error) {
 fun Gen4Config.flySpotName(spawnId: Int): String? = flySpots.getOrNull(spawnId - 1)?.let { placeName(it.nameMap) }
 
 /** Map header [header]'s place name in the cart's own words (a translated cart's: GitHub #230), else the US game's. */
-fun Gen4Config.placeName(header: Int): String? =
-    mapPlaceIds[header]?.let { NdsArt.names?.place(it) } ?: mapPlaces[header]
+fun Gen4Config.placeName(header: Int): String? {
+    // No fallback to the base game's tables: they name these headers wrongly.
+    cartPlaceIds?.let { ids -> return ids()?.getOrNull(header)?.let { NdsArt.names?.place(it) } }
+    return mapPlaceIds[header]?.let { NdsArt.names?.place(it) } ?: mapPlaces[header]
+}
 
 /** Pokegear_RegionFromCoords: 0 Johto, 1 Kanto, 2 Indigo Plateau / Victory Road (either). */
 fun pokegearRegion(x: Int, y: Int): Int = when {
@@ -482,6 +488,7 @@ val GEN4_HEARTGOLD_DE = gen4HeartGoldFamily(saveDataPtr = 0x021D2208, fieldSyste
 val GEN4_ORIGIN_HEARTGOLD = gen4HeartGoldFamily(saveDataPtr = 0x021D11B4, fieldSystemPtr = 0x021D31F4).copy(
     pocketSizes = intArrayOf(165, 50, 151, 12, 40, 64, 24, 30),
     locationOff = 0x1324,
+    cartPlaceIds = { OriginHeartGold.data?.placeIds },
     repelStepsOff = 0x6A48 + 0x65,
     // Its Pokedex: HeartGold's, the four flag arrays 0xC8 bytes each and no caughtLanguages; dexEnabled 0x366 (GivePokedex
     // set it headless), nationalDex 0x367.
