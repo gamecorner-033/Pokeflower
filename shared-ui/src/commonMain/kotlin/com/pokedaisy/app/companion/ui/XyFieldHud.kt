@@ -349,7 +349,7 @@ fun XyFieldHud(
             XyPanel.MAP -> map?.let { XyMapPanel(it, snapshot.location?.mapSecName.orEmpty(), frame, p, margin + size + label + 4f * p, tint) { open(null) } }
             XyPanel.SUMMARY -> {
                 val m = rememberGbaTextMetrics(1f)
-                HudSummaryPanel(snapshot, summary, { summary = it }, m, itemUse) { open(null) }
+                HudSummaryPanel(snapshot, summary, { summary = it }, m, itemUse, onClose = { open(null) })
             }
             null -> Unit
         }

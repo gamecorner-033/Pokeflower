@@ -312,6 +312,15 @@ class FieldHudScreenshotTest {
     /** A party icon tapped: the first Pokémon's summary over the game. */
     @Test fun summaryOpen() = shot(FieldHudStyle(), panel = FieldHudPanel.SUMMARY)
 
+    /** The party tab's DEPOSIT and DEX in the HUD's summary too: a game whose PC moves work, with its boxes and Pokédex read. */
+    @Test fun summaryDepositAndDex() = paparazzi.snapshot {
+        val boxes = com.pokedaisy.app.companion.data.BoxesView(0, List(3) { com.pokedaisy.app.companion.data.BoxView("BOX ${it + 1}", 0, emptyList()) })
+        FieldHud(
+            snapshot.copy(pcBoxes = boxes, pokedex = SampleCompanion.snapshot.pokedex), shown = true, FieldHudStyle(),
+            wild = wild, initialPanel = FieldHudPanel.SUMMARY, itemUse = SwapItemUse, onOpenDex = { _, _ -> false },
+        )
+    }
+
     // ---- Dark mode, fewer parts, the touch pad, another game ----
 
     @Test fun windowDark() {
@@ -556,6 +565,13 @@ internal fun FieldHudScene(
             frame = gameRect ?: if (expand) null else Rect(150f, 0f, 1770f, 1080f),
         )
     }
+}
+
+/** An [ItemUse] whose game moves Pokémon in and out of the PC. */
+private object SwapItemUse : com.pokedaisy.app.companion.ItemUse {
+    override fun canUse(itemId: Int) = false
+    override fun use(itemId: Int, done: (com.pokedaisy.app.companion.data.ItemUseOutcome) -> Unit) = Unit
+    override fun canSwapBox() = true
 }
 
 /** An [ItemUse] whose game has the PC (BAG > PC). */
