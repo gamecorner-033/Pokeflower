@@ -80,4 +80,54 @@ class PfLegalityAndLabTest {
         assertEquals(13, (shiny.personality % 25L).toInt())
         assertTrue(PfLegalityEngine.validate(shiny, HubGameId.HGRELOADED).legal)
     }
+
+    @Test
+    fun generatorProducesLegalGen4AndGen5Mons() {
+        val hgGen = PokeLabEngine.generateMon(
+            PokeGenSpec(
+                nationalSpecies = 151,
+                level = 50,
+                nature = 10, // Timid
+                shiny = true,
+                evSpAtk = 252,
+                evSpd = 252,
+                evHp = 4,
+                pokeball = 11, // Luxury Ball
+                otName = "Brookes",
+            ),
+            HubGameId.HGRELOADED,
+        )
+        assertTrue(hgGen.legality.legal, "Generated HG mon should be legal: ${hgGen.legality.issues}")
+        assertEquals(0x88, hgGen.rawBytes.size)
+        val decodedHg = CrossGameMon.decodePk4(hgGen.rawBytes, HubGameId.HGRELOADED)
+        assertNotNull(decodedHg)
+        assertEquals(151, decodedHg.nationalSpecies)
+        assertEquals(10, decodedHg.nature)
+        assertTrue(decodedHg.shiny)
+        assertEquals(11, decodedHg.pokeball)
+        assertTrue(PfLegalityEngine.validate(decodedHg, HubGameId.HGRELOADED).legal)
+
+        val b2Gen = PokeLabEngine.generateMon(
+            PokeGenSpec(
+                nationalSpecies = 658, // Greninja
+                level = 100,
+                nature = 13, // Jolly
+                shiny = false,
+                evAtk = 252,
+                evSpd = 252,
+                evHp = 4,
+                pokeball = 12,
+                otName = "Brookes",
+            ),
+            HubGameId.BOUNDLESS_BLACK2,
+        )
+        assertTrue(b2Gen.legality.legal, "Generated BB2 mon should be legal: ${b2Gen.legality.issues}")
+        assertEquals(0x88, b2Gen.rawBytes.size)
+        val decodedB2 = CrossGameMon.decodePk5(b2Gen.rawBytes, HubGameId.BOUNDLESS_BLACK2)
+        assertNotNull(decodedB2)
+        assertEquals(658, decodedB2.nationalSpecies)
+        assertEquals(13, decodedB2.nature)
+        assertFalse(decodedB2.shiny)
+        assertTrue(PfLegalityEngine.validate(decodedB2, HubGameId.BOUNDLESS_BLACK2).legal)
+    }
 }

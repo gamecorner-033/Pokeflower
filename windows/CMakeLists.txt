@@ -95,14 +95,14 @@ configure_file(pokedaisy_version.h.in ${CMAKE_CURRENT_BINARY_DIR}/pokedaisy_vers
 # The resource script embeds the manifest (per-monitor DPI awareness): rebuild it when the manifest changes.
 set_source_files_properties(pokedaisy.rc PROPERTIES OBJECT_DEPENDS
   "${CMAKE_CURRENT_SOURCE_DIR}/pokedaisy.manifest;${CMAKE_CURRENT_BINARY_DIR}/pokedaisy_version.h")
-add_executable(PokeDaisy ../linux/main.c ../linux/library.c ../linux/licenses.c ../linux/test_runs.c ../linux/status_bar.c ../linux/web.c ../linux/bug_report.c ../linux/cover_png.c ../linux/rom_zip.c ../linux/shared_save.c ../linux/ra.c ../3ds/desktop/pd_png.c ${PD_CORE} pokedaisy.rc)
+add_executable(PokeDaisy ../linux/main.c ../linux/library.c ../linux/licenses.c ../linux/test_runs.c ../linux/status_bar.c ../linux/web.c ../linux/pokeflower_online.c ../linux/bug_report.c ../linux/cover_png.c ../linux/rom_zip.c ../linux/shared_save.c ../linux/ra.c ../3ds/desktop/pd_png.c ${PD_CORE} pokedaisy.rc)
 target_include_directories(PokeDaisy PRIVATE
   ${CMAKE_CURRENT_BINARY_DIR} # pokedaisy_version.h, for pokedaisy.rc
   ../3ds/core
   ../third_party/mgba/src/platform/libretro # libretro.h
   ${SDL2_INCLUDE_DIR})
 # The host keeps its own main(): SDL's WinMain shim isn't needed, and none of SDL_main applies to it.
-target_compile_definitions(PokeDaisy PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX SDL_MAIN_HANDLED PD_RETROACHIEVEMENTS=1 PD_HW_RENDER=1)
+target_compile_definitions(PokeDaisy PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX SDL_MAIN_HANDLED PD_RETROACHIEVEMENTS=1 PD_HW_RENDER=1 POKEFLOWER_ONLINE=1)
 if(POCKET_VERSION)
   target_compile_definitions(PokeDaisy PRIVATE POCKET_VERSION=${POCKET_VERSION})
 endif()
@@ -117,7 +117,7 @@ if(MINGW)
 endif()
 # WinHTTP is the Windows RetroAchievements transport (linux/ra.c, WIN32): MSVC's pragma comment links it, mingw needs it
 # named.
-target_link_libraries(PokeDaisy PRIVATE pd_puff pd_inflate pd_rcheevos ${SDL2_LIBRARY} ws2_32 winhttp)
+target_link_libraries(PokeDaisy PRIVATE pd_puff pd_inflate pd_rcheevos ${SDL2_LIBRARY} ws2_32 winhttp shell32)
 # CLOUD SYNC (linux/cloud*.c): off by default, like the app's FeatureFlags.cloudSync; the project's keys are build secrets
 # (-DPOCKET_CLOUD_API_KEY=... -DPOCKET_CLOUD_PROJECT=... -DPOCKET_CLOUD_BUCKET=...), never committed. WinHTTP carries the
 # requests, DPAPI keeps the sign-in (crypt32).

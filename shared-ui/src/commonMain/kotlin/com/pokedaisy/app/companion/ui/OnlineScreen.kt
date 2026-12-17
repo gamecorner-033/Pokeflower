@@ -315,6 +315,7 @@ fun OnlineScreen(
     var pcLoading by remember { mutableStateOf(false) }
     var bankMons by remember { mutableStateOf<List<HubBankMon>>(emptyList()) }
     var pokeLabSlot by remember { mutableStateOf<Gen4PcSlot?>(null) }
+    var showPokeGenerator by remember { mutableStateOf(false) }
     var pokeLabBusy by remember { mutableStateOf(false) }
     var pokeLabMoneyOverride by remember { mutableStateOf<Long?>(null) }
     var battleFormat by remember { mutableStateOf("SINGLES") }
@@ -576,12 +577,79 @@ fun OnlineScreen(
         }
     }
 
-    // Back closes PokeLab, card editor, PC picker, or open trainer profile before leaving the tab
-    CompanionBackHandler(enabled = pokeLabSlot != null || editingCardPlayer != null || pcPickPurpose != null || openProfile != null) {
-        if (pokeLabSlot != null) pokeLabSlot = null
+    // Back closes PokeGenerator, PokeLab, card editor, PC picker, or open trainer profile before leaving the tab
+    CompanionBackHandler(enabled = showPokeGenerator || pokeLabSlot != null || editingCardPlayer != null || pcPickPurpose != null || openProfile != null) {
+        if (showPokeGenerator) showPokeGenerator = false
+        else if (pokeLabSlot != null) pokeLabSlot = null
         else if (editingCardPlayer != null) editingCardPlayer = null
         else if (pcPickPurpose != null) pcPickPurpose = null
         else openProfile = null
+    }
+
+    if (showPokeGenerator) {
+        PokeGeneratorSheet(
+            myGameId = myGameId,
+            trainerName = trainerName,
+            canPcPlace = itemUse?.canOnlinePc() == true,
+            busy = pokeLabBusy,
+            notice = notice,
+            speciesNameLookup = { speciesName(it) },
+            onGenerateToPc = { gen ->
+                val use = itemUse ?: return@PokeGeneratorSheet
+                if (pokeLabBusy) return@PokeGeneratorSheet
+                scope.launch {
+                    pokeLabBusy = true
+                    val placed = use.placeOnlinePcSuspend(gen.rawBytes)
+                    if (placed != null) {
+                        val spLabel = speciesName(gen.mon.nationalSpecies)
+                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} into PC Box ${placed.first + 1}, Slot ${placed.second + 1}! Save in-game.")
+                    } else {
+                        showNotice("Could not place into PC Box (boxes full or save not loaded).")
+                    }
+                    pokeLabBusy = false
+                }
+            },
+            onGenerateToBank = { gen ->
+                if (pokeLabBusy) return@PokeGeneratorSheet
+                scope.launch {
+                    pokeLabBusy = true
+                    val fakeSlot = Gen4PcSlot(
+                        box = 0,
+                        slot = 0,
+                        species = gen.mon.nationalSpecies,
+                        level = gen.mon.metLevel,
+                        shiny = gen.mon.shiny,
+                        nickname = gen.mon.nickname,
+                        otName = gen.mon.otName,
+                        personality = gen.mon.personality,
+                        pk4 = gen.rawBytes,
+                    )
+                    val ok = withContext(Dispatchers.IO) {
+                        runCatching {
+                            OnlineHubClient.bankDeposit(
+                                playerId = playerId,
+                                trainerName = trainerName,
+                                slot = fakeSlot,
+                                pk4 = gen.rawBytes,
+                                sourceGame = myGameId,
+                                legalStatus = if (gen.legality.legal) "LEGAL" else "FLAGGED",
+                            )
+                        }.getOrDefault(false)
+                    }
+                    if (ok) {
+                        showNotice("Generated ${speciesName(gen.mon.nationalSpecies)} Lv.${gen.mon.metLevel} directly into PokeFlower Bank!")
+                        refreshAll()
+                    } else {
+                        showNotice("Could not deposit generated Pokémon into PokeFlower Bank.")
+                    }
+                    pokeLabBusy = false
+                }
+            },
+            onClose = { showPokeGenerator = false },
+            m = m,
+            small = small,
+        )
+        return
     }
 
     pokeLabSlot?.let { labMon ->
@@ -1024,6 +1092,7 @@ fun OnlineScreen(
                 speciesName = { speciesName(it) },
                 onDeposit = { openPcPicker(PcPickPurpose.BankDeposit) },
                 onOpenPokeLab = { openPcPicker(PcPickPurpose.PokeLabPick) },
+                onOpenGenerator = { showPokeGenerator = true },
                 onWithdraw = { mon ->
                     itemUse?.let { use ->
                         scope.launch {
@@ -1090,6 +1159,7 @@ private fun BankPane(
     speciesName: (Int) -> String,
     onDeposit: () -> Unit,
     onOpenPokeLab: () -> Unit,
+    onOpenGenerator: () -> Unit,
     onWithdraw: (HubBankMon) -> Unit,
     m: ScreenMetrics,
     small: ScreenMetrics,
@@ -1108,6 +1178,12 @@ private fun BankPane(
                 small,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(m.u * 2)) {
+                OptionButton(
+                    label = "+ GENERATE",
+                    m = small,
+                    emphasis = true,
+                    onClick = onOpenGenerator,
+                )
                 OptionButton(
                     label = "POKELAB",
                     m = small,

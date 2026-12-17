@@ -44,6 +44,7 @@ import com.pokedaisy.app.companion.HubPlayer
 import com.pokedaisy.app.companion.HubTrainerCard
 import com.pokedaisy.app.companion.badgeDefsForGame
 import com.pokedaisy.app.companion.data.HubGameId
+import com.pokedaisy.app.companion.data.NdsArt
 import com.pokedaisy.app.companion.ui.theme.gbaFocusRing
 
 /**
@@ -84,15 +85,17 @@ val CARD_THEMES = listOf(
 )
 
 val CARD_AVATARS = listOf(
-    "POKEFLOWER" to "FLOWER",
     "GOLD" to "ETHAN",
     "LYRA" to "LYRA",
     "RED" to "RED",
+    "SILVER" to "SILVER",
+    "BLUE" to "BLUE",
+    "LANCE" to "LANCE",
     "NATE" to "NATE",
     "ROSA" to "ROSA",
     "N" to "N",
-    "LANCE" to "LANCE",
     "CYNTHIA" to "CYNTHIA",
+    "POKEFLOWER" to "FLOWER",
 )
 
 val CARD_TRAINER_CLASSES = listOf(
@@ -168,10 +171,16 @@ fun TrainerAvatarBadge(
     avatarSource: String = "AUTO",
 ) {
     val id = avatarId.uppercase()
+    val artGen = rememberArtGeneration()
     val spriteProvider = LocalTrainerSpriteProvider.current
     val customSprite = if (avatarSource.equals("AUTO", ignoreCase = true) && playerSpriteId >= 0 && spriteProvider != null) {
         spriteProvider.bitmap(gameId, playerSpriteId)
     } else null
+    // Real 80x80 DS Trainer Front Sprite extracted at runtime from the player's own loaded ROM (zero repo assets)
+    val romTrainerSprite = remember(id, artGen) {
+        if (id == "POKEFLOWER") null else GameArt.get(NdsArt.trainerCardSprite(id))
+    }
+    val resolvedSprite = customSprite ?: romTrainerSprite
     Box(
         modifier
             .size(size)
@@ -180,43 +189,35 @@ fun TrainerAvatarBadge(
             .border(2.dp, accent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (customSprite != null) {
+        if (resolvedSprite != null) {
             Image(
-                bitmap = customSprite,
+                bitmap = resolvedSprite,
                 contentDescription = null,
-                modifier = Modifier.size(size * 0.84f),
+                modifier = Modifier.size(size * 0.90f),
                 filterQuality = FilterQuality.None,
             )
         } else if (id == "POKEFLOWER") {
             Canvas(Modifier.size(size * 0.78f)) { drawModernLogo() }
         } else {
-            val (capMain, capTrim, skin, hair) = when (id) {
-                "GOLD" -> listOf(Color(0xFFF0C83C), Color(0xFF202028), Color(0xFFFFD8B8), Color(0xFF24242E))
-                "LYRA" -> listOf(Color(0xFFF6F4EE), Color(0xFFE03E38), Color(0xFFFFD8B8), Color(0xFF7B4A2E))
-                "RED" -> listOf(Color(0xFFE23632), Color(0xFFFFFFFF), Color(0xFFFFD8B8), Color(0xFF1E1E24))
-                "NATE" -> listOf(Color(0xFF3474E0), Color(0xFFE8423B), Color(0xFFFFD8B8), Color(0xFF4C3326))
-                "ROSA" -> listOf(Color(0xFFFF6894), Color(0xFFFFFFFF), Color(0xFFFFD8B8), Color(0xFF5A3828))
-                "N" -> listOf(Color(0xFF222228), Color(0xFFF5F5F5), Color(0xFFFFE0C4), Color(0xFF52C46C))
-                "LANCE" -> listOf(Color(0xFFD83434), Color(0xFFF2C14E), Color(0xFFFFD8B8), Color(0xFFE04838))
-                "CYNTHIA" -> listOf(Color(0xFF201E28), Color(0xFFF5C842), Color(0xFFFFDFC4), Color(0xFFF4DC78))
-                else -> listOf(Color(0xFFE8423B), Color(0xFFF5C842), Color(0xFFFFD8B8), Color(0xFF2A2634))
+            // Minimal monogram badge shown only before a DS ROM has been opened to extract real trainer sprites
+            val initials = when (id) {
+                "GOLD" -> "ET"
+                "LYRA" -> "LY"
+                "RED" -> "RD"
+                "SILVER" -> "SV"
+                "BLUE" -> "BL"
+                "LANCE" -> "LN"
+                "NATE" -> "NT"
+                "ROSA" -> "RS"
+                "N" -> "N"
+                "CYNTHIA" -> "CY"
+                else -> id.take(2)
             }
-            Canvas(Modifier.fillMaxSize()) {
-                val w = this.size.width
-                val h = this.size.height
-                // Shoulders / jacket
-                drawOval(capMain, Offset(w * 0.14f, h * 0.68f), Size(w * 0.72f, h * 0.45f))
-                drawOval(capTrim, Offset(w * 0.34f, h * 0.72f), Size(w * 0.32f, h * 0.30f))
-                // Hair backdrop
-                drawCircle(hair, w * 0.28f, Offset(w * 0.50f, h * 0.46f))
-                // Face
-                drawCircle(skin, w * 0.21f, Offset(w * 0.50f, h * 0.50f))
-                // Eyes
-                drawCircle(Color(0xFF1E1A24), w * 0.032f, Offset(w * 0.43f, h * 0.51f))
-                drawCircle(Color(0xFF1E1A24), w * 0.032f, Offset(w * 0.57f, h * 0.51f))
-                // Signature cap / crown / headpiece
-                drawOval(capMain, Offset(w * 0.22f, h * 0.17f), Size(w * 0.56f, h * 0.26f))
-                drawRect(capTrim, Offset(w * 0.24f, h * 0.33f), Size(w * 0.52f, h * 0.065f))
+            Box(
+                modifier = Modifier.fillMaxSize().background(accent.copy(alpha = 0.22f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                GbaText(initials, Color.White, Color(0xFF140E1C), GbaTextMetrics(2.dp))
             }
         }
     }

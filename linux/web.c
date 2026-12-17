@@ -13,6 +13,9 @@
 #define _CRT_RAND_S // rand_s: the system's random numbers
 #endif
 #include "web.h"
+#ifdef POKEFLOWER_ONLINE
+#include "pokeflower_online.h"
+#endif
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -471,6 +474,26 @@ static void handle_request(pd_sock c) {
     return;
   }
   memmove(path, path + 1 + CODE_LEN, strlen(path + 1 + CODE_LEN) + 1);
+#ifdef POKEFLOWER_ONLINE
+  if (strncmp(path, "/online", 7) == 0) {
+    const char *body_ptr = strstr(req, "\r\n\r\n");
+    size_t body_len = 0;
+    if (body_ptr) {
+      body_ptr += 4;
+      body_len = (size_t)n - (size_t)(body_ptr - req);
+    }
+    int st = 200;
+    const char *ctype = "application/json";
+    unsigned char *obody = NULL;
+    size_t olen = 0;
+    if (pf_online_handle_http(method, path, query ? query : "", body_ptr ? body_ptr : "", body_len,
+                              &st, &ctype, &obody, &olen)) {
+      reply(c, st, ctype, obody ? (const void *)obody : "", olen);
+      free(obody);
+      return;
+    }
+  }
+#endif
   // Whatever drives the game (a tap, the buttons, FF / MENU / ZOOM) is a POST, nothing else is: a prefetch or a page
   // from history can't press anything.
   const bool drives = !strcmp(path, "/tap") || !strcmp(path, "/input") || !strcmp(path, "/action");

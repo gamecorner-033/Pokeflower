@@ -30,6 +30,9 @@ object NdsArt {
     const val HGRELOADED_ITEMS = "nds/hgreloaded/items"
     const val HGRELOADED_DEX = "nds/hgreloaded/dex.tsv"
     const val HGRELOADED_FRONT = "nds/hgreloaded/front"
+    /** Trainer Card front sprites (80 x 80 PNGs) extracted at runtime from the player's own DS ROM (`/a/0/5/8` or `/a/0/7/1`). */
+    const val TRAINER_CARD_SPRITES = "nds/trainer_cards"
+    fun trainerCardSprite(avatarId: String) = "$TRAINER_CARD_SPRITES/${avatarId.uppercase()}.png"
     /** Heartfelt Gold ([HeartfeltGold]): its party icons by species id (1..1534) and HeartGold's item icons. */
     const val HEARTFELT_ICONS = "nds/heartfelt/pokemon"
     const val HEARTFELT_ITEMS = "nds/heartfelt/items"
@@ -376,7 +379,7 @@ object NdsArt {
         // HeartGold Reloaded also fingerprints its personal data archive so rebuilt ROMs re-extract automatically.
         // Heartfelt Gold's art built before its DEX and its icons' own palettes is built again (" dex"), Boundless Black
         // 2's before its DEX and Town Map (" dex map"), and once more for a build other than v1.0 (another build's item icons).
-        val stamp = "v$VERSION $code $rev" +
+        val stamp = "v$VERSION $code $rev tcard" +
             (if (redux) " " + (file(f, header, "/a/0/1/6")?.let { crc32(it) } ?: 0L) else "") +
             (if (hgReloaded) " " + (file(f, header, "/a/0/0/2")?.let { crc32(it) } ?: 0L) else "") +
             (if (heartfelt) " dex" else "") + (if (boundless) " dex map" else "") +
@@ -438,6 +441,7 @@ object NdsArt {
                 write(dir, "$itemDir/$item.png", icon.png())
             }
         }
+        if (heartGold) extractGen4TrainerCardSprites(f, header, dir)
         if (diamondPearl) {
             // No Town Map or DEX pages yet: their icons only.
         } else if (platinum) {
@@ -698,8 +702,65 @@ object NdsArt {
         }
         file(f, header, "/a/1/4/4")?.let { pokegear(Narc(it), dir) }
         file(f, header, "/a/0/1/5")?.let { bagPockets(Narc(it), dir) }
+        extractGen4TrainerCardSprites(f, header, dir)
         dexHgReloaded(f, header, dir)
         return true
+    }
+
+    /** Extracts real 80 x 80 Trainer Front Sprites directly from HGSS `/a/0/5/8` (`trfgra.narc`) into local cache (never bundled in repo). */
+    private fun extractGen4TrainerCardSprites(f: FileHandle, header: ByteArray, dir: Path) {
+        val raw = file(f, header, "/a/0/5/8") ?: return
+        val narc = Narc(raw)
+        val map = listOf(
+            "GOLD" to 0,
+            "LYRA" to 1,
+            "SILVER" to 23,
+            "ACE_M" to 24,
+            "ACE_F" to 25,
+            "LANCE" to 86,
+            "RED" to 91,
+            "BLUE" to 109,
+        )
+        for ((key, cls) in map) {
+            val pal = palettes(narc.member(cls * 5 + 1)).firstOrNull() ?: continue
+            val chars = ncgrData(narc.member(cls * 5 + 4))?.takeIf { it.size >= 6400 } ?: continue
+            val px = unscanPokepic(chars)
+            val img = RomArt.Image(80, 80)
+            for (y in 0 until 80) for (x in 0 until 80) {
+                val v = u8(px, y * 80 + x / 2).let { if (x and 1 == 1) it shr 4 else it and 15 }
+                if (v != 0) img.argb[y * 80 + x] = pal[v]
+            }
+            write(dir, trainerCardSprite(key), img.png())
+        }
+    }
+
+    /** Extracts real 80 x 80 Trainer Front Sprites directly from BW2 `/a/0/7/1` into local cache (never bundled in repo). */
+    private fun extractGen5TrainerCardSprites(f: FileHandle, header: ByteArray, dir: Path) {
+        val raw = file(f, header, "/a/0/7/1") ?: return
+        val narc = Narc(raw)
+        val map = listOf(
+            "N" to 54,
+            "CYNTHIA" to 62,
+            "NATE" to 80,
+            "ROSA" to 81,
+        )
+        for ((key, cls) in map) {
+            val ncgrBytes = narc.member(cls * 8)?.let { runCatching { Gen5Lz.decompress(it) }.getOrNull() ?: it }
+            val nclrBytes = narc.member(cls * 8 + 1)?.let { runCatching { Gen5Lz.decompress(it) }.getOrNull() ?: it }
+            val pal = palettes(nclrBytes).firstOrNull() ?: continue
+            val tiles = ncgrData(ncgrBytes)?.takeIf { it.size >= 3200 } ?: continue
+            val img = RomArt.Image(80, 80)
+            // 10 x 10 grid of 8 x 8 4bpp tiles (32 bytes per tile)
+            for (ty in 0 until 10) for (tx in 0 until 10) {
+                val tileOff = (ty * 10 + tx) * 32
+                for (py in 0 until 8) for (px in 0 until 8) {
+                    val b = u8(tiles, tileOff + py * 4 + px / 2)
+                    val v = if (px and 1 == 1) b shr 4 else b and 15
+                    if (v != 0) img.argb[(ty * 8 + py) * 80 + (tx * 8 + px)] = pal[v]
+                }
+            }
+            write(dir, trainerCardSprite(key), img.png())
+        }
     }
 
     /** HeartGold Reloaded DEX ([HGRELOADED_DEX], [Gen4Dex]): per-species `/a/0/3/3` learnsets (`u16 move, u16 level`), 1-byte abilities, TM bits `+0x1C`, hidden ability `/a/0/2/8[7]`. */
@@ -1402,6 +1463,7 @@ object NdsArt {
             file(f, header, files.townMap)?.let { townMapBlack(Narc(it), dir, files) }
             dexBlack(f, header, dir, files)
         }
+        extractGen5TrainerCardSprites(f, header, dir)
         return true
     }
 

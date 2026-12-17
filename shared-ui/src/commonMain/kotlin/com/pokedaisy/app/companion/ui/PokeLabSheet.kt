@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -24,6 +25,9 @@ import com.pokedaisy.app.companion.data.HubGameId
 import com.pokedaisy.app.companion.data.POKELAB_BALLS
 import com.pokedaisy.app.companion.data.POKELAB_NATURES
 import com.pokedaisy.app.companion.data.PfLegalityEngine
+import com.pokedaisy.app.companion.data.PokeGenEvPreset
+import com.pokedaisy.app.companion.data.PokeGenResult
+import com.pokedaisy.app.companion.data.PokeGenSpec
 import com.pokedaisy.app.companion.data.PokeLabAction
 import com.pokedaisy.app.companion.data.PokeLabEngine
 import com.pokedaisy.app.companion.data.PokeLabStat
@@ -357,5 +361,273 @@ private fun LabSection(
     ) {
         GbaText(title, OptionColors.label, OptionColors.labelShadow, small)
         content()
+    }
+}
+
+private val QUICK_SPECIES = listOf(
+    25 to "Pikachu",
+    6 to "Charizard",
+    133 to "Eevee",
+    149 to "Dragonite",
+    150 to "Mewtwo",
+    151 to "Mew",
+    248 to "Tyranitar",
+    384 to "Rayquaza",
+    445 to "Garchomp",
+    448 to "Lucario",
+    658 to "Greninja",
+    887 to "Dragapult",
+)
+
+private val QUICK_LEVELS = listOf(5, 25, 50, 75, 100)
+
+@Composable
+internal fun PokeGeneratorSheet(
+    myGameId: String,
+    trainerName: String,
+    canPcPlace: Boolean,
+    busy: Boolean,
+    notice: String?,
+    speciesNameLookup: (Int) -> String,
+    onGenerateToPc: (PokeGenResult) -> Unit,
+    onGenerateToBank: (PokeGenResult) -> Unit,
+    onClose: () -> Unit,
+    m: ScreenMetrics,
+    small: ScreenMetrics,
+) {
+    var speciesId by remember { mutableIntStateOf(151) }
+    var level by remember { mutableIntStateOf(50) }
+    var nature by remember { mutableIntStateOf(3) } // Adamant
+    var shiny by remember { mutableStateOf(false) }
+    var perfectIvs by remember { mutableStateOf(true) }
+    var evPresetIdx by remember { mutableIntStateOf(0) }
+    var ballIdx by remember { mutableIntStateOf(0) }
+    var seedCounter by remember { mutableIntStateOf(1) }
+
+    val evPreset = PokeGenEvPreset.entries[evPresetIdx % PokeGenEvPreset.entries.size]
+    val ballPair = POKELAB_BALLS[ballIdx % POKELAB_BALLS.size]
+    val previewSpec = remember(speciesId, level, nature, shiny, perfectIvs, evPresetIdx, ballIdx, trainerName, seedCounter) {
+        val iv = if (perfectIvs) 31 else 15
+        PokeGenSpec(
+            nationalSpecies = speciesId,
+            level = level,
+            nature = nature,
+            shiny = shiny,
+            ivHp = iv,
+            ivAtk = iv,
+            ivDef = iv,
+            ivSpd = iv,
+            ivSpAtk = iv,
+            ivSpDef = iv,
+            evHp = evPreset.hp,
+            evAtk = evPreset.atk,
+            evDef = evPreset.def,
+            evSpd = evPreset.spd,
+            evSpAtk = evPreset.spa,
+            evSpDef = evPreset.spdef,
+            pokeball = ballPair.first,
+            otName = trainerName.ifBlank { "PokeFlower" },
+            seed = 0x5046_4745L + seedCounter * 0x10203L,
+        )
+    }
+    val previewResult = remember(previewSpec, myGameId) {
+        PokeLabEngine.generateMon(previewSpec, myGameId)
+    }
+    val spLabel = speciesNameLookup(speciesId).ifBlank { speciesName(speciesId) }
+    val natLabel = POKELAB_NATURES.getOrElse(nature) { "Hardy" }
+    val legalLabel = if (previewResult.legality.legal) "LEGAL" else "FLAGGED"
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(m.u * 4),
+        verticalArrangement = Arrangement.spacedBy(m.u * 3),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                GbaText("POKEBANK GENERATOR", OptionColors.value, OptionColors.valueShadow, m)
+                GbaText(
+                    "${HubGameId.label(myGameId)}  ·  #${speciesId.toString().padStart(4, '0')} $spLabel  ·  [$legalLabel]",
+                    OptionColors.muted,
+                    OptionColors.mutedShadow,
+                    small,
+                )
+            }
+            OptionButton("BACK", small, onClick = onClose)
+        }
+
+        if (!notice.isNullOrBlank()) {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+                    .background(OptionColors.rowSelected)
+                    .padding(horizontal = m.u * 4, vertical = m.u * 2),
+            ) {
+                GbaText(notice, OptionColors.value, OptionColors.valueShadow, small, maxLines = 2)
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(m.u * 3),
+        ) {
+            item {
+                LabSection("SPECIES (#$speciesId $spLabel)", small, m) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                    ) {
+                        OptionButton("-100", small, onClick = { speciesId = (speciesId - 100).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
+                        OptionButton("-10", small, onClick = { speciesId = (speciesId - 10).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
+                        OptionButton("-1", small, onClick = { speciesId = (speciesId - 1).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
+                        OptionButton("+1", small, onClick = { speciesId = (speciesId + 1).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
+                        OptionButton("+10", small, onClick = { speciesId = (speciesId + 10).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
+                        OptionButton("+100", small, onClick = { speciesId = (speciesId + 100).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
+                    }
+                    QUICK_SPECIES.chunked(3).forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                        ) {
+                            row.forEach { (id, lbl) ->
+                                OptionButton(
+                                    label = lbl.uppercase(),
+                                    m = small,
+                                    emphasis = speciesId == id,
+                                    onClick = { speciesId = id },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                LabSection("LEVEL ($level) & SHINY / IVS", small, m) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                    ) {
+                        QUICK_LEVELS.forEach { lv ->
+                            OptionButton(
+                                label = "LV$lv",
+                                m = small,
+                                emphasis = level == lv,
+                                onClick = { level = lv },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                    ) {
+                        OptionButton(
+                            label = if (shiny) "SHINY ★ ON" else "SHINY OFF",
+                            m = small,
+                            emphasis = shiny,
+                            onClick = { shiny = !shiny },
+                            modifier = Modifier.weight(1f),
+                        )
+                        OptionButton(
+                            label = if (perfectIvs) "6×31 IVS" else "15 IVS",
+                            m = small,
+                            emphasis = perfectIvs,
+                            onClick = { perfectIvs = !perfectIvs },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            item {
+                LabSection("NATURE ($natLabel)", small, m) {
+                    QUICK_NATURES.chunked(4).forEach { row ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                        ) {
+                            row.forEach { nIdx ->
+                                OptionButton(
+                                    label = POKELAB_NATURES[nIdx].uppercase(),
+                                    m = small,
+                                    emphasis = nature == nIdx,
+                                    onClick = { nature = nIdx },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                LabSection("EV SPREAD (${evPreset.label}) & BALL (${ballPair.second})", small, m) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 2),
+                    ) {
+                        OptionButton(
+                            label = "EV: ${evPreset.label}",
+                            m = small,
+                            emphasis = evPresetIdx > 0,
+                            onClick = { evPresetIdx = (evPresetIdx + 1) % PokeGenEvPreset.entries.size },
+                            modifier = Modifier.weight(1f),
+                        )
+                        OptionButton(
+                            label = ballPair.second.uppercase(),
+                            m = small,
+                            onClick = { ballIdx = (ballIdx + 1) % POKELAB_BALLS.size },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            item {
+                LabSection("GENERATE & DELIVER", small, m) {
+                    if (!previewResult.legality.legal) {
+                        GbaText(
+                            previewResult.legality.issues.joinToString(" · "),
+                            OptionColors.muted,
+                            OptionColors.mutedShadow,
+                            small,
+                            maxLines = 2,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(m.u * 3),
+                    ) {
+                        OptionButton(
+                            label = if (canPcPlace) "SEND TO PC BOX" else "PC UNAVAIL",
+                            m = small,
+                            emphasis = canPcPlace && !busy && previewResult.legality.legal,
+                            enabled = canPcPlace && !busy && previewResult.legality.legal,
+                            onClick = {
+                                seedCounter++
+                                onGenerateToPc(PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId))
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        OptionButton(
+                            label = "SEND TO BANK",
+                            m = small,
+                            emphasis = !busy && previewResult.legality.legal,
+                            enabled = !busy && previewResult.legality.legal,
+                            onClick = {
+                                seedCounter++
+                                onGenerateToBank(PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId))
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            item { Spacer(Modifier.height(m.u * 4)) }
+        }
     }
 }

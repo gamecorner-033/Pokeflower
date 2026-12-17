@@ -70,6 +70,61 @@ data class PokeLabResult(
     val newMoney: Long? = null,
 )
 
+enum class PokeGenEvPreset(
+    val label: String,
+    val hp: Int,
+    val atk: Int,
+    val def: Int,
+    val spd: Int,
+    val spa: Int,
+    val spdef: Int,
+) {
+    CLEAN("0 EVs", 0, 0, 0, 0, 0, 0),
+    PHYS_SWEEP("252 Atk/Spd", 4, 252, 0, 252, 0, 0),
+    SPEC_SWEEP("252 SpA/Spd", 4, 0, 0, 252, 252, 0),
+    BULKY_ATK("252 HP/Atk", 252, 252, 0, 0, 0, 4),
+    BULKY_SPA("252 HP/SpA", 252, 0, 0, 0, 252, 4),
+    PHYS_WALL("252 HP/Def", 252, 0, 252, 0, 0, 4),
+    SPEC_WALL("252 HP/SpD", 252, 0, 4, 0, 0, 252),
+}
+
+data class PokeGenSpec(
+    val nationalSpecies: Int = 25,
+    val level: Int = 50,
+    val nature: Int = 3, // Adamant
+    val shiny: Boolean = false,
+    val ivHp: Int = 31,
+    val ivAtk: Int = 31,
+    val ivDef: Int = 31,
+    val ivSpd: Int = 31,
+    val ivSpAtk: Int = 31,
+    val ivSpDef: Int = 31,
+    val evHp: Int = 0,
+    val evAtk: Int = 0,
+    val evDef: Int = 0,
+    val evSpd: Int = 0,
+    val evSpAtk: Int = 0,
+    val evSpDef: Int = 0,
+    val pokeball: Int = 4,
+    val ability: Int = 1,
+    val heldItem: Int = 0,
+    val moves: IntArray = intArrayOf(33, 98, 182, 216), // Tackle, Quick Attack, Protect, Return
+    val nickname: String = "",
+    val otName: String = "PokeFlower",
+    val otId: Int = 13370,
+    val secretId: Int = 42069,
+    val friendship: Int = 255,
+    val form: Int = 0,
+    val hiddenAbility: Boolean = false,
+    val seed: Long = 0x5046_4745L,
+)
+
+data class PokeGenResult(
+    val mon: PfMon,
+    val rawBytes: ByteArray,
+    val legality: PfLegalityReport,
+)
+
 object PokeLabEngine {
     private const val GEN4_MAIN_RAM_LO = 0x0200_0000L
     private const val GEN4_MAIN_RAM_HI = 0x0240_0000L
@@ -296,5 +351,98 @@ object PokeLabEngine {
         val newMoney = (curMoney - action.costMoney).coerceAtLeast(0L)
         calls.write(moneyAddr, wU32Bytes(newMoney))
         return PokeLabResult(true, "${action.title} applied! Spent ₽${action.costMoney}. Save in-game.", newMoney)
+    }
+
+    /**
+     * Forges a brand-new, legal Gen 4 (`PK4`) or Gen 5 (`PK5`) Pokémon from scratch
+     * ready to place directly into an in-game PC Box or deposit into PokeFlower Bank.
+     */
+    fun generateMon(spec: PokeGenSpec, targetGame: String): PokeGenResult {
+        val isGen5 = HubGameId.isGen5(targetGame)
+        val sp = spec.nationalSpecies.coerceIn(1, 1025)
+        val lvl = spec.level.coerceIn(1, 100)
+        val nat = spec.nature.coerceIn(0, 24)
+        val tid = spec.otId and 0xFFFF
+        val sid = spec.secretId and 0xFFFF
+        val basePid = (spec.seed xor (sp.toLong() * 0x9E37_79B9L) xor (lvl.toLong() shl 16)) and 0xFFFF_FFFFL
+        val pid = findPidForNatureAndShiny(basePid, tid, sid, nat, spec.shiny)
+
+        // Clamp EVs cleanly to <= 252 each and <= 510 total
+        val rawEvs = intArrayOf(
+            spec.evHp.coerceIn(0, 252),
+            spec.evAtk.coerceIn(0, 252),
+            spec.evDef.coerceIn(0, 252),
+            spec.evSpd.coerceIn(0, 252),
+            spec.evSpAtk.coerceIn(0, 252),
+            spec.evSpDef.coerceIn(0, 252),
+        )
+        var remain = 510
+        for (i in rawEvs.indices) {
+            val use = minOf(rawEvs[i], remain)
+            rawEvs[i] = use
+            remain -= use
+        }
+
+        val cleanNick = spec.nickname.trim().take(10)
+        val isNick = cleanNick.isNotEmpty()
+        var ivWord = (spec.ivHp.coerceIn(0, 31).toLong() and 0x1FL) or
+            ((spec.ivAtk.coerceIn(0, 31).toLong() and 0x1FL) shl 5) or
+            ((spec.ivDef.coerceIn(0, 31).toLong() and 0x1FL) shl 10) or
+            ((spec.ivSpd.coerceIn(0, 31).toLong() and 0x1FL) shl 15) or
+            ((spec.ivSpAtk.coerceIn(0, 31).toLong() and 0x1FL) shl 20) or
+            ((spec.ivSpDef.coerceIn(0, 31).toLong() and 0x1FL) shl 25)
+        if (isNick) ivWord = ivWord or (1L shl 31)
+
+        val cleanMoves = IntArray(4)
+        val seen = HashSet<Int>()
+        var mOut = 0
+        for (mv in spec.moves) {
+            if (mv in 1..920 && seen.add(mv) && mOut < 4) {
+                cleanMoves[mOut++] = mv
+            }
+        }
+        if (mOut == 0) cleanMoves[0] = 33 // Tackle fallback
+        val pp = IntArray(4) { if (cleanMoves[it] > 0) 20 else 0 }
+        val ppUps = IntArray(4)
+
+        val exp = if (lvl <= 1) 0L else lvl.toLong() * lvl.toLong() * lvl.toLong()
+        val mon = PfMon(
+            personality = pid,
+            nationalSpecies = sp,
+            heldItem = spec.heldItem.coerceAtLeast(0),
+            otId = tid,
+            secretId = sid,
+            experience = exp,
+            friendship = spec.friendship.coerceIn(0, 255),
+            ability = spec.ability.coerceIn(1, 310),
+            language = 2, // English
+            evHp = rawEvs[0],
+            evAtk = rawEvs[1],
+            evDef = rawEvs[2],
+            evSpd = rawEvs[3],
+            evSpAtk = rawEvs[4],
+            evSpDef = rawEvs[5],
+            moves = cleanMoves,
+            pp = pp,
+            ppUps = ppUps,
+            ivWord = ivWord,
+            fatefulGenderForm = (spec.form.coerceIn(0, 31) shl 3),
+            nature = nat,
+            nickname = cleanNick,
+            otName = spec.otName.trim().ifEmpty { "PokeFlower" }.take(7),
+            originGame = if (isGen5) 23 else 7, // Black 2 (23) / HeartGold (7)
+            metLocation = if (isGen5) 6 else 138, // Aspertia / New Bark
+            metLevel = lvl,
+            pokeball = spec.pokeball.coerceIn(1, 27),
+            otGender = 0,
+            hiddenAbility = spec.hiddenAbility,
+        )
+        val raw = if (isGen5) {
+            CrossGameMon.encodePk5(mon, targetGame)
+        } else {
+            CrossGameMon.encodePk4(mon, targetGame)
+        }
+        val report = PfLegalityEngine.validate(mon, targetGame)
+        return PokeGenResult(mon = mon, rawBytes = raw, legality = report)
     }
 }

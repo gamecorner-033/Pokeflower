@@ -22,6 +22,9 @@
 #include "pc_preloads.h"
 #endif
 #include "web.h"
+#ifdef POKEFLOWER_ONLINE
+#include "pokeflower_online.h"
+#endif
 #ifdef POCKET_CLOUD
 #include "cloud_host.h"
 #endif
@@ -4299,17 +4302,17 @@ static bool cheats_loaded_now(bool gcCode) {
 }
 #endif
 // The host menu's rows, top to bottom (fast-forward is the FAST FORWARD hotkey's, held).
-enum { M_RESUME, M_SAVE, M_LOAD, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, M_DOLPHIN, M_DSCORE, M_REWIND, M_FFSPEED,
+enum { M_RESUME, M_SAVE, M_LOAD, M_ONLINE, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, M_DOLPHIN, M_DSCORE, M_REWIND, M_FFSPEED,
        M_VOLUME, M_MUTE, M_LCD, M_FULLSCREEN, M_SWAP, M_RETROACHIEVEMENTS, M_WEB, M_QUIT,
        M_SETTINGS, // a core with the host's rows in its SETTINGS: the short menu's way there
        M_COUNT };
 /* The menu's rows by place: every row, or, for a core that shows the host's rows in its own SETTINGS
  * (PD_ENV_FRONT_ROWS), RESUME / SAVE / LOAD / SETTINGS / QUIT and the pages its SETTINGS has no row for (CONTROLLER,
  * RETROACHIEVEMENTS). DOLPHIN CORE only shows for a GameCube game, DS CORE for a DS game with both DS cores beside it. */
-static const int MENU_FULL[] = {M_RESUME, M_SAVE, M_LOAD, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, M_DOLPHIN, M_DSCORE,
+static const int MENU_FULL[] = {M_RESUME, M_SAVE, M_LOAD, M_ONLINE, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, M_DOLPHIN, M_DSCORE,
                                 M_REWIND, M_FFSPEED, M_VOLUME, M_MUTE, M_LCD, M_FULLSCREEN, M_SWAP, M_RETROACHIEVEMENTS,
                                 M_WEB, M_QUIT};
-static const int MENU_SHORT[] = {M_RESUME, M_SAVE, M_LOAD, M_SETTINGS, M_CONTROLLER, M_DSCORE, M_RETROACHIEVEMENTS,
+static const int MENU_SHORT[] = {M_RESUME, M_SAVE, M_LOAD, M_ONLINE, M_SETTINGS, M_CONTROLLER, M_DSCORE, M_RETROACHIEVEMENTS,
                                  M_QUIT};
 // TIPS: one short tip a few seconds into a game, then the next one next time (host.ini's tip_next). Only the host's
 // notices, never the game's: the core has its own tips on Android.
@@ -4662,6 +4665,9 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     notice("ROM load failed");
     return;
   }
+#ifdef POKEFLOWER_ONLINE
+  pf_online_set_game(info.path, savesDir);
+#endif
   if (coreIsDolphin && core.set_controller_port_device) {
     // Dolphin's GameCube pad exists only once the frontend plugs it into the port; without this every button reads 0.
     core.set_controller_port_device(0, RETRO_DEVICE_JOYPAD);
@@ -4839,6 +4845,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     snprintf(rows[M_CONTROLLER], 40, "CONTROLLER");
     snprintf(rows[M_DOLPHIN], 40, "DOLPHIN CORE  %s %dx", hostSet.gcAspect ? "16:9" : "4:3", hostSet.gcScale);
     snprintf(rows[M_RETROACHIEVEMENTS], 40, "RETROACHIEVEMENTS");
+    snprintf(rows[M_ONLINE], 40, "POKEFLOWER ONLINE HUB");
     snprintf(rows[M_WEB], 40, "WEB COMPANION  %s", hostSet.web ? "ON" : "OFF");
     snprintf(rows[M_QUIT], 40, fromList ? "QUIT TO GAME LIST" : "QUIT");
     snprintf(rows[M_SETTINGS], 40, "SETTINGS");
@@ -4898,7 +4905,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
       }
 #endif
       if (menuOpen) {
-        pd_menu_init(&menu, "POKEDAISY", rowPtrs, menuCount);
+        pd_menu_init(&menu, "POKEFLOWER", rowPtrs, menuCount);
         menu.overlay = true;
       }
     }
@@ -5391,6 +5398,21 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
           notice("RetroAchievements is not available in this build");
 #endif
           break;
+        case M_ONLINE:
+#ifdef POKEFLOWER_ONLINE
+          if (!hostSet.web) {
+            if (web_start()) hostSet.web = true;
+          }
+          if (hostSet.web) {
+            pf_online_open_browser(web_url());
+            notice("Opened PokeFlower Online Hub in browser");
+          } else {
+            notice("Online Hub: local port 8422 busy");
+          }
+#else
+          notice("Online Hub available on Windows");
+#endif
+          break;
         case M_WEB:
           hostSet.web = !hostSet.web;
           if (hostSet.web) {
@@ -5556,6 +5578,15 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
       muted = true;
       if (rewind_pop())
         core.run();
+#ifdef POKEFLOWER_ONLINE
+        if (core.get_memory_data && core.get_memory_size) {
+          pf_online_tick(
+              (uint8_t *)core.get_memory_data(RETRO_MEMORY_SYSTEM_RAM),
+              core.get_memory_size(RETRO_MEMORY_SYSTEM_RAM),
+              (uint8_t *)core.get_memory_data(RETRO_MEMORY_SAVE_RAM),
+              core.get_memory_size(RETRO_MEMORY_SAVE_RAM));
+        }
+#endif
       else
         rewinding = false;
 #ifdef PD_RETROACHIEVEMENTS
@@ -5573,6 +5604,15 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
 #endif
       for (int i = 0; i < runs && running; i++) {
         core.run();
+#ifdef POKEFLOWER_ONLINE
+        if (core.get_memory_data && core.get_memory_size) {
+          pf_online_tick(
+              (uint8_t *)core.get_memory_data(RETRO_MEMORY_SYSTEM_RAM),
+              core.get_memory_size(RETRO_MEMORY_SYSTEM_RAM),
+              (uint8_t *)core.get_memory_data(RETRO_MEMORY_SAVE_RAM),
+              core.get_memory_size(RETRO_MEMORY_SAVE_RAM));
+        }
+#endif
 #ifdef PD_RETROACHIEVEMENTS
         pd_ra_frame(raCheats); // idle while a cheat is loaded: no unlocks with one in
 #endif
