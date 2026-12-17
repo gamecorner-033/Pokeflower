@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -38,8 +39,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pokedaisy.app.companion.HubPlayer
 import com.pokedaisy.app.companion.HubTrainerCard
 import com.pokedaisy.app.companion.badgeDefsForGame
@@ -217,7 +221,10 @@ fun TrainerAvatarBadge(
                 modifier = Modifier.fillMaxSize().background(accent.copy(alpha = 0.22f)),
                 contentAlignment = Alignment.Center,
             ) {
-                GbaText(initials, Color.White, Color(0xFF140E1C), GbaTextMetrics(2.dp))
+                BasicText(
+                    text = initials,
+                    style = TextStyle(color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                )
             }
         }
     }

@@ -40,6 +40,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.ui.theme.gbaFocusRing
 import com.pokedaisy.app.companion.HGSS_BADGE_DEFS
+import com.pokedaisy.app.companion.HubBankMon
 import com.pokedaisy.app.companion.HubBattleChallenge
 import com.pokedaisy.app.companion.HubChatMessage
 import com.pokedaisy.app.companion.HubGtsListing
