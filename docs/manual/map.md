@@ -82,6 +82,8 @@ In the `PLACES` list, places that aren't on the first map say which map they're 
 
 When someone in your party knows the move that carries you between towns, a blue `FLY` button appears under `PLACES`. Tap it for the towns you can fly to right now and pick one. A town's card has the same `FLY`: blue when you can fly there right now, grey for a town you haven't been to yet, with the card saying what else is missing. Either way, the game takes you with its own animation, just as if you'd used the move from the party menu. With [`NO HMS NEEDED`](controls.md#no-hms-needed) on, the badge is enough: `FLY` shows even when nobody knows the move, and your first Pokémon carries you. In a game whose own party menu lets a Pokémon fly without knowing the move (Unbound and Lazarus: once you can fly there from the party menu), `FLY` follows the game and the Pokémon its menu would pick carries you.
 
+In Emerald, Ruby and Sapphire the list also has the Pokémon League once the game lets you fly there (after you've reached it through the last cave), right under its city: it lands you at the League's door, as the game's own map does when you pick the city's upper part. Hacks built on those games get it too wherever they kept the game's own list of such places.
+
 The game's own rules still apply: you need the badge that allows it and you have to be outdoors, walking around, with no menu or conversation open. If something's missing, the button (or the card, under the town's name) says what instead of flying.
 
 In the DS games only the `FLY` button flies, not the cards.
