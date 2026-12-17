@@ -5,6 +5,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import com.pokedaisy.app.companion.data.MoveView
 import com.pokedaisy.app.companion.data.typeInText
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -367,12 +372,26 @@ private fun methodLabel(m: WildMethod): String = when (m) {
 
 private class DexMoves(val levelUp: List<LevelMove>, val teach: List<TeachMove>?)
 
-/** LEVEL UP (level, move, type), then TM / HM - or the expansion games' TM / TUTOR list, by name. */
+/** A move opened from the DEX's MOVES list: the entry's [species], the move and how it's learned there ([label]: LV 13,
+ * TM24), so BACK finds the row again. */
+data class DexMoveOpen(val species: Int, val move: Int, val label: String)
+
+/**
+ * LEVEL UP (level, move, type), then TM / HM - or the expansion games' TM / TUTOR list, by name. A tap on a move opens
+ * its page ([onOpen]: [DexMovePage]); every row is a D-pad stop (the companion's window), white while focused. [scroll]
+ * is kept by the entry, so the list comes back where it was; [returnTo] is the row a closed move page was opened from,
+ * which takes the focus back.
+ */
 @Composable
 internal fun DexMovesSection(
     t: PokedexTables, g: GuideTables?, species: Int, m: GbaTextMetrics, small: GbaTextMetrics,
     /** SPOILERS: the player's best level of it ([com.pokedaisy.app.companion.Spoilers.knownLevel]); moves past it are ???. */
     knownLevel: Int = 0,
+    scroll: LazyListState = rememberLazyListState(),
+    returnTo: DexMoveOpen? = null,
+    /** [returnTo]'s row has taken the focus back: done. */
+    onReturned: () -> Unit = {},
+    onOpen: ((DexMoveOpen) -> Unit)? = null,
 ) {
     val moves by produceKeyedState(
         DexDetails.cachedLevelUp(t, g, species)?.let { DexMoves(it, DexDetails.cachedTeachable(t, g, species)) }
@@ -390,9 +409,10 @@ internal fun DexMovesSection(
     }
     val expansionList = mv.teach?.all { it.label.isEmpty() } == true
     val teach = mv.teach?.let { list -> if (expansionList) list.sortedBy { lookupMove(it.move).name } else list }
-    // Nothing to tap: one D-pad stop that scrolls (the companion's window).
-    val scroll = rememberLazyListState()
-    LazyColumn(Modifier.fillMaxSize().dpadScroll(scroll, RectangleShape, small.lineHeight * 3), state = scroll) {
+    fun open(move: Int, label: String) = onOpen?.let { { it(DexMoveOpen(species, move, label)) } }
+    fun back(move: Int, label: String) = returnTo?.takeIf { it.species == species && it.move == move && it.label == label } != null
+    // Rows to tap: each a D-pad stop. Without them (nothing opens), one stop that scrolls, as before.
+    LazyColumn(Modifier.fillMaxSize().then(if (onOpen == null) Modifier.dpadScroll(scroll, RectangleShape, small.lineHeight * 3) else Modifier), state = scroll) {
         header(tr("LEVEL UP"), small)
         if (mv.levelUp.isEmpty()) item { Note(tr("NONE"), small) }
         items(mv.levelUp) { lm ->
@@ -400,17 +420,29 @@ internal fun DexMovesSection(
             // SPOILERS on HIDE: a move still to come is ???; a tap shows that one.
             if (com.pokedaisy.app.companion.Spoilers.moveAhead(species, lm.level, lm.move, knownLevel)) {
                 HiddenMoveLine(label, small) { com.pokedaisy.app.companion.Spoilers.reveal(com.pokedaisy.app.companion.Spoilers.moveKey(species, lm.level, lm.move)) }
-            } else MoveLine(label, lm.move, small)
+            } else MoveLine(label, lm.move, small, back(lm.move, label), onReturned, open(lm.move, label))
         }
         when {
             teach == null -> item { Note(tr("This game's TMs aren't read yet: level-up moves only."), small, Modifier.padding(top = small.u * 6)) }
             else -> {
                 header(if (expansionList) tr("TM / TUTOR") else tr("TM / HM"), small)
                 if (teach.isEmpty()) item { Note(tr("NONE"), small) }
-                items(teach) { tm -> MoveLine(tm.label, tm.move, small) }
+                items(teach) { tm -> MoveLine(tm.label, tm.move, small, back(tm.move, tm.label), onReturned, open(tm.move, tm.label)) }
             }
         }
     }
+}
+
+/**
+ * The DEX's page for one move ([open], tapped in MOVES): the summary's move panel ([MoveFacts]) for the move itself, its
+ * PP the move's own, with how this Pokémon learns it. Its heading and BACK go back to the list.
+ */
+@Composable
+internal fun DexMovePage(open: DexMoveOpen, m: GbaTextMetrics, small: GbaTextMetrics, onBack: () -> Unit) {
+    CompanionBackHandler(onBack = onBack)
+    val info = lookupMove(open.move)
+    val mv = MoveView(info.name, typeName(info.type), 0, info.power, id = open.move)
+    MoveFacts(mv, m, small, Modifier.fillMaxSize(), ownPp = false, learned = open.label.takeIf { it.isNotEmpty() }, onBack = onBack)
 }
 
 private fun LazyListScope.header(text: String, small: GbaTextMetrics) = item {
@@ -418,12 +450,27 @@ private fun LazyListScope.header(text: String, small: GbaTextMetrics) = item {
     GbaText(text, OptionColors.muted, OptionColors.mutedShadow, small, Modifier.padding(top = small.u * 4, bottom = small.u * 2))
 }
 
+/** A move in the list: a tap opens its page ([onClick], null = plain). White while the D-pad is on it; [refocus] takes
+ * the focus back (the row a move page was opened from). */
 @Composable
-private fun MoveLine(label: String, move: Int, small: GbaTextMetrics) {
+private fun MoveLine(
+    label: String, move: Int, small: GbaTextMetrics, refocus: Boolean = false, onRefocused: () -> Unit = {}, onClick: (() -> Unit)? = null,
+) {
     val u = small.u
     val info = lookupMove(move)
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
+    val focus = remember { FocusRequester() }
+    if (refocus && onClick != null) LaunchedEffect(Unit) {
+        runCatching { focus.requestFocus() }
+        onRefocused()
+    }
     Row(
-        Modifier.fillMaxWidth().drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 0f) }.padding(vertical = u * 2),
+        Modifier.fillMaxWidth()
+            .background(if (focused) OptionColors.rowSelected else Color.Transparent)
+            .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 0f) }
+            .then(if (onClick != null) Modifier.focusRequester(focus).soundClickable(interactionSource = source, indication = null, onClick = onClick) else Modifier)
+            .padding(vertical = u * 2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // 40 GBA pixels, as wide again as a game's font is drawn larger (Gen 1's 9/7): "LV 13" kept off the name.
@@ -434,12 +481,17 @@ private fun MoveLine(label: String, move: Int, small: GbaTextMetrics) {
     }
 }
 
-/** A move still to come (SPOILERS on HIDE): its level and ???, a tap shows it. */
+/** A move still to come (SPOILERS on HIDE): its level and ???, a tap shows it. White while the D-pad is on it. */
 @Composable
 private fun HiddenMoveLine(label: String, small: GbaTextMetrics, onShow: () -> Unit) {
     val u = small.u
+    val source = remember { MutableInteractionSource() }
+    val focused by source.collectIsFocusedAsState()
     Row(
-        Modifier.fillMaxWidth().drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 0f) }.soundClickable(onClick = onShow)
+        Modifier.fillMaxWidth()
+            .background(if (focused) OptionColors.rowSelected else Color.Transparent)
+            .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 0f) }
+            .soundClickable(interactionSource = source, indication = null, onClick = onShow)
             .padding(vertical = u * 2),
         verticalAlignment = Alignment.CenterVertically,
     ) {

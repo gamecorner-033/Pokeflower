@@ -49,10 +49,12 @@ If the Pokémon holds an item, its `ITEM` line shows it. In games where the comp
 Tap a move in the summary and its page opens in the same window. The four moves stay down the left, the one on show lit, so you can tap through them. On the right, under a band in the move's type colour:
 
 - `TYPE` with its kind (`PHYSICAL`, `SPECIAL` or `STATUS`), `POWER`, `ACCURACY` and `PP`, plus `PRIORITY` when the move goes before or after the others.
-- `EFFECT`: what it does besides its damage, in plain words, with its chance where it has one ("10% chance to burn the target").
+- `EFFECT`: what the move does, in your game's own words, the same text its summary screen shows. Where PokeDaisy knows the chance of a side effect, a line under it gives that too ("10% chance to burn the target"). In a game whose text can't be found, `EFFECT` says it in plain words of its own, or stays off.
 - `AGAINST TYPES`: the types it's super effective on, the ones it's not very effective on, and any it has no effect on.
 
-`ACCURACY` and `EFFECT` come from the game's own move data, which PokeDaisy has for FireRed, LeafGreen, Ruby, Sapphire and Emerald. In other games those lines show a dash or stay off. BACK returns to the summary.
+The text, `ACCURACY`, `PP` and `PRIORITY` come from your game's own move data: FireRed, LeafGreen, Ruby, Sapphire, Emerald and most ROM hacks of them, the DS games, and the 3DS games. Gold, Silver and Crystal have the text and the numbers; Red, Blue and Yellow have the numbers only, since those games never had move text. Where your game's data can't be found, those lines show a dash or stay off. BACK returns to the summary.
+
+The [Pokédex](dex.md#moves) opens the same page for any move a Pokémon learns.
 
 Down the right side is a column with every Pokémon in your party, the one on show framed in red: tap another one to switch to its summary. The page you're on (moves, stats or learn) stays put while you switch, so you can compare the whole team's IVs one after another. The blue button under the column, or BACK, returns to the party.
 

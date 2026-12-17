@@ -660,6 +660,8 @@ class TelemetrySampler {
                 val cfg = nativeCfg
                 val split = cfg?.let { MoveSplit.read(reader, it.movesInfoBase, it.movesInfoStride, activeMoveData) }
                 MoveSplit.use(split)
+                // The move page's texts and numbers read from the same gMovesInfo where the config names one (MoveTexts).
+                MoveTexts.useMovesInfo(cfg?.movesInfoBase ?: 0L, cfg?.movesInfoStride ?: 0)
                 // ... and each move's effect, learned from the same table (only where its categories checked out).
                 ExpansionMoveEffects.use(
                     if (cfg != null && split != null) ExpansionMoveEffects.read(reader, cfg.movesInfoBase, cfg.movesInfoStride, split.size) else null
