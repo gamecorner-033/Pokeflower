@@ -298,7 +298,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "UNCAUGHT ALERT" to "uncaught alert new pokemon not caught missing dex pokedex notify notification warn complete fill living dex catch them all",
     "SHINY ALERT" to "shiny alert hunt hunting counter encounters count chain notify notification warn sparkle stop fast forward found",
     "OTHER VERSION" to "other version exclusive exclusives heartgold soulsilver both versions wild encounters trade only missing",
-    "WILD PIN" to "wild pin pinned unpin pick choose target hunt hunting rare slot next encounter guaranteed grass cave surf surfing water rock smash fishing fish rod here wild list chain",
+    "WILD PIN" to "wild pin pinned unpin keep stays until unpinned one battle repeat every battle again gender nature ivs pick choose target hunt hunting rare slot next encounter guaranteed grass cave surf surfing water rock smash fishing fish rod here wild list chain",
     "SHINY HUNT" to "shiny hunt hunting counter tracker hud count encounters resets soft reset eggs odds phase",
     "SHINY ODDS" to "shiny shinies shiny odds shiny rate shiny hunting hunt shiny charm sparkle rare color colour chance",
     "TIPS" to "tips hints help popup pop up feature discovery introduce new features suggestions what can it do",

@@ -267,6 +267,7 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     override val runIndoorsSupported get() = true
     override val tradeEvolutionsSupported get() = true
     override val quickHatchSupported get() = true
+    override val wildPinSupported get() = true
     private var volumePercent = 70
     override val gameVolume get() = volumePercent
     override fun setGameVolume(percent: Int) { volumePercent = percent }
@@ -3335,6 +3336,11 @@ fun main(args: Array<String>) {
         Shot("$g-settings-qol-clock", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onAllNodesWithText("SEASON").let { if (it.fetchSemanticsNodes().isNotEmpty()) it.onFirst().performScrollTo() else onNodeWithText("GAME CLOCK").performScrollTo() }
+        },
+        // WILD PIN's pick-list: OFF / ONE BATTLE / UNTIL UNPINNED.
+        Shot("$g-settings-qol-pin-pick", bw, bh, bd, companion("SETTINGS")) {
+            onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("WILD PIN").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
         Shot("$g-settings-qol-clock-pick", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

@@ -588,7 +588,7 @@ object PokeDaisyHost {
             deliver = { action -> onMain { if (game === g) action() } },
             onAchievementsActive = ra::setWildPinActive,
         ).also { wildPin = it } else null
-        com.pokedaisy.app.companion.WildPins.load(iosPreferences.wildPin) { iosPreferences.wildPin = it }
+        com.pokedaisy.app.companion.WildPins.load(iosPreferences.wildPin, { iosPreferences.wildPin = it }, iosPreferences.wildPinKeep) { iosPreferences.wildPinKeep = it }
         com.pokedaisy.app.companion.WildPins.setPinned(null)
         com.pokedaisy.app.companion.WildPins.host = currentWildPin?.createHost()
         g.onForeground = {

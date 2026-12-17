@@ -886,6 +886,13 @@ internal fun onlyRows(rows: List<SettingRow>, shown: Set<SharedSetting>): List<S
     return kept.filterIndexed { i, r -> !r.header || kept.getOrNull(i + 1)?.header == false }
 }
 
+/** WILD PIN's value: OFF, ONE BATTLE or UNTIL UNPINNED. */
+private fun wildPinValue(s: CompanionSettings): String = when {
+    !s.wildPin -> tk("OFF")
+    s.wildPinKeep -> tk("UNTIL UNPINNED")
+    else -> tk("ONE BATTLE")
+}
+
 private fun homeRows(
     s: CompanionSettings,
     barTabs: Int,
@@ -1157,10 +1164,16 @@ private fun homeRows(
         },
         // A PIN on GUIDE > HERE's and the HUD's wild rows (grass, surf, rock smash, rods): the next wild one that way is the pick (WildPin.kt). OFF hides them.
         SettingRow(
-            tk("WILD PIN"), if (s.wildPinSupported) onOff(s.wildPin) else tk("N/A"), setting = SharedSetting.WILD_PIN, enabled = s.wildPinSupported,
-            labelBadge = NewFeatures.badge(NewFeatures.WILD_PIN), subtitle = "Pick the next wild POKéMON from HERE",
+            tk("WILD PIN"), if (!s.wildPinSupported) tk("N/A") else wildPinValue(s), setting = SharedSetting.WILD_PIN, enabled = s.wildPinSupported,
+            labelBadge = NewFeatures.badge(NewFeatures.WILD_PIN_KEEP) ?: NewFeatures.badge(NewFeatures.WILD_PIN), subtitle = "Pick the next wild POKéMON from HERE",
         ) {
-            if (s.wildPinSupported) { s.setWildPin(!s.wildPin); changed() }
+            // OFF hides every PIN; ONE BATTLE is a pin's one encounter; UNTIL UNPINNED puts it back after each battle (WildPins.observe).
+            if (s.wildPinSupported) select(
+                Selector(tk("WILD PIN"), listOf(tk("OFF"), tk("ONE BATTLE"), tk("UNTIL UNPINNED")), wildPinValue(s)) { l ->
+                    s.setWildPin(l != tk("OFF"))
+                    if (l != tk("OFF")) s.setWildPinKeep(l == tk("UNTIL UNPINNED"))
+                },
+            )
         },
         // HeartGold / SoulSilver: the other version's wild Pokémon too, half the time (Gen4World.otherVersionSlots). Only there.
         if (s.otherVersionSupported) SettingRow(
