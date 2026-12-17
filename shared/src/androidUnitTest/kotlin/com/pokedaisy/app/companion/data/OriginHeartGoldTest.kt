@@ -91,9 +91,47 @@ class OriginHeartGoldTest {
 
     private fun names(places: List<String>) = NdsArt.Names(emptyList(), emptyList(), emptyList(), places, 'E')
 
-    private fun data(placeIds: IntArray) = OriginHeartGold.Data(
-        emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), IntArray(0), IntArray(0), placeIds,
+    private fun data(placeIds: IntArray, worldMap: Map<Int, Pair<Int, Int>> = emptyMap()) = OriginHeartGold.Data(
+        emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), IntArray(0), IntArray(0),
+        CartMapHeaders(placeIds, emptySet(), worldMap),
     )
+
+    /** RAM holding only a save pointer and the save's map header, all an indoor Pokégear position needs. */
+    private fun indoors(cfg: Gen4Config, header: Int): (Long, Int) -> ByteArray = { addr, len ->
+        val v = when (addr) {
+            cfg.saveDataPtr -> 0x02200000
+            0x02200000L + cfg.bodyOff + cfg.locationOff -> header
+            else -> 0
+        }
+        ByteArray(len) { if (it < 4) (v ushr (it * 8)).toByte() else 0 }
+    }
+
+    // The same reused headers put the player at HeartGold's spot: Lavender Town's tower drew them in Violet City.
+    @Test
+    fun `pokegear - an indoor header is placed by the cart's own table`() {
+        OriginHeartGold.data = data(IntArray(540), mapOf(155 to (44 to 7)))
+        assertEquals(44 to 7, gen4PokegearBlock(indoors(GEN4_ORIGIN_HEARTGOLD, 155), GEN4_ORIGIN_HEARTGOLD))
+        for (retail in listOf(GEN4_HEARTGOLD_US, GEN4_SOULSILVER_US)) assertEquals(15 to 7, gen4PokegearBlock(indoors(retail, 155), retail))
+    }
+
+    @Test
+    fun `pokegear - no position until the cart is read`() {
+        assertNull(gen4PokegearBlock(indoors(GEN4_ORIGIN_HEARTGOLD, 155), GEN4_ORIGIN_HEARTGOLD))
+    }
+
+    @Test
+    fun `map headers - place, main matrix and Pokegear block`() {
+        val raw = ByteArray(540 * 24)
+        fun u16(at: Int, v: Int) { raw[at] = v.toByte(); raw[at + 1] = (v shr 8).toByte() }
+        u16(155 * 24 + 2, (7 shl 10) or (44 shl 4) or 0xF)
+        u16(155 * 24 + 4, 3)
+        raw[155 * 24 + 0x12] = 142.toByte()
+        u16(156 * 24 + 4, 3)
+        val h = OriginHeartGold.mapHeaders(raw)
+        assertEquals(142, h.placeIds[155])
+        assertEquals(mapOf(155 to (44 to 7)), h.worldMap)
+        assertEquals((0 until 540).toSet() - setOf(155, 156), h.mainMatrixHeaders)
+    }
 
     // Origin gave 54 of HeartGold's map headers other places: Lavender Town's tower (155) read as SPROUT TOWER.
     @Test
@@ -268,7 +306,9 @@ class OriginHeartGoldTest {
         assertEquals(listOf("Stench", "Blaze", "Pixilate"), listOf(1, 66, 182).map { names.ability(it) })
         val data = NdsArt.readOrigin(rom.toOkioPath())!!
         assertEquals(listOf("Pallet Town", "Lavender Town", "Rock Tunnel", "Mt. Moon"),
-            listOf(49, 155, 342, 524).map { names.places[data.placeIds[it]] })
+            listOf(49, 155, 342, 524).map { names.places[data.headers.placeIds[it]] })
+        assertEquals(44 to 7, data.headers.worldMap[155])
+        assertEquals(96, data.headers.mainMatrixHeaders.size)
         assertEquals(SpeciesTypes(9, 9), data.speciesTypes[700])           // Sylveon: Fairy
         assertEquals(SpeciesTypes(16, 7), data.speciesTypes[887])          // Dragapult: Dragon / Ghost
         assertEquals(SpeciesTypes(9, 9), data.speciesTypes[35])            // Clefairy, Fairy here

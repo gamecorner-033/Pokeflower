@@ -4719,7 +4719,8 @@ machines by its own rule (the species' `/data/tutor_moves.narc` list or its lear
 `/data/pokepic_m.narc` (member 8 x species, 160 x 80, linear, unscrambled - a 37.6 MB archive, so `NdsArt.file` takes up to
 48 MB). The save's Pokedex keeps 0xC8-byte flag arrays (`Gen4Config.dexFlagBytes`). No GUIDE (its world isn't HeartGold's).
 It reuses many of HeartGold's map headers for other maps (155, Sprout Tower's, is Lavender Town's tower), so a header's place
-is read from the cart's header table (`OriginHeartGold.Data.placeIds`, `Gen4Config.cartPlaceIds`), never `mapPlaceIdsHeartGold`.
+and its Pokegear position are read from the cart's header table (`OriginHeartGold.mapHeaders`, `Gen4Config.cartHeaders`), never
+HeartGold's header-keyed tables.
 
 Its CATCH line (`OriginCatchRules`, `CatchFamily.ORIGIN`) is the game's own throw read out of its battle overlay, all in 4.12 fixed
 point: the modified rate at 0x0222B164 (HP, the personal catch rate with the Heavy Ball's weight step, the ball's multiplier, the badge
