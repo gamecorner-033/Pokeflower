@@ -12,11 +12,14 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -410,10 +413,26 @@ fun DrawScope.drawLayeredBox(
         }
         val at = Offset(inset - left, inset - top)
         val box = Size(size.width + extraW - 2 * inset, size.height + extraH - 2 * inset)
-        if (twoTone) {
+        val skin = CompanionSkins.current
+        if (twoTone && skin.smooth && skin.gradientFaces) {
+            drawSmoothGradientRect(fill, low ?: twoToneLow(fill), at, box, r.coerceAtLeast(0f), skin)
+        } else if (twoTone) {
             drawTwoTone(fill, low ?: twoToneLow(fill), layers.lastOrNull()?.second ?: 1f) { color -> drawPixelRoundRect(color, at, box, r.coerceAtLeast(0f)) }
         } else drawPixelRoundRect(fill, at, box, r.coerceAtLeast(0f))
     }
+}
+
+/** Smooth two-tone gradient in a single GPU drawRoundRect call instead of 16 clipped path passes. */
+private fun DrawScope.drawSmoothGradientRect(top: Color, low: Color, at: Offset, box: Size, radius: Float, skin: CompanionSkin) {
+    if (box.width <= 0f || box.height <= 0f) return
+    val lighter = lerp(top, Color.White, 0.35f)
+    val cr = (radius * skin.radiusScale).coerceAtMost(minOf(box.width, box.height) / 2f).coerceAtLeast(0f)
+    drawRoundRect(
+        brush = Brush.verticalGradient(listOf(lighter, low), startY = 0f, endY = size.height),
+        topLeft = at,
+        size = box,
+        cornerRadius = CornerRadius(cr),
+    )
 }
 
 /**
@@ -427,7 +446,12 @@ fun DrawScope.drawKey(k: com.pokedaisy.app.companion.ui.theme.KeyColors, unit: F
     val r = (radius - unit).coerceAtLeast(0f)
     drawPixelRoundRect(k.depth, Offset(unit, unit), inner, r, step = unit)
     val faceSize = Size(inner.width, inner.height - d)
-    drawTwoTone(face, k.low, unit) { c -> drawPixelRoundRect(c, Offset(unit, unit), faceSize, r, step = unit) }
+    val skin = CompanionSkins.current
+    if (skin.smooth && skin.gradientFaces) {
+        drawSmoothGradientRect(face, k.low, Offset(unit, unit), faceSize, r, skin)
+    } else {
+        drawTwoTone(face, k.low, unit) { c -> drawPixelRoundRect(c, Offset(unit, unit), faceSize, r, step = unit) }
+    }
     k.shine?.let { drawRect(it, Offset(unit + r, unit * 2), Size((inner.width - 2 * r).coerceAtLeast(0f), unit)) }
 }
 

@@ -1,7 +1,9 @@
 package com.pokedaisy.app.companion.ui
 
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -9,6 +11,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -97,9 +100,19 @@ fun pixelCornersPath(
     }
 }
 
+/** Corner radius for a smooth skin, scaled and clamped to fit [size]. */
+private fun smoothRadius(radius: Float, size: Size, skin: CompanionSkin): Float =
+    (radius * skin.radiusScale).coerceAtMost(minOf(size.width, size.height) / 2f).coerceAtLeast(0f)
+
 /** [RoundedCornerShape]'s pixel-art stand-in. [radius] Dp.Infinity = a pill / circle. */
 class PixelRoundedShape(private val radius: Dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val skin = CompanionSkins.current
+        if (skin.smooth) {
+            val r = if (radius == Dp.Infinity) minOf(size.width, size.height) / 2f
+            else smoothRadius(with(density) { radius.toPx() }, size, skin)
+            return Outline.Rounded(RoundRect(0f, 0f, size.width, size.height, CornerRadius(r)))
+        }
         val step = density.gbaPixelPx()
         val r = if (radius == Dp.Infinity) Float.MAX_VALUE else with(density) { radius.toPx() }
         return Outline.Generic(pixelRoundRectPath(size, r, step))
@@ -141,8 +154,9 @@ fun DrawScope.drawPixelRoundRect(
 ) {
     if (size.width <= 0f || size.height <= 0f) return
     // A smooth skin's corners are arcs: a rounded rectangle, which the GPU fills by itself.
-    if (CompanionSkins.current.smooth) {
-        drawPath(pixelRoundRectPath(size, radius, step, topLeft), color)
+    val skin = CompanionSkins.current
+    if (skin.smooth) {
+        drawRoundRect(color, topLeft, size, CornerRadius(smoothRadius(radius, size, skin)))
         return
     }
     drawStairs(color, Stairs(size, radius, radius, radius, radius, step), topLeft, null, 0f)
@@ -155,7 +169,12 @@ fun DrawScope.drawPixelCornersRect(
     at: Offset = Offset.Zero, size: Size = this.size, step: Float = gbaPixelPx(),
 ) {
     if (size.width <= 0f || size.height <= 0f) return
-    if (CompanionSkins.current.smooth) {
+    val skin = CompanionSkins.current
+    if (skin.smooth) {
+        if (topLeft == topRight && topLeft == bottomRight && topLeft == bottomLeft) {
+            drawRoundRect(color, at, size, CornerRadius(smoothRadius(topLeft, size, skin)))
+            return
+        }
         drawPath(pixelCornersPath(size, topLeft, topRight, bottomRight, bottomLeft, step, at), color)
         return
     }
@@ -177,10 +196,18 @@ fun DrawScope.drawPixelRoundFrame(
     }
     val innerSize = Size(size.width - 2 * width, size.height - 2 * width)
     val innerRadius = (radius - width).coerceAtLeast(0f)
-    if (CompanionSkins.current.smooth) {
-        val outer = pixelRoundRectPath(size, radius, step, topLeft)
-        val inner = pixelRoundRectPath(innerSize, innerRadius, step, Offset(topLeft.x + width, topLeft.y + width))
-        drawPath(Path().apply { op(outer, inner, PathOperation.Difference) }, color)
+    val skin = CompanionSkins.current
+    if (skin.smooth) {
+        val rOut = smoothRadius(radius, size, skin)
+        val half = width / 2f
+        val rMid = (rOut - half).coerceAtLeast(0f)
+        drawRoundRect(
+            color = color,
+            topLeft = Offset(topLeft.x + half, topLeft.y + half),
+            size = Size(size.width - width, size.height - width),
+            cornerRadius = CornerRadius(rMid),
+            style = Stroke(width = width),
+        )
         return
     }
     drawStairs(
@@ -254,8 +281,9 @@ private fun cornerCover(r: Int, i: Int, j: Int): Int {
  */
 fun DrawScope.drawSoftPixelRect(color: Color, topLeft: Offset = Offset.Zero, size: Size = this.size, radius: Float, step: Float = gbaPixelPx()) {
     if (size.width <= 0f || size.height <= 0f) return
-    if (CompanionSkins.current.smooth) {
-        drawPath(pixelRoundRectPath(size, radius, step, topLeft), color)
+    val skin = CompanionSkins.current
+    if (skin.smooth) {
+        drawRoundRect(color, topLeft, size, CornerRadius(smoothRadius(radius, size, skin)))
         return
     }
     val n = floor(radius.coerceAtMost(minOf(size.width, size.height) / 2f).coerceAtLeast(0f) / step).toInt()

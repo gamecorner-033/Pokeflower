@@ -374,6 +374,28 @@ internal val gameHud: SkinHud? get() = CompanionSkins.current.hud ?: CompanionSk
 /** LOOK as drawn: GAME is the game's own HUD where its skin has one, else GLASS (a hack in the app's look). */
 internal fun FieldHudLook.resolved(): FieldHudLook = if (this == FieldHudLook.GAME && gameHud == null) FieldHudLook.GLASS else this
 
+/** Single GPU vertical gradient matching [drawRingedBox] / glass button two-tone bands when smooth corners are active. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSmoothTwoToneRect(
+    top: Color, low: Color, topLeft: Offset, box: Size, radius: Float, px: Float, skin: CompanionSkin,
+) {
+    if (box.width <= 0f || box.height <= 0f) return
+    val cr = (radius * skin.radiusScale).coerceAtMost(minOf(box.width, box.height) / 2f).coerceAtLeast(0f)
+    val mid1 = androidx.compose.ui.graphics.lerp(top, low, 0.35f)
+    val mid2 = androidx.compose.ui.graphics.lerp(top, low, 0.7f)
+    val s0 = 0.47f
+    val s1 = ((box.height * 0.47f + px) / box.height).coerceIn(s0, 1f)
+    val s2 = ((box.height * 0.47f + 2f * px) / box.height).coerceIn(s1, 1f)
+    drawRoundRect(
+        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+            0f to top, s0 to top, s1 to mid1, s2 to mid2, (s2 + 0.001f).coerceAtMost(1f) to low, 1f to low,
+            startY = topLeft.y, endY = topLeft.y + box.height,
+        ),
+        topLeft = topLeft,
+        size = box,
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(cr),
+    )
+}
+
 /**
  * A GAME look window: [fill] (see-through) inside rings of [layers] (GBA pixels each, outside in), so a translucent fill
  * isn't painted over the frame's inner colour as [drawLayeredBox] would. With [low], a button's face: [fill] over [low].
@@ -384,8 +406,11 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRingedBox(
     val total = layers.sumOf { it.second } * px
     val inner = Size(size.width - 2 * total, size.height - 2 * total)
     val innerR = (radius - total).coerceAtLeast(px)
+    val skin = CompanionSkins.current
     if (low == null) drawPixelRoundRect(fill, Offset(total, total), inner, radius = innerR, step = px)
-    else {
+    else if (skin.smooth) {
+        drawSmoothTwoToneRect(fill, low, Offset(total, total), inner, innerR, px, skin)
+    } else {
         // Each band painted once (see-through), the two soft lines between them.
         val split = total + inner.height * 0.47f
         fun band(c: Color, from: Float, to: Float) = clipRect(top = from, bottom = to) {
@@ -473,14 +498,19 @@ internal fun Modifier.hudButtonFace(u: Dp, selected: Boolean = false, solid: Boo
                     look == FieldHudLook.GLASS -> if (solid) HudGlassButton else HudGlassFace
                     else -> if (solid) HudWhiteGlassButton else HudWhiteGlassFace
                 }
-                // See-through: each band painted once (drawTwoTone paints the low colour under the top one, which doubles a
-                // translucent fill).
-                val split = size.height * 0.47f
-                fun band(c: Color, from: Float, to: Float) = clipRect(top = from, bottom = to) { drawPixelRoundRect(c, radius = r, step = px) }
-                band(top, 0f, split)
-                band(androidx.compose.ui.graphics.lerp(top, low, 0.35f), split, split + px)
-                band(androidx.compose.ui.graphics.lerp(top, low, 0.7f), split + px, split + 2 * px)
-                band(low, split + 2 * px, size.height)
+                val skin = CompanionSkins.current
+                if (skin.smooth) {
+                    drawSmoothTwoToneRect(top, low, Offset.Zero, size, r, px, skin)
+                } else {
+                    // See-through: each band painted once (drawTwoTone paints the low colour under the top one, which doubles a
+                    // translucent fill).
+                    val split = size.height * 0.47f
+                    fun band(c: Color, from: Float, to: Float) = clipRect(top = from, bottom = to) { drawPixelRoundRect(c, radius = r, step = px) }
+                    band(top, 0f, split)
+                    band(androidx.compose.ui.graphics.lerp(top, low, 0.35f), split, split + px)
+                    band(androidx.compose.ui.graphics.lerp(top, low, 0.7f), split + px, split + 2 * px)
+                    band(low, split + 2 * px, size.height)
+                }
                 drawPixelRoundFrame(edge, Offset.Zero, size, r, px, step = px)
             }
         }

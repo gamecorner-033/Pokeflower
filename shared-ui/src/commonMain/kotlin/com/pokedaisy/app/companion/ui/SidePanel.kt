@@ -324,10 +324,9 @@ private fun WindowFrame(window: Boolean, modifier: Modifier, content: @Composabl
                 drawPixelRoundRect(Color.Black.copy(alpha = 0.35f), Offset(0f, 3 * px), size, radius = 4 * px, step = px)
             }
             .pixelClip(PixelRoundedShape(u * 4))
-            // LIGHT COMPANION: the window drawn into a layer of its own, which the renderer keeps until something in
-            // it changes - an unchanged window cost a weak tablet 40-55 ms of GPU commands on every frame anything
-            // else on screen drew (2026-11-08).
-            .then(if (com.pokedaisy.app.companion.LightCompanion.on) Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen } else Modifier)
+            // LIGHT COMPANION or VIEW MODERN: cache the window in its own offscreen layer so external HUD/overlay ticks
+            // blit it as a single texture instead of repainting dozens of layered borders and cards.
+            .then(if (com.pokedaisy.app.companion.LightCompanion.on || modernView) Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen } else Modifier)
             .drawWithContent {
                 drawContent()
                 drawLayeredFrame(OptionColors.titleLayers.inPx(u.toPx()), radius = 4 * u.toPx())

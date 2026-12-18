@@ -2984,14 +2984,20 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         sidePanel = SidePanel(root, Prefs(this), panelBack, panelKeys, playClick, onWindow = ::onCompanionWindow, companion = {
             val visible = com.pokedaisy.app.companion.ui.LocalCompanionVisible.current
             val frozen = remember { androidx.compose.runtime.mutableStateOf(telemetry.snapshot.value) }
-            val snap = if (visible) telemetry.snapshot.collectAsState().value.also { frozen.value = it } else frozen.value
+            val distinctSnap = remember(telemetry) {
+                telemetry.snapshot.distinctUntilChanged { a, b -> a.copy(frameCounter = b.frameCounter) == b }
+            }
+            val snap = if (visible) distinctSnap.collectAsState(telemetry.snapshot.value).value.also { frozen.value = it } else frozen.value
             CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = panelBack, keys = panelKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort, quickActions = quickActions)
         })
         portraitPanel = PortraitPanel(root, Prefs(this), portraitBack) {
             dsOrCompanion {
                 val visible = com.pokedaisy.app.companion.ui.LocalCompanionVisible.current
                 val frozen = remember { androidx.compose.runtime.mutableStateOf(telemetry.snapshot.value) }
-                val snap = if (visible) telemetry.snapshot.collectAsState().value.also { frozen.value = it } else frozen.value
+                val distinctSnap = remember(telemetry) {
+                    telemetry.snapshot.distinctUntilChanged { a, b -> a.copy(frameCounter = b.frameCounter) == b }
+                }
+                val snap = if (visible) distinctSnap.collectAsState(telemetry.snapshot.value).value.also { frozen.value = it } else frozen.value
                 CompanionFocusHost(bottomFocus.value, bottomKeys) {
                     CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = portraitBack, keys = bottomKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort, quickActions = quickActions)
                 }

@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -136,6 +136,15 @@ internal fun HomeActionAsk(a: HomeActions, snapshot: SnapshotView) {
     }
 }
 
+private data class ShortcutPoll(
+    val wild: Boolean,
+    val ff: Boolean?,
+    val turbo: Boolean?,
+    val flying: Boolean,
+    val labels: List<String>,
+    val blocked: List<Boolean>,
+)
+
 /** The shortcuts' tiles, side by side: [ids] as many as [layout] has room for. [actions] null = CUSTOMIZE's preview: an
  * action's tile is drawn and does nothing. */
 @Composable
@@ -144,31 +153,43 @@ internal fun HomeShortcuts(
     onOpenTab: (String) -> Unit,
 ) {
     val u = small.u
-    // The switches (WILD, FF, TURBO A) can be flipped elsewhere too (a hotkey, SETTINGS), and an action may take a frame or
-    // two: read again a moment after a tap, and once a second.
-    val second by rememberSteps(1000)
-    var late by remember { mutableIntStateOf(0) }
-    LaunchedEffect(actions?.runs) { delay(150); late++ }
+    val shownIds = remember(ids, layout.shortcutCount) { ids.take(layout.shortcutCount) }
+    val quick = actions?.quick ?: NoActions
+    // Poll off-frame and publish an equality-checked snapshot so idle frames never recompose unless a flag/label changes.
+    fun readPoll() = ShortcutPoll(
+        wild = quick.wildEncounters() != 0,
+        ff = quick.fastForward(),
+        turbo = quick.turbo(),
+        flying = quick.flying(),
+        labels = shownIds.map { id -> HomeTab.actionOf(id)?.let { quickLabel(it, quick) } ?: "" },
+        blocked = shownIds.map { id -> val a = HomeTab.actionOf(id); a != null && actions?.blocked(a, snapshot) != null },
+    )
+    val poll by produceState(readPoll(), shownIds, snapshot, actions, actions?.runs) {
+        delay(150)
+        value = readPoll()
+        while (true) {
+            delay(1000)
+            value = readPoll()
+        }
+    }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(u * HomeLayouts.GAP)) {
-        for (id in ids.take(layout.shortcutCount)) {
+        for ((idx, id) in shownIds.withIndex()) {
             val tile = Modifier.width(u * layout.shortcutTileW).fillMaxSize().testTag("home-$id")
             val action = HomeTab.actionOf(id)
             if (action == null) {
                 HomeTile(companionTabLabel(id), layout.shortcutLabels, small, tile, icon = { ShortcutIcon(id, Modifier.size(it)) }) { onOpenTab(id) }
                 continue
             }
-            val quick = actions?.quick ?: NoActions
-            @Suppress("UNUSED_EXPRESSION") run { second; late; actions?.runs }
             val on = when (action) {
-                QuickAction.WILD -> quick.wildEncounters() != 0
-                QuickAction.FF -> quick.fastForward()
-                QuickAction.TURBO -> quick.turbo()
+                QuickAction.WILD -> poll.wild
+                QuickAction.FF -> poll.ff
+                QuickAction.TURBO -> poll.turbo
                 else -> null
             }
             HomeTile(
-                quickLabel(action, quick), layout.shortcutLabels, small, tile, switch = on, switchWord = layout.shortcutTileW >= SWITCH_WORD_W, dimmed = actions?.blocked(action, snapshot) != null,
+                poll.labels[idx], layout.shortcutLabels, small, tile, switch = on, switchWord = layout.shortcutTileW >= SWITCH_WORD_W, dimmed = poll.blocked[idx],
                 icon = { size ->
-                    val glyph = if (modernView) actionGlyph(action, quick.flying()) else null
+                    val glyph = if (modernView) actionGlyph(action, poll.flying) else null
                     if (glyph != null) ModernColorIcon(glyph, Modifier.size(size))
                     // (The menu draws its 16 x 16 pictures at 0.8 of their place: here a GBA pixel each, like the tabs'.)
                     else Box(Modifier.size(size).wrapContentSize(unbounded = true), contentAlignment = Alignment.Center) {
