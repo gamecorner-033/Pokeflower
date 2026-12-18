@@ -1175,7 +1175,10 @@ class EmulatorEngine(
             } else {
                 slowVsyncTicks = 0
                 fastVsyncTicks = 0
-                vsyncPeriodNanos = p + (d - p) * 0.05
+                // Ignore isolated GPU-delayed spikes (>1.25x or <0.80x) in the fast EMA while rate-change snapping stays armed.
+                if (d in (p * 0.80).toLong()..(p * 1.25).toLong()) {
+                    vsyncPeriodNanos = p + (d - p) * 0.05
+                }
             }
             audioPeriodNanos = refreshAverage.tick(d, vsyncPeriodNanos)
         } else if (d in 25_000_001L..36_000_000L && vsyncPeriodNanos > 0.0) {
@@ -1202,11 +1205,12 @@ class EmulatorEngine(
     /** Refreshes per game frame while the display paces 1x, or 0 for timer pacing. */
     private fun vsyncsPerFrame(): Int {
         val p = vsyncPeriodNanos
-        if (p == 0.0 || System.nanoTime() - lastVsyncNanos > 100_000_000L || vsyncUnreliable != null) return 0
+        if (p == 0.0 || System.nanoTime() - lastVsyncNanos > 180_000_000L || vsyncUnreliable != null) return 0
         val hz = 1e9 / p
         val n = (hz / GBA_FPS).roundToInt()
-        // Within 1.5% of the GBA's own rate (60 / 120 Hz: +0.46%); a 90 Hz screen would judder either way.
-        return if (n >= 1 && kotlin.math.abs(hz / n / GBA_FPS - 1.0) < 0.015) n else 0
+        // Within 1.5% of the GBA's own rate (2.5% hysteresis once already pacing so brief GPU stalls don't drop it).
+        val tol = if (pacedPerFrame > 0) 0.025 else 0.015
+        return if (n >= 1 && kotlin.math.abs(hz / n / GBA_FPS - 1.0) < tol) n else 0
     }
 
     private var videoBuf: ByteBuffer? = null
@@ -1489,6 +1493,7 @@ class EmulatorEngine(
         // The same after a flush (FF with a STEADY clip, sleep): a stopped track only plays again once its buffer is as
         // full as its start threshold - all of it - so until its head moves again it's held to half too.
         var trackStarted = false
+        var vsyncSeen = false
         // Audio queued after this frame's write (vsync pacing only): picks how the next frame is paced. Null on a
         // frame that wrote none (the game's audio paused for a STEADY clip, say): it paces on the tick alone - a
         // stale "low" once ran SMART's 1x menus at up to 3x while the clip played.
@@ -2139,6 +2144,7 @@ class EmulatorEngine(
             if ((perFrame > 0) != vsyncMode) {
                 vsyncMode = perFrame > 0
                 if (vsyncMode) {
+                    vsyncSeen = true
                     vsyncTicks.drainPermits()   // start on the next refresh, not a banked one
                     vsyncSettledAt = System.nanoTime() + VSYNC_SETTLE_NANOS
                     catchUpRun = 0
@@ -2153,7 +2159,7 @@ class EmulatorEngine(
             // The timer fallback keeps the whole buffer: it's there for devices that ran dry. So does a DS game's
             // STEADY copy, which fills it to the top on purpose (a track starts once its buffer is full).
             if (!trackStarted && !paused && track != null) trackStarted = track.playbackHeadPosition != 0
-            val half = (!vsyncMode || !trackStarted) && !vsyncFallback && vsyncUnreliable == null && !dsMusicOn
+            val half = !vsyncSeen && (!vsyncMode || !trackStarted) && !vsyncFallback && vsyncUnreliable == null && !dsMusicOn
             if (half != trackHalf && track != null) {
                 trackHalf = half
                 runCatching { track.bufferSizeInFrames = if (half) bufferFrames / 2 else bufferFrames }
@@ -2170,6 +2176,7 @@ class EmulatorEngine(
                 // flush() empties the buffer and puts the play head back at 0.
                 framesWritten = 0L
                 trackStarted = false
+                vsyncSeen = false
                 vsyncSettledAt = System.nanoTime() + VSYNC_SETTLE_NANOS
             }
         }
@@ -2477,7 +2484,14 @@ class EmulatorEngine(
                 // run the next frame now (at most two in a row: a device that never fills can't make the
                 // game race); high = ahead, drop the banked refreshes and wait for a fresh one.
                 val pace = queuedAfter?.let { vsyncPace(it, bufferFrames) } ?: VsyncPace.ON_TICK
-                val wait = (vsyncPeriodNanos * perFrame * 3).toLong()
+                val maxWait = (vsyncPeriodNanos * perFrame * 3).toLong()
+                val audioCap = queuedAfter?.let { q ->
+                    if (bufferFrames > 0 && sampleRate > 0) {
+                        val headroom = (q - bufferFrames / 3).coerceAtLeast(0).toLong()
+                        (headroom * 1_000_000_000L / sampleRate).coerceAtLeast((vsyncPeriodNanos * perFrame * 1.25).toLong())
+                    } else maxWait
+                } ?: maxWait
+                val wait = minOf(maxWait, audioCap)
                 if (pace == VsyncPace.CATCH_UP && catchUpRun < MAX_CATCH_UP) {
                     catchUpRun++
                     fpsCatchUps++

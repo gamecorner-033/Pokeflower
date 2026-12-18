@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.data.GENDER_SYMBOL_FEMALE
 import com.pokedaisy.app.companion.data.GENDER_SYMBOL_MALE
@@ -1337,6 +1338,17 @@ private fun DrawScope.drawHpBar(g: SlotGeometry, p: PartyPalette, hp: Int, maxHp
 
 /** [bitmap] rows with each character colored by [palette] (others transparent), [cell] px per pixel. */
 internal fun DrawScope.drawPixelBitmap(bitmap: List<String>, palette: Map<Char, Color>, x: Float, y: Float, cell: Float) {
+    val img = pixelArtBitmap(bitmap, palette)
+    if (img != null && cell > 0f) {
+        val cols = bitmap.maxOf { it.length }
+        drawImage(
+            img,
+            dstOffset = IntOffset(x.roundToInt(), y.roundToInt()),
+            dstSize = IntSize((cols * cell).roundToInt(), (bitmap.size * cell).roundToInt()),
+            filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
+        )
+        return
+    }
     bitmap.forEachIndexed { row, line ->
         line.forEachIndexed { col, ch ->
             palette[ch]?.let { drawRect(it, Offset(x + col * cell, y + row * cell), Size(cell, cell)) }

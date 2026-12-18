@@ -315,6 +315,16 @@ fun WithTopBarClose(bar: @Composable (Modifier) -> Unit) {
 @Composable
 private fun WindowFrame(window: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
     val u = rememberGbaTextMetrics().u
+    val layers = OptionColors.titleLayers
+    val smooth = CompanionSkins.current.smooth
+    // For Retro skins with >= 2u opaque staircase borders drawn on top in drawWithContent, a GPU-native
+    // RoundedCornerShape(u * 6) sits strictly inside the 4u outer staircase and outside the inner fill
+    // (0 corner leaks, 0 clipped interior pixels), avoiding a full-window CPU Outline.Generic clip mask.
+    val clipMod = if (!smooth && layers.sumOf { it.second } >= 2) {
+        Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(u * 6))
+    } else {
+        Modifier.pixelClip(PixelRoundedShape(u * 4))
+    }
     // One Box either way (only its modifier changes), so switching keeps the companion's state.
     Box(
         if (!window) modifier
@@ -323,13 +333,11 @@ private fun WindowFrame(window: Boolean, modifier: Modifier, content: @Composabl
                 val px = u.toPx()
                 drawPixelRoundRect(Color.Black.copy(alpha = 0.35f), Offset(0f, 3 * px), size, radius = 4 * px, step = px)
             }
-            .pixelClip(PixelRoundedShape(u * 4))
-            // LIGHT COMPANION or VIEW MODERN: cache the window in its own offscreen layer so external HUD/overlay ticks
-            // blit it as a single texture instead of repainting dozens of layered borders and cards.
-            .then(if (com.pokedaisy.app.companion.LightCompanion.on || modernView) Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen } else Modifier)
+            .then(clipMod)
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
-                drawLayeredFrame(OptionColors.titleLayers.inPx(u.toPx()), radius = 4 * u.toPx())
+                drawLayeredFrame(layers.inPx(u.toPx()), radius = 4 * u.toPx())
             },
     ) { content() }
 }

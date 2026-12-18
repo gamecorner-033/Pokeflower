@@ -257,9 +257,19 @@ private class Stairs(size: Size, topLeft: Float, topRight: Float, bottomRight: F
  * each row's outer edge. One that takes the whole side ([limit]: a pill's, a round button's) is sampled at the rows'
  * middles, as a circle is drawn pixel by pixel: the other way left a point at its top, bottom and sides.
  */
+private val cornerStairCache = Array(33) { n ->
+    IntArray(n) { j -> n - floor(sqrt((n * n - (n - j) * (n - j)).toFloat())).toInt() }
+}
+private val pillStairCache = Array(33) { n ->
+    if (n <= 1) cornerStairCache[n]
+    else IntArray(n) { j -> (n - 0.5f - j).let { y -> n - sqrt(n * n - y * y).roundToInt() } }
+}
+
 private fun staircase(radius: Float, limit: Float, step: Float): IntArray {
     val n = floor(radius.coerceAtMost(limit).coerceAtLeast(0f) / step).toInt()
-    if (n > 1 && radius >= limit) return IntArray(n) { j -> (n - 0.5f - j).let { y -> n - sqrt(n * n - y * y).roundToInt() } }
+    val pill = n > 1 && radius >= limit
+    if (n < cornerStairCache.size) return if (pill) pillStairCache[n] else cornerStairCache[n]
+    if (pill) return IntArray(n) { j -> (n - 0.5f - j).let { y -> n - sqrt(n * n - y * y).roundToInt() } }
     return IntArray(n) { j -> n - floor(sqrt((n * n - (n - j) * (n - j)).toFloat())).toInt() }
 }
 
@@ -289,19 +299,27 @@ fun DrawScope.drawSoftPixelRect(color: Color, topLeft: Offset = Offset.Zero, siz
     val n = floor(radius.coerceAtMost(minOf(size.width, size.height) / 2f).coerceAtLeast(0f) / step).toInt()
     val half = color.copy(alpha = color.alpha / 2)
     for (j in 0 until n) {
-        val ys = floatArrayOf(topLeft.y + j * step, topLeft.y + size.height - (j + 1) * step)
+        val yTop = topLeft.y + j * step
+        val yBot = topLeft.y + size.height - (j + 1) * step
         var i = 0
         while (i < n) {
             val cover = cornerCover(n, i, j)
             if (cover == 2) break
-            if (cover == 1) for (y in ys) {
-                drawRect(half, Offset(topLeft.x + i * step, y), Size(step, step))
-                drawRect(half, Offset(topLeft.x + size.width - (i + 1) * step, y), Size(step, step))
+            if (cover == 1) {
+                val xL = topLeft.x + i * step
+                val xR = topLeft.x + size.width - (i + 1) * step
+                drawRect(half, Offset(xL, yTop), Size(step, step))
+                drawRect(half, Offset(xR, yTop), Size(step, step))
+                drawRect(half, Offset(xL, yBot), Size(step, step))
+                drawRect(half, Offset(xR, yBot), Size(step, step))
             }
             i++
         }
         val w = size.width - 2 * i * step
-        if (w > 0f) for (y in ys) drawRect(color, Offset(topLeft.x + i * step, y), Size(w, step))
+        if (w > 0f) {
+            drawRect(color, Offset(topLeft.x + i * step, yTop), Size(w, step))
+            drawRect(color, Offset(topLeft.x + i * step, yBot), Size(w, step))
+        }
     }
     drawRect(color, Offset(topLeft.x, topLeft.y + n * step), Size(size.width, size.height - 2 * n * step))
 }
@@ -322,13 +340,14 @@ private class FloatList {
  * allocates none in the usual case. Common code: no ThreadLocal.
  */
 private val stairPaintSpare = kotlinx.atomicfu.atomic<androidx.compose.ui.graphics.Paint?>(null)
+private val floatListSpare = kotlinx.atomicfu.atomic<FloatList?>(null)
 
 /**
  * Fills [outer] at [at], less [inner] at [at] + ([inset], [inset]) when there is one (a frame): row by row, rows with
  * the same spans merged into one rectangle each.
  */
 private fun DrawScope.drawStairs(color: Color, outer: Stairs, at: Offset, inner: Stairs?, inset: Float) {
-    val ys = FloatList()
+    val ys = (floatListSpare.getAndSet(null) ?: FloatList()).apply { size = 0 }
     outer.breaks(ys, 0f)
     inner?.breaks(ys, inset)
     ys.data.sort(0, ys.size)
@@ -368,4 +387,5 @@ private fun DrawScope.drawStairs(color: Color, outer: Stairs, at: Offset, inner:
     }
     flush()
     stairPaintSpare.value = stairPaint
+    floatListSpare.value = ys
 }

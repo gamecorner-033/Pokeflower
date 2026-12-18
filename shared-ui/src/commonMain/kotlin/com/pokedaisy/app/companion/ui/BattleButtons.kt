@@ -1,6 +1,8 @@
 package com.pokedaisy.app.companion.ui
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.graphics.CompositingStrategy
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BAG_OPEN
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -121,21 +123,24 @@ fun BattleButtons(
     // own party or bag up - and back in after; the lists slide in from the right and back out. Tests start settled.
     val gameMenu = state == BATTLE_INPUT_PARTY_OPEN || state == BATTLE_INPUT_BAG_OPEN
     val out = !shown || window != null || gameMenu
-    val slide by animateFloatAsState(
+    val slideState = animateFloatAsState(
         if (out) 1f else 0f, if (LocalInspectionMode.current) snap() else tween(SLIDE_MS, easing = FastOutSlowInEasing), label = "battle-buttons",
     )
-    val movesIn by animateFloatAsState(
+    val movesInState = animateFloatAsState(
         if (window == BattleButtonsWindow.MOVES) 1f else 0f, if (LocalInspectionMode.current) snap() else tween(SLIDE_MS, easing = FastOutSlowInEasing), label = "moves-list",
     )
-    val partyIn by animateFloatAsState(
+    val partyInState = animateFloatAsState(
         if (window == BattleButtonsWindow.PARTY) 1f else 0f, if (LocalInspectionMode.current) snap() else tween(SLIDE_MS, easing = FastOutSlowInEasing), label = "party-list",
     )
+    val buttonsHidden by remember { derivedStateOf { slideState.value == 1f } }
+    val showMoves by remember { derivedStateOf { movesInState.value > 0f } }
+    val showParty by remember { derivedStateOf { partyInState.value > 0f } }
     // A window closes with the action menu (a pick ran, the turn moved on) and with the buttons.
     LaunchedEffect(shown, state) {
         if (!shown || state != BATTLE_INPUT_ACTION_SELECT && !(window == BattleButtonsWindow.MOVES && state == BATTLE_INPUT_MOVE_SELECT)) window = null
     }
     OverlayPresence(window != null, takesFocus = true, changed = onWindow)
-    if (!shown && slide == 1f && movesIn == 0f && partyIn == 0f) return
+    if (!shown && buttonsHidden && !showMoves && !showParty) return
     val busy = rememberBattleInputBusy(battleInput)
     val m = rememberGbaTextMetrics(1f)
     val u = m.u
@@ -194,7 +199,10 @@ fun BattleButtons(
                 ).size(width, height)
             }
             Box(Modifier.align(Alignment.TopEnd).offset(x, y).size(groupWidth, groupHeight)
-                .graphicsLayer { translationX = slide * (size.width + boxW - placement.right) }) {
+                .graphicsLayer {
+                    compositingStrategy = CompositingStrategy.Offscreen
+                    translationX = slideState.value * (size.width + boxW - placement.right)
+                }) {
                 // FIGHT waits for the move read. On short buttons its icon is the same size as the others.
                 val fightIcon = if (height >= u * (24 + WORD_ROOM)) u * 24 else u * 16
                 Box(buttonPosition(0)) {
@@ -236,7 +244,10 @@ fun BattleButtons(
                 }
                 if (fits) {
                     Box(Modifier.align(Alignment.TopEnd).offset(x, y + uy).size(groupWidth, undoH)
-                        .graphicsLayer { translationX = slide * (size.width + boxW - placement.right) }) {
+                        .graphicsLayer {
+                            compositingStrategy = CompositingStrategy.Offscreen
+                            translationX = slideState.value * (size.width + boxW - placement.right)
+                        }) {
                         Box(Modifier.offset(x = ux).size(width, undoH)) {
                             ActionButton(
                                 tr("UNDO"), u * 16, { PixelArt(PixelIcons.arrowBack, UNDO_ICON, Modifier.size(u * 16)) },
@@ -250,7 +261,7 @@ fun BattleButtons(
         }
         val close = { window = null }
         // A list down the right side, over the dimmed game (no window behind it), as big as the room allows.
-        if (movesIn > 0f) {
+        if (showMoves) {
             val grid = gen1Buttons
             // A single battle's battlers give the rows their numbers (damage, hits to faint, BEST) and the list a first row
             // saying who moves first.
@@ -260,7 +271,7 @@ fun BattleButtons(
             val orderRow = if (order != null) MOVE_ROW * TURN_ORDER_ROW + MOVE_GAP else 0f
             val height = if (grid) MOVE_GRID_H.toFloat() else 4 * MOVE_ROW + 4 * MOVE_GAP + MOVE_ROW * 0.7f + orderRow
             val edge = if (grid) 0 else EDGE
-            BattleList(movesIn, window == BattleButtonsWindow.MOVES, top, close, MOVE_LIST_W, height, edge) { u2 ->
+            BattleList({ movesInState.value }, window == BattleButtonsWindow.MOVES, top, close, MOVE_LIST_W, height, edge, offscreen = true) { u2 ->
                 if (grid) {
                     MoveGrid(moves, battleInput, busy, showHints,
                         Modifier.width(u2 * MOVE_LIST_W).height(u2 * MOVE_GRID_H), onCancel = close, compact = true)
@@ -270,9 +281,9 @@ fun BattleButtons(
                 }
             }
         }
-        if (partyIn > 0f) {
+        if (showParty) {
             val n = snapshot.party.size.coerceAtLeast(1)
-            BattleList(partyIn, window == BattleButtonsWindow.PARTY, top, close, PARTY_LIST_W, n * PARTY_ROW + n * PARTY_GAP + PARTY_ROW * 0.7f) { u2 ->
+            BattleList({ partyInState.value }, window == BattleButtonsWindow.PARTY, top, close, PARTY_LIST_W, n * PARTY_ROW + n * PARTY_GAP + PARTY_ROW * 0.7f, offscreen = false) { u2 ->
                 BattlePartyList(
                     snapshot.party, snapshot.battleOpponent.getOrNull(0), snapshot.battlePlayer, battleInput, busy, showHints,
                     u2 * PARTY_LIST_W, u2 * PARTY_ROW, u2 * PARTY_GAP, u2, u2 * EDGE, onBack = close, gen5 = gen5, previewHeld = previewHeld,
@@ -359,13 +370,17 @@ private val ButtonShadow = Color(0xFF383838)
  */
 @Composable
 private fun BattleList(
-    shown: Float, open: Boolean, top: Dp, onClose: () -> Unit, listW: Int, listH: Float,
-    edge: Int = EDGE, content: @Composable (u: Dp) -> Unit,
+    shown: () -> Float, open: Boolean, top: Dp, onClose: () -> Unit, listW: Int, listH: Float,
+    edge: Int = EDGE, offscreen: Boolean = true, content: @Composable (u: Dp) -> Unit,
 ) {
     val base = LocalDensity.current
     if (open) CompanionBackHandler(onBack = onClose)
     BoxWithConstraints(
-        Modifier.fillMaxSize().background(Color(0x66000000).copy(alpha = 0.4f * shown))
+        Modifier.fillMaxSize()
+            .drawBehind {
+                val s = shown()
+                if (s > 0f) drawRect(Color(0x66000000).copy(alpha = 0.4f * s))
+            }
             .then(
                 if (open) Modifier.soundClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
                 else Modifier,
@@ -382,7 +397,10 @@ private fun BattleList(
             val u = rememberGbaTextMetrics(1f).u
             Box(
                 Modifier.align(Alignment.TopEnd).padding(top = with(scaled) { topPx.toDp() })
-                    .offset(x = u * edge).graphicsLayer { translationX = (1f - shown) * size.width }.then(keep),
+                    .offset(x = u * edge).graphicsLayer {
+                        if (offscreen) compositingStrategy = CompositingStrategy.Offscreen
+                        translationX = (1f - shown()) * size.width
+                    }.then(keep),
             ) { content(u) }
         }
     }
@@ -412,15 +430,17 @@ internal fun FittedGbaText(text: String, color: Color, shadow: Color, m: GbaText
         val width = constraints.maxWidth
         // A smooth font's letters take any width: a tenth at a time.
         val pixel = com.pokedaisy.app.companion.ui.theme.AppFonts.current.pixel
-        fun widths(mm: GbaTextMetrics) = if (!pixel) (10 downTo 6).map { mm.fontPixel * it / 10f } else listOf(mm.fontPixel, mm.fontPixel - 1f, 1.5f, 1f).filter { it in 1f..mm.fontPixel }.distinct().sortedDescending()
-        val candidates = listOf(m, small).flatMap { mm -> widths(mm).map { w -> mm to (w / mm.fontPixel) * game } }
-        // Both ways: layoutlib's measurer leaves scaleX out of the width, a device's rounds glyphs its own way - and
-        // a font pixel spare, or the device's layout cuts it with "...".
-        val (metrics, scaleX) = candidates.firstOrNull { (mm, sx) ->
-            val plain = measurer.measure(shown, gbaTextStyle(font, mm), maxLines = 1, softWrap = false).size.width * sx
-            val scaled = measurer.measure(shown, gbaTextStyle(font, mm, sx), maxLines = 1, softWrap = false).size.width.toFloat()
-            maxOf(plain, scaled) + mm.fontPixel <= width
-        } ?: candidates.last()
+        val (metrics, scaleX) = remember(shown, width, m, small, font, pixel, game) {
+            fun widths(mm: GbaTextMetrics) = if (!pixel) (10 downTo 6).map { mm.fontPixel * it / 10f } else listOf(mm.fontPixel, mm.fontPixel - 1f, 1.5f, 1f).filter { it in 1f..mm.fontPixel }.distinct().sortedDescending()
+            val candidates = listOf(m, small).flatMap { mm -> widths(mm).map { w -> mm to (w / mm.fontPixel) * game } }
+            // Both ways: layoutlib's measurer leaves scaleX out of the width, a device's rounds glyphs its own way - and
+            // a font pixel spare, or the device's layout cuts it with "...".
+            candidates.firstOrNull { (mm, sx) ->
+                val plain = measurer.measure(shown, gbaTextStyle(font, mm), maxLines = 1, softWrap = false).size.width * sx
+                val scaled = measurer.measure(shown, gbaTextStyle(font, mm, sx), maxLines = 1, softWrap = false).size.width.toFloat()
+                maxOf(plain, scaled) + mm.fontPixel <= width
+            } ?: candidates.last()
+        }
         GbaText(text, color, shadow, metrics, scaleX = scaleX, bold = bold)
     }
 }

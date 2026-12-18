@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -494,7 +496,9 @@ private fun DrawScope.drawPartyScreen(g: G5, alpha: Float) {
 @Composable
 internal fun Gen5BattleBackdrop(modifier: Modifier = Modifier) {
     // Already the night's colours: no DARK MODE scrim, like the controls themselves.
-    androidx.compose.foundation.Canvas(modifier) { drawClosedBall(G5.of(size.width, size.height), 1f) }
+    androidx.compose.foundation.Canvas(
+        modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+    ) { drawClosedBall(G5.of(size.width, size.height), 1f) }
 }
 
 private fun DrawScope.drawClosedBall(g: G5, alpha: Float) {
