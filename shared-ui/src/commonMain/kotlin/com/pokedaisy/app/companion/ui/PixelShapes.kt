@@ -124,6 +124,11 @@ class PixelRoundedShape(private val radius: Dp) : Shape {
     /** The same corners smooth: a rounded rectangle, which every renderer clips to on the GPU ([pixelClip]). A smooth skin
      * (VIEW MODERN) scales its corners ([CompanionSkin.radiusScale]) as [pixelCornersPath] does, else the clip's corner
      * was smaller than its frame's and a picture's corners showed past it (the MAP on the Thor, 2026-11-29). */
+    /** A smooth corner of 1.5x the radius: it runs inside the outer steps of an opaque frame 2+ GBA pixels wide drawn
+     * with this radius and outside what that frame covers, so under such a frame it clips the same pixels the steps
+     * would (none past the frame, none inside it), and the GPU clips it with no mask ([pixelClip]'s `framed`). */
+    val underFrame: Shape get() = androidx.compose.foundation.shape.RoundedCornerShape(radius * 1.5f)
+
     val smooth: Shape get() {
         if (radius == Dp.Infinity) return androidx.compose.foundation.shape.RoundedCornerShape(50)
         val skin = CompanionSkins.current
@@ -136,10 +141,16 @@ class PixelRoundedShape(private val radius: Dp) : Shape {
  * renderer can't clip to a path on the GPU: each redraw drew the clip as a mask on the CPU and uploaded it - the whole
  * companion window's took a Galaxy Tab A 160 ms a frame (2026-11-08). A rounded rectangle it clips without one.
  * Backgrounds that only need the shape's corners draw it ([androidx.compose.foundation.background] with the shape) and
- * clip nothing.
+ * clip nothing. [framed]: an opaque pixel frame at least 2 GBA pixels wide is drawn over the clip's edge (the companion
+ * window's, drawLayeredFrame): then the clip is always the smooth [PixelRoundedShape.underFrame], which the frame hides.
  */
-fun androidx.compose.ui.Modifier.pixelClip(shape: Shape): androidx.compose.ui.Modifier =
-    clip(if (shape is PixelRoundedShape && com.pokedaisy.app.companion.LightCompanion.on) shape.smooth else shape)
+fun androidx.compose.ui.Modifier.pixelClip(shape: Shape, framed: Boolean = false): androidx.compose.ui.Modifier =
+    clip(when {
+        shape !is PixelRoundedShape -> shape
+        framed && !CompanionSkins.current.smooth -> shape.underFrame
+        com.pokedaisy.app.companion.LightCompanion.on -> shape.smooth
+        else -> shape
+    })
 
 /** A pixel pill (or circle, when square) - replaces `CircleShape` / `RoundedCornerShape(50)`. */
 val PixelPillShape = PixelRoundedShape(Dp.Infinity)

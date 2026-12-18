@@ -137,12 +137,13 @@ internal fun HomeActionAsk(a: HomeActions, snapshot: SnapshotView) {
 }
 
 private data class ShortcutPoll(
+    /** The tiles [labels] was read for: a poll of another list is never indexed by this one's tiles. */
+    val ids: List<String>,
     val wild: Boolean,
     val ff: Boolean?,
     val turbo: Boolean?,
     val flying: Boolean,
     val labels: List<String>,
-    val blocked: List<Boolean>,
 )
 
 /** The shortcuts' tiles, side by side: [ids] as many as [layout] has room for. [actions] null = CUSTOMIZE's preview: an
@@ -155,23 +156,26 @@ internal fun HomeShortcuts(
     val u = small.u
     val shownIds = remember(ids, layout.shortcutCount) { ids.take(layout.shortcutCount) }
     val quick = actions?.quick ?: NoActions
-    // Poll off-frame and publish an equality-checked snapshot so idle frames never recompose unless a flag/label changes.
-    fun readPoll() = ShortcutPoll(
+    // The switches (WILD, FF, TURBO A) can be flipped elsewhere too (a hotkey, SETTINGS), and an action may take a frame
+    // or two: read again a moment after a tap, and once a second. The read is published only when it changed, so a
+    // quiet second recomposes nothing; a new list of tiles is read at once, never shown with the last list's reading.
+    fun readPoll(shown: List<String>) = ShortcutPoll(
+        ids = shown,
         wild = quick.wildEncounters() != 0,
         ff = quick.fastForward(),
         turbo = quick.turbo(),
         flying = quick.flying(),
-        labels = shownIds.map { id -> HomeTab.actionOf(id)?.let { quickLabel(it, quick) } ?: "" },
-        blocked = shownIds.map { id -> val a = HomeTab.actionOf(id); a != null && actions?.blocked(a, snapshot) != null },
+        labels = shown.map { id -> HomeTab.actionOf(id)?.let { quickLabel(it, quick) } ?: "" },
     )
-    val poll by produceState(readPoll(), shownIds, snapshot, actions, actions?.runs) {
+    val polled by produceState<ShortcutPoll?>(null, shownIds, quick, actions?.runs) {
+        value = readPoll(shownIds)
         delay(150)
-        value = readPoll()
         while (true) {
+            value = readPoll(shownIds)
             delay(1000)
-            value = readPoll()
         }
     }
+    val poll = polled?.takeIf { it.ids == shownIds } ?: readPoll(shownIds)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(u * HomeLayouts.GAP)) {
         for ((idx, id) in shownIds.withIndex()) {
             val tile = Modifier.width(u * layout.shortcutTileW).fillMaxSize().testTag("home-$id")
@@ -187,7 +191,7 @@ internal fun HomeShortcuts(
                 else -> null
             }
             HomeTile(
-                poll.labels[idx], layout.shortcutLabels, small, tile, switch = on, switchWord = layout.shortcutTileW >= SWITCH_WORD_W, dimmed = poll.blocked[idx],
+                poll.labels[idx], layout.shortcutLabels, small, tile, switch = on, switchWord = layout.shortcutTileW >= SWITCH_WORD_W, dimmed = actions?.blocked(action, snapshot) != null,
                 icon = { size ->
                     val glyph = if (modernView) actionGlyph(action, poll.flying) else null
                     if (glyph != null) ModernColorIcon(glyph, Modifier.size(size))

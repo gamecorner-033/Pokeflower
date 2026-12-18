@@ -316,15 +316,9 @@ fun WithTopBarClose(bar: @Composable (Modifier) -> Unit) {
 private fun WindowFrame(window: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
     val u = rememberGbaTextMetrics().u
     val layers = OptionColors.titleLayers
-    val smooth = CompanionSkins.current.smooth
-    // For Retro skins with >= 2u opaque staircase borders drawn on top in drawWithContent, a GPU-native
-    // RoundedCornerShape(u * 6) sits strictly inside the 4u outer staircase and outside the inner fill
-    // (0 corner leaks, 0 clipped interior pixels), avoiding a full-window CPU Outline.Generic clip mask.
-    val clipMod = if (!smooth && layers.sumOf { it.second } >= 2) {
-        Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(u * 6))
-    } else {
-        Modifier.pixelClip(PixelRoundedShape(u * 4))
-    }
+    // The frame drawn over the edge below is 2+ GBA pixels of opaque steps: the clip can be a smooth corner it hides,
+    // which the GPU clips with no mask (a path clip of the whole window was a CPU mask every frame).
+    val clipMod = Modifier.pixelClip(PixelRoundedShape(u * 4), framed = layers.sumOf { it.second } >= 2)
     // One Box either way (only its modifier changes), so switching keeps the companion's state.
     Box(
         if (!window) modifier

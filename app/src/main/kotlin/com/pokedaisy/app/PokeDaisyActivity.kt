@@ -2982,22 +2982,12 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         // Its panel and tabs above the FIELD HUD (which sits above the touch controls).
         // A DS game's touch screen is on the stage held sideways (DS LAYOUT), so the panel is the companion alone.
         sidePanel = SidePanel(root, Prefs(this), panelBack, panelKeys, playClick, onWindow = ::onCompanionWindow, companion = {
-            val visible = com.pokedaisy.app.companion.ui.LocalCompanionVisible.current
-            val frozen = remember { androidx.compose.runtime.mutableStateOf(telemetry.snapshot.value) }
-            val distinctSnap = remember(telemetry) {
-                telemetry.snapshot.distinctUntilChanged { a, b -> a.copy(frameCounter = b.frameCounter) == b }
-            }
-            val snap = if (visible) distinctSnap.collectAsState(telemetry.snapshot.value).value.also { frozen.value = it } else frozen.value
+            val snap = rememberCompanionSnapshot(com.pokedaisy.app.companion.ui.LocalCompanionVisible.current)
             CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = panelBack, keys = panelKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort, quickActions = quickActions)
         })
         portraitPanel = PortraitPanel(root, Prefs(this), portraitBack) {
             dsOrCompanion {
-                val visible = com.pokedaisy.app.companion.ui.LocalCompanionVisible.current
-                val frozen = remember { androidx.compose.runtime.mutableStateOf(telemetry.snapshot.value) }
-                val distinctSnap = remember(telemetry) {
-                    telemetry.snapshot.distinctUntilChanged { a, b -> a.copy(frameCounter = b.frameCounter) == b }
-                }
-                val snap = if (visible) distinctSnap.collectAsState(telemetry.snapshot.value).value.also { frozen.value = it } else frozen.value
+                val snap = rememberCompanionSnapshot(com.pokedaisy.app.companion.ui.LocalCompanionVisible.current)
                 CompanionFocusHost(bottomFocus.value, bottomKeys) {
                     CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = portraitBack, keys = bottomKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort, quickActions = quickActions)
                 }
@@ -6248,11 +6238,29 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
      * player is on the field and the snapshot agrees (a game read, no battle), SETTINGS > HUD is on and the
      * screen isn't held upright. Tracked by CompanionColors like the status bar: it sits on the game.
      */
+    /**
+     * The snapshots the companion and the HUD draw: a new one whenever something but the frame clock changed, and once a
+     * second for the clock alone (PLAY TIME, STATES' re-listing and a load's jump still follow it: a sample a frame
+     * apart recomposed every tab for nothing). Shared by every collector.
+     */
+    private val companionSnapshots by lazy {
+        telemetry.snapshot.distinctUntilChanged { a, b ->
+            a.frameCounter / CLOCK_STEP_FRAMES == b.frameCounter / CLOCK_STEP_FRAMES && a.copy(frameCounter = b.frameCounter) == b
+        }
+    }
+
+    /** [companionSnapshots] while [visible]; hidden, the last one stays (nothing collects, nothing recomposes). */
+    @androidx.compose.runtime.Composable
+    private fun rememberCompanionSnapshot(visible: Boolean): com.pokedaisy.app.companion.data.SnapshotView {
+        val snap by androidx.compose.runtime.produceState(telemetry.snapshot.value, visible) {
+            if (visible) companionSnapshots.collect { value = it }
+        }
+        return snap
+    }
+
     @androidx.compose.runtime.Composable
     private fun FieldHudContent() {
-        val snap by remember(telemetry) {
-            telemetry.snapshot.distinctUntilChanged { a, b -> a.copy(frameCounter = b.frameCounter) == b }
-        }.collectAsState(telemetry.snapshot.value)
+        val snap = rememberCompanionSnapshot(true)
         val engine by hudEngine.collectAsState()
         val idle = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
         val onField by (engine?.onField ?: idle).collectAsState()
@@ -7908,6 +7916,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     }
 
     companion object {
+        /** [companionSnapshots]: the frame clock alone moves the companion once in this many frames (a second). */
+        private const val CLOCK_STEP_FRAMES = 60L
         /** The GBA D-pad's key bits. */
         private const val DPAD_KEYS = CoreKey.UP or CoreKey.DOWN or CoreKey.LEFT or CoreKey.RIGHT
         /** [EmulatorEngine.battleMenuHidden] with the action menu (FIGHT / BAG / POKéMON / RUN) off the screen. */
