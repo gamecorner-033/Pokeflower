@@ -6239,9 +6239,9 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
      * screen isn't held upright. Tracked by CompanionColors like the status bar: it sits on the game.
      */
     /**
-     * The snapshots the companion and the HUD draw: a new one whenever something but the frame clock changed, and once a
-     * second for the clock alone (PLAY TIME, STATES' re-listing and a load's jump still follow it: a sample a frame
-     * apart recomposed every tab for nothing). Shared by every collector.
+     * The snapshots the companion draws: a new one whenever something but the frame clock changed, and once a second
+     * for the clock alone (PLAY TIME, STATES' re-listing and a load's jump still follow it: a sample a frame apart
+     * recomposed every tab for nothing). Shared by every collector.
      */
     private val companionSnapshots by lazy {
         telemetry.snapshot.distinctUntilChanged { a, b ->
@@ -6249,18 +6249,25 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         }
     }
 
-    /** [companionSnapshots] while [visible]; hidden, the last one stays (nothing collects, nothing recomposes). */
+    /** The HUD's: the same without the clock (what of it the HUD needs it reads when it needs it: GameHudOverlays'
+     * `currentFrame`), so a quiet field recomposes nothing. */
+    private val hudSnapshots by lazy {
+        telemetry.snapshot.distinctUntilChanged { a, b -> a.copy(frameCounter = b.frameCounter) == b }
+    }
+
+    /** [companionSnapshots] (or [hudSnapshots]) while [visible]; hidden, the last one stays (nothing collects, nothing
+     * recomposes). */
     @androidx.compose.runtime.Composable
-    private fun rememberCompanionSnapshot(visible: Boolean): com.pokedaisy.app.companion.data.SnapshotView {
+    private fun rememberCompanionSnapshot(visible: Boolean, hud: Boolean = false): com.pokedaisy.app.companion.data.SnapshotView {
         val snap by androidx.compose.runtime.produceState(telemetry.snapshot.value, visible) {
-            if (visible) companionSnapshots.collect { value = it }
+            if (visible) (if (hud) hudSnapshots else companionSnapshots).collect { value = it }
         }
         return snap
     }
 
     @androidx.compose.runtime.Composable
     private fun FieldHudContent() {
-        val snap = rememberCompanionSnapshot(true)
+        val snap = rememberCompanionSnapshot(true, hud = true)
         val engine by hudEngine.collectAsState()
         val idle = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
         val onField by (engine?.onField ?: idle).collectAsState()
