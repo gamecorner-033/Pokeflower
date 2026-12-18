@@ -102,8 +102,6 @@ class TelemetrySampler {
     private var dsHgReloaded = false
     /** The DS cart is Heartfelt Gold's ([HeartfeltGold]: the US HeartGold's header, its own tables). */
     private var dsHeartfelt = false
-    /** The DS cart is HG Reloaded's ([HgReloaded]: the US HeartGold's header too, Heartfelt Gold's ARM9 size). */
-    private var dsHgReloaded = false
     /** The DS cart is Sacred Gold / Storm Silver ([SacredGold]: the retail HeartGold's / SoulSilver's header, their own tables). */
     private var dsSacredGold = false
     /** The Game Boy cart is Pokémon Brown 6.0.1 ([brownV601]). */

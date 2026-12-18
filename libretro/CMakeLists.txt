@@ -58,6 +58,9 @@ set_target_properties(pokedaisy_gbc_libretro PROPERTIES PREFIX "" COMPILE_DEFINI
 target_include_directories(pokedaisy_gbc_libretro PRIVATE ${MGBA_INC} ${MGBA}/include ${CMAKE_CURRENT_BINARY_DIR}/mgba/include ${MGBA}/src/platform/libretro ${MGBA}/src ../3ds/core ../linux ../third_party/zlib/contrib/puff ${APP})
 find_package(Threads REQUIRED) # FF MUSIC STEADY's recorder thread (pd_ffmusic.c)
 target_link_libraries(pokedaisy_gbc_libretro PRIVATE m Threads::Threads)
+if(WIN32)
+  target_link_libraries(pokedaisy_gbc_libretro PRIVATE ws2_32)
+endif()
 # Only retro_* leaves the object: a second mGBA is resident beside the stock core (ADR-0006).
 # An ELF version script is Linux's: a Windows .dll exports the retro_* entry points by itself, and a macOS build (for
 # looking at the companion on a Mac: linux/README.md's previews) links without one.

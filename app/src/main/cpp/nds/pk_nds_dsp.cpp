@@ -26,7 +26,18 @@
 #include "core/state/state.h"
 #include "core/cpu/jit/jit.h"
 
+#ifdef __ANDROID__
 #include <android/log.h>
+#else
+#ifndef __android_log_print
+#define __android_log_print(...) ((void)0)
+#endif
+#ifndef ANDROID_LOG_INFO
+#define ANDROID_LOG_INFO 4
+#define ANDROID_LOG_WARN 5
+#define ANDROID_LOG_ERROR 6
+#endif
+#endif
 #include <unistd.h>
 #if defined(__aarch64__) || defined(__ARM_NEON)
 #include <arm_neon.h>

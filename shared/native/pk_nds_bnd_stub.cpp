@@ -42,7 +42,7 @@ void pk_ndsb_set_wild_rates(const int32_t*, int) {}
 void pk_ndsb_keep_itcm(uint32_t, const uint8_t*, uint32_t) {}
 void pk_ndsb_set_other_version(const int32_t*, int) {}
 void pk_ndsb_set_kit_port(int, const char*, int, const uint32_t*, int) {}
-void pk_ndsb_set_kit_arm9(uint32_t) {}
+void pk_ndsb_set_kit_arm9(uint32_t, uint32_t) {}
 void pk_ndsb_set_window(struct ANativeWindow*) {}
 const uint8_t* pk_ndsb_dtcm(void) { return nullptr; }
 int pk_ndsb_bgm(void) { return -1; }
