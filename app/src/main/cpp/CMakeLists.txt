@@ -116,3 +116,10 @@ target_link_libraries(pokedaisy
     z
     android
     log)
+
+# Release / benchmark builds: hide internal symbols & run ThinLTO across mGBA + pk_api + JNI so ARMRunLoop inlines
+# hot memory/timing/audio helpers directly instead of hopping through PLT stubs (JNIEXPORT keeps Java_* visible).
+foreach(_t mgba pk_api pokedaisy)
+    target_compile_options(${_t} PRIVATE "$<$<CONFIG:Release,RelWithDebInfo>:-flto=thin;-fvisibility=hidden>")
+endforeach()
+target_link_options(pokedaisy PRIVATE "$<$<CONFIG:Release,RelWithDebInfo>:-flto=thin;-Wl,--exclude-libs,ALL;-Wl,-Bsymbolic>")

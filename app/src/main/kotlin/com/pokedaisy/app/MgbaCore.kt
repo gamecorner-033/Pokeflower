@@ -204,6 +204,10 @@ object MgbaCore {
     external fun pkWideHeight(): Int
     /** WIDE: draw the next frame's window, or (false) only keep its RAM - a frame the screen won't show. Emu thread. */
     external fun pkWideSetDraw(draw: Boolean)
+    /** Direct ByteBuffer that native WIDE renders into directly (zero-copy publish), or null to use internal buffer. */
+    external fun pkWideSetOut(buf: ByteBuffer?)
+    /** True if the last WIDE frame was rendered directly into the buffer set via [pkWideSetOut]. */
+    external fun pkWideUsedOut(): Boolean
     /** EXPAND MENUS ([Prefs.expandMenus]): a menu screen's sides wide, or (false, the default) plain black. Any thread. */
     external fun pkWideMenuWide(wide: Boolean)
     /** WIDE: the last frame was only noted ([pkWideSetDraw] false): nothing new to put on screen. Emu thread. */

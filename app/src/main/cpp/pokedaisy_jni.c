@@ -436,6 +436,23 @@ Java_com_pokedaisy_app_MgbaCore_pkWideSetDraw(JNIEnv* env, jobject thiz, jboolea
     pk_api_wide_set_draw(draw == JNI_TRUE);
 }
 
+// WIDE: set an optional caller-owned direct ByteBuffer for zero-copy WIDE rendering (null restores g.wide).
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkWideSetOut(JNIEnv* env, jobject thiz, jobject buf) {
+    if (!buf) {
+        pk_api_wide_set_out(NULL, 0);
+        return;
+    }
+    void* p = (*env)->GetDirectBufferAddress(env, buf);
+    jlong cap = (*env)->GetDirectBufferCapacity(env, buf);
+    pk_api_wide_set_out(p, (p && cap > 0) ? (size_t) cap : 0);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkWideUsedOut(JNIEnv* env, jobject thiz) {
+    return pk_api_wide_used_out() ? JNI_TRUE : JNI_FALSE;
+}
+
 // EXPAND MENUS: a menu screen's sides wide (true) or plain black (false, the default). Any thread.
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkWideMenuWide(JNIEnv* env, jobject thiz, jboolean wide) {

@@ -104,7 +104,7 @@ object CatchChance {
         if (rom == null) return
         background("pokedaisy-catch-chance") {
             val found = try {
-                find(LittleEndianBytes(readRomFile(rom)))
+                withRomFile(rom) { find(FileLittleEndian(it)) }
             } catch (t: Throwable) {
                 Logs.w("CatchChance: scan failed", t)
                 null

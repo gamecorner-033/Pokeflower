@@ -100,6 +100,7 @@ import com.pokedaisy.app.companion.coop.coopRetailSha1
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.pokedaisy.app.companion.data.delete
@@ -2981,12 +2982,16 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         // Its panel and tabs above the FIELD HUD (which sits above the touch controls).
         // A DS game's touch screen is on the stage held sideways (DS LAYOUT), so the panel is the companion alone.
         sidePanel = SidePanel(root, Prefs(this), panelBack, panelKeys, playClick, onWindow = ::onCompanionWindow, companion = {
-            val snap by telemetry.snapshot.collectAsState()
+            val visible = com.pokedaisy.app.companion.ui.LocalCompanionVisible.current
+            val frozen = remember { androidx.compose.runtime.mutableStateOf(telemetry.snapshot.value) }
+            val snap = if (visible) telemetry.snapshot.collectAsState().value.also { frozen.value = it } else frozen.value
             CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = panelBack, keys = panelKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort, quickActions = quickActions)
         })
         portraitPanel = PortraitPanel(root, Prefs(this), portraitBack) {
             dsOrCompanion {
-                val snap by telemetry.snapshot.collectAsState()
+                val visible = com.pokedaisy.app.companion.ui.LocalCompanionVisible.current
+                val frozen = remember { androidx.compose.runtime.mutableStateOf(telemetry.snapshot.value) }
+                val snap = if (visible) telemetry.snapshot.collectAsState().value.also { frozen.value = it } else frozen.value
                 CompanionFocusHost(bottomFocus.value, bottomKeys) {
                     CompanionScreen(snap, stateSlots, companionSettings, battleInput, back = portraitBack, keys = bottomKeys, clickSound = playClick, achievements = RetroAchievements, statusBar = companionStatusBar, itemUse = itemUse, fly = flyAction, askForSupport = askForSupport, gamePick = gamePick, shareBestEffort = shareBestEffort, quickActions = quickActions)
                 }
@@ -6239,7 +6244,9 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
      */
     @androidx.compose.runtime.Composable
     private fun FieldHudContent() {
-        val snap by telemetry.snapshot.collectAsState()
+        val snap by remember(telemetry) {
+            telemetry.snapshot.distinctUntilChanged { a, b -> a.copy(frameCounter = b.frameCounter) == b }
+        }.collectAsState(telemetry.snapshot.value)
         val engine by hudEngine.collectAsState()
         val idle = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
         val onField by (engine?.onField ?: idle).collectAsState()
@@ -6279,11 +6286,12 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             // The QUICK MENU up: the HUD fades well back, so the menu is what stands out.
             // The buttons on the other screen's companion (X): the HUD steps back too, under the strip pointing there.
             val hudAlpha by androidx.compose.animation.core.animateFloatAsState(if (quickMenu.open || bottomFocus.value) 0.25f else 1f, label = "hudAlpha")
+            val hudAlphaMod = if (hudAlpha < 1f) androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha } else androidx.compose.ui.Modifier
             // A 3DS game: its own HUD, in the game's smooth look (party, WILD, TOUCH, COMPANION).
             val hudPrefs = androidx.compose.runtime.remember { Prefs(this@PokeDaisyActivity) }
             if (romIs3ds) com.pokedaisy.app.companion.ui.XyFieldHud(
                 snap, shown, n3dsTopRect.value,
-                modifier = androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha },
+                modifier = hudAlphaMod,
                 wild = n3ds?.wildHere.orEmpty(),
                 map = n3ds?.mapHere,
                 bottomHidden = n3dsFieldHeld.value,
@@ -6300,7 +6308,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             ) { com.pokedaisy.app.companion.ui.FieldHud(
                 // WINGS: the wings stay round the game in battles and menus too (a battle's matchup on the right).
                 snap, (shown || hudWings.value && hudOn.value && snap.connected && snap.game != null) && !dsWindowUp, hudStyle.value,
-                modifier = androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha },
+                modifier = hudAlphaMod,
                 clearTop = hudClear.value.first, clearBottom = hudClear.value.second,
                 itemUse = itemUse, fly = flyAction,
                 onOpenCompanion = if (panelClosed && companionButtonShown.value) ({ sidePanel.openPanel() }) else null,
@@ -6344,7 +6352,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 }
             } else com.pokedaisy.app.companion.ui.BattleButtons(
                 snap, buttons, battleInput, battleHints.value,
-                modifier = androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha },
+                modifier = hudAlphaMod,
                 core = coreFrame.value,
                 clearTop = hudClear.value.first, clearBottom = hudClear.value.second,
                 onWindow = { battlePicking.value = it }, avoid = hudAvoid.value,
@@ -6353,7 +6361,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             // HINTS ON GAME: each move's verdict inside the game's own move box, at its right edge.
             if (!romIsNds && !romIs3ds) com.pokedaisy.app.companion.ui.GameMoveHints(
                 snap, hintsOnGameOn.value && battleHints.value, coreFrame.value,
-                modifier = androidx.compose.ui.Modifier.graphicsLayer { alpha = hudAlpha },
+                modifier = hudAlphaMod,
                 wideView = coreWideView.value,
             )
             com.pokedaisy.app.companion.ui.QuickMenu(quickMenu, snap, quickActions, quickShown.value, hudStyle.value.look)
@@ -6414,6 +6422,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 clearBottomPx = hudClear.value.second,
                 spoilersActive = !tipsOnCompanion.value,
                 roomy = false,
+                currentFrame = { telemetry.snapshot.value.frameCounter },
             )
         }
         androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -6460,7 +6469,11 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
 
     @androidx.compose.runtime.Composable
     private fun StatusBarContent() {
-        val snap by telemetry.snapshot.collectAsState()
+        val snap by remember(telemetry) {
+            telemetry.snapshot.distinctUntilChanged { a, b ->
+                a.connected == b.connected && a.location.mapSecName == b.location.mapSecName && a.money == b.money
+            }
+        }.collectAsState(telemetry.snapshot.value)
         // The Library's name; a ROM the library hasn't named yet (a frontend launch) is
         // recognised here, off the main thread.
         val name by produceKeyedState(rom?.let { GameTitles.label(this@PokeDaisyActivity, Prefs(this@PokeDaisyActivity), it) }.orEmpty(), rom) {

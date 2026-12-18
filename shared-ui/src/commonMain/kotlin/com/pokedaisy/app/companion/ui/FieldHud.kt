@@ -674,7 +674,7 @@ fun FieldHud(
     val scale = HUD_SCALE
 
     CompositionLocalProvider(LocalHudLook provides style.look.resolved()) {
-        BoxWithConstraints(modifier.fillMaxSize().alpha(alpha)) {
+        BoxWithConstraints(if (alpha < 1f) modifier.fillMaxSize().alpha(alpha) else modifier.fillMaxSize()) {
             // The picture's insets from this box's edges (px): what the HUD keeps to.
             val boxW = with(base) { maxWidth.toPx() }
             val boxH = with(base) { maxHeight.toPx() }

@@ -228,6 +228,7 @@ int pk_wide_holed(void);
 void pk_wide_later(int on, void (*join)(void));
 int pk_wide_due(void);
 void pk_wide_finish(void);
+void pk_wide_drop_cached_out(void);
 // For the next pk_wide_view only: the frame isn't whole yet, and `wait` is called the moment its pixels are needed.
 void pk_wide_frame_wait(void (*wait)(void*), void* ctx);
 #endif

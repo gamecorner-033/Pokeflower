@@ -1049,6 +1049,8 @@ class EmulatorEngine(
     @Volatile private var lastVsyncNanos = 0L
     /** The game screen's refresh period, averaged over recent ticks; 0 = not known yet. */
     @Volatile private var vsyncPeriodNanos = 0.0
+    private var slowVsyncTicks = 0
+    private var fastVsyncTicks = 0
     /** The same over every tick since the screen's rate last changed, for the audio's rate: the ticks come when the GL
      * thread wakes, a millisecond or more either side of the refresh, and [vsyncPeriodNanos] carried that into the
      * resampling - the rate swung 47,390 - 48,660 Hz frame to frame on the Thor (SoulGold), a pitch wobble on held
@@ -1148,10 +1150,36 @@ class EmulatorEngine(
                 Log.i("pokedaisy", "pacing: the screen's ticks follow its refresh again; vsync paces (next time ${vsyncCheck.recoverWindows} s to come back)")
             }
         }
-        // A gap (the view paused, a dropped refresh) isn't a period.
-        if (d in 4_000_000L..34_000_000L) {
+        // A gap (the view paused, a dropped refresh) or a single early catch-up swap isn't a period: a missed 60 Hz
+        // refresh is ~33.3 ms and the catch-up swap after it can return in ~8-11 ms; letting either into the EMA
+        // dragged vsyncPeriodNanos outside ±1.5% and dropped vsync pacing. Ignore samples over 25 ms (~40 Hz floor),
+        // and require 5 consecutive ticks outside [0.70x, 1.45x] before snapping to a real rate change (e.g. 60 <-> 120 Hz).
+        if (d in 4_000_000L..25_000_000L) {
             val p = vsyncPeriodNanos
-            vsyncPeriodNanos = if (p == 0.0) d.toDouble() else p + (d - p) * 0.05
+            if (p == 0.0) {
+                vsyncPeriodNanos = d.toDouble()
+                slowVsyncTicks = 0
+                fastVsyncTicks = 0
+            } else if (d > p * 1.45) {
+                fastVsyncTicks = 0
+                if (++slowVsyncTicks >= 5) {
+                    vsyncPeriodNanos = d.toDouble()
+                    slowVsyncTicks = 0
+                }
+            } else if (d < p * 0.70) {
+                slowVsyncTicks = 0
+                if (++fastVsyncTicks >= 5) {
+                    vsyncPeriodNanos = d.toDouble()
+                    fastVsyncTicks = 0
+                }
+            } else {
+                slowVsyncTicks = 0
+                fastVsyncTicks = 0
+                vsyncPeriodNanos = p + (d - p) * 0.05
+            }
+            audioPeriodNanos = refreshAverage.tick(d, vsyncPeriodNanos)
+        } else if (d in 25_000_001L..36_000_000L && vsyncPeriodNanos > 0.0) {
+            // Skipped 60 Hz refresh: keep vsyncPeriodNanos steady and let RefreshAverage count it as 2 refreshes.
             audioPeriodNanos = refreshAverage.tick(d, vsyncPeriodNanos)
         }
         // At 1x two frames' worth of refreshes banked: one was too few - refreshes arriving unevenly (two close
@@ -2371,16 +2399,18 @@ class EmulatorEngine(
         /** Work time, the fps log line every 120 frames and [slowFrames]. */
         fun frameStats() {
             val work = System.nanoTime() - frameStart
+            // Exclude blocking audio write wait from work / frame time / EMULATION % (blocking waits are logged in block=).
+            val activeWork = (work - audioBlockedNanos).coerceAtLeast(0L)
             // ADPF: the frame's own work (not a blocking audio write's wait) against what a frame may take at this
             // speed (FF's frames get a share of the frame time; uncapped, an eighth).
-            hint?.report(work - audioBlockedNanos,
+            hint?.report(activeWork,
                 if (speed.isInfinite()) frameNanos / 8 else if (speed > 0f) (frameNanos / speed).toLong() else frameNanos)
-            workNanos += work
-            if (work > maxWork.get()) maxWork.set(work)
+            workNanos += activeWork
+            if (activeWork > maxWork.get()) maxWork.set(activeWork)
             currentSpeed = speed
             if (fpsFrames and 31 == 0) track?.let { t -> runCatching { audioUnderruns = t.underrunCount } }
-            fpsWork += work
-            if (work > fpsMaxWork) fpsMaxWork = work
+            fpsWork += activeWork
+            if (activeWork > fpsMaxWork) fpsMaxWork = activeWork
             if (++fpsFrames >= 120) {
                 val now = System.nanoTime()
                 val fps = fpsFrames * 1e9 / (now - fpsSince)
