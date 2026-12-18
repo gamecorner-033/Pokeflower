@@ -478,7 +478,6 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         private var colorTarget = RenderTarget()
         private var unlitTarget = RenderTarget()
         private var effectTarget = RenderTarget()
-        private var vboFullView = 0
         private var vboFullPass = 0
         private var vboGame = 0
         private var vboGameDirty = true
@@ -560,6 +559,9 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         private val frameLock = Any()
 
         fun bind(buf: ByteBuffer, wide: ByteBuffer?, w: Int, h: Int) = synchronized(lock) {
+            // Emu thread, between frames: the core must stop drawing into the write buffer it was handed before
+            // that buffer is replaced below (and left to the GC); [publish] hands it the new one.
+            MgbaCore.pkWideSetOut(null)
             synchronized(frameLock) {
                 buffer = buf.also { it.order(ByteOrder.nativeOrder()) }
                 wideBuffer = wide?.also { it.order(ByteOrder.nativeOrder()) }
@@ -682,7 +684,9 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             shaderDirty = true
         }
 
-        /** Drops the buffer references; [onDrawFrame] just clears until the next [bind]. */
+        /** Drops the buffer references; [onDrawFrame] just clears until the next [bind]. Any thread, so it leaves the
+         * core's zero-copy pointer alone (clearing it here would race a frame being drawn): [writeBuf] stays
+         * referenced until the next [bind], which clears the pointer on the emu thread, or pkDeinit does. */
         fun unbind() = synchronized(lock) {
             synchronized(frameLock) {
                 buffer = null
@@ -704,8 +708,9 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 GLES20.glGetString(GLES20.GL_RENDERER), GLES20.glGetString(GLES20.GL_VERSION),
                 GLES20.glGetString(GLES20.GL_SHADING_LANGUAGE_VERSION),
             )
-            plain = Program(PLAIN_FAST)
-            pixels = Program(PIXELS_FAST)
+            // The fast blits, else the plain ones should a driver still refuse them (they only save GPU time).
+            plain = runCatching { Program(ScreenShaders.PLAIN_FAST) }.getOrElse { Program(ScreenShaders.PLAIN) }
+            pixels = runCatching { Program(ScreenShaders.PIXELS_FAST, VERT_TEXPOS) }.getOrElse { Program(ScreenShaders.PIXELS) }
             colorProgram = Program(ScreenShaders.GBA_COLOR)
             unlitProgram = Program(ScreenShaders.UNLIT)
             overlayProgram = Program(ScreenShaders.OVERLAY)
@@ -718,13 +723,11 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             smoothBuiltFor = null
             smoothFailed = false
             smoothTargets.clear()
-            val vbos = IntArray(4)
-            GLES20.glGenBuffers(4, vbos, 0)
-            vboFullView = vbos[0]
-            vboFullPass = vbos[1]
-            vboGame = vbos[2]
-            vboOverlay = vbos[3]
-            uploadStaticVbo(vboFullView, fullViewInterleaved)
+            val vbos = IntArray(3)
+            GLES20.glGenBuffers(3, vbos, 0)
+            vboFullPass = vbos[0]
+            vboGame = vbos[1]
+            vboOverlay = vbos[2]
             uploadStaticVbo(vboFullPass, fullPassInterleaved)
             vboGameDirty = true
             vboOverlayDirty = true
@@ -1305,8 +1308,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         }
 
         /** A linked shader program over the shared quad ([VERT] + a [ScreenShaders] fragment shader). */
-        private class Program(frag: String) {
-            val id = buildProgram(VERT, frag)
+        private class Program(frag: String, vert: String = VERT) {
+            val id = buildProgram(vert, frag)
             val aPos = GLES20.glGetAttribLocation(id, "aPos")
             val aUv = GLES20.glGetAttribLocation(id, "aUv")
             val uTex = GLES20.glGetUniformLocation(id, "uTex")
@@ -1481,12 +1484,6 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
 
             private val INVALIDATE_COLOR = intArrayOf(GLES30.GL_COLOR_ATTACHMENT0)
 
-            private val fullViewInterleaved: FloatBuffer = floats(
-                -1f, -1f, 0f, 1f,
-                 1f, -1f, 1f, 1f,
-                -1f,  1f, 0f, 0f,
-                 1f,  1f, 1f, 0f,
-            )
             private val fullPassInterleaved: FloatBuffer = floats(
                 -1f, -1f, 0f, 0f,
                  1f, -1f, 1f, 0f,
@@ -1494,28 +1491,20 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                  1f,  1f, 1f, 1f,
             )
 
-            /** Fast mediump plain blit (no extra uniforms, half the FP register pressure on Adreno). */
-            private val PLAIN_FAST = """
-                precision mediump float;
-                varying highp vec2 vUv;
-                uniform sampler2D uTex;
-                void main() {
-                    gl_FragColor = vec4(texture2D(uTex, vUv).rgb, 1.0);
-                }
-            """.trimIndent()
-
-            /** Fast ScreenShaders.PIXELS: vTexPos computed per-vertex and multiplied by precomputed uInvTexSize (no per-pixel div). */
-            private val PIXELS_FAST = """
-                precision mediump float;
-                varying highp vec2 vTexPos;
-                uniform sampler2D uTex;
-                uniform highp vec2 uInvTexSize;
-                void main() {
-                    gl_FragColor = vec4(texture2D(uTex, (floor(vTexPos + 0.005) + 0.5) * uInvTexSize).rgb, 1.0);
-                }
-            """.trimIndent()
-
             private val VERT = """
+                attribute vec2 aPos;
+                attribute vec2 aUv;
+                varying vec2 vUv;
+                void main() {
+                    vUv = aUv;
+                    gl_Position = vec4(aPos, 0.0, 1.0);
+                }
+            """.trimIndent()
+
+            /** [VERT] plus the texel position for [ScreenShaders.PIXELS_FAST]. Only that program declares `uTexSize`
+             * here: in GLSL ES 1.00 a uniform both stages declare must have one precision, and a fragment shader on a
+             * GPU without highp declares it mediump (the shared HEADER), which would fail every program's link. */
+            private val VERT_TEXPOS = """
                 attribute vec2 aPos;
                 attribute vec2 aUv;
                 uniform vec2 uTexSize;

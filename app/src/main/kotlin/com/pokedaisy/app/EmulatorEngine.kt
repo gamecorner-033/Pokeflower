@@ -1049,8 +1049,7 @@ class EmulatorEngine(
     @Volatile private var lastVsyncNanos = 0L
     /** The game screen's refresh period, averaged over recent ticks; 0 = not known yet. */
     @Volatile private var vsyncPeriodNanos = 0.0
-    private var slowVsyncTicks = 0
-    private var fastVsyncTicks = 0
+    private val refreshFilter = RefreshRateFilter()
     /** The same over every tick since the screen's rate last changed, for the audio's rate: the ticks come when the GL
      * thread wakes, a millisecond or more either side of the refresh, and [vsyncPeriodNanos] carried that into the
      * resampling - the rate swung 47,390 - 48,660 Hz frame to frame on the Thor (SoulGold), a pitch wobble on held
@@ -1150,36 +1149,10 @@ class EmulatorEngine(
                 Log.i("pokedaisy", "pacing: the screen's ticks follow its refresh again; vsync paces (next time ${vsyncCheck.recoverWindows} s to come back)")
             }
         }
-        // A gap (the view paused, a dropped refresh) or a single early catch-up swap isn't a period: a missed 60 Hz
-        // refresh is ~33.3 ms and the catch-up swap after it can return in ~8-11 ms; letting either into the EMA
-        // dragged vsyncPeriodNanos outside ±1.5% and dropped vsync pacing. Ignore samples over 25 ms (~40 Hz floor),
-        // and require 5 consecutive ticks outside [0.70x, 1.45x] before snapping to a real rate change (e.g. 60 <-> 120 Hz).
-        if (d in 4_000_000L..25_000_000L) {
-            val p = vsyncPeriodNanos
-            if (p == 0.0) {
-                vsyncPeriodNanos = d.toDouble()
-                slowVsyncTicks = 0
-                fastVsyncTicks = 0
-            } else if (d > p * 1.45) {
-                fastVsyncTicks = 0
-                if (++slowVsyncTicks >= 5) {
-                    vsyncPeriodNanos = d.toDouble()
-                    slowVsyncTicks = 0
-                }
-            } else if (d < p * 0.70) {
-                slowVsyncTicks = 0
-                if (++fastVsyncTicks >= 5) {
-                    vsyncPeriodNanos = d.toDouble()
-                    fastVsyncTicks = 0
-                }
-            } else {
-                slowVsyncTicks = 0
-                fastVsyncTicks = 0
-                vsyncPeriodNanos = p + (d - p) * 0.05
-            }
-            audioPeriodNanos = refreshAverage.tick(d, vsyncPeriodNanos)
-        } else if (d in 25_000_001L..36_000_000L && vsyncPeriodNanos > 0.0) {
-            // Skipped 60 Hz refresh: keep vsyncPeriodNanos steady and let RefreshAverage count it as 2 refreshes.
+        // The refresh period: a dropped refresh (one long tick) and the quick catch-up tick after it aren't periods, a
+        // screen that really changed rate (60 <-> 120, 90 <-> 120, down to 30 Hz) is (RefreshRateFilter).
+        if (d in RefreshRateFilter.MIN_TICK..RefreshRateFilter.MAX_TICK) {
+            vsyncPeriodNanos = refreshFilter.tick(d)
             audioPeriodNanos = refreshAverage.tick(d, vsyncPeriodNanos)
         }
         // At 1x two frames' worth of refreshes banked: one was too few - refreshes arriving unevenly (two close
@@ -3027,6 +3000,57 @@ internal fun vsyncPace(queued: Int, bufferFrames: Int): VsyncPace = when {
  * tick) counts as that many; a [fast] average more than [CHANGE] off this one for [CHANGED_TICKS] ticks in a row means
  * the screen's rate changed (60 / 120 Hz), and it starts over (a skipped tick alone throws the quick one ~5% for a few).
  */
+/**
+ * The game screen's refresh period from the GL thread's ticks ([tick]: nanoseconds since the last one), followed
+ * through the mean of the last [WINDOW] ticks less the [TRIM] longest and shortest: a dropped refresh (one ~2x tick,
+ * then a short catch-up tick) is trimmed away (folded into the average it pulled the period out of vsync pacing's
+ * 1.5%), and the ticks' jitter averages out. A middle more than [NEAR] off the period whose ticks agree with each other
+ * is a new rate (60 <-> 120, 90 <-> 120, down to 30 Hz), taken at once, ~7 ticks after the switch. (A 25 ms cap tried before hid a
+ * real drop to 30 Hz, and left 90 <-> 120 Hz switches between the average's band and the snap's.)
+ */
+internal class RefreshRateFilter {
+    var period = 0.0
+        private set
+    private val recent = LongArray(WINDOW)
+    private val sorted = LongArray(WINDOW)
+    private var count = 0
+    private var next = 0
+
+    fun tick(d: Long): Double {
+        recent[next] = d
+        next = (next + 1) % WINDOW
+        if (count < WINDOW) count++
+        for (i in 0 until count) sorted[i] = recent[i]
+        sorted.sort(0, count)
+        // The middle of the window: the TRIM highest and lowest ticks left out once it's full.
+        val lo = if (count == WINDOW) TRIM else 0
+        val hi = count - lo
+        var sum = 0.0
+        for (i in lo until hi) sum += sorted[i]
+        val m = sum / (hi - lo)
+        val p = period
+        period = when {
+            p == 0.0 -> m
+            kotlin.math.abs(m / p - 1.0) <= NEAR -> p + (m - p) * EMA
+            // Off the period: a new rate once the middle of the window agrees on one, else a change still under way.
+            sorted[hi - 1] < sorted[lo] * (1 + NEAR) -> m
+            else -> p
+        }
+        return period
+    }
+
+    companion object {
+        /** Ticks outside this are gaps (the view paused) or nothing at all: [tick] is never given them. */
+        const val MIN_TICK = 4_000_000L
+        const val MAX_TICK = 50_000_000L
+        const val WINDOW = 9
+        const val TRIM = 2
+        /** A median further than this from the period is another rate (90 vs 120 Hz is 1.33x). */
+        const val NEAR = 0.12
+        const val EMA = 0.05
+    }
+}
+
 internal class RefreshAverage {
     private var nanos = 0L
     private var refreshes = 0L
