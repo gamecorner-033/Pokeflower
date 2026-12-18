@@ -127,6 +127,7 @@ android {
         // 3DS games (Azahar, the n3ds module): on since 1.7.0, Android only; `-Ppokedaisy.n3ds=false` builds without the
         // module (settings.gradle.kts) and the games (FeatureFlags.n3ds).
         buildConfigField("boolean", "FEATURE_N3DS", featureFlag("n3ds", default = true).toString())
+        buildConfigField("boolean", "FEATURE_N3DS_RF", featureFlag("n3dsRf", default = false).toString())
         // Wii games (Dolphin, the wii module): only built in with the flag (settings.gradle.kts), off until they ship
         // (FeatureFlags.wii).
         buildConfigField("boolean", "FEATURE_WII", featureFlag("wii").toString())

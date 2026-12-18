@@ -49,21 +49,6 @@ internal fun createIosDsBattleInput(
     override val gameSilent: Boolean get() = audioSilent()
     override val canSwitch: Boolean get() = taps.layout.partySlots != null &&
         snapshot().game.let { iosDsSwitchBattle(it) != null || iosDsSwitchBattle5(it) != null }
-    private var dsBallThrown = false
-    override val lastBall: com.pokedaisy.app.companion.data.ItemView?
-        get() {
-            if (taps.layout.bagUse == null) return null
-            val snap = snapshot()
-            if (!snap.inBattle || snap.enemyParty.isNotEmpty()) return null
-            return snap.items.firstOrNull { it.pocket == com.pokedaisy.app.companion.data.POCKET_POKE_BALLS && it.quantity > 0 }
-        }
-
-    override fun throwBall() {
-        if (taps.layout.bagUse == null) return
-        closeCompanionWindow()
-        taps.throwBall(useLastUsed = dsBallThrown)
-        dsBallThrown = true
-    }
 
     override fun selectAction(actionIndex: Int) {
         if (actionIndex != 0) closeCompanionWindow()
