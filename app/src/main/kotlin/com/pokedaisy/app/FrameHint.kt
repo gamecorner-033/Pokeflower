@@ -39,8 +39,11 @@ private class Api31FrameHint(private val session: PerformanceHintManager.Session
         workCount++
         // Batch ADPF reports (~8 frames = ~133 ms at 60 Hz) so we don't pay a Binder IPC to power-service every frame,
         // while still reporting immediately when target changes (FF toggle) or a frame nears the deadline.
-        if (!targetChanged && workCount < REPORT_BATCH && workNanos * 10 < target * 8) return
-        val avg = workSum / workCount
+        val nearDeadline = workNanos * 10 >= target * 8
+        if (!targetChanged && workCount < REPORT_BATCH && !nearDeadline) return
+        // A frame near its deadline goes in as itself: averaged with the quiet frames before it, the one ADPF should
+        // boost for came in under the target and the clocks stayed down.
+        val actual = if (nearDeadline) workNanos else workSum / workCount
         workSum = 0L
         workCount = 0
         runCatching {
@@ -48,7 +51,7 @@ private class Api31FrameHint(private val session: PerformanceHintManager.Session
                 session.updateTargetWorkDuration(targetNanos)
                 target = targetNanos
             }
-            session.reportActualWorkDuration(avg)
+            session.reportActualWorkDuration(actual)
         }
     }
 
