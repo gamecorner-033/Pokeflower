@@ -69,6 +69,10 @@ enum {
     HIT_SWITCH_CANCEL = 6185,
     HIT_SUMMARY_EVOLVE = 6186,
     HIT_SUMMARY_HATCH = 6187,
+    HIT_ONLINE_SUB = 6200,     // + 0..2 (LOBBY, GTS, BOARD)
+    HIT_ONLINE_REFRESH = 6210,
+    HIT_ONLINE_SORT = 6212,    // + 0..3 (BADGES, WINS, DEX, TIME)
+    HIT_ONLINE_CHAT = 6220,    // + 0..2 quick chat presets
     HIT_YES = 800,
     HIT_NO = 801,
     HIT_SCRIM = 802,
