@@ -5,8 +5,6 @@
 #include "data_gen.h"
 #include "external.h"
 #include <algorithm>
-#include <cctype>
-#include <cmath>
 #include <stdexcept>
 #include <string>
 #include <cstdio>
@@ -38,47 +36,6 @@ Bytes member(const Bytes& narc,unsigned id){
  size_t fat=u16(narc,12);if(id>=u16(narc,fat+8))throw std::runtime_error("missing member");
  size_t offsets=fat+12+id*8,btnf=fat+u32(narc,fat+4),base=btnf+u32(narc,btnf+4)+8;
  size_t a=u32(narc,offsets),b=u32(narc,offsets+4);if(b<a)throw std::runtime_error("bad member");return slice(narc,base+a,b-a);
-}
-unsigned narc_count(const Bytes& narc){
- if(narc.size()<16||std::string(narc.begin(),narc.begin()+4)!="NARC")return 0;
- const size_t fat=u16(narc,12);
- return fat+10<=narc.size()?u16(narc,fat+8):0;
-}
-bool read_overlay(const Bytes& rom,int overlayId,uint32_t& ramAddr,Bytes& out){
- if(rom.size()<0x60||overlayId<0)return false;
- const size_t y9Off=u32(rom,0x50),y9Size=u32(rom,0x54),fatOff=u32(rom,0x48);
- if(size_t(overlayId)*32+32>y9Size||y9Off>rom.size()||y9Size>rom.size()-y9Off)return false;
- const size_t rec=y9Off+size_t(overlayId)*32;
- ramAddr=u32(rom,rec+4);
- const size_t fileId=u32(rom,rec+24);
- if(fatOff>rom.size()||fileId*8+8>rom.size()-fatOff)return false;
- const size_t start=u32(rom,fatOff+fileId*8),end=u32(rom,fatOff+fileId*8+4);
- if(end<=start||end>rom.size()||end-start>16u*1024u*1024u)return false;
- out=slice(rom,start,end-start);
- return true;
-}
-uint32_t parse_height_dm(const std::string& s){
- size_t i=0;
- while(i<s.size()&&!std::isdigit(static_cast<unsigned char>(s[i])))++i;
- if(i>=s.size())return 0;
- unsigned ft=0;
- while(i<s.size()&&std::isdigit(static_cast<unsigned char>(s[i])))ft=ft*10+unsigned(s[i++]-'0');
- if(i>=s.size())return 0;
- ++i;
- if(i+1>=s.size()||!std::isdigit(static_cast<unsigned char>(s[i]))||!std::isdigit(static_cast<unsigned char>(s[i+1])))return 0;
- const unsigned in=unsigned(s[i]-'0')*10u+unsigned(s[i+1]-'0');
- return uint32_t(std::lround((ft*12.0+in)*0.254));
-}
-uint32_t parse_weight_hg(const std::string& s){
- const size_t dot=s.find('.');
- if(dot==std::string::npos||dot+1>=s.size()||!std::isdigit(static_cast<unsigned char>(s[dot+1])))return 0;
- size_t i=dot;
- while(i>0&&std::isdigit(static_cast<unsigned char>(s[i-1])))--i;
- if(i==dot)return 0;
- unsigned whole=0;
- for(size_t k=i;k<dot;++k)whole=whole*10u+unsigned(s[k]-'0');
- const unsigned lbs10=whole*10u+unsigned(s[dot+1]-'0');
- return uint32_t(std::lround(double(lbs10)/2.20462));
 }
 Bytes tiles(const Bytes& b){size_t o=block(b,"RAHC");return slice(b,o+8+u32(b,o+28),u32(b,o+24));}
 std::vector<uint32_t> palette(const Bytes& b){size_t p=block(b,"TTLP")+24;std::vector<uint32_t> out;for(;p+1<b.size();p+=2){unsigned v=u16(b,p);out.push_back(0xff000000u|((v&31)*255/31)<<16|(((v>>5)&31)*255/31)<<8|(((v>>10)&31)*255/31));}return out;}
@@ -140,7 +97,7 @@ DsMapArt ds_map_art(const std::vector<uint8_t>& rom,DsGame game){
     art.base=art.background;
     return art;
   }
-  if(ds_is_johto(game)){
+  if(game==DsGame::Johto){
     const auto narc=file(rom,"/a/1/4/4");
     DsMapArt art;art.width=47*8;art.height=20*8;art.background.resize(art.width*art.height);
     art.tiles=tiles(member(narc,10));art.screen=member(narc,11);
@@ -207,7 +164,7 @@ void ds_map_update(DsMapArt& art,const DsCompanion& s){
     }
     return;
   }
-  if(!ds_is_johto(s.game)||!s.valid||art.skins.empty()||
+  if(s.game!=DsGame::Johto||!s.valid||art.skins.empty()||
      (art.skin==s.mapSkin&&art.unlock==s.mapUnlock&&art.arrivals==s.arrivals))return;
   art.skin=s.mapSkin;art.unlock=s.mapUnlock;art.arrivals=s.arrivals;
   const auto& pal=art.skins[art.skin];
@@ -346,12 +303,11 @@ std::vector<std::string> dex_text(const Bytes& bank,bool unova,int speciesCount)
 DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
   DsDexArt art;
   if(game==DsGame::Unsupported)return art;
-  const bool unova=ds_unova(game),johto=ds_is_johto(game),hg=game==DsGame::HgReloaded;
-  int count=unova?649:hg?1363:493;
+  const bool unova=ds_unova(game),johto=game==DsGame::Johto;
+  const int count=unova?649:493;
   try{
     // The same archives and member indices used by Android's NdsArt.kt.
     const auto personal=file(rom,unova?"/a/0/1/6":johto?"/a/0/0/2":"/poketool/personal/pl_personal.narc");
-    if(hg)count=std::min(count,std::max(0,int(narc_count(personal))-1));
     Bytes heights,weights;
     if(!unova){
       try{
@@ -381,7 +337,7 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
     art.details=std::move(details);
     const auto numbers=unova?member(personal,ds_unova_sequel(game)?709:668):
       member(file(rom,johto?"/a/1/3/8":"/poketool/pl_pokezukan.narc"),0);
-    read_regional(art,numbers,unova,hg?1075:count);
+    read_regional(art,numbers,unova,count);
   }catch(const std::exception&){}
   if(!art.details.empty()){
     try{
@@ -392,20 +348,9 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
       const int category=sequel?464:unova?260:johto?816:711;
       auto descriptions=dex_text(member(messages,description),unova,count);
       auto categories=dex_text(member(messages,category),unova,count);
-      std::vector<std::string> hTexts,wTexts;
-      if(hg){
-        try{
-          hTexts=dex_text(member(messages,814),false,count);
-          wTexts=dex_text(member(messages,812),false,count);
-        }catch(const std::exception&){}
-      }
       for(size_t i=1;i<art.details.size();++i){
         if(i<descriptions.size())art.details[i].description=std::move(descriptions[i]);
         if(i<categories.size())art.details[i].category=std::move(categories[i]);
-        if(hg){
-          if(i<hTexts.size()){const uint32_t dm=parse_height_dm(hTexts[i]);if(dm)art.details[i].heightDm=dm;}
-          if(i<wTexts.size()){const uint32_t hgW=parse_weight_hg(wTexts[i]);if(hgW)art.details[i].weightHg=hgW;}
-        }
       }
     }catch(const std::exception&){}
   }
@@ -416,13 +361,11 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
   try{
     const auto evo=file(rom,unova?"/a/0/1/9":johto?"/a/0/3/4":"/poketool/personal/evo.narc");
     std::vector<DsDexEvolution> entries;
-    const size_t evoLimit=hg?54:42;
     for(int species=1;species<=count;++species){
       const auto record=member(evo,species);
-      for(size_t i=0;i+6<=record.size() && i<evoLimit;i+=6){
-        const int method=u16(record,i),param=u16(record,i+2),rawTo=u16(record,i+4);
-        const int to=hg?(rawTo&0x7ff):rawTo;
-        if(method && (!hg || !(rawTo>>11)) && to>0 && to<=count && to!=species)entries.push_back({species,to,method,param});
+      for(size_t i=0;i+6<=record.size() && i<42;i+=6){
+        const int method=u16(record,i),param=u16(record,i+2),to=u16(record,i+4);
+        if(method && to>0 && to<=count && to!=species)entries.push_back({species,to,method,param});
       }
     }
     if(unova){
@@ -448,15 +391,15 @@ std::vector<DsDexEvolution> ds_dex_evolutions(const DsDexArt& art,int species){
 std::vector<DsDexMove> ds_level_moves(const DsDexArt& art,DsGame game,int species){
   if(const auto* x=ds_external_for(game))return x->level_moves(species);
   std::vector<DsDexMove> moves;
-  const bool unova=ds_unova(game),hg=game==DsGame::HgReloaded;
-  if(species<=0 || species>(unova?649:hg?1363:493))return moves;
+  const bool unova=ds_unova(game);
+  if(species<=0 || species>(unova?649:493))return moves;
   try{
     const auto record=member(art.learnsets,species);
-    const size_t stride=(unova||hg)?4:2;
+    const size_t stride=unova?4:2;
     for(size_t i=0;i+stride<=record.size();i+=stride){
       const int word=u16(record,i);
       if(word==0xffff)break;
-      const int move=(unova||hg)?word:word&0x1ff,level=(unova||hg)?u16(record,i+2):word>>9;
+      const int move=unova?word:word&0x1ff,level=unova?u16(record,i+2):word>>9;
       if(move && level<=100)moves.push_back({level,move});
     }
   }catch(const std::exception&){}
@@ -466,12 +409,12 @@ std::vector<DsDexMove> ds_level_moves(const DsDexArt& art,DsGame game,int specie
 DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
   if(const auto* x=ds_external_for(game))return x->dex_page(species);
   DsDexPage page;
-  const bool unova=ds_unova(game),hg=game==DsGame::HgReloaded;
-  if(species<=0 || species>(unova?649:hg?1363:493))return page;
+  const bool unova=ds_unova(game);
+  if(species<=0 || species>(unova?649:493))return page;
   if(size_t(species)<art.details.size() && art.details[species].hasMachines){
     const auto& bits=art.details[species].machineBits;
     const int* moves=unova?pd_ds_data::tmMovesBlack:
-      ds_is_johto(game)?pd_ds_data::tmMovesHeartGold:pd_ds_data::tmMovesPlatinum;
+      game==DsGame::Johto?pd_ds_data::tmMovesHeartGold:pd_ds_data::tmMovesPlatinum;
     const int total=unova?101:100,tmCount=unova?95:92;
     for(int i=0;i<total;++i){
       if(!(bits[i/8]&(1u<<(i%8))))continue;
@@ -526,26 +469,13 @@ std::vector<std::vector<uint32_t>> ds_party_icons(const std::vector<uint8_t>& ro
   using namespace pd_ds_data;
   try{
     const bool unova=ds_unova(game),sequel=ds_unova_sequel(game);
-    const bool johto=ds_is_johto(game),hg=game==DsGame::HgReloaded;
+    const bool johto=game==DsGame::Johto;
     auto narc=file(rom,unova?"/a/0/0/7":johto?"/a/0/2/0":iconPath);
     auto pal=palette(member(narc,0));
     const int egg=ds_egg_icon(game);
     const auto* banks=sequel?sequelIconPalettes:unova?unovaIconPalettes:johto?johtoIconPalettes:iconPalettes;
-    Bytes hgPal;
-    if(hg && rom.size()>0x24){
-      const uint32_t arm9Off=u32(rom,0x20);
-      uint32_t ovRam=0;Bytes ov129;
-      if(arm9Off+0x7440Cu<=rom.size() && read_overlay(rom,129,ovRam,ov129)){
-        const uint32_t ptr=u32(rom,arm9Off+0x74408);
-        if(ptr>=ovRam && ptr-ovRam<ov129.size()){
-          const size_t off=ptr-ovRam;
-          hgPal=slice(ov129,off,std::min(size_t(1364),ov129.size()-off));
-        }
-      }
-    }
-    const int limit=hg?std::min(1363,std::max(0,int(narc_count(narc))-8)):egg;
-    std::vector<std::vector<uint32_t>> icons(std::max(egg,limit)+1);
-    for(int species=1;species<=limit;species++){
+    std::vector<std::vector<uint32_t>> icons(egg+1);
+    for(int species=1;species<=egg;species++){
       const int id=(sequel?8:unova||johto?7:iconBase)+(unova?2:1)*species;
       Bytes tile;
       try {
@@ -555,7 +485,7 @@ std::vector<std::vector<uint32_t>> ds_party_icons(const std::vector<uint8_t>& ro
         if(!johto&&!unova)throw;
         continue;
       }
-      const unsigned bank=hg?(size_t(species)<hgPal.size()?hgPal[species]:0u):banks[species];
+      const unsigned bank=banks[species];
       if((bank+1)*16>pal.size())continue;
       auto& icon=icons[species];icon.resize(32*32,0);
       for(int y=0;y<32;y++)for(int x=0;x<32;x++){
@@ -571,9 +501,9 @@ std::vector<std::vector<uint32_t>> ds_hud_item_icons(const std::vector<uint8_t>&
   using namespace pd_ds_data;
   const auto range=[](const auto& a){return std::pair{std::begin(a),std::end(a)};};
   const auto [first,last]=ds_unova_sequel(game)?range(sequelHudItemArt):ds_unova(game)?range(unovaHudItemArt):
-    ds_is_johto(game)?range(johtoHudItemArt):range(platinumHudItemArt);
+    game==DsGame::Johto?range(johtoHudItemArt):range(platinumHudItemArt);
   try {
-    const auto narc=file(rom,ds_unova(game)?"/a/0/2/5":ds_is_johto(game)?"/a/0/1/8":"/itemtool/itemdata/item_icon.narc");
+    const auto narc=file(rom,ds_unova(game)?"/a/0/2/5":game==DsGame::Johto?"/a/0/1/8":"/itemtool/itemdata/item_icon.narc");
     const auto maxId=std::max_element(first,last,[](const auto& a,const auto& b){return a[0]<b[0];});
     std::vector<std::vector<uint32_t>> icons((*maxId)[0]+1);
     for(auto i=first;i!=last;++i){
@@ -651,49 +581,4 @@ std::vector<uint8_t> ds_move_base_pp(const std::vector<uint8_t>& rom,DsGame game
   if(count<=33 || pp[1]!=35 || pp[33]!=35)return {};
   return pp;
  }catch(const std::exception&){return {};}
-}
-
-void ds_load_hgreloaded_tables(const std::vector<uint8_t>& rom){
-  auto& t=ds_hgreloaded_tables_mut();
-  t={};
-  try{
-    const auto msg=file(rom,"/a/0/2/7");
-    t.species=dex_text(member(msg,237),false,2000);
-    t.moves=dex_text(member(msg,750),false,2000);
-    t.items=dex_text(member(msg,222),false,2000);
-    t.places=dex_text(member(msg,279),false,2000);
-  }catch(const std::exception&){}
-  try{
-    const auto personal=file(rom,"/a/0/0/2");
-    const size_t count=std::min(size_t(1364),size_t(narc_count(personal)));
-    t.speciesTypes.assign(count,{-1,-1});
-    for(size_t id=1;id<count;++id){
-      try{
-        const auto rec=member(personal,unsigned(id));
-        if(rec.size()>=8)t.speciesTypes[id]={int(rec[6]),int(rec[7])};
-      }catch(const std::exception&){}
-    }
-  }catch(const std::exception&){}
-  try{
-    const auto moves=file(rom,"/a/0/1/1");
-    const size_t count=narc_count(moves);
-    t.moveMeta.assign(count,{-1,0});
-    for(size_t id=1;id<count;++id){
-      try{
-        const auto rec=member(moves,unsigned(id));
-        if(rec.size()>=5)t.moveMeta[id]={int(rec[4]),int(rec[3])};
-      }catch(const std::exception&){}
-    }
-  }catch(const std::exception&){}
-  uint32_t ovRam=0;Bytes ov130;
-  if(read_overlay(rom,130,ovRam,ov130)){
-    static constexpr uint8_t sig[]={0x00,0x05,0x05,0x00,0x08,0x05,0x01,0x00,0x14,0x01,0x02,0x05};
-    const auto it=std::search(ov130.begin(),ov130.end(),std::begin(sig),std::end(sig));
-    if(it!=ov130.end()){
-      for(size_t i=size_t(it-ov130.begin());i+3<=ov130.size() && ov130[i]!=0xff;i+=3){
-        const int atk=ov130[i],def=ov130[i+1],pct=ov130[i+2]*10;
-        if(atk!=0xfe && pct!=100)t.typeChart.push_back({atk,def,pct});
-      }
-    }
-  }
 }

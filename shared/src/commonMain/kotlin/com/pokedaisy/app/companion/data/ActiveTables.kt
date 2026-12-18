@@ -229,12 +229,6 @@ private inline val black2 get() = activeGame.isBw2
 var originHeartGold = false
 private inline val origin get() = originHeartGold && activeGame == GameKind.HEARTGOLD
 
-/** HeartGold Reloaded is running (runs as HEARTGOLD, its tables from its cart: [HgReloaded.data]). Set with
- * [activeGame] by the Poller. */
-@Volatile
-var hgReloaded = false
-private inline val hgReloadedActive get() = hgReloaded && activeGame == GameKind.HEARTGOLD
-
 /** Heartfelt Gold is running (it runs as HEARTGOLD, its tables from its cart: [HeartfeltGold.data]). Set with
  * [activeGame] by the Poller. */
 @Volatile
@@ -641,7 +635,6 @@ private val activeMoveDataBase: Map<Int, MoveInfo> get() = localText?.moveData ?
     blaze -> BlazeBlack.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataBlack
     black -> NdsArt.names?.movesMerged ?: moveDataBlack
     origin -> OriginHeartGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
-    hgReloadedActive -> HgReloaded.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     heartfelt -> HeartfeltGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     reloaded -> HgReloaded.data?.tables?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
     drayanoHgss -> SacredGold.data?.moveData ?: NdsArt.names?.movesMerged ?: moveDataPlatinum
@@ -762,7 +755,6 @@ private val activeSpeciesTypeDataBase: Map<Int, SpeciesTypes> get() = when {
     blaze -> BlazeBlack.data?.speciesTypes ?: speciesTypesBlack
     black -> speciesTypesBlack
     origin -> OriginHeartGold.data?.speciesTypes ?: speciesTypesPlatinum
-    hgReloadedActive -> HgReloaded.data?.speciesTypes ?: speciesTypesPlatinum
     heartfelt -> HeartfeltGold.data?.speciesTypes ?: speciesTypesPlatinum
     reloaded -> HgReloaded.data?.tables?.speciesTypes ?: speciesTypesPlatinum
     drayanoHgss -> SacredGold.data?.speciesTypes ?: speciesTypesPlatinum
@@ -830,7 +822,6 @@ val activeTypeEffectiveness: Map<Int, Int> get() = when {
     activeGame.isN3ds && OwnTypeChart.names.isNotEmpty() -> OwnTypeChart.chart
     // Origin HeartGold: Gen 6's chart, Fairy as 9, read from its cart.
     origin -> OriginHeartGold.data?.typeChart ?: typeEffectivenessGlazed
-    hgReloadedActive -> HgReloaded.data?.typeChart ?: typeEffectivenessGlazed
     heartfelt -> HeartfeltGold.data?.typeChart ?: typeEffectivenessGlazed
     reloaded -> HgReloaded.data?.tables?.typeChart ?: typeEffectivenessGlazed
     // Renegade Platinum: Gen 6's chart too, Fairy as 9, read from its cart.
@@ -881,7 +872,6 @@ val activeTypeNames: Map<Int, String> get() = when {
     pcGame -> PcGameTypes.names
     activeGame.isN3ds && OwnTypeChart.names.isNotEmpty() -> OwnTypeChart.names
     origin -> OriginHeartGold.typeNames
-    hgReloadedActive -> HgReloaded.typeNames
     heartfelt -> HeartfeltGold.typeNames
     reloaded -> HgReloaded.typeNames
     renegade -> RenegadePlatinum.typeNames
@@ -1160,7 +1150,6 @@ val activeMonSpriteDir: String get() = when {
     battleRevolution -> PbrArt.FACES
     platinum -> NdsArt.PLATINUM_ICONS   // the cart's icon archive, rebuilt from it (NdsArt)
     origin -> NdsArt.ORIGIN_ICONS
-    hgReloadedActive -> NdsArt.HGRELOADED_ICONS
     heartfelt -> NdsArt.HEARTFELT_ICONS
     reloaded -> NdsArt.HG_RELOADED_ICONS
     heartGold -> NdsArt.HEARTGOLD_ICONS
@@ -1181,7 +1170,6 @@ val activeItemSpriteDir: String? get() = when {
     black2 -> NdsArt.BLACK2_ITEMS
     black -> NdsArt.BLACK_ITEMS
     origin -> NdsArt.ORIGIN_ITEMS
-    hgReloadedActive -> NdsArt.HGRELOADED_ITEMS
     heartfelt -> NdsArt.HEARTFELT_ITEMS
     reloaded -> NdsArt.HG_RELOADED_ITEMS
     heartGold -> NdsArt.HEARTGOLD_ITEMS   // the cart's item_icon.narc, rebuilt from it (NdsArt)

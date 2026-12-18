@@ -547,7 +547,7 @@ val GEN4_HG_RELOADED = GEN4_HEARTFELT_GOLD.copy(
 )
 
 val GEN4_HGRELOADED = GEN4_HEARTFELT_GOLD.copy(
-    pokedexTables = POKEDEX_HGRELOADED,
+    pokedexTables = POKEDEX_HG_RELOADED,
     maxSpecies = HgReloaded.LAST_SPECIES,
 )
 

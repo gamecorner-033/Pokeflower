@@ -99,7 +99,7 @@ const std::vector<DsFlySpot>& ds_fly_spots(DsGame game){
   static const std::vector<DsFlySpot> empty;
   switch(game){
     case DsGame::Platinum:return platinum;
-    case DsGame::Johto:case DsGame::HgReloaded:return johto;
+    case DsGame::Johto:return johto;
     case DsGame::Black:return black;
     case DsGame::White:return white;
     case DsGame::White2:return white2;
@@ -109,7 +109,7 @@ const std::vector<DsFlySpot>& ds_fly_spots(DsGame game){
 
 bool ds_fly_unlocked(const DsCompanion& s,const DsFlySpot& spot){
   if(spot.flag<0 || !ds_event_flag(s,spot.flag))return false;
-  if(!ds_is_johto(s.game) || spot.region==2 || s.mapX<0 || s.mapY<2)return true;
+  if(s.game!=DsGame::Johto || spot.region==2 || s.mapX<0 || s.mapY<2)return true;
   // Android's Pokégear region rule uses the cartridge Y, two cells above the rendered map Y.
   const int x=s.mapX,y=s.mapY-2;
   const int here=x<=21 || (x==25 && y==8)?0:x==28 && (y==6 || (y>=9 && y<=12))?2:1;
