@@ -20,14 +20,6 @@ inline bool ds_dex_visible(const DsCompanion& s,size_t n,int filter){
 struct DsDexRow { int species,number; };
 inline std::vector<DsDexRow> ds_dex_rows(const DsCompanion& s,int filter,const std::vector<int>* regional){
   std::vector<DsDexRow> rows;
-  if(s.game==DsGame::HgReloaded && !regional){
-    rows.reserve(1025);
-    for(int number=1;number<=1025;++number){
-      const int species=ds_hgreloaded_species_of(number);
-      if(ds_dex_visible(s,species,filter))rows.push_back({species,number});
-    }
-    return rows;
-  }
   const size_t size=regional?regional->size():s.dexSeen.size();
   rows.reserve(size);
   for(size_t number=0;number<size;++number){

@@ -51,7 +51,7 @@ inline void ds_companion_backdrop(pd_canvas* c,DsGame game,pd_tab tab,int pocket
     return;
   }
   if(tab==PD_TAB_BAG){
-    if(ds_is_johto(game)){
+    if(game==DsGame::Johto){
       // ItemsScreen.kt's HGSS_POCKET_COLORS, keyed by the reader's pocket IDs
       // (Items, Key, TMs/HMs, Mail, Medicine, Berries, Balls, Battle).
       constexpr uint32_t colors[][3]={
@@ -81,8 +81,8 @@ inline void ds_companion_backdrop(pd_canvas* c,DsGame game,pd_tab tab,int pocket
     }
     return;
   }
-  if(tab==PD_TAB_DEX && (ds_is_johto(game) || ds_unova(game))){
-    const bool johto=ds_is_johto(game),sequel=ds_unova_sequel(game);
+  if(tab==PD_TAB_DEX && (game==DsGame::Johto || ds_unova(game))){
+    const bool johto=game==DsGame::Johto,sequel=ds_unova_sequel(game);
     const int step=johto?40:8;
     const uint32_t base=johto?0xFBFBFB:sequel?0xBA2010:0x08B279;
     const uint32_t line=johto?0xAAAAAA:sequel?0x821808:0x008261;
@@ -132,7 +132,7 @@ inline void ds_companion_backdrop(pd_canvas* c,DsGame game,pd_tab tab,int pocket
       for(int x=31;x<c->w;x+=32)fill(x,y,1,1,0x101820);
   }else if(game==DsGame::Platinum){
     for(int y=0;y<c->h;++y)fill(0,y,c->w,1,y%2?0x798292:0x383849);
-  }else if(ds_is_johto(game)){
+  }else if(game==DsGame::Johto){
     // Preserve the flat HGSS preview using the first teal swatch in Android's Theme.kt.
     fill(0,0,c->w,c->h,0x8ADBDB);
   }else pd_backdrop(c);

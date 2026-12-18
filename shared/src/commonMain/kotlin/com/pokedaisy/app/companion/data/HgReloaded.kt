@@ -4,81 +4,80 @@ import kotlin.concurrent.Volatile
 import okio.Path
 
 /**
- * Pokémon HeartGold Reloaded: an hg-engine build over US HeartGold (IPKE rev 0) carrying a rebuild-proof `"HGRL"`
- * signature in `bytereplacement` at ARM9 offset `0x0C88`.
+ * Pokémon HG Reloaded (v0.9.6.4): an hg-engine build over the US HeartGold, its header the retail cart's (IPKE rev 0), a
+ * sibling of Heartfelt Gold ([HeartfeltGold]). The same RAM, the same save layout section by section (the SaveData's own
+ * table, +0x2F014, entry for entry: a Heartfelt Gold save loads in it), the same species numbering to the National Dex's
+ * last (1075), so it runs on [GEN4_HEARTFELT_GOLD]'s reader ([GEN4_HG_RELOADED]). What it keeps its own way:
  *
- * Unlike Heartfelt Gold, HeartGold Reloaded keeps:
- * - ARM9 `gIconPalTable` pointer at `+0x74408` pointing into overlay 129;
- * - Overlay 130 `TypeEffectivenessTable` with Fairy (type 9);
- * - Per-species learnset members in `/a/0/3/3` (`{u16 move, u16 level}` pairs terminated by `0xFFFF`);
- * - 1-byte ability IDs at `+0x16` and `+0x17` + TM/HM bits at `+0x1C..+0x2B` in `/a/0/0/2`, with hidden abilities in
- *   `/a/0/2/8` member 7;
- * - Vanilla 32-bit experience in saved `PokemonDataBlockA`.
+ * - its forms: species ids 1076..[LAST_SPECIES], told by a table of (base species, form, its id) triples in `/a/0/2/8`
+ *   member [FORM_TABLE_MEMBER]; the cart's name bank only has dashes for them, so they go by their base species' name;
+ * - abilities a byte each in the personal record (+0x16, +0x17: none past 255, so the newest species have none there),
+ *   the TM / HM bits in retail's place (+0x1C, HeartGold's machines), level-up moves a file a species;
+ * - its type chart in overlay [TYPE_CHART_OVERLAY] (HeartGold's triples with Fairy's rows; overlay 12 still holds the old
+ *   one, which nothing reads) and its party icons' palettes in overlay [ICON_PALETTE_OVERLAY], where GetMonIconPalette's
+ *   pointer ([ICON_PALETTE_POINTER]) leads: both are looked up in the cart, never by a fixed place in the file;
+ * - 264 items past HeartGold's, their icons two by two in `/a/0/1/8` ([addedItemIcon]).
+ *
+ * It's told apart by a mark of its own in the ARM9, "HGRL" and a 1 ([SIG_OFFSET]). Its ARM9 is as long as Heartfelt
+ * Gold's, so a check by that size alone must look for this one first.
  */
 object HgReloaded {
     const val CODE = "IPKE"
     const val REV = 0
-    const val MAGIC = "HGRL"
+    const val V0_9_6_4_SHA1 = "f076e706a99c84691b5f1086fe4813197ea20460"
+    val SHA1S = listOf(V0_9_6_4_SHA1)
 
-    /** Signature offset relative to ARM9 RAM start (`0x02000000`), placed over unused DWC_LOBBY tag via `bytereplacement`. */
-    const val MAGIC_ARM9_OFFSET = 0x0C88L
+    /** "HGRL" in the cart (the ARM9's 0xC88: it isn't compressed and starts at 0x4000), then the u32 1. */
+    const val SIG_OFFSET = 0x4C88L
+    const val SIG = 0x4C524748L
 
-    /** ARM9 word storing the RAM pointer to `gIconPalTable` in overlay 129 (`armips/asm/icons.s`). */
-    const val ICON_PAL_PTR_ARM9_OFFSET = 0x74408L
-    const val ICON_PAL_OVERLAY = 129
-    const val TYPE_CHART_OVERLAY = 130
-
-    /** Map headers (`gMapHeaders`) relative to ARM9 start: 540 entries of 24 bytes, first byte = `/a/0/3/7` bank. */
-    const val MAP_HEADERS_ARM9_OFFSET = 0xF6BE0L
-    const val MAP_HEADER_COUNT = 540
-
-    const val HIDDEN_ABILITIES_FILE = "/a/0/2/8"
-    const val HIDDEN_ABILITIES_MEMBER = 7
-
-    /** Last personal/species ID (1364 records: 0..1363; `NdsArt` clamps further to archive size when reading). */
+    /** The personal records' last (1364 of them). */
     const val LAST_SPECIES = 1363
+    const val FIRST_FORM = HeartfeltGold.LAST_NATIONAL_SPECIES + 1
+    const val FORM_TABLE_MEMBER = 11
+    const val TYPE_CHART_OVERLAY = 130
+    const val ICON_PALETTE_OVERLAY = 129
+    /** The ARM9 word GetMonIconPalette loads (RAM 0x02074408). */
+    const val ICON_PALETTE_POINTER = 0x4000L + 0x74408
 
-    /** National Dex count (`1..493` directly, then `+50` shift for Victini 544 .. Pecharunt 1075). */
-    const val LAST_NATIONAL = 1025
-    const val NATIONAL_SHIFT = 50
-    const val LAST_NATIONAL_SPECIES = LAST_NATIONAL + NATIONAL_SHIFT
+    /** HeartGold's last item with an icon in its index table, and the items this build added after it. */
+    const val LAST_RETAIL_ITEM = 536
+    const val LAST_ITEM = 800
 
-    /** No.[national]'s species id, or 0. */
-    fun speciesOf(national: Int): Int = when (national) {
-        in 1..493 -> national
-        in 494..LAST_NATIONAL -> national + NATIONAL_SHIFT
-        else -> 0
-    }
+    /** Item [id]'s icon and palette members in `/a/0/1/8` for an item past HeartGold's, or null. The last (EXP. ALL) wears
+     * item 216's. */
+    fun addedItemIcon(id: Int): Pair<Int, Int>? =
+        if (id in LAST_RETAIL_ITEM + 1 until LAST_ITEM) id * 2 - 267 to id * 2 - 266 else null
 
-    /** [species]' National Dex number, or 0 (an egg, a form). */
-    fun nationalOf(species: Int): Int = when (species) {
-        in 1..493 -> species
-        in 494 + NATIONAL_SHIFT..LAST_NATIONAL_SPECIES -> species - NATIONAL_SHIFT
-        else -> 0
-    }
+    fun speciesOf(national: Int): Int = HeartfeltGold.speciesOf(national)
 
-    /** Whether [read] (cart offset, length) is an HeartGold Reloaded build carrying the `"HGRL"` ARM9 signature. */
+    /** [species]' National Dex number: a form's is its base species', 0 for an egg. */
+    fun nationalOf(species: Int): Int = HeartfeltGold.nationalOf(if (species >= FIRST_FORM) data?.base(species) ?: 0 else species)
+
+    /** Whether [read] (cart offset, length) is this hack's cart. */
     fun matches(read: (Long, Int) -> ByteArray?): Boolean {
-        val h = read(0L, 0x60)?.takeIf { it.size == 0x60 } ?: return false
+        val h = read(0, 0x60)?.takeIf { it.size == 0x60 } ?: return false
         if (asciiString(h, 0x0C, 4) != CODE || (h[0x1E].toInt() and 0xFF) != REV) return false
-        val arm9Off = u32le(h, 0x20)
-        val sig = read(arm9Off + MAGIC_ARM9_OFFSET, 4)?.takeIf { it.size == 4 } ?: return false
-        return asciiString(sig, 0, 4) == MAGIC
+        val mark = read(SIG_OFFSET, 8)?.takeIf { it.size == 8 } ?: return false
+        return u32le(mark, 0) == SIG && u32le(mark, 4) == 1L
     }
 
     /** [matches] on a plain ROM file. */
     fun matches(rom: Path): Boolean = runCatching { withRomFile(rom) { matches(it.cartReader()) } }.getOrDefault(false)
 
+    /** Its tables from the player's cart ([NdsArt.readHgReloaded]): the hg-engine ones Heartfelt Gold has too, and the forms. */
     class Data(
-        val speciesTypes: Map<Int, SpeciesTypes>,
-        val moveData: Map<Int, MoveInfo>,
-        val moveCategories: Map<Int, Int>,
-        val typeChart: Map<Int, Int>,
-        val wildRates: IntArray = IntArray(0),
-    )
+        val tables: HeartfeltGold.Data,
+        /** species shl 8 or form -> the form's own species id. */
+        private val forms: Map<Int, Int>,
+    ) {
+        private val bases = forms.entries.associate { (k, id) -> id to (k shr 8) }
+        fun formSpecies(species: Int, form: Int): Int = if (form == 0) species else forms[(species shl 8) or form] ?: species
+        /** A form id's base species (0: not a form). */
+        fun base(form: Int): Int = bases[form] ?: 0
+    }
 
     @Volatile var data: Data? = null
 
-    /** English type names by its ids: Gen 4's, Fairy in "???"'s place (index 9). */
-    val typeNames: Map<Int, String> = typeNamesGlazed
+    val typeNames: Map<Int, String> get() = HeartfeltGold.typeNames
 }

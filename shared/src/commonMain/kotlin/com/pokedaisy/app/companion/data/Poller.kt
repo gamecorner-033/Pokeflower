@@ -98,10 +98,10 @@ class TelemetrySampler {
     private var dsFairy = false
     /** The DS cart is English Diamond / Pearl's ([GEN4_DIAMOND_US], run as PLATINUM). */
     private var dsDiamondPearl = false
-    /** The DS cart is HeartGold Reloaded ([HgReloaded]: `"HGRL"` ARM9 signature, its own tables). */
-    private var dsHgReloaded = false
     /** The DS cart is Heartfelt Gold's ([HeartfeltGold]: the US HeartGold's header, its own tables). */
     private var dsHeartfelt = false
+    /** The DS cart is HG Reloaded's ([HgReloaded]: the US HeartGold's header too, Heartfelt Gold's ARM9 size). */
+    private var dsHgReloaded = false
     /** The DS cart is Sacred Gold / Storm Silver ([SacredGold]: the retail HeartGold's / SoulSilver's header, their own tables). */
     private var dsSacredGold = false
     /** The Game Boy cart is Pokémon Brown 6.0.1 ([brownV601]). */
@@ -587,7 +587,6 @@ class TelemetrySampler {
             teamRocketV3 = base === NATIVE_TEAM_ROCKET_V3 || base === NATIVE_TEAM_ROCKET_V3_1
             wishesV13 = base === NATIVE_WISHES_V1_3_2 || base === NATIVE_WISHES_V1_3_0
             originHeartGold = dsOrigin
-            hgReloaded = dsHgReloaded
             renegadePlatinum = dsRenegade
             RenegadePlatinum.platinumWorld = dsRenegade && dsFairy
             diamondPearl = dsDiamondPearl
@@ -1195,8 +1194,8 @@ class TelemetrySampler {
         dsDiamondPearl = code == "ADAE" || code == "APAE"
         dsRenegade = code == RenegadePlatinum.CODE && RenegadePlatinum.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
         dsFairy = dsRenegade && RenegadePlatinum.fairyType { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
+        dsHeartfelt = code == HeartfeltGold.CODE && HeartfeltGold.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
         dsHgReloaded = code == HgReloaded.CODE && HgReloaded.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
-        dsHeartfelt = !dsHgReloaded && code == HeartfeltGold.CODE && HeartfeltGold.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
         dsSacredGold = (code == SacredGold.CODE_SACRED_GOLD || code == SacredGold.CODE_STORM_SILVER) &&
             SacredGold.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
         dsRedux = (code == Black2Redux.CODE_BLACK2 || code == Black2Redux.CODE_WHITE2) &&
@@ -1231,11 +1230,7 @@ class TelemetrySampler {
                 gen5Cfg = DsPorts.gen5Config(port)
             }
             ndsSupported(code, rev) -> when (code) {
-                "IPKE" -> { kind = GameKind.HEARTGOLD; gen4Cfg = when {
-                    dsHgReloaded -> GEN4_HGRELOADED
-                    dsHeartfelt -> GEN4_HEARTFELT_GOLD
-                    else -> GEN4_HEARTGOLD_US
-                } }
+                "IPKE" -> { kind = GameKind.HEARTGOLD; gen4Cfg = if (dsHeartfelt) GEN4_HEARTFELT_GOLD else if (dsHgReloaded) GEN4_HG_RELOADED else GEN4_HEARTGOLD_US }
                 "IPKD" -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_HEARTGOLD_DE }
                 "IPKF" -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_HEARTGOLD_FR }
                 "IPGD" -> { kind = GameKind.SOULSILVER; gen4Cfg = GEN4_SOULSILVER_DE }
@@ -1416,7 +1411,9 @@ class TelemetrySampler {
      * [BoundlessBlack2.shinyOddsProven] names. */
     private val dsShinyTarget: ShinyOdds.DsTarget?
         get() {
-            if (dsOrigin || dsHgReloaded || dsHeartfelt || dsSacredGold || dsRenegade || dsRedux || dsBlaze || dsBoundless || "$dsGameCode$dsRevision" !in ShinyOdds.DS_VERIFIED) return null
+            if (dsOrigin || dsHeartfelt || dsHgReloaded || dsSacredGold || dsRenegade || dsRedux || dsBlaze) return null
+            // Boundless Black 2 (its own header, Black 2's battle setup) on the builds it was tried on; other carts by header.
+            if (if (dsBoundless) !BoundlessBlack2.shinyOddsProven(BoundlessBlack2.build) else "$dsGameCode$dsRevision" !in ShinyOdds.DS_VERIFIED) return null
             // By the game's kind: the other generation's config can be left over from an earlier cart.
             return if (kind.isGen5) gen5Cfg?.battle?.let { ShinyOdds.DsTarget(gen5 = true, systemPtr = it.gameSystemPtr, battleOverlay = it.battleOverlay) }
                 else gen4Cfg?.battle?.let { ShinyOdds.DsTarget(gen5 = false, systemPtr = it.fieldSystemPtr, battleTemplate = it.battleTemplate) }

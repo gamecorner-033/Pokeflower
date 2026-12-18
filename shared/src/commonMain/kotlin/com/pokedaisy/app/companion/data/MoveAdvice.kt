@@ -57,11 +57,7 @@ fun moveKind(mv: MoveView): MoveKind? = when {
         blazeBlack && activeGame.isGen5 && !activeGame.isBw2 -> BlazeBlack.data?.moveCategories?.get(mv.id)?.let {
             when (it) { 0 -> MoveKind.PHYSICAL; 1 -> MoveKind.SPECIAL; 2 -> MoveKind.STATUS; else -> null }
         }
-        // HeartGold Reloaded (hg-engine): every move's own, from its cart.
-        hgReloaded && activeGame == GameKind.HEARTGOLD -> HgReloaded.data?.moveCategories?.get(mv.id)?.let {
-            when (it) { 0 -> MoveKind.PHYSICAL; 1 -> MoveKind.SPECIAL; 2 -> MoveKind.STATUS; else -> null }
-        }
-        // Heartfelt Gold (hg-engine): every move's own, from its cart.
+        // Heartfelt Gold and HG Reloaded (hg-engine): every move's own, from its cart.
         heartfeltGold && activeGame == GameKind.HEARTGOLD -> HeartfeltGold.data?.moveCategories?.get(mv.id)?.let {
             when (it) { 0 -> MoveKind.PHYSICAL; 1 -> MoveKind.SPECIAL; 2 -> MoveKind.STATUS; else -> null }
         }
