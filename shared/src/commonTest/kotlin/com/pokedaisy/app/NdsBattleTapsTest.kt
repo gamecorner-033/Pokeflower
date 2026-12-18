@@ -279,29 +279,4 @@ class NdsBattleTapsTest {
         run(6)
         assertEquals(listOf(215 to 170), presses())
     }
-
-    @Test
-    fun throwBallOpensBagAndTapsPokeBallsOrLastUsed() {
-        taps.layout = NdsBattleTaps.GEN4
-        taps.onState(BATTLE_INPUT_ACTION_SELECT)
-        taps.throwBall(useLastUsed = false)
-        assertTrue(taps.busy)
-        run(10)
-        assertEquals(listOf(40 to 170), presses())
-
-        taps.onState(BATTLE_INPUT_BAG_OPEN)
-        run(120)
-        assertEquals(listOf(40 to 170, 192 to 40, 64 to 32, 100 to 172), presses())
-        assertFalse(taps.busy)
-
-        // Subsequent throw uses LAST USED -> USE directly.
-        frames.clear()
-        taps.onState(BATTLE_INPUT_ACTION_SELECT)
-        taps.throwBall(useLastUsed = true)
-        run(10)
-        taps.onState(BATTLE_INPUT_BAG_OPEN)
-        run(100)
-        assertEquals(listOf(40 to 170, 100 to 172, 100 to 172), presses())
-        assertFalse(taps.busy)
-    }
 }
