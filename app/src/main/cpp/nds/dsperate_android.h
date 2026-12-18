@@ -16,6 +16,7 @@
 #endif
 #undef PAGE_SIZE
 #undef PAGE_MASK
+#undef PAGE_SHIFT   // glibc's x86_64 <sys/user.h> (dsp_dump on a PC)
 
 #include <stddef.h>
 // aligned_alloc is Android API 28+ and iOS 13.0+; pk_nds_dsp.cpp defines a posix_memalign fallback for older targets.

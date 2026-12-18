@@ -6,21 +6,10 @@
 #include <vector>
 #include <string>
 
-enum class DsGame { Unsupported, Platinum, Johto, HgReloaded, Black, White, Black2, White2 };
-inline bool ds_is_johto(DsGame game){return game==DsGame::Johto||game==DsGame::HgReloaded;}
+// N3ds: a 3DS game, whose names and tables come from external.h.
+enum class DsGame { Unsupported, Platinum, Johto, Black, White, Black2, White2, N3ds };
 bool ds_unova(DsGame game);
 bool ds_unova_sequel(DsGame game);
-struct DsTypePair { int atk, def, pct; };
-struct DsHgReloadedTables {
-  std::vector<std::string> species, moves, items, places;
-  std::vector<std::array<int,2>> speciesTypes, moveMeta;
-  std::vector<DsTypePair> typeChart;
-};
-bool ds_is_hgreloaded_rom(const std::vector<uint8_t>& rom);
-void ds_load_hgreloaded_tables(const std::vector<uint8_t>& rom);
-int ds_hgreloaded_species_of(int national);
-const std::vector<DsTypePair>& ds_hgreloaded_type_chart();
-DsHgReloadedTables& ds_hgreloaded_tables_mut();
 DsGame ds_companion_game(const char* sha1);
 // Maps the digest of a known decrypted dump to the digest of the retail dump it
 // is the same ROM as, so every digest check downstream sees one id per game.
@@ -59,6 +48,7 @@ struct DsCompanion {
   int mapX=-1,mapY=-1,mapSkin=0,mapUnlock=0,playerGender=0;
   uint64_t arrivals=0;
   int repelSteps=0, money=0, badges=0, map=0;
+  int hours=-1, minutes=0; // the play time, where the reader has it (a 3DS game's); -1 = not read
   std::string trainer;
   std::vector<DsMon> party;
   std::vector<DsItem> bag;

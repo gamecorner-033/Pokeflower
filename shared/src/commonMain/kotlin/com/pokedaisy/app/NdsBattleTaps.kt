@@ -26,15 +26,23 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
         /** The party screen's six panels (left to right, then down) and the SHIFT a panel opens; null = no switch here. */
         val partySlots: List<Pair<Int, Int>>? = null,
         val shift: Pair<Int, Int>? = null,
-        /** Battle Bag quick-ball tap targets: POKé BALLS pocket, slot 0, LAST USED button, and USE button. */
-        val bagPocketBalls: Pair<Int, Int>? = null,
-        val bagFirstSlot: Pair<Int, Int>? = null,
-        val bagLastUsed: Pair<Int, Int>? = null,
-        val bagUse: Pair<Int, Int>? = null,
         /** Frames the party screen is reported up before its panels take a touch, with a margin ([PARTY_SETTLE]). */
         val partySettle: Int = PARTY_SETTLE,
         /** The bag's and the party screen's return arrow; null = BACK can't close them. */
         val screenBack: Pair<Int, Int>? = null,
+        /** The battle bag ([throwBall]); null = LAST BALL doesn't press it here. */
+        val bag: BagTaps? = null,
+    )
+
+    /** Where the battle bag has its buttons (Platinum's battle_bag.c touch rects, their middles). */
+    class BagTaps(
+        /** The first screen's Poke Balls pocket and LAST USED ITEM. */
+        val ballPocket: Pair<Int, Int>,
+        val lastUsed: Pair<Int, Int>,
+        /** A pocket page's six panels (left to right, then down). */
+        val slots: List<Pair<Int, Int>>,
+        /** The item page's USE. */
+        val use: Pair<Int, Int>,
     )
 
     /** The running game's panels ([layoutFor]); set before its battles. */
@@ -102,31 +110,24 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
     }
 
     /**
-     * Quick-throw a Poké Ball from the battle action menu: opens BAG, waits for the Battle Bag to settle,
-     * then either taps LAST USED -> USE (when [useLastUsed] is true) or POKé BALLS -> first slot -> USE.
+     * LAST BALL: BAG, then the bag's LAST USED ITEM ([how] LastUsed) or its Poke Balls pocket and the ball's panel, then USE.
+     * The bag drops touches while it fades in ([Layout.partySettle] after it's reported up, like the party screen), and each of
+     * its screens slides in after a tap (headless on Platinum, 2026-12-15: a panel 50 frames after the pocket and USE 40 after
+     * the panel took; LAST USED's USE 50 after).
      */
-    fun throwBall(useLastUsed: Boolean = false) {
+    fun throwBall(how: com.pokedaisy.app.companion.data.DsBallThrow) {
         val l = layout
-        val bag = l.actions.getOrNull(1) ?: return
-        val use = l.bagUse ?: return
-        val stepsList = mutableListOf<Step>(
-            Step.Tap(bag.first, bag.second),
-            Step.WaitFor(BATTLE_INPUT_BAG_OPEN, settle = BAG_SETTLE),
-        )
-        if (useLastUsed && l.bagLastUsed != null) {
-            stepsList += Step.Tap(l.bagLastUsed.first, l.bagLastUsed.second)
-            stepsList += Step.Wait(BAG_STEP_FRAMES)
-            stepsList += Step.Tap(use.first, use.second)
-        } else {
-            val pocket = l.bagPocketBalls ?: return
-            val slot = l.bagFirstSlot ?: return
-            stepsList += Step.Tap(pocket.first, pocket.second)
-            stepsList += Step.Wait(BAG_STEP_FRAMES)
-            stepsList += Step.Tap(slot.first, slot.second)
-            stepsList += Step.Wait(BAG_STEP_FRAMES)
-            stepsList += Step.Tap(use.first, use.second)
+        val bag = l.bag ?: return
+        val pick = when (how) {
+            com.pokedaisy.app.companion.data.DsBallThrow.LastUsed -> listOf(Step.Tap(bag.lastUsed.first, bag.lastUsed.second), Step.Wait(BAG_SCREEN_FRAMES))
+            is com.pokedaisy.app.companion.data.DsBallThrow.Slot -> {
+                val slot = bag.slots.getOrNull(how.slot) ?: return
+                listOf(Step.Tap(bag.ballPocket.first, bag.ballPocket.second), Step.Wait(BAG_SCREEN_FRAMES),
+                    Step.Tap(slot.first, slot.second), Step.Wait(BAG_SCREEN_FRAMES))
+            }
         }
-        queue(stepsList)
+        queue(listOf(Step.Tap(l.actions[1].first, l.actions[1].second), Step.WaitFor(BATTLE_INPUT_BAG_OPEN, settle = l.partySettle)) +
+            pick + Step.Tap(bag.use.first, bag.use.second))
     }
 
     /** The move panel's CANCEL, or the bag's / party screen's return arrow: back to FIGHT / BAG / RUN / POKéMON. The arrow
@@ -229,20 +230,28 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
             // The party screen's panels (two columns of three) and the SHIFT plate a panel opens (headless on HeartGold).
             partySlots = listOf(64 to 23, 192 to 23, 64 to 71, 192 to 71, 64 to 119, 192 to 119),
             shift = 128 to 80,
-            // Battle Bag touch rects (HeartGold / SoulSilver battle_bag.c): POKé BALLS pocket, slot 0, LAST USED, USE.
-            bagPocketBalls = 192 to 40,
-            bagFirstSlot = 64 to 32,
-            bagLastUsed = 100 to 172,
-            bagUse = 100 to 172,
         )
-        /** HeartGold / SoulSilver's: [GEN4] and the bag's and party screen's return arrow, bottom right (headless on
-         * HeartGold and Origin HeartGold; Heartfelt Gold runs HeartGold's battle screens; Platinum's isn't checked). */
-        val HEARTGOLD = Layout(GEN4.actions, GEN4.moves, GEN4.cancel, GEN4.partySlots, GEN4.shift, screenBack = 236 to 172)
+        /** HeartGold / SoulSilver's and Platinum's: [GEN4] and the bag's and party screen's return arrow, bottom right
+         * (headless on HeartGold and Origin HeartGold; Heartfelt Gold runs HeartGold's battle screens; on Platinum,
+         * 2026-12-15, the arrow closed both, and a party panel 60 frames after POKéMON then SHIFT switched). */
+        /** The battle bag of Platinum and HeartGold / SoulSilver (Platinum's battle_bag.c rects: pockets in two columns of two,
+         * LAST USED ITEM and USE along the bottom left of the return arrow, a page's panels two columns of three; HeartGold's
+         * bag the same places, headless 2026-12-15). */
+        private val GEN4_BAG = BagTaps(
+            ballPocket = 192 to 43, lastUsed = 104 to 172,
+            slots = listOf(64 to 31, 192 to 31, 64 to 79, 192 to 79, 64 to 127, 192 to 127),
+            use = 104 to 172,
+        )
+        val HEARTGOLD = Layout(GEN4.actions, GEN4.moves, GEN4.cancel, GEN4.partySlots, GEN4.shift, screenBack = 236 to 172, bag = GEN4_BAG)
+        /** Platinum's: [HEARTGOLD]'s (its own value, so the two can part). */
+        val PLATINUM = Layout(HEARTGOLD.actions, HEARTGOLD.moves, HEARTGOLD.cancel, HEARTGOLD.partySlots, HEARTGOLD.shift,
+            screenBack = HEARTGOLD.screenBack, bag = GEN4_BAG)
         /** Black / White's and their sequels' (headless in White and Black 2: FIGHT the big plate up top, BAG / RUN /
          * POKéMON along the bottom, the cards 2 x 2 from y 35, the return arrow bottom right). The party screen's panels and
          * the SHIFT a panel opens are HeartGold's places (headless on Black 2, 2026-11-30: a panel then SHIFT switched). It's
          * reported up 11 frames after POKéMON, but a panel tapped 66 frames after POKéMON was lost and one at 65 opened
-         * another Pokémon's page; from 72 on each took: so 75 frames' settle (the panel at about 86). */
+         * another Pokémon's page; from 72 on each took: so 75 frames' settle (the panel at about 86; on Black, 2026-12-15, a panel
+         * at 86 took). */
         val GEN5 = Layout(
             actions = listOf(128 to 80, 30 to 172, 222 to 172, 128 to 178),
             moves = listOf(63 to 56, 191 to 56, 63 to 104, 191 to 104),
@@ -250,12 +259,17 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
             partySlots = GEN4.partySlots,
             shift = GEN4.shift,
             partySettle = 75,
+            // The bag's menu and Poke Balls pocket: Gen 4's places (Black, headless).
+            bag = GEN4_BAG,
         )
 
         /** The panels of the DS game with this header code: Black, White and their sequels' start IR, and Boundless
-         * Black 2 is Black 2 under a code of its own. */
+         * Black 2 is Black 2 under a code of its own; Platinum is CPU, Diamond / Pearl (USA) ADAE / APAE. */
         fun layoutFor(gameCode: String) = when {
             gameCode.startsWith("IR") || gameCode == com.pokedaisy.app.companion.data.BoundlessBlack2.CODE -> GEN5
+            // Diamond / Pearl's battle screens are Platinum's places (headless in Diamond: FIGHT and a move, the bag's and
+            // the party's return arrow, a party panel then SHIFT switched).
+            gameCode.startsWith("CPU") || gameCode == "ADAE" || gameCode == "APAE" -> PLATINUM
             gameCode.startsWith("IPK") || gameCode.startsWith("IPG") -> HEARTGOLD
             else -> GEN4
         }
@@ -271,8 +285,7 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
         /** A panel's page (SHIFT) takes a touch 10 frames after the panel's (headless); a little more. */
         private const val SHIFT_FRAMES = 12
         private const val SWITCH_CHECK_FRAMES = 60
-        /** Battle Bag fade-in settle and step delay between pocket / item / USE taps. */
-        private const val BAG_SETTLE = 45
-        private const val BAG_STEP_FRAMES = 12
+        /** A battle bag screen after the tap that opens it, before its panels take a touch (above), with a margin. */
+        private const val BAG_SCREEN_FRAMES = 55
     }
 }

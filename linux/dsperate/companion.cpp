@@ -1,5 +1,6 @@
 // GPL-3.0. Gen4Reader.kt and Gen5Reader.kt save layouts and party decoding.
 #include "companion.h"
+#include "external.h"
 #include "data_gen.h"
 #include "pk_nds_field.h"
 extern "C" {
@@ -11,7 +12,6 @@ extern "C" {
 #include <algorithm>
 
 namespace {
-DsHgReloadedTables hgTables;
 // The loaded cart while it is a language port (ds_open_cart): its globals stand in for its US game's.
 const pd_ds_data::Port* port=nullptr;
 const char* port_digest(const char* code){
@@ -48,15 +48,9 @@ std::string utf16_text(const uint8_t* p,int count){
 }
 bool ds_unova(DsGame game){return game==DsGame::Black||game==DsGame::White||ds_unova_sequel(game);}
 bool ds_unova_sequel(DsGame game){return game==DsGame::Black2||game==DsGame::White2;}
-int ds_egg_icon(DsGame game){return ds_unova(game)?650:pd_ds_data::iconEgg;}
-DsHgReloadedTables& ds_hgreloaded_tables_mut(){return hgTables;}
-const std::vector<DsTypePair>& ds_hgreloaded_type_chart(){return hgTables.typeChart;}
-int ds_hgreloaded_species_of(int n){return n>=1&&n<=493?n:n>=494&&n<=1025?n+50:0;}
-bool ds_is_hgreloaded_rom(const std::vector<uint8_t>& rom){
-  if(rom.size()<0x200 || std::memcmp(rom.data()+0x0c,"IPKE",4)!=0 || rom[0x1e]!=0)return false;
-  const uint32_t arm9Off=u32(rom.data()+0x20);
-  return arm9Off<=rom.size() && rom.size()-arm9Off>=0x0c8c && std::memcmp(rom.data()+arm9Off+0x0c88,"HGRL",4)==0;
-}
+const DsExternal* ds_external=nullptr;
+int ds_external_look(DsGame game){const auto* x3=ds_external_for(game);return x3?x3->look():-1;}
+int ds_egg_icon(DsGame game){if(const auto* x3=ds_external_for(game))return x3->egg_icon();return ds_unova(game)?650:pd_ds_data::iconEgg;}
 const char* ds_canonical_sha1(const char* digest){
   using namespace pd_ds_data;
   // Decrypted dumps: the secure area differs, the rest of the file (every offset the
@@ -101,9 +95,7 @@ bool decode_mon(const uint8_t* raw,size_t size,DsMon& mon,DsGame game) {
   const char* order=pd_ds_data::orders[((pid>>13)&31)%24];
   auto block=[&](char c){return blocks+32*(std::strchr(order,c)-order);};
   const uint8_t *a=block('A'),*b=block('B'),*c=block('C');
-  int species=u16(a);
-  const int maxSpecies=unova?649:game==DsGame::HgReloaded?1363:493;
-  if(species<1 || species>maxSpecies)return false;
+  int species=u16(a);if(species<1 || species>(unova?649:493))return false;
   uint8_t party[100];static_assert(pd_ds_data::monSize-pd_ds_data::boxSize==sizeof party);
   const size_t partySize=record-pd_ds_data::boxSize;
   std::memcpy(party,raw+pd_ds_data::boxSize,partySize);
@@ -165,22 +157,6 @@ template<size_t N> bool read_bag(const Ram& ram,uint32_t addr,const int (&capaci
 
 void read_dex(const Ram& ram,uint32_t address,DsCompanion& out,unsigned nationalOff){
   using namespace pd_ds_data;
-  if(out.game==DsGame::HgReloaded){
-    const auto* dex=ram.at(address,0x4c0);
-    if(!dex||u32(dex)!=dexMagic)return;
-    out.dexValid=true;
-    out.nationalDex=true;
-    out.dexSeen.assign(1076,0);out.dexCaught.assign(1076,0);
-    for(int n=1;n<=1025;++n){
-      const int sp=ds_hgreloaded_species_of(n);
-      const int idx=sp-1;
-      const bool caught=(dex[dexCaughtBase+idx/8]>>(idx%8))&1;
-      const bool seen=(dex[0x400+idx/8]>>(idx%8))&1;
-      out.dexSeen[sp]=seen;out.dexCaught[sp]=seen&&caught;
-      out.seenCount+=seen;out.caughtCount+=out.dexCaught[sp];
-    }
-    return;
-  }
   const bool unova=ds_unova(out.game);
   const unsigned count=unova?649:dexMax;
   const unsigned stride=unova?0x54:64, caughtBase=unova?8:dexCaughtBase;
@@ -213,29 +189,24 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
   using namespace pd_ds_data;
   DsCompanion out;
   out.game=game;
-  if(ds_is_johto(game)){
-    const bool hg=game==DsGame::HgReloaded;
-    static constexpr int hgPockets[8]={245,92,101,12,40,64,26,30};
-    const uint32_t locOff=hg?0x1424u:johto_locationOff;
+  if(game==DsGame::Johto){
     const uint32_t save=ram.word(port?port->saveData:johto_saveDataPtr);
-    if(!ram.at(save,locOff+johto_bodyOff+4))return out;
+    if(!ram.at(save,johto_locationOff+johto_bodyOff+4))return out;
     const uint32_t body=save+johto_bodyOff;
     const auto* trainer=ram.at(body+johto_trainerOff,johto_kantoBadgesOff+1);
-    const bool bagOk=hg?read_bag(ram,body+0x644u,hgPockets,out):read_bag(ram,body+johto_bagOff,johtoPockets,out);
-    if(!trainer||!read_party(ram,body+johto_partyOff,out)||!bagOk)return {};
+    if(!trainer||!read_party(ram,body+johto_partyOff,out)||!read_bag(ram,body+johto_bagOff,johtoPockets,out))return {};
     out.trainer=text(trainer,8);out.money=u32(trainer+20);
     out.badges=trainer[26]|(trainer[johto_kantoBadgesOff]<<8);out.playerGender=trainer[24];
-    out.map=ram.word(body+locOff);
-    const uint32_t flOff=hg?(0xFD4u+0x170u*2u):pg_flagsOff;
-    if(const auto* flags=ram.at(body+flOff,gen4FlagBytes))
+    out.map=ram.word(body+johto_locationOff);
+    if(const auto* flags=ram.at(body+pg_flagsOff,gen4FlagBytes))
       out.eventFlags.assign(flags,flags+gen4FlagBytes);
-    if(const auto* steps=ram.at(body+(hg?0x721Cu+0x65u:johto_repelStepsOff),1))out.repelSteps=*steps;
-    read_dex(ram,body+(hg?0x14A8u:johto_pokedexOff),out,hg?0x337u:johto_nationalDexOff);
-    const uint32_t gear=ram.word(body+(hg?0xC458u+4u:pg_wordOff));
+    if(const auto* steps=ram.at(body+johto_repelStepsOff,1))out.repelSteps=*steps;
+    read_dex(ram,body+johto_pokedexOff,out,johto_nationalDexOff);
+    const uint32_t gear=ram.word(body+pg_wordOff);
     out.mapSkin=std::min(5u,(gear>>18)&127);out.mapUnlock=(gear>>27)&3;
     for(unsigned i=0;i<38;++i){
       const unsigned bit=pg_firstFlag+i;
-      const auto* p=ram.at(body+flOff+bit/8,1);
+      const auto* p=ram.at(body+pg_flagsOff+bit/8,1);
       if(p&&((*p>>(bit%8))&1))out.arrivals|=uint64_t(1)<<i;
     }
     const auto point=std::find_if(std::begin(pgWorld),std::end(pgWorld),[&](const auto& p){return p[0]==out.map;});
@@ -247,8 +218,8 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
     }else if(point!=std::end(pgWorld)){
       out.mapX=(*point)[1];out.mapY=(*point)[2]+2;
     }else{
-      out.mapX=ram.word(body+locOff+pg_offSpecialSpawn+8)/32;
-      out.mapY=ram.word(body+locOff+pg_offSpecialSpawn+12)/32+2;
+      out.mapX=ram.word(body+johto_locationOff+pg_offSpecialSpawn+8)/32;
+      out.mapY=ram.word(body+johto_locationOff+pg_offSpecialSpawn+12)/32+2;
     }
   }else if(ds_unova(game)){
     const uint32_t save=unova_save(ram,game);
@@ -451,30 +422,18 @@ int ds_unova_month(const uint8_t* ram,size_t size,DsGame game){
   const auto* month=memory.at(save+vars+2,2);
   return month?u16(month):0;
 }
-const char* ds_species(int id,DsGame game){
-  if(game==DsGame::HgReloaded && id>=0 && size_t(id)<hgTables.species.size() && !hgTables.species[id].empty())return hgTables.species[id].c_str();
-  return ds_unova(game)?name(pd_ds_data::unovaSpecies,id):name(pd_ds_data::species,id);
-}
-const char* ds_move(int id,DsGame game){
-  if(game==DsGame::HgReloaded && id>=0 && size_t(id)<hgTables.moves.size() && !hgTables.moves[id].empty())return hgTables.moves[id].c_str();
-  return ds_unova(game)?name(pd_ds_data::unovaMoves,id):name(pd_ds_data::moves,id);
-}
+const char* ds_species(int id,DsGame game){if(const auto* x3=ds_external_for(game))return x3->species(id);return ds_unova(game)?name(pd_ds_data::unovaSpecies,id):name(pd_ds_data::species,id);}
+const char* ds_move(int id,DsGame game){if(const auto* x3=ds_external_for(game))return x3->move(id);return ds_unova(game)?name(pd_ds_data::unovaMoves,id):name(pd_ds_data::moves,id);}
 const char* ds_item(int id,DsGame game){
+  if(const auto* x3=ds_external_for(game))return x3->item(id);
   using namespace pd_ds_data;
-  if(game==DsGame::HgReloaded){
-    if(id>=0 && size_t(id)<hgTables.items.size() && !hgTables.items[id].empty())return hgTables.items[id].c_str();
-    return name(johtoItems,id);
-  }
   if(game==DsGame::Johto)return name(johtoItems,id);
   if(ds_unova_sequel(game)&&id>=0&&size_t(id)<std::size(sequelItems)&&*sequelItems[id])return sequelItems[id];
   return ds_unova(game)?name(unovaItems,id):name(items,id);
 }
 const char* ds_place(int id,DsGame game){
+  if(const auto* x3=ds_external_for(game))return x3->place(id);
   using namespace pd_ds_data;
-  if(game==DsGame::HgReloaded){
-    if(id>=0 && size_t(id)<hgTables.places.size() && !hgTables.places[id].empty())return hgTables.places[id].c_str();
-    return name(johtoPlaces,id);
-  }
   if(game==DsGame::Johto)return name(johtoPlaces,id);
   if(ds_unova_sequel(game))return name(sequelPlaces,id);
   return ds_unova(game)?name(unovaPlaces,id):name(places,id);
@@ -492,21 +451,21 @@ const char* ds_status(const DsMon& m){
 }
 
 int ds_move_type(int id,DsGame game){
+  if(const auto* x3=ds_external_for(game))return x3->move_type(id);
   using namespace pd_ds_data;
-  if(game==DsGame::HgReloaded && id>0 && size_t(id)<hgTables.moveMeta.size())return hgTables.moveMeta[id][0];
   if(ds_unova(game))return id>0&&size_t(id)<std::size(unovaTypes)?unovaTypes[id]:-1;
   return id>0&&size_t(id)<std::size(moveMeta)?moveMeta[id][0]:-1;
 }
 int ds_move_power(int id,DsGame game){
+  if(const auto* x3=ds_external_for(game))return x3->move_power(id);
   using namespace pd_ds_data;
-  if(game==DsGame::HgReloaded && id>0 && size_t(id)<hgTables.moveMeta.size())return hgTables.moveMeta[id][1];
   if(ds_unova(game))return id>0 && size_t(id)<std::size(unovaPower)?unovaPower[id]:0;
   return id>0 && size_t(id)<std::size(moveMeta)?moveMeta[id][1]:0;
 }
 int ds_species_type(int id,int slot,DsGame game){
   using namespace pd_ds_data;
   if(id<1||slot<0||slot>1)return -1;
-  if(game==DsGame::HgReloaded && size_t(id)<hgTables.speciesTypes.size())return hgTables.speciesTypes[id][slot];
+  if(const auto* x3=ds_external_for(game))return x3->species_type(id,slot);
   if(ds_unova(game))return size_t(id)<std::size(unovaSpeciesTypes)?unovaSpeciesTypes[id][slot]:-1;
   return size_t(id)<std::size(speciesTypes)?speciesTypes[id][slot]:-1;
 }
@@ -526,13 +485,12 @@ DsRepelResult ds_use_repel(const uint8_t* bytes,size_t size,DsGame game,int item
     bag=save+unova_bagOff;counter=save+(ds_unova_sequel(game)?0x2192d:unova_repelStepsOff);
     slots=unovaPockets[0];
   }else{
-    const bool johto=ds_is_johto(game),hg=game==DsGame::HgReloaded;
+    const bool johto=game==DsGame::Johto;
     const uint32_t save=ram.word(johto?(port?port->saveData:johto_saveDataPtr):saveDataPtr);
     if(save<0x02000000||save>=0x023e0000)return R::NotAvailable;
     const uint32_t body=save+(johto?johto_bodyOff:bodyOff);
-    bag=body+(hg?0x644u:johto?johto_bagOff:bagOff);
-    counter=body+(hg?0x721Cu+0x65u:johto?johto_repelStepsOff:repelStepsOff);
-    slots=hg?245:johto?johtoPockets[0]:pockets[0];
+    bag=body+(johto?johto_bagOff:bagOff);counter=body+(johto?johto_repelStepsOff:repelStepsOff);
+    slots=johto?johtoPockets[0]:pockets[0];
   }
   const auto* items=ram.at(bag,slots*4);
   const auto* active=ram.at(counter,1);

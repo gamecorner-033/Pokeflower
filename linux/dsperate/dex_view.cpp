@@ -2,7 +2,7 @@
 #include "dex_view.h"
 #include "browser.h"
 #include "companion_style.h"
-#include "party_view.h"
+#include "external.h"
 #include <cstdio>
 #include <algorithm>
 extern "C" {
@@ -28,28 +28,16 @@ void ds_move_row(const void* ctx, bool machine, int index, pd_dex_move_row* row)
     row->number = m.level;
   }
   std::snprintf(row->name, sizeof row->name, "%s", ds_move(move, source.game));
-  std::snprintf(row->type, sizeof row->type, "%s", pd_type_name(ds_pd_game(source.game), ds_move_type(move, source.game)));
+  std::snprintf(row->type, sizeof row->type, "%s", pd_type_name(nullptr, ds_move_type(move, source.game)));
 }
 std::string evolution_requirement(const DsDexEvolution& evo,DsGame game){
+  if(const auto* x3=ds_external_for(game))return x3->requirement(evo);
   int method=evo.method,param=evo.param;
   if(ds_unova(game)){
     if(method==7)return param?std::string("Trade for ")+ds_species(param,game):"Trade";
     if(method>7)--method;
   }
   const std::string level=param>0 && param<=100?"Lv"+std::to_string(param):"Level up";
-  if(game==DsGame::HgReloaded && method>=27){
-    switch(method){
-      case 27:return level+" / day";
-      case 28:return level+" / night";
-      case 29:return level+" / dusk";
-      case 30:return level+" / rain";
-      case 31:return std::string("Move of type ")+pd_type_name(ds_pd_game(game),param);
-      case 32:return level+" / Dark in party";
-      case 34:case 35:return level+" / nature";
-      case 36:return std::to_string(param)+" crits in battle";
-      default:return "Special condition";
-    }
-  }
   switch(method){
     case 1:return "Level up with friendship";
     case 2:return "Friendship by day";
@@ -131,9 +119,8 @@ void ds_dex_entry(pd_canvas* c,const DsCompanion& s,int species,int number,const
   const uint32_t* picture = front ? page.sprite.data() :
     n < icons.size() && icons[n].size() == 32 * 32 ? icons[n].data() : nullptr;
   const int a = ds_species_type(species, 0, s.game), b = ds_species_type(species, 1, s.game);
-  const pd_game* g = ds_pd_game(s.game);
   char types[48], size[48] = "", label[64];
-  std::snprintf(types, sizeof types, "%s%s%s", pd_type_name(g, a), a != b ? " / " : "", a != b ? pd_type_name(g, b) : "");
+  std::snprintf(types, sizeof types, "%s%s%s", pd_type_name(nullptr, a), a != b ? " / " : "", a != b ? pd_type_name(nullptr, b) : "");
   if (details && (details->heightDm || details->weightHg)) {
     const auto ht=details->heightDm, wt=details->weightHg;
     std::snprintf(size, sizeof size, "%u.%u m  %u.%u kg", ht/10, ht%10, wt/10, wt%10);
@@ -158,7 +145,9 @@ void ds_dex_entry(pd_canvas* c,const DsCompanion& s,int species,int number,const
       const auto& x = *static_cast<const Context*>(data);
       const auto& evo = x.links[i];
       const bool incoming = evo.to == x.species;
-      std::snprintf(row->name, sizeof row->name, "%s  %s", incoming ? "FROM" : "TO",
+      if (!incoming && evo.from != x.species) // a 3DS game's whole family: a step of its relatives'
+        std::snprintf(row->name, sizeof row->name, "%s > %s", ds_species(evo.from, x.game), ds_species(evo.to, x.game));
+      else std::snprintf(row->name, sizeof row->name, "%s  %s", incoming ? "FROM" : "TO",
                     ds_species(incoming ? evo.from : evo.to, x.game));
       const auto req = evolution_requirement(evo, x.game);
       std::snprintf(row->requirement, sizeof row->requirement, "%s", req.c_str());
@@ -210,6 +199,17 @@ void ds_dex_entry(pd_canvas* c,const DsCompanion& s,int species,int number,const
       constexpr int order[] = {0, 1, 2, 4, 5, 3};
       for (int i = 0; i < 6; i++) stats[i] = details->stats[order[i]];
     }
-    pd_ui_dex_info(c, pane, details ? details->description.c_str() : nullptr, details ? stats : nullptr, false);
+    const auto facts = ds_external_for(s.game) && details ? ds_external->dex_facts(species) : std::vector<std::string>{};
+    auto upper = pane;
+    upper.h -= int(facts.size()) * 13;
+    pd_ui_dex_info(c, upper, details ? details->description.c_str() : nullptr, details ? stats : nullptr, false);
+    for (size_t i = 0; i < facts.size(); i++) {
+      const int y = upper.y + upper.h + int(i) * 13;
+      const size_t tab = facts[i].find('\t');
+      const std::string label = facts[i].substr(0, tab);
+      const int x = pane.x + 3, at = x + pd_text_width(label.c_str()) + 6;
+      pd_text(c, x, y, label.c_str(), PD_MUTED, PD_MUTED_SHADOW);
+      pd_text_fit(c, at, y, pane.x + pane.w - 3 - at, facts[i].c_str() + tab + 1, PD_VALUE, PD_VALUE_SHADOW);
+    }
   }
 }

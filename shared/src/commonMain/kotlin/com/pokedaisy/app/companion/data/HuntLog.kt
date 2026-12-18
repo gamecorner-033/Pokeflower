@@ -145,6 +145,12 @@ class HuntCounter {
 
     private var battleCounted = false
     private var battleShinyReported = false
+    /** The shiny last reported, while the next battle may still read it ([ShinyHunt]'s `stale`, #1376): its first samples can
+     * carry the battle before's foe, which logged the same shiny again (a player's report, 1.7.2-beta.1). */
+    private var stale: Any? = null
+    private var staleReads = 0
+    /** That shiny is what this battle reads, and goes on reading: the same one met again (a state loaded in front of it). */
+    val sameShinyStays: Boolean get() = staleReads >= STAYS_SAMPLES
     /** Samples since the last battle: a Pokémon that joins right after one was caught in it. */
     private var sinceBattle = Int.MAX_VALUE
     /** The party as last seen, by personality: an egg or not. Null until a party has been read. */
@@ -165,6 +171,7 @@ class HuntCounter {
         val add = pendingFoe?.let { judge(it) } ?: 0
         battleCounted = false
         battleShinyReported = false
+        staleReads = 0
         sinceBattle = Int.MAX_VALUE
         party = null
         armed = true
@@ -214,13 +221,20 @@ class HuntCounter {
                     pendingFoe = foes.first()
                     if (++foeReads >= SETTLE_SAMPLES) rolled(foes.first())
                 }
-                if (!battleShinyReported) foes.firstOrNull { it.shiny }?.let { shiny = it; battleShinyReported = true }
+                if (!battleShinyReported) {
+                    if (stale != null && foes.any { ShinyHunt.key(it) == stale }) staleReads++ else {
+                        stale = null
+                        staleReads = 0
+                        foes.firstOrNull { it.shiny }?.let { shiny = it; battleShinyReported = true; stale = ShinyHunt.key(it) }
+                    }
+                }
             }
         } else {
             // A battle over before its try settled: its last read.
             pendingFoe?.let(::rolled)
             battleCounted = false
             battleShinyReported = false
+            staleReads = 0
             if (sinceBattle < Int.MAX_VALUE) sinceBattle++
         }
         // RESETS, back before the gift (a starter's bag, a save from before it): no party at all is a real reading then,
@@ -250,12 +264,19 @@ class HuntCounter {
         private val NONE = Step(0, null)
         /** A RESETS battle's reads before its foe is the try (about a second each): the first can be stale. */
         const val SETTLE_SAMPLES = 2
+        /** Reads after which a battle's foe is no leftover of the battle before ([sameShinyStays]). */
+        const val STAYS_SAMPLES = 4
         /** Frames the counter may step back without it being a reset (samples aren't in step with frames). */
         private const val RESET_FRAMES = 120
 
         /** The game reset itself between two samples: its frame counter (the GBA's gMain one, Gen 1 / 2's play time) went
          * back by more than [RESET_FRAMES]. 0 = not read (the DS games), never a reset. */
         fun resetBetween(before: Long, now: Long): Boolean = before > 0 && now > 0 && now + RESET_FRAMES < before
+        /** The frame counter the next sample's [resetBetween] is judged against: a 0 (not read: a DS game's play time on its
+         *  title screen, before the save is read again) keeps the last one. Taken, it hid every DS reset: the drop from the
+         *  play time to the saved time was judged from 0 (Discord, 1.7.1-beta.4: HeartGold and Platinum hunts never counted
+         *  RESTART GAME or a soft reset). */
+        fun framesKept(last: Long, now: Long): Long = if (now > 0) now else last
         /** Samples (about a second each) after a battle in which a new party member is taken as caught there. */
         const val JUST_CAUGHT_SAMPLES = 20
     }

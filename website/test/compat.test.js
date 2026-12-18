@@ -137,6 +137,22 @@ test('DS: Renegade Platinum by its code word, retail Platinum by its header', ()
   assert.deepEqual(check(cart(0)), { status: 'supported', title: 'Pokémon Platinum', family: 'Nintendo DS' });
 });
 
+test('DS: HG Reloaded by its mark, Heartfelt Gold by the ARM9 size they share', () => {
+  const find = (title) => data.dsHacks.find((h) => h.title === title);
+  const [marked, sized] = [find('Pokémon HG Reloaded'), find('Pokémon Heartfelt Gold')];
+  const cart = (mark) => {
+    const b = new Uint8Array(marked.offset + 4);
+    b.set(nds('IPKE', 0));
+    const v = new DataView(b.buffer);
+    v.setUint32(sized.offset, sized.word, true);
+    v.setUint32(marked.offset, mark, true);
+    return b;
+  };
+  const hackOf = (bytes) => dsHackOf(data, readHeader(bytes), bytes)?.title;
+  assert.equal(hackOf(cart(marked.word)), 'Pokémon HG Reloaded');
+  assert.equal(hackOf(cart(0)), 'Pokémon Heartfelt Gold');
+});
+
 test('DS: Blaze Black 2 / Volt White 2 Redux by their code word, retail Black 2 / White 2 by the header', () => {
   for (const [code, title, retail] of [['IREO', 'Pokémon Blaze Black 2 Redux', 'Pokémon Black 2'], ['IRDO', 'Pokémon Volt White 2 Redux', 'Pokémon White 2']]) {
     const hack = data.dsHacks.find((h) => h.code === code);
@@ -172,11 +188,21 @@ test('DS: Boundless Black 2 by its code word and its ARM9\'s CRC-32', () => {
   other[10] ^= 1;
   assert.equal(dsHackOf(small, readHeader(cart(other)), cart(other)), undefined);
   // Builds under one header (v1.0, v1.0.8, the Definitive Edition, Overworld Encounters, v1.0.9, v1.0.10): each its own entry, told
-  // apart by the CRC alone.
+  // apart by the CRC alone. v1.1.0's header points at its ARM9 further on: its word is that offset.
   const builds = data.dsHacks.filter((h) => h.code === 'IMWE');
   assert.deepEqual(builds.map((h) => h.version),
-    ['v1.0', 'v1.0.8', 'Definitive Edition v1.0.9', 'Overworld Encounters v1.0.9', 'v1.0.9', 'v1.0.10']);
-  assert.equal(new Set(builds.map((h) => h.crc.value)).size, 6);
+    ['v1.0', 'v1.0.8', 'Definitive Edition v1.0.9', 'Overworld Encounters v1.0.9', 'v1.0.9', 'v1.0.10', 'v1.1.0',
+      'Definitive Edition v1.1.0']);
+  assert.equal(new Set(builds.map((h) => h.crc.value)).size, 8);
+  assert.deepEqual(builds.slice(0, 6).map((h) => h.word), Array(6).fill(boundless.word));
+  // v1.1.0's CRC covers its whole 0x920A4-byte ARM9 at 0x1D176000.
+  assert.equal(builds[6].word, 0x1d176000);
+  assert.equal(builds[6].crc.offset, 0x1d176000);
+  assert.equal(builds[6].crc.size, 0x920a4);
+  // The Definitive Edition over v1.1.0: v1.1.0's offset, its whole 0x96790-byte ARM9.
+  assert.equal(builds[7].word, 0x1d176000);
+  assert.equal(builds[7].crc.offset, 0x1d176000);
+  assert.equal(builds[7].crc.size, 0x96790);
   // v1.0.10's CRC covers its whole 0x910A4-byte ARM9.
   assert.equal(builds[5].crc.size, 0x910a4);
   // Overworld Encounters' CRC covers its whole 0x91564-byte ARM9.

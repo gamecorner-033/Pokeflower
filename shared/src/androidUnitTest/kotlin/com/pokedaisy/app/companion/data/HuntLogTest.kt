@@ -55,6 +55,34 @@ class HuntLogTest {
         assertNull(c.sample(HuntMethod.ENCOUNTERS, true, true, foes, party).shiny)
     }
 
+    /** The battle after a shiny's can read its foe for a moment: it isn't another shiny. One like it later is. */
+    @Test
+    fun theLastBattlesShinyIsNotReportedAgain() {
+        val c = HuntCounter()
+        fun foe(m: MonView) = c.sample(HuntMethod.ENCOUNTERS, true, true, listOf(m), party)
+        fun field() = c.sample(HuntMethod.ENCOUNTERS, false, false, emptyList(), party)
+        val shiny = mon(16, 1, shiny = true)
+        assertEquals(16, foe(shiny).shiny?.species)
+        field()
+        val stale = foe(shiny)
+        assertEquals(1, stale.add)
+        assertNull(stale.shiny)
+        assertFalse(c.sameShinyStays)
+        assertNull(foe(mon(19, 2)).shiny)
+        field()
+        // Another one of that species, and a shiny in the battle after a stale read.
+        assertEquals(16, foe(mon(16, 3, shiny = true)).shiny?.species)
+        field()
+        assertNull(foe(mon(16, 3, shiny = true)).shiny)
+        assertEquals(19, foe(mon(19, 4, shiny = true)).shiny?.species)
+        // A state loaded in front of the last one: not logged again, but it stays.
+        c.reset()
+        repeat(HuntCounter.STAYS_SAMPLES) { assertNull(foe(mon(19, 4, shiny = true)).shiny) }
+        assertTrue(c.sameShinyStays)
+        field()
+        assertFalse(c.sameShinyStays)
+    }
+
     @Test
     fun resetsCountTheNextPokemonReadAndNotARepeat() {
         val c = HuntCounter()
@@ -118,6 +146,13 @@ class HuntLogTest {
         // A second on: play.
         val next = dsPlayFrames(ByteArray(0x26).also { it[0x22] = 20; it[0x24] = 30; it[0x25] = 49 }, 0x22)
         assertFalse(HuntCounter.resetBetween(before = frames, now = next))
+        // A restart's title screen reads no time (0) before the save comes back: the drop is still seen from the last time.
+        var last = frames
+        for (now in listOf(0L, 0L, saved)) {
+            if (now == saved) assertTrue(HuntCounter.resetBetween(before = last, now = now))
+            last = HuntCounter.framesKept(last, now)
+        }
+        assertEquals(saved, last)
         // Not a time (a short read, minutes past 59): none.
         assertEquals(0, dsPlayFrames(ByteArray(4), 0x22))
         assertEquals(0, dsPlayFrames(ByteArray(0x26).also { it[0x24] = 61 }, 0x22))
