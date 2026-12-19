@@ -208,9 +208,9 @@ object MgbaCore {
     external fun pkWideSetOut(buf: ByteBuffer?)
     /** True if the last WIDE frame was rendered directly into the buffer set via [pkWideSetOut]. */
     external fun pkWideUsedOut(): Boolean
-    /** [src] into [last] and [dst] ([bytes] of each, direct buffers) only if it differs from [last]; false = unchanged
-     * (or a buffer too small), nothing copied. Any thread (pokedaisy_jni.c: memcmp / memcpy). */
-    external fun pkCopyIfChanged(src: ByteBuffer, last: ByteBuffer, dst: ByteBuffer, bytes: Int): Boolean
+    /** The DS bottom screen's change count, bumped when its picture differs from the last one seen (pk_nds.h's
+     * pk_nds_bottom_changes: one compare for every DS core). Emu thread, once per frame. */
+    external fun pkNdsBottomChanges(): Int
     /** EXPAND MENUS ([Prefs.expandMenus]): a menu screen's sides wide, or (false, the default) plain black. Any thread. */
     external fun pkWideMenuWide(wide: Boolean)
     /** WIDE: the last frame was only noted ([pkWideSetDraw] false): nothing new to put on screen. Emu thread. */

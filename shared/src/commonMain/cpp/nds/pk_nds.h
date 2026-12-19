@@ -46,6 +46,10 @@ void pk_nds_run_frame(void);
 // Each screen's last frame, PK_NDS_W x PK_NDS_H, RGBA8888 bytes (mGBA's color_t layout). Emu thread, between frames.
 uint32_t* pk_nds_top(void);
 uint32_t* pk_nds_bottom(void);
+// Counts the bottom screen's changes: compared with the frame it last saw each time it's asked, and bumped when it differs.
+// Ask once per frame, after pk_nds_run_frame (emu thread): an unchanged number = the same picture, nothing to copy or redraw.
+// The same for every DS core (it reads pk_nds_bottom), on Android and iOS.
+uint32_t pk_nds_bottom_changes(void);
 
 // Up to maxFrames interleaved L/R s16 frames of audio from the last run frame; returns the frames copied.
 int pk_nds_read_audio(int16_t* out, int maxFrames);

@@ -159,3 +159,20 @@ PK_NDS_CORE_CALLS(PK_NDS_DISPATCH)
 } // extern "C"
 
 #endif
+
+#include <cstring>
+
+namespace {
+uint32_t bottomSeen[PK_NDS_W * PK_NDS_H];   // the bottom screen as pk_nds_bottom_changes last saw it
+uint32_t bottomChanges = 0;
+}
+
+extern "C" uint32_t pk_nds_bottom_changes(void)
+{
+    const uint32_t* now = pk_nds_active() ? pk_nds_bottom() : nullptr;
+    if (now && std::memcmp(now, bottomSeen, sizeof bottomSeen) != 0) {
+        std::memcpy(bottomSeen, now, sizeof bottomSeen);
+        bottomChanges++;
+    }
+    return bottomChanges;
+}

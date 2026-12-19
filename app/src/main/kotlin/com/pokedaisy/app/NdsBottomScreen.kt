@@ -59,11 +59,11 @@ object NdsBottomFrame {
     private var readyDirty = false
     /** The core's bottom-screen buffer while a DS core runs ([bind] / [unbind]). */
     private var source: ByteBuffer? = null
-    /** The frame last published is the one the views last drew (or were told to draw): set again only by a frame that
-     * differs from [lastPixels], a copy of it (emu thread only). A frame stays for the views across [unbind] / [bind],
-     * as before (the next game's first frame replaces it). */
+    /** A frame has been taken since [bind]; after that only a frame the core counts as changed is ([changes], the core's
+     * pk_nds_bottom_changes when it was taken). Emu thread only. A frame stays for the views across [unbind] / [bind], as
+     * before (the next game's first frame replaces it). */
     private var fresh = false
-    private val lastPixels: ByteBuffer = ByteBuffer.allocateDirect(W * H * 4)
+    private var changes = 0
     private val views = CopyOnWriteArrayList<NdsTouchScreenView>()
 
     /** Emu thread, once the DS core is up. */
@@ -86,16 +86,14 @@ object NdsBottomFrame {
     fun publish() {
         if (held) return
         val src = source ?: return
+        val now = MgbaCore.pkNdsBottomChanges()
+        if (fresh && now == changes) return
+        changes = now
         val dst = writePixels
-        if (!fresh) {
-            // The first frame after a bind is taken whatever it holds (the copy to compare with is the last game's).
-            src.rewind()
-            dst.clear()
-            dst.put(src)
-            dst.rewind()
-            lastPixels.clear()
-            lastPixels.put(dst)
-        } else if (!MgbaCore.pkCopyIfChanged(src, lastPixels, dst, W * H * 4)) return
+        src.rewind()
+        dst.clear()
+        dst.put(src)
+        dst.rewind()
         val isBlank = isOneColour(dst)
         synchronized(lock) {
             if (source == null) return
