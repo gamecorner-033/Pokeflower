@@ -26,6 +26,7 @@ class TelemetrySampler {
         RomMissionText.clear()
         MoveSplit.use(null)
         ExpansionMoveEffects.use(null)
+        CfruMoves.use(null)
     }
 
     private var kind: GameKind? = null
@@ -665,11 +666,14 @@ class TelemetrySampler {
             if (kind != null && !moveSplitChosen) {
                 moveSplitChosen = true
                 val cfg = nativeCfg
+                // Radical Red's (CFRU) keep theirs in gBattleMoves, the table its boxes' PP come from.
+                val cfru = cfg?.pcStorage?.cfru?.takeIf { kind == GameKind.RADICAL_RED }?.let { CfruMoves.read(reader, it.movesTable, activeMoveData) }
+                CfruMoves.use(cfru)
                 val split = cfg?.let { MoveSplit.read(reader, it.movesInfoBase, it.movesInfoStride, activeMoveData) }
-                MoveSplit.use(split)
+                MoveSplit.use(split ?: cfru?.categories)
                 // ... and each move's effect, learned from the same table (only where its categories checked out).
                 ExpansionMoveEffects.use(
-                    if (cfg != null && split != null) ExpansionMoveEffects.read(reader, cfg.movesInfoBase, cfg.movesInfoStride, split.size) else null
+                    if (cfg != null && split != null) ExpansionMoveEffects.read(reader, cfg.movesInfoBase, cfg.movesInfoStride, split.size) else cfru?.effects
                 )
             }
 

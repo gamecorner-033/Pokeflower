@@ -204,7 +204,11 @@ data class PokedexTables(
      * (TM01-04); both are checked before use, so a port that copied English's addresses gets none. */
     val tmhmLearnsets: Long = 0,
     val tmhmMoves: Long = 0,
+    /** The TMs before the HMs in [tmhmMoves]: vanilla's 50, or a CFRU hack's 120 (its [tmhmLearnsets] then 128 bits a species). */
+    val tmCount: Int = 50,
 ) {
+    /** Bytes per species in [tmhmLearnsets]: a bit a machine, in whole words. */
+    val tmhmStride: Int get() = (tmCount + 8 + 31) / 32 * 4
     val hasRegional: Boolean get() = regionName != null
 }
 
@@ -487,6 +491,10 @@ val POKEDEX_RADICAL_RED = PokedexTables(
     nationalCount = 1025,
     flags = DexFlags(DexFlagBlock.SAVE_BLOCK_1, 0x310, 0x3B4, 164),
     evoLayout = EvoLayout(EvoScheme.CFRU_RADICAL_RED, table = 0x097CD9B0L, perMon = 16),
+    // The save editor's tables (CFRU_RADICAL_RED in save/CfruRules.kt): 120 TMs and 8 HMs, 128 bits a species.
+    tmhmLearnsets = 0x093E6DB4L,
+    tmhmMoves = 0x098224B8L,
+    tmCount = 120,
 )
 
 /**

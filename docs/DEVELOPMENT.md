@@ -1311,8 +1311,14 @@ and keeps them only when at least 90% of the entries' types and powers match tha
 another build turns the numbers off instead of guessing. A game with the table also takes expansion's damage formula
 (`DamageFormula.EXPANSION`: the roll before the same-type bonus and the matchup, each a 4.12 multiplier rounded half
 down; Heart and Soul 2.0.6's `battle_util.c`). Paralysis still quarters Speed: Heart and Soul sets `B_PARALYSIS_SPEED`
-to GEN_3 (a hack picks it, so it isn't the engine's). The CFRU hacks (Unbound, Radical Red) have a split too and
-aren't read yet.
+to GEN_3 (a hack picks it, so it isn't the engine's). The CFRU hacks have a split too, in
+gBattleMoves (+0x0A of its 12-byte records). Radical Red's is read by `CfruMoves.read` (2026-12-19), with each move's accuracy,
+PP, chance, priority and effect, so it has the damage ranges and LEARN's advice; `CfruMoves` keeps only the effect numbers
+that mean the same as vanilla's and goes by the move's name for the rest. Its TMs (120, then 8 HMs; 128 bits a species:
+`PokedexTables.tmCount`) feed the DEX's MOVES, the bag's TM row and LEARN. The others (Unbound ...) aren't read yet: the
+same code should do once each ROM's records are checked (the Poller's `GameKind.RADICAL_RED` test). Checked against the
+ROM and the `radical_red_1636` / `radical_red_battle` fixtures (`RadicalRedMovesTest`). `CfruMoves.told` keeps words off a
+move whose shared number tells only part of it (by the game's own move descriptions).
 
 ### Item descriptions (ITEMS tab)
 

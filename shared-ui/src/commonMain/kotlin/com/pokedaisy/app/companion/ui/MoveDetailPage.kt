@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.pokedaisy.app.companion.data.CfruMoves
 import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.MoveStats
 import com.pokedaisy.app.companion.data.isN3ds
@@ -157,7 +158,7 @@ private fun MoveFacts(mv: MoveView, m: GbaTextMetrics, small: GbaTextMetrics, mo
         }
         // A 3DS game: the cart's own description of the move (more lines: it's the game's full sentence).
         val own = if (com.pokedaisy.app.companion.data.activeGame.isN3ds) com.pokedaisy.app.companion.data.ownMoveFacts?.description?.invoke(mv.id) else null
-        (own ?: stats?.let { s -> moveEffectWords(s, mv.power) })?.let { words ->
+        (own ?: stats?.takeIf { CfruMoves.told(mv.id) }?.let { s -> moveEffectWords(s, mv.power) })?.let { words ->
             Column {
                 HeadCell(tr("EFFECT"), c, small)
                 Box(Modifier.fillMaxWidth().cell(c.a, c.line, u, top = false, bottom = true).padding(horizontal = u * 5, vertical = u * 3)) {
@@ -217,7 +218,9 @@ internal fun moveEffectWords(s: MoveStats, power: Int): String? {
         "HIT" -> if (power > 0) tr("Plain damage, nothing more.") else null
         "POISON_HIT" -> side(tr("{0}% chance to poison the target.", chance ?: 0), tr("Poisons the target."))
         "BURN_HIT" -> side(tr("{0}% chance to burn the target.", chance ?: 0), tr("Burns the target."))
-        "FREEZE_HIT" -> side(tr("{0}% chance to freeze the target.", chance ?: 0), tr("Freezes the target."))
+        // CFRU's frostbite stands in for freezing.
+        "FREEZE_HIT" -> if (CfruMoves.known) tr("{0}% chance to give the target frostbite.", s.effectChance)
+            else side(tr("{0}% chance to freeze the target.", chance ?: 0), tr("Freezes the target."))
         "PARALYZE_HIT" -> side(tr("{0}% chance to paralyze the target.", chance ?: 0), tr("Paralyzes the target."))
         "FLINCH_HIT" -> side(tr("{0}% chance to make the target flinch.", chance ?: 0), tr("Makes the target flinch."))
         "CONFUSE_HIT" -> side(tr("{0}% chance to confuse the target.", chance ?: 0), tr("Confuses the target."))
