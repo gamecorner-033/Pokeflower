@@ -36,7 +36,6 @@ import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.ui.OptionButton
 import com.pokedaisy.app.companion.ui.rememberGbaTextMetrics
 import java.nio.ByteBuffer
-import java.nio.LongBuffer
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -60,25 +59,22 @@ object NdsBottomFrame {
     private var readyDirty = false
     /** The core's bottom-screen buffer while a DS core runs ([bind] / [unbind]). */
     private var source: ByteBuffer? = null
-    private var sourceWords: LongBuffer? = null
     /** The frame last published is the one the views last drew (or were told to draw): set again only by a frame that
-     * differs, told by [lastHash1] / [lastHash2] (a 128-bit hash of it, emu thread only). A frame stays for the views
-     * across [unbind] / [bind], as before (the next game's first frame replaces it). */
+     * differs from [lastPixels], a copy of it (emu thread only). A frame stays for the views across [unbind] / [bind],
+     * as before (the next game's first frame replaces it). */
     private var fresh = false
-    private var lastHash1 = 0L
-    private var lastHash2 = 0L
+    private val lastPixels: ByteBuffer = ByteBuffer.allocateDirect(W * H * 4)
     private val views = CopyOnWriteArrayList<NdsTouchScreenView>()
 
     /** Emu thread, once the DS core is up. */
     fun bind(buffer: ByteBuffer?) = synchronized(lock) {
         source = buffer
-        sourceWords = buffer?.duplicate()?.asLongBuffer()
         fresh = false
         held = false
     }
 
     /** Emu thread, before the core frees its buffer. */
-    fun unbind() = synchronized(lock) { source = null; sourceWords = null; fresh = false; held = false }
+    fun unbind() = synchronized(lock) { source = null; fresh = false; held = false }
 
     /** DS LAYOUT's transition hold (EmulatorEngine.dsHold): the last frame stays, new ones aren't taken, and taps don't
      * reach the game (it's behind the held picture). Emu thread. */
@@ -90,20 +86,16 @@ object NdsBottomFrame {
     fun publish() {
         if (held) return
         val src = source ?: return
-        val words = sourceWords ?: return
-        var h1 = -3750763034362895579L
-        var h2 = 0x9E3779B97F4A7C15UL.toLong()
-        val cap = words.capacity()
-        for (i in 0 until cap) {
-            val v = words.get(i)
-            h1 = (h1 xor v) * 1099511628211L
-            h2 = java.lang.Long.rotateLeft(h2 xor v, 13) * 0xBF58476D1CE4E5B9UL.toLong()
-        }
-        if (fresh && h1 == lastHash1 && h2 == lastHash2) return
         val dst = writePixels
-        src.rewind()
-        dst.clear()
-        dst.put(src)
+        if (!fresh) {
+            // The first frame after a bind is taken whatever it holds (the copy to compare with is the last game's).
+            src.rewind()
+            dst.clear()
+            dst.put(src)
+            dst.rewind()
+            lastPixels.clear()
+            lastPixels.put(dst)
+        } else if (!MgbaCore.pkCopyIfChanged(src, lastPixels, dst, W * H * 4)) return
         val isBlank = isOneColour(dst)
         synchronized(lock) {
             if (source == null) return
@@ -112,8 +104,6 @@ object NdsBottomFrame {
             readyDirty = true
         }
         fresh = true
-        lastHash1 = h1
-        lastHash2 = h2
         blank = isBlank
         for (v in views) v.postInvalidateOnAnimation()
     }

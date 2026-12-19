@@ -453,6 +453,24 @@ Java_com_pokedaisy_app_MgbaCore_pkWideUsedOut(JNIEnv* env, jobject thiz) {
     return pk_api_wide_used_out() ? JNI_TRUE : JNI_FALSE;
 }
 
+// A frame copied only when it changed (the DS touch screen, NdsBottomFrame.publish): [src] compared with [last], the
+// copy of the frame last taken, and if they differ copied into both [last] and [dst]. False = the same frame, nothing
+// copied. memcmp / memcpy over 192 KB take tens of microseconds; the Kotlin hash it replaces read the frame a long at a
+// time through a LongBuffer (bounds-checked, not intrinsified) and was a tenth of a DS battle frame on an SM6115.
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkCopyIfChanged(JNIEnv* env, jobject thiz, jobject src, jobject last, jobject dst, jint bytes) {
+    uint8_t* s = (*env)->GetDirectBufferAddress(env, src);
+    uint8_t* l = (*env)->GetDirectBufferAddress(env, last);
+    uint8_t* d = (*env)->GetDirectBufferAddress(env, dst);
+    if (!s || !l || !d || bytes <= 0) return JNI_FALSE;
+    if ((*env)->GetDirectBufferCapacity(env, src) < bytes || (*env)->GetDirectBufferCapacity(env, last) < bytes ||
+        (*env)->GetDirectBufferCapacity(env, dst) < bytes) return JNI_FALSE;
+    if (memcmp(s, l, (size_t) bytes) == 0) return JNI_FALSE;
+    memcpy(l, s, (size_t) bytes);
+    memcpy(d, s, (size_t) bytes);
+    return JNI_TRUE;
+}
+
 // EXPAND MENUS: a menu screen's sides wide (true) or plain black (false, the default). Any thread.
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkWideMenuWide(JNIEnv* env, jobject thiz, jboolean wide) {
