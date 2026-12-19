@@ -353,6 +353,12 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         get() = renderer.onVsync
         set(v) { renderer.onVsync = v }
 
+    /** Emu thread, before each [publishFrame]: frames are queued two deep rather than the newest replacing the last
+     * ([EmulatorEngine.queuesFrames]: a DS game's, and a game's whose frames miss the refresh's wait). */
+    var queueFrames: Boolean
+        get() = renderer.queueFrames
+        set(v) { renderer.queueFrames = v }
+
     /** New game frames put on screen so far, and refreshes whose due frame came too late to wait for
      * (it showed a refresh later) - for FPS / CPU's performance panel. */
     val framesShown: Long get() = renderer.framesShown
@@ -426,6 +432,15 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         private var lastValid = false
         /** [ready] holds a frame the texture doesn't have yet. */
         private var fresh = false
+        /** [queueFrames]: a frame published while [ready] was still [fresh] waits here (with its size and window) for the
+         * draw after the one that takes [ready], instead of replacing it. One deep: a third frame drops the oldest.
+         * [spareBuf] is the fourth buffer while nothing waits. Under [frameLock]. */
+        @Volatile var queueFrames = false
+        private var queued: ByteBuffer? = null
+        private var spareBuf: ByteBuffer? = null
+        private var queuedW = 0
+        private var queuedH = 0
+        private var queuedWin: WideCamera.Window? = null
         /** The core's frame size, and [ready]'s (a WIDE window's, with [readyWin]). Under [frameLock]. */
         private var frameW = 0
         private var frameH = 0
@@ -570,6 +585,9 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 ready = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
                 writeBuf = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
                 uploadBuf = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
+                spareBuf = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
+                queued = null
+                queuedWin = null
                 fresh = false
                 frameW = w
                 frameH = h
@@ -592,7 +610,17 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         }
 
         /** Emu thread: the frame the core just put into [gpuTexture] (with [win], EXPAND's window) is the next to show. */
+        /** Under [frameLock]: a waiting frame is dropped (its buffer is the spare again). */
+        private fun dropQueued() {
+            val q = queued ?: return
+            unshownFrames++
+            spareBuf = q
+            queued = null
+            queuedWin = null
+        }
+
         fun publishGpu(win: WideCamera.Window?) = synchronized(frameLock) {
+            dropQueued()
             if (fresh) unshownFrames++
             readyGpu = true
             readyWin = win
@@ -633,15 +661,38 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                     stillBound = false
                 } else {
                     stillBound = true
-                    writeBuf = ready
+                    val dstWin = if (wideSrc != null) win else null
+                    if (queueFrames && fresh && !readyGpu) {
+                        // [ready] hasn't been drawn yet: this frame waits behind it. A frame already waiting moves up to
+                        // [ready] and the one there (the oldest) is dropped - never more than one refresh behind.
+                        val q = queued
+                        if (q == null) {
+                            writeBuf = spareBuf
+                            spareBuf = null
+                        } else {
+                            writeBuf = ready
+                            ready = q
+                            readyW = queuedW
+                            readyH = queuedH
+                            readyWin = queuedWin
+                            unshownFrames++
+                        }
+                        queued = dst
+                        queuedW = w
+                        queuedH = h
+                        queuedWin = dstWin
+                    } else {
+                        dropQueued()
+                        writeBuf = ready
+                        ready = dst
+                        readyGpu = false
+                        readyW = w
+                        readyH = h
+                        readyWin = dstWin
+                        if (fresh) unshownFrames++
+                        fresh = true
+                    }
                     nextWrite = writeBuf
-                    ready = dst
-                    readyGpu = false
-                    readyW = w
-                    readyH = h
-                    readyWin = if (wideSrc != null) win else null
-                    if (fresh) unshownFrames++
-                    fresh = true
                     (frameLock as Object).notifyAll()
                 }
             }
@@ -692,6 +743,7 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 buffer = null
                 wideBuffer = null   // pkDeinit frees it too: the next core's wide frames read it until its bind
                 fresh = false
+                if (queued != null) { spareBuf = queued; queued = null; queuedWin = null }
                 readyGpu = false
             }
         }
@@ -932,6 +984,18 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                     nextWin = readyWin
                     uploadNew = true
                     fresh = false
+                    // The frame queued behind it is the next refresh's.
+                    val q = queued
+                    if (q != null) {
+                        spareBuf = ready
+                        ready = q
+                        readyW = queuedW
+                        readyH = queuedH
+                        readyWin = queuedWin
+                        queued = null
+                        queuedWin = null
+                        fresh = true
+                    }
                 } else if (!texAllocated && lastValid) {
                     // A new texture (a new GL context) with no new frame for it: the last one shown, at its own size.
                     upload = uploadBuf

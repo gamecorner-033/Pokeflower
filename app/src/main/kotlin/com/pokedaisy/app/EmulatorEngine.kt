@@ -1121,6 +1121,10 @@ class EmulatorEngine(
     /** This game's frames miss the GL thread's wait too often: drawn a refresh later, never waited for (as a DS
      * game's). Latched until the core stops - flipping back and forth would skip / repeat a frame each time. */
     @Volatile private var slowFrames = false
+    /** The frames this game puts out are drawn a refresh later, never waited for ([onVsync]): the view queues them (two
+     * deep) instead of showing only the newest, so a frame that took longer than a refresh, followed by one that took
+     * less, shows both - one each refresh - rather than the last picture twice and then one frame never drawn. */
+    val queuesFrames: Boolean get() = nds || slowFrames
     /** A DS game at 1x that can't keep up skips some frames' drawing (DsFrameSkip); emu thread only. */
     private val dsSkip = DsFrameSkip()
     private var dsSkipDrawn = true    // this frame's plan: drawn

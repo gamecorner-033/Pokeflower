@@ -3383,6 +3383,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             onSaveSettled = { closed -> cloudSaveSettled(closed) }
             // The screen shows finished frames only (a copy), never the one being drawn.
             onFrame = {
+                view.queueFrames = queuesFrames
                 view.publishFrame()
                 if (romIsNds) NdsBottomFrame.publish()
             }
