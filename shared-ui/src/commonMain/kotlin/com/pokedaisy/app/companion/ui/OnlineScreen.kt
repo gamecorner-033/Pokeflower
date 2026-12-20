@@ -2222,8 +2222,9 @@ private fun WorldMultiplayerPane(
             )
         }
 
-        // ---- Section 2: DexNav Hunting (PFD1) ----
+        // ---- Section 2: Enhanced DexNav Hunting (PFD1 v2 — synced w/ native L+R controls) ----
         val dnReady = dexNavStatus?.hasDexNav == true
+        val livePool = dexNavStatus?.routeSpecies?.takeIf { it.isNotEmpty() } ?: quickTargets
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -2237,11 +2238,21 @@ private fun WorldMultiplayerPane(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GbaText("DEXNAV HUNTER", OptionColors.value, OptionColors.valueShadow, small)
+                GbaText(
+                    if (dexNavStatus != null && dexNavStatus.routeSpecies.isNotEmpty())
+                        "DEXNAV · ${dexNavStatus.timeOfDayLabel}"
+                    else "DEXNAV HUNTER",
+                    OptionColors.value,
+                    OptionColors.valueShadow,
+                    small,
+                )
                 GbaText(
                     when {
-                        dexNavStatus?.shinyOnMap == true -> "★ SHINY ON MAP!"
-                        dexNavStatus != null -> "SPAWNS ${dexNavStatus.activeCount}/${dexNavStatus.routeMaxCap}"
+                        dexNavStatus?.shinyOnMap == true -> {
+                            val spLabel = if (dexNavStatus.lastShinySpecies > 0) " ${speciesName(dexNavStatus.lastShinySpecies)}" else ""
+                            "★ SHINY$spLabel!"
+                        }
+                        dexNavStatus != null -> "SPAWNS ${dexNavStatus.activeCount}/${dexNavStatus.routeMaxCap} · 1/${dexNavStatus.effectiveShinyOddsDenom}"
                         else -> if (canBridge) "WAITING..." else "NO BRIDGE"
                     },
                     if (dexNavStatus?.shinyOnMap == true) Color(0xFFFFD54F) else OptionColors.label,
@@ -2260,13 +2271,20 @@ private fun WorldMultiplayerPane(
             }
             if (dexNavStatus != null && dexNavStatus.active) {
                 GbaText(
-                    "Target: ${speciesName(dexNavStatus.targetSpecies)} · Chain ${dexNavStatus.chainCount} · Lv+${if (dexNavStatus.chainCount >= 20) 3 else if (dexNavStatus.chainCount >= 10) 2 else 1} · ${dexNavStatus.guaranteedIvs}×31 IV · HA ${dexNavStatus.haChancePct}%",
+                    "Hunt: ${speciesName(dexNavStatus.targetSpecies)} · Chain ${dexNavStatus.chainCount} · Lv+${if (dexNavStatus.chainCount >= 20) 3 else if (dexNavStatus.chainCount >= 10) 2 else 1} · ${dexNavStatus.guaranteedIvs}×31 IV · HA ${dexNavStatus.haChancePct}%",
                     Color(0xFF7CFC00),
                     OptionColors.mutedShadow,
                     small,
                     maxLines = 2,
                 )
             }
+            GbaText(
+                "Works natively too: L+R cycle & spawn · L+SEL re-scan · R+SEL stop.",
+                OptionColors.muted,
+                OptionColors.mutedShadow,
+                small,
+                maxLines = 1,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(m.u * 2),
@@ -2288,7 +2306,7 @@ private fun WorldMultiplayerPane(
                     onClick = onDexNavStop,
                 )
             }
-            quickTargets.chunked(3).forEach { rowIds ->
+            livePool.chunked(3).forEach { rowIds ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.u * 2)) {
                     rowIds.forEach { spId ->
                         OptionButton(

@@ -16,7 +16,25 @@ data class DexNavStatus(
     val haChancePct: Int,
     val hasDexNav: Boolean,
     val shinyOnMap: Boolean,
-)
+    val lastShinySpecies: Int = 0,
+    val routeSpecies: List<Int> = emptyList(),
+    val routeTimeOfDay: Int = 1, // 0=Morning, 1=Day, 2=Night
+) {
+    /** Effective shiny odds denominator based on HG Reloaded SHINY_ODDS (256/65536) + chain boost. */
+    val effectiveShinyOddsDenom: Int
+        get() {
+            val bonus = if (active) (chainCount * 16).coerceAtMost(1024) else 0
+            val num = (256 + bonus + 1).coerceAtLeast(1)
+            return (65536 / num).coerceAtLeast(1)
+        }
+
+    val timeOfDayLabel: String
+        get() = when (routeTimeOfDay) {
+            0 -> "MORNING"
+            2 -> "NIGHT"
+            else -> "DAY"
+        }
+}
 
 private suspend fun ItemUse.readDexNavRam(addr: Long, len: Int): ByteArray? =
     suspendCancellableCoroutine { cont -> readOnlineRam(addr, len) { if (cont.isActive) cont.resume(it) } }
@@ -25,19 +43,20 @@ private suspend fun ItemUse.writeDexNavRam(addr: Long, bytes: ByteArray): Boolea
     suspendCancellableCoroutine { cont -> writeOnlineRam(addr, bytes) { if (cont.isActive) cont.resume(it) } }
 
 /**
- * Companion bridge for HeartGold Reloaded's experimental `PFD1` DexNav mailbox
- * at `0x023C74A0` (32 bytes, matching `include/pfd_dexnav.h`).
+ * Enhanced companion bridge for HeartGold Reloaded's `PFD1` v2 DexNav mailbox
+ * at `0x023C74A0` (64 bytes, matching `include/pfd_dexnav.h`).
  *
- * Allows PokeFlower to:
- *   - Select a DexNav hunt target species on the current route
- *   - Trigger an immediate radar scan (`scanReq = 1`) that spawns the target
- *   - Monitor live chain count, guaranteed IVs, HA chance %, and shiny-on-map alerts
+ * The core hunting logic (route pool lookup, chain tracking, IV/HA/shiny bonuses,
+ * and L+R / L+SEL / R+SEL controls) runs natively inside the ROM so standard
+ * emulators and real hardware work standalone. PokeFlower reads/controls the
+ * exact same state here to provide a live enhanced HUD with the current route's
+ * full encounter list, effective shiny odds, and shiny-on-map species alerts.
  */
 object OnlineDexNavBridge {
     private const val PFD_MAILBOX_ADDR = 0x023C74A0L
     private const val PFD_MAGIC = 0x50464431L // "PFD1"
-    private const val PFD_VERSION = 1
-    private const val PFD_SIZE = 0x20
+    private const val PFD_VERSION = 2
+    private const val PFD_SIZE = 0x40 // 64 bytes
 
     private fun putLe32(buf: ByteArray, off: Int, v: Long) {
         buf[off] = (v and 0xFF).toByte()
@@ -63,8 +82,10 @@ object OnlineDexNavBridge {
     suspend fun ensureHeader(itemUse: ItemUse): Boolean {
         if (!itemUse.canOnlineBattle()) return false
         val cur = itemUse.readDexNavRam(PFD_MAILBOX_ADDR, 6)
-        if (cur != null && cur.size >= 6 && getLe32(cur, 0x00) == PFD_MAGIC) return true
-        val buf = ByteArray(PFD_SIZE)
+        if (cur != null && cur.size >= 6 && getLe32(cur, 0x00) == PFD_MAGIC && (cur[0x04].toInt() and 0xFF) >= PFD_VERSION) {
+            return true
+        }
+        val buf = ByteArray(8)
         putLe32(buf, 0x00, PFD_MAGIC)
         buf[0x04] = PFD_VERSION.toByte()
         return itemUse.writeDexNavRam(PFD_MAILBOX_ADDR, buf)
@@ -77,11 +98,11 @@ object OnlineDexNavBridge {
         maxCapOverride: Int = 0,
     ): Boolean {
         if (!itemUse.canOnlineBattle()) return false
-        val buf = ByteArray(PFD_SIZE)
+        val buf = ByteArray(11)
         putLe32(buf, 0x00, PFD_MAGIC)
         buf[0x04] = PFD_VERSION.toByte()
         buf[0x05] = 1 // active
-        buf[0x06] = 1 // trigger immediate scan
+        buf[0x06] = 1 // scanReq
         buf[0x07] = maxCapOverride.coerceIn(0, 10).toByte()
         putLe16(buf, 0x08, species)
         buf[0x0A] = form.coerceIn(0, 31).toByte()
@@ -101,7 +122,19 @@ object OnlineDexNavBridge {
     suspend fun readStatus(itemUse: ItemUse): DexNavStatus? {
         if (!itemUse.canOnlineBattle()) return null
         val buf = itemUse.readDexNavRam(PFD_MAILBOX_ADDR, PFD_SIZE) ?: return null
-        if (buf.size < PFD_SIZE || getLe32(buf, 0x00) != PFD_MAGIC) return null
+        if (buf.size < 0x20 || getLe32(buf, 0x00) != PFD_MAGIC) return null
+
+        val routeList = ArrayList<Int>()
+        if (buf.size >= PFD_SIZE) {
+            val count = (buf[0x38].toInt() and 0xFF).coerceIn(0, 12)
+            for (i in 0 until count) {
+                val sp = getLe16(buf, 0x20 + i * 2)
+                if (sp > 0) routeList.add(sp)
+            }
+        }
+        val tod = if (buf.size >= 0x3A) (buf[0x39].toInt() and 0xFF) else 1
+        val shinySp = if (buf.size >= 0x3C) getLe16(buf, 0x3A) else 0
+
         return DexNavStatus(
             active = (buf[0x05].toInt() and 0xFF) != 0,
             targetSpecies = getLe16(buf, 0x08),
@@ -115,6 +148,9 @@ object OnlineDexNavBridge {
             guaranteedIvs = getLe16(buf, 0x16),
             haChancePct = buf[0x18].toInt() and 0xFF,
             hasDexNav = (buf[0x19].toInt() and 0xFF) != 0,
+            lastShinySpecies = shinySp,
+            routeSpecies = routeList,
+            routeTimeOfDay = tod,
         )
     }
 }
