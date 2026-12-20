@@ -7983,12 +7983,15 @@
     },
     "3ds": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2",
+      "note": "On a New 3DS."
      }
     },
     "vita": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -8056,12 +8059,15 @@
     },
     "3ds": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2",
+      "note": "On a New 3DS."
      }
     },
     "vita": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -8132,12 +8138,15 @@
     },
     "3ds": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2",
+      "note": "On a New 3DS."
      }
     },
     "vita": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }

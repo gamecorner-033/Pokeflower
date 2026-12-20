@@ -25,6 +25,7 @@
 #include "../core/pd_uncaught.h"
 #include "../core/pd_ui.h"
 #include "pd_center.h"
+#include "pd_makeover.h"
 #include "pd_rom_options.h"
 
 struct mCore;
@@ -48,6 +49,9 @@ struct pd_helper_io {
     // A Game Boy cart's patches (pk_cheats_patch at PD_GB_TAG + its offsets), and all of them taken out at once.
     bool (*gbPatch)(void* ctx, const struct pd_gb_write* w);
     void (*gbUnpatch)(void* ctx);
+    // MAKEOVER (pd_makeover.h): the palettes already loaded swapped, and the folder the looks are kept in (NULL: none).
+    void (*repalette)(void* ctx, const uint8_t* from, int n, const uint8_t* to);
+    const char* lookDir;
 };
 
 // How the game stands this frame.
@@ -78,6 +82,7 @@ struct pd_helpers {
     struct pd_gb_patches* gb;
     unsigned gbHave, gbIn;
     bool gbGame; // a Game Boy game the companion reads, not a blocked one: its alerts and BOSS RETRY
+    struct pd_makeover makeover;
 
     // The patches: their writes, and whether they're in.
     struct pd_rom_write beep[PD_QUIET_WRITES_MAX], poison[PD_QUIET_WRITES_MAX], ball[1], fish[PD_FISHING_WRITES],

@@ -164,9 +164,13 @@ static const char* session_box_move_to(void* ctx, int fromBox, int fromSlot, int
 static bool rom_write(struct pd_session* s, uint32_t addr, const uint8_t* data, int len) {
     if (pd_armgba_is(s->core)) return pd_armgba_rom_write(addr, data, (size_t) len);
     if (pd_gpsp_is(s->core)) return pd_gpsp_rom_write(addr, data, (size_t) len);
-    // mGBA (the dev build's switch): its cartridge is plain memory, nothing recompiled.
-    if (addr < 0x08000000u || addr - 0x08000000u + (uint32_t) len > s->romSize) return false;
-    memcpy((uint8_t*) s->rom + (addr - 0x08000000u), data, (size_t) len);
+    // mGBA: its cartridge is plain memory, nothing recompiled. Written where mGBA runs it now: its breakpoints (pk_call's)
+    // make it copy the ROM once (_pristineCow), and from then on s->rom is the copy it no longer reads.
+    size_t size = 0;
+    uint8_t* live = s->core->getMemoryBlock(s->core, 0x08, &size);
+    if (!live || addr < 0x08000000u || addr - 0x08000000u + (uint32_t) len > s->romSize || addr - 0x08000000u + (size_t) len > size)
+        return false;
+    memcpy(live + (addr - 0x08000000u), data, (size_t) len);
     return true;
 }
 
@@ -434,6 +438,49 @@ bool pd_session_load_state(struct pd_session* s, int slot) {
 
 static bool help_rom_write(void* ctx, uint32_t addr, const uint8_t* data, int len) { return rom_write(ctx, addr, data, len); }
 
+// MAKEOVER's palettes already loaded (pk_cheats_repalette's rule): mGBA by pk_cheats.c, armGBA and gpSP here, EWRAM's
+// palette buffers through the session's own write and the sprites' palette RAM through the core's bus.
+static bool palette_real(const uint8_t* pal) {
+    uint16_t seen[3];
+    int distinct = 0;
+    for (int i = 0; i < 16 && distinct < 3; i++) {
+        uint16_t c = (uint16_t) (pal[i * 2] | (pal[i * 2 + 1] << 8));
+        bool dup = false;
+        for (int j = 0; j < distinct; j++) dup |= seen[j] == c;
+        if (!dup) seen[distinct++] = c;
+    }
+    return distinct >= 3;
+}
+
+static void help_repalette(void* ctx, const uint8_t* from, int n, const uint8_t* to) {
+    struct pd_session* s = ctx;
+    if (!pd_armgba_is(s->core) && !pd_gpsp_is(s->core)) {
+        pk_cheats_repalette(s->core, from, n, to);
+        return;
+    }
+    for (size_t o = 0; s->ewram && o + 32 <= s->ewramSize; o += 2)
+        for (int i = 0; i < n; i++)
+            if (palette_real(from + i * 32) && !memcmp(s->ewram + o, from + i * 32, 32)) {
+                pd_session_write(s, 0x02000000u + (uint32_t) o, to, 32);
+                o += 30;
+                break;
+            }
+    for (int slot = 16; slot < 32; slot++) {
+        uint8_t live[32];
+        for (int c = 0; c < 16; c++) {
+            uint16_t v = s->core->busRead16(s->core, 0x05000000u + (uint32_t) (slot * 32 + c * 2));
+            live[c * 2] = (uint8_t) v;
+            live[c * 2 + 1] = (uint8_t) (v >> 8);
+        }
+        for (int i = 0; i < n; i++)
+            if (palette_real(from + i * 32) && !memcmp(live, from + i * 32, 32)) {
+                for (int c = 0; c < 16; c++)
+                    s->core->busWrite16(s->core, 0x05000000u + (uint32_t) (slot * 32 + c * 2), (uint16_t) (to[c * 2] | to[c * 2 + 1] << 8));
+                break;
+            }
+    }
+}
+
 // A Game Boy cart's patches go through mGBA's GBPatch8 (pk_cheats.c), the cart's own bytes kept for the hashes.
 static bool help_gb_patch(void* ctx, const struct pd_gb_write* w) {
     struct pd_session* s = ctx;
@@ -497,7 +544,8 @@ static void helpers_start(struct pd_session* s) {
                                      .show = help_show, .ffOff = help_ff_off, .clock = help_clock,
                                      .path = s->files.gamePath ? help_path : NULL,
                                      .saveState = s->files.statePath ? help_save_state : NULL, .loadState = help_load_state,
-                                     .gbPatch = help_gb_patch, .gbUnpatch = help_gb_unpatch };
+                                     .gbPatch = help_gb_patch, .gbUnpatch = help_gb_unpatch, .repalette = help_repalette,
+                                     .lookDir = s->files.lookDir };
     pd_helpers_start(&s->help, s->core, &s->game, &s->ui, &s->input, &s->host, s->settings, &s->snap, s->ui.boxes, s->itemsOk, s->healOk, &io);
 }
 

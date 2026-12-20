@@ -931,7 +931,8 @@ int main(int argc, char** argv) {
     snprintf(settingsFile, sizeof(settingsFile), "%s/settings.ini", outDir);
     pd_settings_save(&settings, settingsFile);
     struct pd_session_host files = { .statePath = state_path, .backupSave = no_backup, .flightAreaPath = flight_area_path, .nuzlockePath = nuzlocke_path, .gamePath = game_path, .settingsPath = settingsFile, .kitsDir = getenv("PD_SIM_KITS"),
-                                     .clock = sim_clock, .romAhead = pager_active() ? pager_ahead : NULL };
+                                     .clock = sim_clock, .romAhead = pager_active() ? pager_ahead : NULL,
+                                     .lookDir = getenv("PD_SIM_LOOK") }; // MAKEOVER's looks: a folder of the test's own
     session.host.batteryPct = 76;
     // PD_ROMART_DIR: keep / read the ROM art's offsets there, as the 3DS does (pd_romart_cache_dir).
     if (getenv("PD_ROMART_DIR")) pd_romart_cache_dir(getenv("PD_ROMART_DIR"));

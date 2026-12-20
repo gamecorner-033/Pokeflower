@@ -268,14 +268,20 @@ Target the **New 3DS / New 3DS XL / New 2DS XL** first; the original 3DS / 3DS X
   table (`core/pd_hm_free_gb_gen.c`, `tools/gen_hm_free_gb.py`); `make test-gb-patches` checks the places on the carts.
   Not yet: EXP SHARE's MODERN and LEVEL CAP. SHINY ALERT (Gen 2: the battle read's DVs), UNCAUGHT ALERT and BOSS RETRY
   run on the Game Boy games too.
+- **MAKEOVER's PLAYER LOOK, RIVAL LOOK and TEXT LOOK** (`host/pd_makeover.c`, the desktop core's rules): ROM blocks over the
+  bytes they were built from, the loaded palettes swapped (`help_repalette`: mGBA's own, armGBA's and gpSP's through the
+  session), the player's sprite set up again (`pk_look_refresh`). Each FireRed / LeafGreen / Ruby / Sapphire / Emerald played
+  keeps its heroes and box in `sdmc:/pokedaisy/look/` for the others. Not with the ROM read on demand (an Old 3DS): the
+  keeping and the build read the whole ROM. On mGBA a ROM write goes where mGBA runs the ROM now (`rom_write`): its
+  breakpoints make it copy the ROM, after which the session's pointer is the old copy.
 - **LOOK AROUND** on a New 3DS: the C-stick moves EXPAND's view (`core/pd_wide_look.c`, WideCamera.kt's rules), the sim's
   `cstick X Y` stands in for it.
 
 Not here yet: GUIDE's live pages on hacks with their own tables, the hacks'
 evolutions and learnsets in DEX, Quetzal v1's BAG4, the game's own font on the Game Boy games, Japanese text
 (kana), REWIND, STEADY music, shaders, ACHIEVEMENTS, co-op, seasonal themes, RAINBOW's coloured chips,
-per-cheat switches, the MAKEOVER group (PLAYER / RIVAL / TEXT LOOK, FOLLOWER, DAY AND NIGHT, RIDE ON: armGBA's and gpSP's
-renderers can't be hooked), the status bar, PATCH A ROM, COLLECTION, the SETTINGS FILE.
+per-cheat switches, MAKEOVER's FOLLOWER, DAY AND NIGHT and RIDE ON (they draw into the picture: armGBA's and gpSP's
+renderers can't be hooked), PLAYER LOOK's Pokémon, the status bar, PATCH A ROM, COLLECTION, the SETTINGS FILE.
 
 ## Sound and speed
 

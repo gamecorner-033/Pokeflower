@@ -1191,6 +1191,7 @@ static void run_game(const char* file) {
                                      wideThreaded ? wide_go : NULL, wideThreaded ? wide_join : NULL, session_clock,
                                      flight_area_path, nuzlocke_path, game_path, SETTINGS_FILE, BASE_DIR "/kits",
                                      0 /* companionIntervalMs: the frame cadence, as a New 3DS */ };
+    files.lookDir = BASE_DIR;
     session.host = (struct pd_host_info) { .count = 2 };
     front_rows(&session.host);
     session.oneScreen = true;

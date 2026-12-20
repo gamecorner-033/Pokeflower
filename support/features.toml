@@ -1325,8 +1325,8 @@ flag = { app = "playerLookSupported" }
 android = "yes"
 ios = "1.7.0"
 desktop = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", note = "On a New 3DS." }
+vita = "1.7.2"
 
 [[feature]]
 id = "rival-look"
@@ -1344,8 +1344,8 @@ others = "varies"
 android = "yes"
 ios = "1.7.0"
 desktop = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", note = "On a New 3DS." }
+vita = "1.7.2"
 
 [[feature]]
 id = "text-look"
@@ -1363,8 +1363,8 @@ others = "varies"
 android = "yes"
 ios = "1.7.0"
 desktop = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", note = "On a New 3DS." }
+vita = "1.7.2"
 
 [[feature]]
 id = "follower"

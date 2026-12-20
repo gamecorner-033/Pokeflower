@@ -86,6 +86,8 @@ struct pd_session_host {
     // A ROM read on demand (the 3DS's 64 MB mode): the bytes a first start's pass reads next, so the SD card works while
     // it does; no length = it's over. NULL: the ROM is all in memory.
     void (*romAhead)(const void* at, size_t len);
+    // MAKEOVER's looks, kept under <lookDir>/look from the games played here (pd_makeover.h); NULL: none.
+    const char* lookDir;
 };
 
 // Clock ticks spent since the host last zeroed it: in the core, waiting for its renderer, in EXPAND, reading the snapshot,

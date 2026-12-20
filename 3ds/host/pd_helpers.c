@@ -739,6 +739,7 @@ void pd_helpers_end(struct pd_helpers* h) {
         hunts_write(h);
     }
     if (h->gbIn && h->io.gbUnpatch) h->io.gbUnpatch(h->io.ctx); // the cart's own bytes back before its core goes
+    pd_makeover_end(&h->makeover);
     free(h->gb);
     free(h->shinyRoller);
     free(h->missions);
@@ -903,6 +904,8 @@ void pd_helpers_start(struct pd_helpers* h, struct mCore* core, struct pd_game* 
     host->undoTurnSupported = host->bossRetrySupported = h->on && h->io.saveState;
     host->runningShoesSupported = false;
     gb_start(h);
+    const struct pd_makeover_io mio = { .ctx = h->io.ctx, .romWrite = h->io.romWrite, .repalette = h->io.repalette };
+    pd_makeover_start(&h->makeover, core, g, h->io.lookDir, &mio, host);
 
     h->shinyHunt = host->shinyHuntCount = host->shinyAlertSupported ? number_read(h, "shiny") : 0;
     h->shinyAlertWas = settings->shinyAlert;
@@ -964,6 +967,9 @@ void pd_helpers_sample(struct pd_helpers* h, const struct pd_helper_now* now) {
     if (!h->host || h->game->blocked) return;
     spoil_tick(h, now);
     hunt_tick(h, now);
+    const struct pd_snapshot* s = h->snap;
+    const bool field = s->valid && !s->inBattle && now->scene == PK_WIDE_SCENE_FIELD && !(now->fieldFlags & PK_FIELD_BATTLE);
+    pd_makeover_tick(&h->makeover, h->settings, s, field, now->frame, h->host);
     if (h->gbGame) {
         alert_tick(h);
         uncaught_tick(h);
@@ -1036,6 +1042,7 @@ void pd_helpers_jumped(struct pd_helpers* h) {
     h->refillKind = h->refillSteps = 0;
     h->shinyCounted = h->shinyAlerted = false;
     memset(&h->uncaught, 0, sizeof h->uncaught); // what the game's memory holds from before isn't known
+    pd_makeover_jumped(&h->makeover);
     if (h->undoOwnLoad) return; // its own load stays inside the battle
     undo_clear(h);
     boss_clear(h);

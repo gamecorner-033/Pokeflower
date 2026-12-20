@@ -1140,6 +1140,7 @@ static bool run_game_now(const char* file) {
                                      nuzlocke_path, game_path, SETTINGS_FILE, "sdmc:" BASE_DIR "/kits" };
     mkdir("sdmc:" BASE_DIR "/kits", 0777);
     files.romAhead = pager_active() ? pager_ahead : NULL;
+    files.lookDir = "sdmc:" BASE_DIR;
     files.companionIntervalMs = host_is_new_3ds() ? 0 : PD_SNAPSHOT_INTERVAL_MS;
 #ifdef PD_DEV
     files.clock = svcGetSystemTick;
