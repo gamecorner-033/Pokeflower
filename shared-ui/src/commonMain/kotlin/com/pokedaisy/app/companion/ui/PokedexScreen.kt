@@ -146,6 +146,10 @@ class DexUiState(val list: LazyListState) {
     var lastOpened by mutableStateOf<Int?>(null)
     /** The entry page's section (INFO / EVOLVE / AREA / MOVES), kept while stepping through entries. */
     var section by mutableStateOf(DexSection.INFO)
+    /** A move opened from MOVES ([DexMovePage]); shown only on its own entry ([DexMoveOpen.species]). */
+    var move by mutableStateOf<DexMoveOpen?>(null)
+    /** The move page just closed: its row in MOVES takes the D-pad's focus back. */
+    var moveReturn by mutableStateOf<DexMoveOpen?>(null)
 
     /** Opens dex number [national] on the form [species] is. */
     fun openForm(national: Int, species: Int) { open = national; form = species }
@@ -698,18 +702,29 @@ private fun EntryPage(
         Separator(m, Modifier.fillMaxHeight(), vertical = true)
         val sections = remember(t, guide) { dexSections(t, guide) }
         val section = ui.section.takeIf { it in sections } ?: DexSection.INFO
+        // MOVES' place in its list, kept while a move's page is open over it (a new entry starts at the top).
+        val movesScroll = remember(species) { androidx.compose.foundation.lazy.LazyListState() }
+        // Another entry (stepping, a form, an EVOLVE link): a move page left open on the last one doesn't come back later.
+        LaunchedEffect(species) { if (ui.move?.species != species) { ui.move = null; ui.moveReturn = null } }
         Column(Modifier.weight(0.58f).fillMaxHeight().padding(start = gap + u * 2)) { DenseText {
             // The pages a font pixel smaller where there's room (the Thor): more of them on screen.
             val m = rememberGbaTextMetrics()
             if (sections.size > 1) {
-                DexSectionChips(sections, section, small) { ui.section = it }
+                DexSectionChips(sections, section, small) { ui.section = it; ui.move = null }
                 Spacer(Modifier.height(u * 3))
             }
             val body = Modifier.fillMaxWidth().weight(1f)
             when {
                 section == DexSection.EVOLVE -> Box(body) { DexEvolveSection(t, species, m, small, known = { no, id -> Spoilers.seenNational(no, id, dex) }) { no, id -> ui.openForm(no, id) } }
                 section == DexSection.AREA -> Box(body) { DexAreaSection(guide, species, m, small) }
-                section == DexSection.MOVES -> Box(body) { DexMovesSection(t, guide, species, m, small, knownLevel = Spoilers.knownLevel(species)) }
+                section == DexSection.MOVES -> Box(body) {
+                    val opened = ui.move?.takeIf { it.species == species }
+                    if (opened != null) DexMovePage(opened, m, small) { ui.moveReturn = opened; ui.move = null }
+                    else DexMovesSection(
+                        t, guide, species, m, small, knownLevel = Spoilers.knownLevel(species), scroll = movesScroll,
+                        returnTo = ui.moveReturn, onReturned = { ui.moveReturn = null },
+                    ) { ui.moveReturn = null; ui.move = it }
+                }
                 else -> DexInfoSection(e, t, small, m, body)
             }
         } }

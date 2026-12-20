@@ -188,6 +188,8 @@ internal val trCompanion: Map<String, Tr> = mapOf(
     "POWER" to Tr(ja = "いりょく", fr = "PUISSANCE", de = "STÄRKE", it = "POTENZA", es = "POTENCIA", br = "PODER", pt = "PODER", ko = "위력", zh = "威力"),
     "PRIORITY" to Tr(ja = "ゆうせんど", fr = "PRIORITÉ", de = "PRIORITÄT", it = "PRIORITÀ", es = "PRIORIDAD", br = "PRIORIDADE", pt = "PRIORIDADE", ko = "우선도", zh = "优先度"),
     "EFFECT" to Tr(ja = "こうか", fr = "EFFET", de = "EFFEKT", it = "EFFETTO", es = "EFECTO", br = "EFEITO", pt = "EFEITO", ko = "효과", zh = "效果"),
+    // The DEX's move page: how the entry's Pokémon learns the move (LV 13, TM24).
+    "LEARNS|move page" to Tr(ja = "おぼえる", fr = "APPREND", de = "LERNT", it = "IMPARA", es = "APRENDE", br = "APRENDE", pt = "APRENDE", ko = "배우는 법", zh = "习得方式"),
     "AGAINST TYPES" to Tr(ja = "タイプとの あいしょう", fr = "CONTRE LES TYPES", de = "GEGEN TYPEN", it = "CONTRO I TIPI", es = "CONTRA TIPOS", br = "CONTRA TIPOS", pt = "CONTRA TIPOS", ko = "타입 상성", zh = "对属性"),
     "SUPER EFFECTIVE ON" to Tr(ja = "こうかばつぐん", fr = "SUPER EFFICACE SUR", de = "SEHR EFFEKTIV GEGEN", it = "SUPEREFFICACE CONTRO", es = "MUY EFICAZ CONTRA", br = "SUPER EFETIVO CONTRA", pt = "SUPER EFICAZ CONTRA", ko = "효과가 굉장한 상대", zh = "效果绝佳"),
     "NOT VERY EFFECTIVE ON" to Tr(ja = "こうかは いまひとつ", fr = "PEU EFFICACE SUR", de = "NICHT SEHR EFFEKTIV GEGEN", it = "POCO EFFICACE CONTRO", es = "POCO EFICAZ CONTRA", br = "POUCO EFETIVO CONTRA", pt = "POUCO EFICAZ CONTRA", ko = "효과가 별로인 상대", zh = "效果不好"),

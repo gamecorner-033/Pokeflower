@@ -1273,7 +1273,15 @@ fun dexShots(game: GameKind, live: ((SnapshotView) -> SnapshotView)?, w: Int, h:
         waitUntil(5_000) { onAllNodesWithText("ABILITY").fetchSemanticsNodes().isNotEmpty() }
         onAllNodesWithText("ABILITY")[0].performClick()
     }
-    return listShots + entries.map { (section, entry) -> entryShot("$g-dex-${section.name.lowercase()}", section, entry) } + abilityShot
+    // A tap on a move in MOVES opens its page (the game's text from -Prom).
+    val moves = com.pokedaisy.app.companion.ui.DexSection.MOVES
+    val moveEntry = entries.getValue(moves)
+    val moveShot = entryShot("$g-dex-move", moves, moveEntry) {
+        waitUntil(5_000) { onAllNodesWithText("LV 1").fetchSemanticsNodes().isNotEmpty() }
+        onAllNodesWithText("LV 1")[0].performClick()
+        waitForIdle()
+    }
+    return listShots + entries.map { (section, entry) -> entryShot("$g-dex-${section.name.lowercase()}", section, entry) } + abilityShot + moveShot
 }
 
 /**
@@ -2860,6 +2868,25 @@ fun main(args: Array<String>) {
         // A move tapped in the summary: its own page (the second move, then the first: a damaging one in every party).
         Shot("$g-party-move", bw, bh, bd, companion("PARTY", mon = 0)) { onNodeWithTag("move-0").performClick() },
         Shot("$g-party-move2", bw, bh, bd, companion("PARTY", mon = 0)) { onNodeWithTag("move-2").performClick() },
+        // The DEX's move page (a move tapped in MOVES), at the entry's right column: without -Prom, the page as a game with
+        // no move text of its own shows it; LEARNS and the band's back arrow are the DEX's own.
+        Shot("$g-dex-move-page", bw, bh, bd, {
+            val content: @Composable () -> Unit = {
+                com.pokedaisy.app.companion.ui.theme.AppTheme {
+                    com.pokedaisy.app.companion.ui.CompanionScreenSize {
+                        androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.fillMaxSize().padding(16.dp)) {
+                            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.weight(0.42f))
+                            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.weight(0.58f).fillMaxSize()) {
+                                val m = com.pokedaisy.app.companion.ui.rememberGbaTextMetrics()
+                                val small = com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(1f)
+                                com.pokedaisy.app.companion.ui.DexMovePage(com.pokedaisy.app.companion.ui.DexMoveOpen(4, 52, "LV 7"), m, small) {}
+                            }
+                        }
+                    }
+                }
+            }
+            content
+        }),
         Shot("$g-party-detail-next", bw, bh, bd, companion("PARTY", mon = 0)) {
             onNodeWithContentDescription("Next Pokémon").performClick()
         },

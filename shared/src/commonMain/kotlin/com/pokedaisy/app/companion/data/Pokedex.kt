@@ -2116,6 +2116,7 @@ object PokedexSource {
         GuideRomSource.romChanged()
         EvolutionSource.romChanged()
         AreaMaps.romChanged()
+        MoveTexts.romChanged()
     }
 
     /** Already-loaded data only (no ROM read) - composables start from these,
