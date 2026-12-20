@@ -74,7 +74,7 @@ object Gen2Art {
     private const val VERSION = 9
 
     /** The game's text characters for its font tiles 0x80-0xFF (constants/charmap.asm) the companion prints. */
-    private val CHARS: Map<Int, Char> = buildMap {
+    internal val CHARS: Map<Int, Char> = buildMap {
         for (i in 0 until 26) { put(0x80 + i, 'A' + i); put(0xA0 + i, 'a' + i) }
         for (i in 0 until 10) put(0xF6 + i, '0' + i)
         putAll(mapOf(
