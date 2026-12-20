@@ -130,6 +130,15 @@ $(BUILD)/pd_blocked_test: $(CORE_SRC) $(wildcard core/*.h) test/blocked_test.c
 test-blocked: $(BUILD)/pd_blocked_test
 	$(BUILD)/pd_blocked_test
 
+$(BUILD)/pd_library_patch_test: $(CORE_SRC) $(wildcard core/*.h) test/library_patch_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/library_patch_test.c -lm
+
+# make test-library-patch: PATCH A ROM in the library, the game found and the patched one written and listed.
+.PHONY: test-library-patch
+test-library-patch: $(BUILD)/pd_library_patch_test
+	$(BUILD)/pd_library_patch_test
+
 $(BUILD)/pd_settings_game_test: $(CORE_SRC) $(wildcard core/*.h) test/settings_game_test.c
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/settings_game_test.c -lm

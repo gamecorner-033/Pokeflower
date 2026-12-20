@@ -2130,8 +2130,8 @@ desktop = "1.7.1"
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 desktop-3ds = { since = "1.7.2", state = "part", note = "X Legacy and Y Legacy are built in the Android app." }
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gb", "gba"], note = "BPS patches only." }
+vita = { since = "1.7.2", systems = ["gb", "gba"], note = "BPS patches only." }
 
 [[feature]]
 id = "randomizer"

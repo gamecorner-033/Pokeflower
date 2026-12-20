@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1423] = {
+const struct pd_tr_entry pd_tr_table[1429] = {
     { "  HACK", { "  HACK", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL, NULL } },
     { "  SHINY", { "  SHINY", "  CHROMATIQUE", "  SCHILLERND", "  CROMATICO", "  VARIOCOLOR", "  BRILHANTE", "  BRILHANTE", NULL, NULL, NULL } },
@@ -57,6 +57,7 @@ const struct pd_tr_entry pd_tr_table[1423] = {
     { "3DS", { "3DS", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "3DS RESOLUTION", { "3DS RESOLUTION", "RÉSOLUTION 3DS", "3DS-AUFLÖSUNG", "RISOLUZIONE 3DS", "RESOLUCIÓN 3DS", "RESOLUÇÃO 3DS", "RESOLUÇÃO 3DS", "3DS かいぞうど", "3DS 해상도", "3DS 分辨率" } },
     { "3RD", { "3RD", "3E", "3.", "3°", "3.º", "3.", "3.", "3ばん", "3위", "第 3" } },
+    { "A .bps patch from the ROMs folder made into a game. The ROM it's for stays as it is.", { "A .bps patch from the ROMs folder made into a game. The ROM it's for stays as it is.", "Un patch .bps du dossier des ROM devient un jeu. La ROM d'origine ne change pas.", "Ein .bps-Patch aus dem ROM-Ordner wird zu einem Spiel. Die Original-ROM bleibt, wie sie ist.", "Una patch .bps dalla cartella delle ROM diventa un gioco. La ROM di partenza resta com'è.", "Un parche .bps de la carpeta de ROM se convierte en un juego. La ROM original no cambia.", "Um patch .bps da pasta de ROMs vira um jogo. A ROM original fica como está.", "Um patch .bps da pasta das ROMs passa a ser um jogo. A ROM original fica como está.", NULL, NULL, NULL } },
     { "A Bad Egg can't be traded", { "A Bad Egg can't be traded", "Un Mauvais Œuf ne s'échange pas", "Ein schlechtes Ei kann nicht getauscht werden", "Un Uovo Guasto non si può scambiare", "Un Huevo Malo no se puede intercambiar", "Um Ovo Ruim não pode ser trocado", "Um Ovo Mau não pode ser trocado", "ダメタマゴは こうかん できません", "불량 알은 교환할 수 없어요", "坏蛋无法交换" } },
     { "A Bad Egg can't be transferred", { "A Bad Egg can't be transferred", "Un Mauvais Œuf ne peut pas être transféré", "Ein schlechtes Ei kann nicht transferiert werden", "Un Uovo Guasto non si può trasferire", "Un Huevo Malo no se puede transferir", "Um Ovo Ruim não pode ser transferido", "Um Ovo Mau não pode ser transferido", "ダメタマゴは おくれません", "불량 알은 보낼 수 없어요", "坏蛋无法传送" } },
     { "A Bad Egg can't go to Pal Park", { "A Bad Egg can't go to Pal Park", "Un Mauvais Œuf ne peut pas aller au Parc des Amis", "Ein schlechtes Ei kann nicht in den Park der Freunde", "Un Uovo Guasto non può andare al Parco Amici", "Un Huevo Malo no puede ir al Parque Compi", "Um Ovo Ruim não pode ir ao Pal Park", "Um Ovo Mau não pode ir ao Pal Park", "ダメタマゴは パルパークへ いけません", "불량 알은 팔파크에 갈 수 없어요", "坏蛋无法带去伙伴公园" } },
@@ -264,6 +265,7 @@ const struct pd_tr_entry pd_tr_table[1423] = {
     { "Couldn't start TWiLight Menu++.", { "Couldn't start TWiLight Menu++.", "Impossible de lancer TWiLight Menu++.", "TWiLight Menu++ konnte nicht gestartet werden.", "Impossibile avviare TWiLight Menu++.", "No se pudo iniciar TWiLight Menu++.", "Não foi possível iniciar o TWiLight Menu++.", "Não foi possível iniciar o TWiLight Menu++.", "TWiLight Menu++を はじめられません", "TWiLight Menu++를 시작할 수 없어요", NULL } },
     { "Couldn't write the settings file", { "Couldn't write the settings file", "Impossible d'écrire le fichier de paramètres", "Die Einstellungsdatei konnte nicht geschrieben werden", "Impossibile scrivere il file delle impostazioni", "No se pudo escribir el archivo de ajustes", "Não foi possível gravar o arquivo de configurações", "Não foi possível gravar o ficheiro de definições", "せっていファイルを かけませんでした", "설정 파일을 쓰지 못했어요", "无法写入设置文件" } },
     { "DAISY", { "DAISY", NULL, NULL, NULL, NULL, NULL, NULL, "デイジー", NULL, NULL } },
+    { "DAMAGED PATCH", { "DAMAGED PATCH", "PATCH ABÎMÉ", "PATCH BESCHÄDIGT", "PATCH DANNEGGIATA", "PARCHE DAÑADO", "PATCH DANIFICADO", "PATCH DANIFICADO", NULL, NULL, NULL } },
     { "DARK", { "DARK", "SOMBRE", "DUNKEL", "SCURO", "OSCURO", "ESCURO", "ESCURO", "くろ", "다크", "深色" } },
     { "DARK MODE", { "DARK MODE", "MODE SOMBRE", "DUNKELMODUS", "MODALITÀ SCURA", "MODO OSCURO", "MODO ESCURO", "MODO ESCURO", "ダークモード", "다크 모드", "深色模式" } },
     { "DATE ADDED", { "DATE ADDED", "DATE D'AJOUT", "HINZUGEFÜGT", "DATA AGGIUNTA", "FECHA AÑADIDO", "ADICIONADO EM", "ADICIONADO EM", "ついかした ひ", "추가한 날짜", "添加日期" } },
@@ -584,6 +586,7 @@ const struct pd_tr_entry pd_tr_table[1423] = {
     { "LOCKED", { "LOCKED", "VERROUILLÉS", "GESPERRT", "BLOCCATI", "BLOQUEADOS", "BLOQUEADAS", "BLOQUEADAS", "みかいじょ", "미달성", "未解锁" } },
     { "LOOK", { "LOOK", "ASPECT", "STIL", "ASPETTO", "ASPECTO", "VISUAL", "ASPETO", "みため", "모양", "外观" } },
     { "LOOK AROUND", { "LOOK AROUND", "REGARDER", "UMSEHEN", "GUARDA INTORNO", "MIRAR", "OLHAR", "OLHAR", "みまわす", "둘러보기", "环顾四周" } },
+    { "LOOKING…", { "LOOKING…", "RECHERCHE…", "SUCHE…", "CERCO…", "BUSCANDO…", "PROCURANDO…", "A PROCURAR…", "しらべています…", "찾는 중…", NULL } },
     { "LOW HP BEEP", { "LOW HP BEEP", "BIP PV FAIBLES", "KP-WARNTON", "BIP PS BASSI", "PITIDO PS BAJOS", "BIPE DE PS BAIXO", "BIPE DE PS BAIXO", "ピンチの おと", "HP 경고음", "低血量提示音" } },
     { "LV {0}", { "LV {0}", "N.{0}", "Lv.{0}", "Lv.{0}", "Nv.{0}", "NV.{0}", "NV.{0}", "Lv{0}", "Lv.{0}", "{0} 级" } },
     { "Leave without saving them?", { "Leave without saving them?", "Quitter sans les sauver ?", "Ohne Sichern verlassen?", "Uscire senza salvarle?", "¿Salir sin guardarlos?", "Sair sem salvar?", "Sair sem guardar?", NULL, NULL, NULL } },
@@ -681,6 +684,7 @@ const struct pd_tr_entry pd_tr_table[1423] = {
     { "NO PARTY YET", { "NO PARTY YET", "PAS ENCORE D'ÉQUIPE", "NOCH KEIN TEAM", "ANCORA NESSUNA SQUADRA", "AÚN SIN EQUIPO", "AINDA SEM EQUIPE", "AINDA SEM EQUIPA", "まだ てもちが いません", "아직 파티가 없어요", NULL } },
     { "NO POKéDEX YET", { "NO POKéDEX YET", "PAS ENCORE DE POKéDEX", "NOCH KEIN POKéDEX", "ANCORA NESSUN POKéDEX", "AÚN NO HAY POKéDEX", "AINDA SEM POKéDEX", "AINDA SEM POKéDEX", NULL, NULL, NULL } },
     { "NO PP", { "NO PP", "SANS PP", "KEINE AP", "SENZA PP", "SIN PP", "SEM PP", "SEM PP", "PPなし", "PP 없음", "PP 不足" } },
+    { "NO ROM FITS", { "NO ROM FITS", "AUCUNE ROM", "KEINE ROM PASST", "NESSUNA ROM ADATTA", "NINGUNA ROM SIRVE", "NENHUMA ROM SERVE", "NENHUMA ROM SERVE", NULL, NULL, NULL } },
     { "NO SAVE", { "NO SAVE", "PAS DE SAUVEGARDE", "KEIN SPIELSTAND", "NESSUN SALVATAGGIO", "SIN PARTIDA", "SEM SAVE", "SEM JOGO GUARDADO", NULL, NULL, NULL } },
     { "NO SPOILERS", { "NO SPOILERS", "SANS SPOILERS", "KEINE SPOILER", "NIENTE SPOILER", "SIN SPOILERS", "SEM SPOILERS", "SEM SPOILERS", "ネタバレ なし", "스포일러 없이", "不要剧透" } },
     { "NO TRAINER CARD", { "NO TRAINER CARD", "PAS DE CARTE DRESSEUR", "KEIN TRAINERPASS", "NESSUNA SCHEDA ALLENATORE", "SIN FICHA DE ENTRENADOR", "SEM CARTÃO DE TREINADOR", "SEM CARTÃO DE TREINADOR", NULL, NULL, NULL } },
@@ -693,6 +697,7 @@ const struct pd_tr_entry pd_tr_table[1423] = {
     { "NOT IN A BATTLE", { "NOT IN A BATTLE", "PAS EN COMBAT", "NICHT IM KAMPF", "NON IN LOTTA", "NO EN COMBATE", "NÃO EM BATALHA", "NÃO EM BATALHA", "バトルちゅうは できない", "배틀 중에는 불가", "战斗中不可用" } },
     { "NOT MOVED", { "NOT MOVED", "NON DÉPLACÉS", "NICHT BEWEGT", "NON SPOSTATI", "NO MOVIDOS", "NÃO MOVIDOS", "NÃO MOVIDOS", "うつせません", "옮기지 못함", "没有移动" } },
     { "NOT NOW", { "NOT NOW", "PLUS TARD", "SPÄTER", "NON ORA", "AHORA NO", "AGORA NÃO", "AGORA NÃO", "あとで", "나중에", "暂时不要" } },
+    { "NOT SAVED", { "NOT SAVED", "PAS ENREGISTRÉ", "NICHT GESPEICHERT", "NON SALVATO", "NO GUARDADO", "NÃO SALVO", "NÃO GUARDADO", "ほぞん できません", "저장 안 됨", "未保存" } },
     { "NOT SEEN", { "NOT SEEN", "NON VUS", "FEHLEND", "NON VISTI", "NO VISTOS", "NÃO VISTOS", "NÃO VISTOS", "みてない", "미발견", "未见过" } },
     { "NOT SUPPORTED", { "NOT SUPPORTED", "NON PRIS EN CHARGE", "NICHT UNTERSTÜTZT", "NON SUPPORTATO", "NO COMPATIBLE", "NÃO SUPORTADO", "NÃO SUPORTADO", "みたいおう", "지원 안 됨", "不支持" } },
     { "NOT THAT ONE", { "NOT THAT ONE", "PAS CELUI-LÀ", "NICHT DIESES", "NON QUELLO", "ESE NO", "ESSE NÃO", "ESSE NÃO", NULL, NULL, NULL } },
@@ -807,6 +812,7 @@ const struct pd_tr_entry pd_tr_table[1423] = {
     { "PATCH", { "PATCH", NULL, NULL, NULL, "PARCHE", NULL, NULL, "パッチ", "패치", "补丁" } },
     { "PATCH (.BPS)", { "PATCH (.BPS)", NULL, NULL, NULL, "PARCHE (.BPS)", NULL, NULL, "パッチ (.BPS)", "패치 (.BPS)", "补丁 (.BPS)" } },
     { "PATCH A ROM", { "PATCH A ROM", "PATCHER UNE ROM", "ROM PATCHEN", "PATCHA UNA ROM", "PARCHEAR UNA ROM", "APLICAR PATCH EM ROM", "APLICAR PATCH A ROM", "ROMに パッチを あてる", "ROM 패치", "给 ROM 打补丁" } },
+    { "PATCHING %d%%", { "PATCHING %d%%", "APPLICATION %d%%", "PATCHEN %d%%", "PATCH IN CORSO %d%%", "PARCHEANDO %d%%", "APLICANDO %d%%", "A APLICAR %d%%", "パッチちゅう %d%%", NULL, NULL } },
     { "PC", { "PC", NULL, NULL, NULL, NULL, NULL, NULL, "パソコン", NULL, "电脑" } },
     { "PEOPLE", { "PEOPLE", "GENS", "LEUTE", "PERSONE", "GENTE", "PESSOAS", "PESSOAS", "ひとびと", "사람들", "人物" } },
     { "PER HOUR", { "PER HOUR", "PAR HEURE", "PRO STUNDE", "ALL'ORA", "POR HORA", "POR HORA", "POR HORA", "1じかん あたり", "시간당", "每小时" } },
@@ -1427,4 +1433,4 @@ const struct pd_tr_entry pd_tr_table[1423] = {
     { "{0} knows only one move.", { "{0} knows only one move.", "{0} ne connaît qu'une capacité.", "{0} kennt nur eine Attacke.", "{0} conosce una sola mossa.", "{0} solo conoce un movimiento.", "{0} só conhece um golpe.", "{0} só conhece um golpe.", "{0}は わざを 1つしか おぼえていない。", "기술이 하나뿐이에요: {0}", "{0} 只学会了一个招式。" } },
     { "{0}% BY NOW", { "{0}% BY NOW", "{0}% À CE STADE", "BISHER {0}%", "{0}% FINORA", "{0}% HASTA AHORA", "{0}% ATÉ AGORA", "{0}% ATÉ AGORA", "いままでに {0}%", "지금까지 {0}%", "至今 {0}%" } },
 };
-const int pd_tr_table_count = 1423;
+const int pd_tr_table_count = 1429;

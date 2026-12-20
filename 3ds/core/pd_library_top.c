@@ -349,6 +349,7 @@ static void settings_top(struct pd_library* l, struct pd_canvas* c) {
     static const char* const HELP[][2] = {
         { "LAYOUT", "The games as a LIST of rows, or a GRID of tiles." },
         { "SORT", "By NAME, or the last one played first." },
+        { "PATCH A ROM", "A .bps patch from the ROMs folder made into a game. The ROM it's for stays as it is." },
         { "THEME", "The colours of every window, here and in the companion." },
         { "DARK MODE", "Darker windows and backdrops." },
         { "VIEW", "How the game is drawn on the top screen: its own picture at a size, or EXPAND's map past its edges." },

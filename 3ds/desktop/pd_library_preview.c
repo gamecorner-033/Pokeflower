@@ -374,7 +374,7 @@ static void dsed_trade_shots(void) {
     dsMode = 0;
     dsedMode = true;
     static const struct pd_library_host host = {
-        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "desktop", NULL, edit_text, NULL, true, NULL,
+        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "desktop", NULL, edit_text, NULL, true, NULL, NULL,
     };
     pd_settings_defaults(&lib_settings);
     pd_library_init(&lib, &lib_settings, &host);
@@ -437,7 +437,7 @@ static void dsed_shots(void) {
     dsMode = 0;
     dsedMode = true;
     static const struct pd_library_host host = {
-        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "desktop", NULL, edit_text, NULL, true, NULL,
+        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "desktop", NULL, edit_text, NULL, true, NULL, NULL,
     };
     pd_settings_defaults(&lib_settings);
     pd_library_init(&lib, &lib_settings, &host);
@@ -578,9 +578,10 @@ int main(int argc, char** argv) {
     if (argc == 6) fixture_card(argv[4], argv[5]);
     static struct pd_settings settings;
     pd_settings_defaults(&settings);
-    static const struct pd_library_host host = {
-        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "1.6.0 (3DS)", NULL, edit_text, read_ds_save, false, NULL,
+    static struct pd_library_host host = {
+        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "1.6.0 (3DS)", NULL, edit_text, read_ds_save, false, NULL, NULL,
     };
+    host.patchDir = getenv("PD_PATCH_DIR"); // PATCH A ROM's .bps files (none without it)
     pd_library_init(&lib, &settings, &host);
     lib.batteryPct = 82;   // the 3DS host reads the console's
     for (size_t i = 0; i < sizeof FILES / sizeof FILES[0]; i++) {
@@ -641,6 +642,12 @@ int main(int argc, char** argv) {
     keys(PD_LIB_SELECT); // SETTINGS
     shot("settings");
     keys(PD_LIB_DOWN);
+    keys(PD_LIB_DOWN); // PATCH A ROM: its pick-list of .bps files (PD_PATCH_DIR)
+    if (lib.patchCount) {
+        keys(PD_LIB_A);
+        shot("settings-patch");
+        keys(PD_LIB_B);
+    }
     keys(PD_LIB_DOWN); // THEME
     keys(PD_LIB_A);
     shot("settings-pick");

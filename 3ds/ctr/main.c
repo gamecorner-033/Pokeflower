@@ -1904,6 +1904,7 @@ static bool pick_rom(char* out, size_t outLen) {
         .read_rom = lib_read_rom, .read_save = lib_read_save, .write_saves = lib_write_saves, .load_rom = lib_load_rom,
         .read_card = lib_read_card, .settings_changed = lib_settings_changed, .cache_changed = lib_cache_changed,
         .version = PD_VERSION " (3DS)", .edit_text = lib_edit_text, .read_ds_save = lib_read_ds_save,
+        .patchDir = "sdmc:" ROM_DIR, // PATCH A ROM: its .bps files, and the patched game
     };
     int n = list_roms(names);
     pd_library_init(&library, &settings, &host);

@@ -322,7 +322,7 @@ In part:
 - **Makeover:** [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music), [REWIND](fast-forward.md#rewind).
-- **Saves and tools:** [COLLECTION](save-trade.md#collection), [LINK PLAY](link-play.md), [PATCH A ROM](library.md#patch-a-rom-hack), [RANDOMIZE](library.md#randomize-a-game), [BUILT-IN CHEATS](cheats.md#built-in-cheats), [SETTINGS FILE](settings-reference.md), [COVERS AND GAME MEDIA](library.md#cover-art).
+- **Saves and tools:** [COLLECTION](save-trade.md#collection), [LINK PLAY](link-play.md), [RANDOMIZE](library.md#randomize-a-game), [BUILT-IN CHEATS](cheats.md#built-in-cheats), [SETTINGS FILE](settings-reference.md), [COVERS AND GAME MEDIA](library.md#cover-art).
 - **Look and screens:** [RETRO OR MODERN](screen.md#view-retro-or-modern), [CUSTOMIZE](screen.md#customize-the-look-step-by-step), [MY LOOK](screen.md#my-look-your-own-backgrounds-themes-and-fonts), [COMPANION VIEW](devices.md#single-screen-handhelds), [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:
@@ -353,7 +353,7 @@ In part:
 - **Makeover:** [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [LOOK AROUND](screen.md#zoom-and-looking-around), [WINGS](hud.md#wings), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music), [REWIND](fast-forward.md#rewind).
-- **Saves and tools:** [COLLECTION](save-trade.md#collection), [LINK PLAY](link-play.md), [PATCH A ROM](library.md#patch-a-rom-hack), [RANDOMIZE](library.md#randomize-a-game), [BUILT-IN CHEATS](cheats.md#built-in-cheats), [SETTINGS FILE](settings-reference.md), [COVERS AND GAME MEDIA](library.md#cover-art).
+- **Saves and tools:** [COLLECTION](save-trade.md#collection), [LINK PLAY](link-play.md), [RANDOMIZE](library.md#randomize-a-game), [BUILT-IN CHEATS](cheats.md#built-in-cheats), [SETTINGS FILE](settings-reference.md), [COVERS AND GAME MEDIA](library.md#cover-art).
 - **Look and screens:** [RETRO OR MODERN](screen.md#view-retro-or-modern), [CUSTOMIZE](screen.md#customize-the-look-step-by-step), [MY LOOK](screen.md#my-look-your-own-backgrounds-themes-and-fonts), [TWO SCREENS](devices.md#dual-screen-handhelds), [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:

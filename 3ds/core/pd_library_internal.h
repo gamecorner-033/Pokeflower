@@ -98,6 +98,12 @@ void lib_top_reset(void);
 void lib_draw_reset(void);
 // Once a frame: a ROM to load once LOADING has shown.
 void lib_saves_tick(struct pd_library* l);
+// PATCH A ROM (pd_library_patch.c): the .bps files listed again, one applied a slice a frame, the row's value.
+void lib_patch_scan(struct pd_library* l);
+void lib_patch_start(struct pd_library* l, int which);
+void lib_patch_tick(struct pd_library* l);
+bool lib_patch_busy(const struct pd_library* l);
+const char* lib_patch_value(const struct pd_library* l);
 void lib_saves_keys(struct pd_library* l, unsigned down);
 void lib_saves_tap(struct pd_library* l, int hit);
 void lib_saves_draw(struct pd_library* l, struct pd_canvas* c);

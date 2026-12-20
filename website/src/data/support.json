@@ -12309,18 +12309,26 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2",
+      "note": "BPS patches only."
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2",
+      "note": "BPS patches only."
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2",
+      "note": "BPS patches only."
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2",
+      "note": "BPS patches only."
      }
     }
    }

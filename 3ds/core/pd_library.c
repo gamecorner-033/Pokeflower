@@ -177,6 +177,7 @@ void pd_library_init(struct pd_library* l, struct pd_settings* settings, const s
 }
 
 void pd_library_refresh(struct pd_library* l) {
+    lib_patch_scan(l);
     for (int i = 0; i < l->count; i++) {
         struct pd_library_game* g = &l->games[i];
         g->console = console_of(g->file);
@@ -230,6 +231,7 @@ static void named_by_hash(struct pd_library* l, struct pd_library_game* g) {
 void pd_library_tick(struct pd_library* l) {
     l->frame++;
     lib_saves_tick(l);
+    lib_patch_tick(l);
     const struct pd_library_host* h = l->host;
     if (!h || !h->read_rom) return;
     // Headers first, a few a frame: the game code tells what the save tools can open, and what a hack is before its hash.
@@ -370,7 +372,7 @@ size_t pd_library_cache_write(const struct pd_library* l, char* out, size_t len)
 
 // The rows: a group title, or a setting with its value and (for a pick-list) how many choices.
 enum row {
-    R_LIBRARY, R_VIEW, R_SORT,
+    R_LIBRARY, R_VIEW, R_SORT, R_PATCH,
     R_SCREEN, R_THEME, R_DARK, R_PICTURE,
     R_SOUND, R_VOLUME, R_MUTE,
     R_BATTLE, R_STYLE, R_HINTS, R_INFO,
@@ -418,6 +420,7 @@ const char* lib_settings_choice(const struct pd_library* l, int row, int choice)
     case R_PICTURE: return pd_view_name(choice);
     case R_VOLUME: return choice >= 0 && choice < 5 ? VOLUMES[choice] : "";
     case R_CORE: return pd_core_name(choice);
+    case R_PATCH: return choice >= 0 && choice < l->patchCount ? l->patchNames[choice] : "";
     case R_LANGUAGE: return choice == 0 ? "AUTO" : pd_lang_name(choice - 1);
     default: return "";
     }
@@ -433,6 +436,11 @@ const char* lib_settings_label(const struct pd_library* l, int row, const char**
     case R_LIBRARY: *group = true; return "LIBRARY";
     case R_VIEW: *value = s->libraryGrid ? "GRID" : "LIST"; return "LAYOUT";
     case R_SORT: *value = s->libraryRecent ? "LAST PLAYED" : "NAME"; return "SORT";
+    // PATCH A ROM: the ROMs folder's .bps files as a pick-list; while one is applied, how far (pd_library_patch.c).
+    case R_PATCH:
+        *value = lib_patch_value(l);
+        *choices = lib_patch_busy(l) ? 0 : l->patchCount;
+        return "PATCH A ROM";
     case R_SCREEN: *group = true; return "SCREEN";
     case R_THEME:
         *value = pd_theme_current(s)->label;
@@ -529,6 +537,7 @@ void lib_settings_pick(struct pd_library* l, int choice) {
     case R_PICTURE: pd_view_set(s, choice, true); break;
     case R_VOLUME: s->gameVolume = (choice + 1) * 20; break;
     case R_LANGUAGE: s->language = choice == 0 ? PD_LANG_AUTO : choice - 1; break;
+    case R_PATCH: lib_patch_start(l, choice); return;
     case R_CORE: {
         // The game's own pick, kept in the library's file (not the settings).
         struct pd_library_game* g = selected_game(l);
