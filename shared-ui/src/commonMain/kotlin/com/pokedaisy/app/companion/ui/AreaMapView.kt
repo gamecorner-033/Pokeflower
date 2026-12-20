@@ -146,7 +146,9 @@ fun rememberPlayerArea(snapshot: SnapshotView): AreaMap.Area? {
  * map away.
  */
 @Composable
-fun rememberShowsArea(area: AreaMap.Area?, snapshot: SnapshotView): Boolean {
+fun rememberShowsArea(area: AreaMap.Area?, snapshot: SnapshotView, hasRegionMap: Boolean = true): Boolean {
+    // No region map to open on (a hack whose places stand on none): the place's own map, whatever MAP OPENS ON says.
+    if (!hasRegionMap) return area != null
     val here = AreaMap.MapId(snapshot.mapGroup, snapshot.mapNum)
     val left = if (area != null && !area.outdoor) AreaMarkers.anyLeft(rememberAreaMarkers(here), snapshot.progress) else false
     var held by remember(here) { mutableStateOf(false) }
@@ -213,7 +215,9 @@ internal fun areaPlacement(room: Offset, imgW: Int, imgH: Int, scale: Float?, pa
  */
 @Composable
 fun AreaMapPane(
-    area: AreaMap.Area, snapshot: SnapshotView, onRegion: () -> Unit, modifier: Modifier = Modifier,
+    area: AreaMap.Area, snapshot: SnapshotView,
+    /** REGION MAP; null = the game has none, so no button. */
+    onRegion: (() -> Unit)?, modifier: Modifier = Modifier,
     /** Another place's name (opened from the region map's pick card); null = the player's place. */
     title: String? = null,
 ) {
@@ -255,7 +259,7 @@ fun AreaMapPane(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(u * 4)) {
             OptionTitleWindow((title ?: gameCase(placeText(snapshot.location.mapSecName))).ifEmpty { " " }, m, Modifier.weight(1f), trailing = picked?.let { markerLabel(it, AreaMarkers.collected(it, snapshot.progress)) } ?: floor.label.ifEmpty { null })
             if (!onFloor && area.indexOf(here) >= 0) OptionButton(tr("ME"), m, emphasis = true, onClick = { area.indexOf(here).takeIf { it >= 0 }?.let { shown = it } })
-            OptionButton(tr("REGION MAP"), m, onClick = onRegion)
+            if (onRegion != null) OptionButton(tr("REGION MAP"), m, onClick = onRegion)
             OptionButton(
                 null, rememberGbaTextMetrics(), onClick = { AreaMapChoice.zoom = if (zoomed) null else 1f; pan = Offset.Zero },
                 contentDescription = tr("ZOOM"),
@@ -395,6 +399,8 @@ private fun DrawScope.drawHead(head: ImageBitmap?, cx: Float, cy: Float, px: Flo
         )
     } else {
         val r = 8 * px
+        // A dark copy a pixel down-right under it: white corners alone were lost on a pale floor.
+        drawMapCursor((cx - r + px).toInt(), (cy - r + px).toInt(), (cx + r + px).toInt(), (cy + r + px).toInt(), 1f, 1f, big = false, color = Color(0xFF181818))
         drawMapCursor((cx - r).toInt(), (cy - r).toInt(), (cx + r).toInt(), (cy + r).toInt(), 1f, 1f, big = false, color = cursor)
     }
 }

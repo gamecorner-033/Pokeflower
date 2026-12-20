@@ -958,6 +958,7 @@ metatileMask = 0x3FF
 hiddenFlagBase = 500
 hiddenIdWide = true
 
+
 [rom.964763c0]
 name = "Pokemon FireRed & LeafGreen+ (v1.5.1).gba"
 mapGroups = 0x083A716C
@@ -1278,7 +1279,7 @@ hiddenIdWide = false
 [rom.7648783e]
 name = "Pokemon Light and Shadow (v2.0.4).gba"
 mapGroups = 0x08FED4DC
-mapGroupSizes = [57, 5, 5, 6, 7, 8, 9, 7, 7, 14, 8, 17, 10, 23, 13, 15, 15, 2, 2, 2, 3, 1, 1, 1, 108, 61, 89, 2, 1, 13, 1, 1, 3, 65]
+mapGroupSizes = [57, 5, 5, 6, 7, 8, 9, 7, 7, 14, 8, 17, 10, 23, 13, 15, 15, 2, 2, 2, 3, 1, 1, 1, 108, 61, 89, 2, 1, 13, 1, 1, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17, 3, 2, 3, 7, 7, 3, 2, 3, 2, 2, 2, 11]
 primaryTiles = 512
 primaryMetatiles = 512
 primaryPalettes = 6
@@ -1817,6 +1818,7 @@ metatileSize = 16
 metatileMask = 0x3FF
 hiddenFlagBase = 1000
 hiddenIdWide = false
+
 
 [rom.f1eeea17]
 name = "Pokemon Wishes of Tomorrow (v1.2.6).gba"

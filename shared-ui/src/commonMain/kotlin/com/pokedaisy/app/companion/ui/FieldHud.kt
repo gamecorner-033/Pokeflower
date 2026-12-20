@@ -1835,7 +1835,7 @@ internal fun rememberMiniMap(snapshot: SnapshotView): MiniMap {
     )
     // In a town, a route, a cave or a building with its own map (AreaMapView.kt), that map unless the player chose the region's.
     val near = rememberPlayerArea(snapshot)
-    val area = if (rememberShowsArea(near, snapshot)) near else null
+    val area = if (rememberShowsArea(near, snapshot, hasRegionMap = model != null)) near else null
     return MiniMap(model, bitmap, head, labelStyle.cursorColor, black, area)
 }
 

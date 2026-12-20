@@ -144,6 +144,17 @@ class LightAndShadowDecodeTest {
         assertTrue("regionmap/hoenn.png" in art)
     }
 
+    @Test fun `AREA - its own places, past a run of empty map groups`() {
+        val file = RomFileReader(rom)
+        val read = { a: Long, n: Int -> file.readCoreMemory(a, n) }
+        val t = AREA_MAP_TABLES[java.util.zip.CRC32().apply { update(rom) }.value]!!
+        assertTrue(AreaMap.matches(t, read))
+        for (x in listOf("light_and_shadow", "light_and_shadow_route")) {
+            val here = decodeNative(x, cfg)
+            assertNotNull("$x ${here.mapGroup}.${here.mapNum}", AreaMap.info(t, AreaMap.MapId(here.mapGroup, here.mapNum), read))
+        }
+    }
+
     @Test fun `the curve to the next level`() {
         val lead = decodeNative("light_and_shadow", cfg).party[0]
         assertNotNull(expProgress(lead.species, lead.level, lead.exp))

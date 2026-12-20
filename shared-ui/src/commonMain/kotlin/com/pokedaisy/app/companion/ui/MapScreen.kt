@@ -122,7 +122,7 @@ fun MapScreen(
     // A town, a route, a cave or a building (AreaMap.kt): the map SETTINGS > MAP OPENS ON picks first (under AUTO a
     // small indoor room with an item still on it opens on its AREA map), the other a button away.
     val area = rememberPlayerArea(snapshot)
-    val showArea = rememberShowsArea(area, snapshot)
+    val showArea = rememberShowsArea(area, snapshot, hasRegionMap = model != null)
     // Another place's AREA map, opened from its card (its name with it); REGION MAP / BACK come back.
     var placeArea by remember(model) { mutableStateOf<Pair<String, com.pokedaisy.app.companion.data.AreaMap.Area>?>(null) }
     // The places that have a map of their own (a GBA game's map table, read once per ROM), and each picked one's AREA map
@@ -137,7 +137,7 @@ fun MapScreen(
     if (other != null) {
         AreaMapPane(other.second, snapshot, onRegion = { placeArea = null }, modifier = modifier, title = other.first)
     } else if (area != null && showArea) {
-        AreaMapPane(area, snapshot, onRegion = { AreaMapChoice.showRegion(area) }, modifier = modifier)
+        AreaMapPane(area, snapshot, onRegion = if (model == null) null else ({ AreaMapChoice.showRegion(area) }), modifier = modifier)
     } else Box(modifier = modifier.fillMaxSize()) {
         val playerRegion = model?.sections?.get(snapshot.regionMapSectionId)?.region?.takeIf { it in model.images.indices }
         var selection by remember(model) { mutableStateOf<MapSelection?>(null) }
