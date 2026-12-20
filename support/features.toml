@@ -454,7 +454,7 @@ android = [
 ]
 ios = "no"
 desktop = "no"
-homebrew = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
 vita = "no"
 
 [[feature]]

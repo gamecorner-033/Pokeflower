@@ -212,6 +212,7 @@ void pd_ui_init(struct pd_ui* ui, struct pd_settings* settings) {
     ui->optionSelectedSeen = ui->optionFollowY = ui->optionTotalSeen = ui->optionViewSeen = -1;
     ui->tab = PD_TAB_PARTY;
     ui->summarySlot = -1;
+    ui->hiddenMenuCursor = -1;
     ui->summaryMove = -1;
     ui->bagSelected = -1;
     ui->boxDragFrom = ui->boxDragTo = -1;
@@ -1256,6 +1257,7 @@ void pd_ui_next_tab(struct pd_ui* ui, int dir) {
     ui->overlay = next == PD_TAB_COUNT ? PD_OVERLAY_MORE : PD_OVERLAY_NONE;
     ui->tab = next == PD_TAB_COUNT ? PD_TAB_SETTINGS : next;
     ui->summarySlot = -1;
+    ui->hiddenMenuCursor = -1;
     ui->moreOpened = false;
 }
 

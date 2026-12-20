@@ -1145,10 +1145,13 @@ void pk_wide_flight(int on, const uint16_t* tiles, int n, double vx, double vy) 
 // registers the frame ended with, where flyBegin would have at its line 0 (pk_flight draws the bird at it; the game's own
 // sprite can't be moved inside the frame there).
 static bool flyGlide(const uint16_t* io);
+static void hooklessMenuEnd(struct mCore* core, struct GBA* gba);
+
 void pk_wide_after_frame(struct mCore* core) {
     if (!core || core->platform(core) != mPLATFORM_GBA) return;
     struct GBA* gba = (struct GBA*) core->board;
     if (gba->video.renderer) return;
+    hooklessMenuEnd(core, gba);
     flyOamN = 0;
     flyGlide(gba->memory.io);
 }
@@ -3956,6 +3959,85 @@ static void menuHideEnd(struct GBAVideoRenderer* r) {
     menuPalN = 0;
     menuPalSlot = -1;
     menuHideRow = -1;
+}
+
+// A core whose renderer can't be hooked (lineHookless: the 3DS's armGBA and gpSP, which draw straight from VRAM): the same
+// edit made just before the frame runs and taken out just after it (pk_wide_before_frame / pk_wide_after_frame), so states,
+// which are written between frames, never see it either. Which cells the game wrote meanwhile isn't told: a cell or a sign
+// pixel no longer what was written is the game's and kept. Its palette mixes (renderer only) and Ruby / Sapphire's cursor
+// sprites (the OAM there is a copy) are left out.
+static uint16_t menuHideWant[6][30];
+static uint8_t menuArrowWant[MENU_SIGN_TILES][32];
+// Each halfword changed is stored again through the core's bus: armGBA redraws only the lines whose video memory pages
+// its stores marked changed, so a write past it would show on some lines and not others.
+static struct mCore* hooklessCore;
+static bool hooklessStores; // pk_wide_vram_stores: the core redraws only what its stores mark (armGBA)
+static void hooklessWriteVRAM(struct GBAVideoRenderer* r, uint32_t address) {
+    (void) r;
+    if (!hooklessStores || !hooklessCore || !hookGba) return;
+    address &= ~1u;
+    // armGBA's store marks nothing when the value is already there (videoStore16): another value first, then this one.
+    uint16_t v = hookGba->video.vram[address >> 1];
+    hooklessCore->busWrite16(hooklessCore, 0x06000000u + address, (uint16_t) (v ^ 1));
+    hooklessCore->busWrite16(hooklessCore, 0x06000000u + address, v);
+}
+static void hooklessWriteOAM(struct GBAVideoRenderer* r, uint32_t oam) { (void) r; (void) oam; }
+
+void pk_wide_vram_stores(int on) {
+    hooklessStores = on != 0;
+}
+
+void pk_wide_before_frame(struct mCore* core) {
+    if (!menuHideMode || !core || core->platform(core) != mPLATFORM_GBA) return;
+    struct GBA* gba = (struct GBA*) core->board;
+    if (gba->video.renderer || !gba->video.vram || menuHideRow >= 0) return;
+    const uint8_t* hdr = (const uint8_t*) gba->memory.rom;
+    if (!hdr) return;
+    pk_rom_touch(hdr, 0xB0);
+    if (hdr[0xAC] == 'A' && hdr[0xAD] == 'X' && (hdr[0xAE] == 'V' || hdr[0xAE] == 'P')) return;
+    struct GBAVideoRenderer r;
+    memset(&r, 0, sizeof(r));
+    r.writeVRAM = hooklessWriteVRAM;
+    r.writeOAM = hooklessWriteOAM;
+    void (*keep)(struct GBAVideoRenderer*, uint32_t) = origWriteVRAM;
+    origWriteVRAM = hooklessWriteVRAM;
+    hookGba = gba;
+    hooklessCore = core;
+    menuHideBegin(&r);
+    if (menuHideRow >= 0) {
+        const uint16_t* map = (const uint16_t*) ((const uint8_t*) gba->video.vram + menuHideMap);
+        for (int row = 0; row < 6; row++) memcpy(menuHideWant[row], map + (menuHideRow + row) * 32, sizeof(menuHideWant[0]));
+        for (int k = 0; k < MENU_SIGN_TILES; k++)
+            if (menuArrowAt[k]) memcpy(menuArrowWant[k], (const uint8_t*) gba->video.vram + menuArrowAt[k], 32);
+    }
+    hookGba = NULL;
+    hooklessCore = NULL;
+    origWriteVRAM = keep;
+}
+
+static void hooklessMenuEnd(struct mCore* core, struct GBA* gba) {
+    if (menuHideRow < 0) return;
+    const uint8_t* vram = (const uint8_t*) gba->video.vram;
+    const uint16_t* map = (const uint16_t*) (vram + menuHideMap);
+    for (int row = 0; row < 6; row++)
+        for (int c = 0; c < 30; c++)
+            if (map[(menuHideRow + row) * 32 + c] != menuHideWant[row][c]) menuHideDirty[row][c] = 1;
+    for (int k = 0; k < MENU_SIGN_TILES; k++)
+        if (menuArrowAt[k])
+            for (int i = 0; i < 16; i++)
+                if (memcmp(vram + menuArrowAt[k] + i * 2, menuArrowWant[k] + i * 2, 2)) menuArrowDirty[k][i] = 1;
+    struct GBAVideoRenderer r;
+    memset(&r, 0, sizeof(r));
+    r.writeVRAM = hooklessWriteVRAM;
+    r.writeOAM = hooklessWriteOAM;
+    void (*keep)(struct GBAVideoRenderer*, uint32_t) = origWriteVRAM;
+    origWriteVRAM = hooklessWriteVRAM;
+    hookGba = gba;
+    hooklessCore = core;
+    menuHideEnd(&r);
+    hookGba = NULL;
+    hooklessCore = NULL;
+    origWriteVRAM = keep;
 }
 
 static bool menuHideGb;   // the last pk_battle_menu_hide was for a Game Boy game (pk_wide_gb.c's)

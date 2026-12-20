@@ -971,6 +971,19 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     s->host.itemCanUse = item_can_use;
     s->host.itemCanGive = pd_items_can_give;
 
+    // HIDE BATTLE MENU: FireRed, LeafGreen or Emerald's engine (BPR / BPG / BPE, Ultra Violet's PUVV), the menus found by
+    // their shape each frame (pk_wide.c's menuHideBegin), the action menu's cursor known so the D-pad can steer it.
+    s->menuHideOk = gba && !plain && !s->game.blocked && cfg && cfg->actionCursor && cfg->moveCursor && cfg->battleTypeFlags &&
+                    (!strncmp(s->game.code, "BPR", 3) || !strncmp(s->game.code, "BPG", 3) || !strncmp(s->game.code, "BPE", 3) ||
+                     !strncmp(s->game.code, "PUV", 3)) &&
+                    (s->game.retail || s->game.guide == PD_GUIDE_FIRERED || s->game.guide == PD_GUIDE_LEAFGREEN ||
+                     s->game.guide == PD_GUIDE_EMERALD || s->game.guide == PD_GUIDE_EMERALD_LEGACY);
+    s->host.hideBattleMenuSupported = s->menuHideOk;
+    s->menuSteerWas = 0;
+    s->ui.hiddenMenuCursor = -1;
+    pk_battle_menu_hide(s->core, 0, 0);
+    pk_wide_vram_stores(pd_armgba_is(s->core));
+
     START_MARK("items+boxes");
     helpers_start(s);
     START_MARK("helpers");
@@ -1189,6 +1202,35 @@ static uint32_t flight_one_way(struct pd_session* s, uint32_t keys) {
     return keys & ~(s->flightVertical ? H : V);
 }
 
+// HIDE BATTLE MENU's D-pad: with the action menu off the top screen, a press moves the game's cursor round the
+// companion's buttons as they're laid out there (FIGHT over BAG, RUN and POKéMON: the app's HiddenMenuSteer), written
+// straight into gActionSelectionCursor; A stays the player's own. The game never sees the D-pad then. The moves are the
+// game's own 2 x 2 on both screens, so they keep it.
+static int menu_steer_next(int cell, uint32_t key) {
+    if (key & PD_KEY_UP) return 0;
+    if (key & PD_KEY_DOWN) return cell == 0 ? 3 : cell;
+    if (key & PD_KEY_LEFT) return cell == 0 || cell == 3 ? 1 : cell == 2 ? 3 : cell;
+    if (key & PD_KEY_RIGHT) return cell == 0 || cell == 3 ? 2 : cell == 1 ? 3 : cell;
+    return cell;
+}
+
+static uint32_t menu_steer(struct pd_session* s, uint32_t keys, bool exclusive) {
+    uint32_t fresh = keys & ~s->menuSteerWas;
+    s->menuSteerWas = keys;
+    if (!s->menuHideOk || !s->settings->hideBattleMenu || exclusive || pk_battle_menu_hidden() != 160 ||
+        pd_binput_state(&s->input) != PD_BATTLE_ACTION)
+        return keys;
+    if (fresh & DIRECTIONS) {
+        uint32_t at = s->game.cfg->actionCursor + (uint32_t) s->input.battler;
+        uint8_t cell = 0xFF;
+        if (pd_session_read(s, at, &cell, 1) && cell < 4) {
+            uint8_t next = (uint8_t) menu_steer_next(cell, fresh);
+            if (next != cell) pd_session_write(s, at, &next, 1);
+        }
+    }
+    return keys & ~DIRECTIONS;
+}
+
 void pd_session_run_frame(struct pd_session* s, uint32_t playerKeys, bool last) {
     if (s->nextVideo) {
         s->core->setVideoBuffer(s->core, (color_t*) s->nextVideo, PD_GAME_STRIDE);
@@ -1211,7 +1253,12 @@ void pd_session_run_frame(struct pd_session* s, uint32_t playerKeys, bool last) 
         keys |= s->gameKeys;
         s->gameKeyFrames--;
     }
+    keys = menu_steer(s, keys, exclusive);
     s->core->setKeys(s->core, keys);
+    if (s->menuHideOk) {
+        pk_battle_menu_hide(s->core, s->settings->hideBattleMenu ? 1 : 0, s->game.cfg->battleTypeFlags);
+        pk_wide_before_frame(s->core);
+    }
     // Fast-forward's frames that aren't shown, and those an Old 3DS catches up with, needn't be drawn.
     if (pd_armgba_is(s->core)) pd_armgba_skip_video(!last);
     else if (pd_gpsp_is(s->core)) {
@@ -1231,6 +1278,21 @@ void pd_session_run_frame(struct pd_session* s, uint32_t playerKeys, bool last) 
     uint64_t ran = s->files.clock ? s->files.clock() : 0;
     s->prof.run += ran - start;
     if (s->game.kind != PD_GAME_GB) pk_wide_after_frame(s->core);
+    if (s->menuHideOk) {
+        // The hidden action menu's cursor, lit on the companion's buttons (the app's menuOnCompanion).
+        int cell = -1, hidden = s->settings->hideBattleMenu ? pk_battle_menu_hidden() : 0;
+        enum pd_battle_state st = pd_binput_state(&s->input);
+        bool moves = hidden == 320 && st == PD_BATTLE_MOVE;
+        if ((hidden == 160 && st == PD_BATTLE_ACTION) || moves) {
+            uint8_t v = 0xFF;
+            uint32_t at = (moves ? s->game.cfg->moveCursor : s->game.cfg->actionCursor) + (uint32_t) s->input.battler;
+            if (pd_session_read(s, at, &v, 1) && v < 4) cell = moves ? 4 + v : v;
+        }
+        if (cell != s->ui.hiddenMenuCursor) {
+            s->ui.hiddenMenuCursor = cell;
+            s->redraw = true;
+        }
+    }
     if (s->game.kind != PD_GAME_GB) {
         pk_rest_note(s->core);
         pd_mixer_frame(s->core);

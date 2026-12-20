@@ -718,6 +718,7 @@ struct pd_ui {
     const char* wildPinBlocked;
     int pinnedSpecies, pinnedMethod;
     int pinAskSpecies, pinAskMethod; // a PIN / UNPIN's ask, with PD_ACTION_WILD_PIN
+    int hiddenMenuCursor;     // HIDE BATTLE MENU: the hidden menu's cursor (0 FIGHT, 1 BAG, 2 POKéMON, 3 RUN; 4 + a move), -1 = none
     int undoTurns;            // UNDO TURN: how many turns the host can take back now (0: no UNDO on the BATTLE page)
     int lastBallItem, lastBallCount; // LAST BALL: the ball its button throws and how many the bag has (0: no button)
     int gamePick;      // PD_ACTION_GAME_PICK's answer: an index into the host's gameOptions, -1 = NONE OF THESE

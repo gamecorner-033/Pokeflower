@@ -326,6 +326,24 @@ static int coach_strip(struct pd_canvas* c, const struct pd_game* g, int y, cons
     return y + ui_coach_strip(c, g, MARGIN, y, c->w - 2 * MARGIN, coach, c->h < 360) + 4;
 }
 
+// HIDE BATTLE MENU's cursor: the hidden menu's choice as HeartGold marks it, red corners inside the button
+// (the app's drawHgCursor), so what A picks is seen on this screen while the game's own menu isn't there.
+static void hg_cursor(struct pd_canvas* c, int x, int y, int w, int h) {
+    const uint32_t RED = 0xF83838, DARK = 0x501010;
+    int arm = h * 2 / 5 < 14 ? h * 2 / 5 : 14, t = 3, in = 3;
+    x += in;
+    y += in;
+    w -= 2 * in;
+    h -= 2 * in;
+    // Each corner two bars: a dark line a pixel all round them first, then the red.
+    const int bx[8] = { x, x, x + w - arm, x + w - t, x, x, x + w - arm, x + w - t };
+    const int by[8] = { y, y, y, y, y + h - t, y + h - arm, y + h - t, y + h - arm };
+    const int bw[8] = { arm, t, arm, t, arm, t, arm, t };
+    const int bh[8] = { t, arm, t, arm, t, arm, t, arm };
+    for (int i = 0; i < 8; i++) pd_fill(c, bx[i] - 1, by[i] - 1, bw[i] + 2, bh[i] + 2, DARK);
+    for (int i = 0; i < 8; i++) pd_fill(c, bx[i], by[i], bw[i], bh[i], RED);
+}
+
 static void move_grid(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
                       int y, int bottom, bool busy, bool hints, const struct ui_coach* coach) {
     y = coach_strip(c, g, y, coach);
@@ -339,6 +357,9 @@ static void move_grid(struct pd_ui* ui, struct pd_canvas* c, const struct pd_gam
                   you->pp[i], foe, i, busy, hints, coach ? coach->out[i] : PD_BN_OUT_NONE);
     }
     hg_button(ui, c, x, bottom - cancelH, w, cancelH, "CANCEL", 1, HG_BLUE, HG_BLUE_LOW, HIT_BATTLE_CANCEL, !busy);
+    // HIDE BATTLE MENU: the hidden move menu's cursor (4 + its cell), which the D-pad moves in the game as ever.
+    int m = ui->hiddenMenuCursor - 4;
+    if (m >= 0 && m < PD_NUM_MOVES) hg_cursor(c, x + (m % 2) * (cardW + gap), y + (m / 2) * (cardH + gap), cardW, cardH);
 }
 
 // The Game Boy games' menu as the game lays it out: FIGHT and PkMn over ITEM and RUN, in the cart's own words (Gen 2:
@@ -398,6 +419,9 @@ static void action_buttons(struct pd_ui* ui, struct pd_canvas* c, const struct p
         // BATTLE COACH: the party Pokémon that would do better than the one out, on POKéMON's left end.
         if (coach && coach->switchSlot >= 0)
             pd_draw_mon_icon(c, g, s->party[coach->switchSlot].species, x + 2 * (bw + 10) + 2, by + (rowH - PD_ICON) / 2 - 2, false);
+        if (ui->hiddenMenuCursor == 1) hg_cursor(c, x, by, bw, rowH);
+        else if (ui->hiddenMenuCursor == 3) hg_cursor(c, x + bw + 10, by, bw, rowH);
+        else if (ui->hiddenMenuCursor == 2) hg_cursor(c, x + 2 * (bw + 10), by, w - 2 * (bw + 10), rowH);
         return;
     }
     // HeartGold's layout and proportions, a DS pixel being [ds] 256ths of a canvas pixel: FIGHT over the four move places,
@@ -437,6 +461,13 @@ static void action_buttons(struct pd_ui* ui, struct pd_canvas* c, const struct p
     hg_button(ui, c, rx, ry, bw, bh, "BAG", word_scale(bh, 2), HG_ORANGE, HG_ORANGE_LOW, HIT_BATTLE_BAG, !busy);
     hg_button(ui, c, rx + (rowW - bw) / 2, bottom - bh, bw, bh, "RUN", word_scale(bh, 2), HG_BLUE, HG_BLUE_LOW, HIT_BATTLE_RUN, !busy);
     hg_button(ui, c, rx + rowW - bw, ry, bw, bh, "POKéMON", word_scale(bh, 2), HG_GREEN, HG_GREEN_LOW, HIT_BATTLE_POKEMON, !busy);
+    switch (ui->hiddenMenuCursor) {
+    case 0: hg_cursor(c, fx, fy, fightW, fightH); break;
+    case 1: hg_cursor(c, rx, ry, bw, bh); break;
+    case 2: hg_cursor(c, rx + rowW - bw, ry, bw, bh); break;
+    case 3: hg_cursor(c, rx + (rowW - bw) / 2, bottom - bh, bw, bh); break;
+    default: break;
+    }
 #undef DS
 #undef WIDE
 }

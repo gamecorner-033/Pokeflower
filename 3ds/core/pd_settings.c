@@ -66,7 +66,8 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->noHms = s->expShare = s->levelCap = s->bossRetry = s->alwaysCatch = s->easyFishing = false;
     s->shinyOdds = 0;
     s->healParty = true; // HEAL THE PARTY: the quick menu's HEAL tile, there by default as in the app
-    s->runningShoes = s->hideBattleMenu = s->turboA = s->turboB = false;
+    s->runningShoes = s->turboA = s->turboB = false;
+    s->hideBattleMenu = true; // HIDE BATTLE MENU: on, as the app's with two screens (a game that can't has no row)
     s->lastBall = true; // LAST BALL on, as the app's default
     for (int i = 0; i < PD_SCENES; i++) s->sceneSpeed[i] = 0;
     s->gameVolume = 100;

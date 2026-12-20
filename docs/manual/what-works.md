@@ -317,7 +317,7 @@ In part:
 ### Nintendo 3DS
 
 - **The companion:** [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
-- **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [HINTS ON GAME](battle.md#hints-on-game), [BATTLE FOCUS](battle.md#battle-focus).
+- **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [HINTS ON GAME](battle.md#hints-on-game), [BATTLE FOCUS](battle.md#battle-focus).
 - **Getting around:** [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
 - **Makeover:** [PLAYER LOOK](companion.md#player-look), [RIVAL LOOK](companion.md#rival-look), [TEXT LOOK](companion.md#text-look), [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
@@ -331,6 +331,7 @@ In part:
 - [TRAINER CARD](trainer-card.md): only in GBA games.
 - [SHINY HUNT](shiny-hunt.md): Not in Red, Blue and Yellow.
 - [NUZLOCKE](nuzlocke.md): only in GBA games.
+- [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu): only in GBA games.
 - [BATTLE COACH](battle.md#battle-coach): only in GBA games.
 - [LAST BALL](battle.md#last-ball): only in GBA games.
 - [ITEMS IN ONE PRESS](bag.md#using-an-item-from-the-companion): only in GBA games.

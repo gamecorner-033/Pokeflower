@@ -173,6 +173,10 @@ struct pd_session {
     int tmStage, tmWait, tmItem;      // 1 = the fade's on its way to the game's TM screen
     uint32_t tmCallback;
     bool itemsOk, pcOk, bikeOk, healOk;
+    // HIDE BATTLE MENU: this game's battle menu can be left off the top screen (battle_menu_setup); the keys held last
+    // frame, for the D-pad that steers the hidden menu's cursor.
+    bool menuHideOk;
+    uint32_t menuSteerWas;
     char gameSettings[512], gameSettingsKeys[1100]; // SETTINGS FOR: this game's file ("" = none) and the keys it holds
     unsigned turboFrames[2]; // TURBO A / B: frames A and B have been held
     struct pd_kit* kit; // the player's game kit this game is read with (pd_kit.h), NULL = none
