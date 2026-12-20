@@ -852,6 +852,7 @@ static const uint8_t* pd_rom_at_off(const struct pd_game* g, uint32_t off, size_
 }
 
 void pd_gb_icons_use(const struct pd_gb_icons* icons) { gbIcons = icons; }
+const struct pd_gb_icons* pd_gb_icons_now(void) { return gbIcons; }
 
 static int tile_px(const uint8_t* tile, int x, int y) {
     return (tile[2 * y] >> (7 - x) & 1) | (tile[2 * y + 1] >> (7 - x) & 1) << 1;

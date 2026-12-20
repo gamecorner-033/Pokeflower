@@ -18,6 +18,7 @@ BUILD := build
 CC ?= cc
 CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Werror
 CORE_SRC := $(wildcard core/*.c)
+comma := ,
 DEVKITARM_IMAGE := devkitpro/devkitarm:latest
 
 .PHONY: test-gb-patches test-old3ds test-blocked test-best-effort test-area-gb test-ride test-text-look test-player-look
@@ -28,7 +29,7 @@ test-old3ds:
 	cmake --build $(BUILD)/old3ds-tests -j4
 	ctest --test-dir $(BUILD)/old3ds-tests --output-on-failure
 
-.PHONY: ds-bench-host preview library-preview docs-shots test-scroll test-save test-missions test-lib-saves 3ds-dev cia test-shiny test-shiny-odds test-roms test-gbguide test-gbdex test-dex test-font test-card-scale test-tr 3ds decomps fixture-roms azahar-test azahar-battle-test tables clean
+.PHONY: ds-bench-host preview library-preview docs-shots test-scroll test-save test-save-gb test-missions test-lib-saves 3ds-dev cia test-shiny test-shiny-odds test-roms test-gbguide test-gbdex test-dex test-font test-card-scale test-tr 3ds decomps fixture-roms azahar-test azahar-battle-test tables clean
 
 $(BUILD)/pd_font_test: core/pd_canvas.c core/pd_canvas.h core/pd_font.h core/pd_font_gen.c core/pd_font_cjk_gen.c core/pd_tr.c core/pd_tr_gen.c test/font_test.c
 	@mkdir -p $(BUILD)
@@ -310,6 +311,30 @@ test-save: $(BUILD)/pd_save_test
 	python3 tools/gen_save_tables.py --check
 	$(BUILD)/pd_save_test "BPRE=$(LIBRARY_SAVES)/Pokemon - FireRed Version (USA, Europe) (Rev 1).srm" \
 		"BPEE=$(LIBRARY_SAVES)/Pokemon - Emerald Version (USA, Europe).srm" "AXVE=$(LIBRARY_SAVES)/Pokemon - Ruby Version (USA, Europe) (Rev 1).sav"
+
+# The Game Boy saves' core (pd_save_gb.c) on the player's own carts and saves (skipped where there are none). SAVE_GB_EDITED /
+# SAVE_GB_TRADED: folders the app's GbSaveRealTest wrote (GB_EDIT_OUT, GB_TRADE_OUT), to compare with byte for byte.
+GB_ROMS ?= $(LIBRARY_ROMS)/../gbc
+SAVE_GB_EDITED ?=
+SAVE_GB_TRADED ?=
+$(BUILD)/pd_save_gb_test: $(CORE_SRC) $(wildcard core/*.h) test/save_gb_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(filter-out core/pd_save_gb.c,$(CORE_SRC)) test/save_gb_test.c -lm
+
+save_gb = "$(1)=$(GB_ROMS)/$(2)=$(LIBRARY_SAVES)/$(3)=$(if $(SAVE_GB_EDITED),$(SAVE_GB_EDITED)/$(1).sav)=$(if $(SAVE_GB_TRADED),$(SAVE_GB_TRADED)/$(1).sav)"
+GB_YELLOW_SAVE := Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced).sav
+test-save-gb: $(BUILD)/pd_save_gb_test
+	$(BUILD)/pd_save_gb_test \
+		$(call save_gb,RED,Pokemon - Red Version (USA$(comma) Europe) (SGB Enhanced).gb,Pokemon - Red Version (USA$(comma) Europe) (SGB Enhanced).sav) \
+		$(call save_gb,BLUE,Pokemon - Blue Version (USA$(comma) Europe) (SGB Enhanced).gb,Pokemon - Red Version (USA$(comma) Europe) (SGB Enhanced).sav) \
+		$(call save_gb,YELLOW,Pokemon - Yellow Version - Special Pikachu Edition (USA$(comma) Europe) (CGB+SGB Enhanced).gb,$(GB_YELLOW_SAVE)) \
+		$(call save_gb,YELLOW_DE,Pokemon - Gelbe Edition - Special Pikachu Edition (Germany) (GBC$(comma)SGB Enhanced).gb,$(GB_YELLOW_SAVE)) \
+		$(call save_gb,YELLOW_FR,Pokemon - Version Jaune - Edition Speciale Pikachu (France) (GBC$(comma)SGB Enhanced).gb,$(GB_YELLOW_SAVE)) \
+		$(call save_gb,YELLOW_IT,Pokemon - Versione Gialla - Speciale Edizione Pikachu (Italy) (GBC$(comma)SGB Enhanced).gb,$(GB_YELLOW_SAVE)) \
+		$(call save_gb,YELLOW_ES,Pokemon - Edicion Amarilla - Edicion Especial Pikachu (Spain) (GBC$(comma)SGB Enhanced).gb,$(GB_YELLOW_SAVE)) \
+		$(call save_gb,GOLD,Pokemon - Gold Version (USA$(comma) Europe) (SGB Enhanced) (GB Compatible).gbc,Pokemon - Gold Version (USA$(comma) Europe) (SGB Enhanced) (GB Compatible).sav) \
+		$(call save_gb,SILVER,Pokemon - Silver Version (USA$(comma) Europe) (SGB Enhanced) (GB Compatible).gbc,Pokemon - Silver Version (USA$(comma) Europe) (SGB Enhanced) (GB Compatible).sav) \
+		$(call save_gb,CRYSTAL,Pokemon - Crystal Version (USA).gbc,Pokemon - Crystal Version (USA).sav)
 
 # The tabs that read the ROM (MAP, POKéDEX, GUIDE) need one: pret's decomps
 # build byte-identical to retail (make decomps, below); without them those

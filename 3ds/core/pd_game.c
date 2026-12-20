@@ -466,13 +466,39 @@ static const struct pd_gb_dex1 GB_DEX_RED = { .baseStats = GB_OFF(0x0E, 0x43DE),
     .picsBankBreaks = { 0x1F, 0x4A, 0x74, 0x99 }, .fossilKabutops = 0xB6, .fossilKabutopsBank = 0x0B,
     .mewBaseStats = GB_OFF(0x01, 0x425B), .mewPicsBank = 0x01 };
 
+static const struct pd_gb_icons* gb_icons_of(const struct pd_config* cfg) {
+    return cfg == &PD_GB_CONFIG_YELLOW ? &GB_ICONS_YELLOW : cfg == &PD_GB_CONFIG_RED || cfg == &PD_GB_CONFIG_BLUE ? &GB_ICONS_RED_BLUE :
+           cfg == &PD_GB_CONFIG_CRYSTAL || cfg == &PD_GB_CONFIG_CRYSTAL_DE ? &GB_ICONS_CRYSTAL :
+           cfg == &PD_GB_CONFIG_GOLD || cfg == &PD_GB_CONFIG_SILVER ? &GB_ICONS_GOLD_SILVER :
+           cfg == &PD_GB_CONFIG_GOLD_DE ? &GB_ICONS_GOLD_DE : cfg == &PD_GB_CONFIG_SILVER_DE ? &GB_ICONS_SILVER_DE : NULL;
+}
+
+bool pd_game_gb_named(struct pd_game* g, const char* sha1) {
+    memset(g, 0, sizeof *g);
+    for (const struct gb_rom* r = GB_ROMS; r->sha1; r++) {
+        if (strcmp(r->sha1, sha1)) continue;
+        g->kind = PD_GAME_GB;
+        g->cfg = r->cfg;
+        g->title = r->title;
+        g->language = r->cfg->gb->language ? r->cfg->gb->language : 'E';
+        g->entry = pd_game_entry_for(sha1);
+        snprintf(g->sha1, sizeof g->sha1, "%s", sha1);
+        return true;
+    }
+    return false;
+}
+
+bool pd_game_gb_icon(const struct pd_game* g, int species, uint32_t* out) {
+    const struct pd_gb_icons* was = pd_gb_icons_now();
+    pd_gb_icons_use(gb_icons_of(g->cfg));
+    bool ok = pd_gb_icon(g, species, out);
+    pd_gb_icons_use(was);
+    return ok;
+}
+
 static void gb_font(const struct pd_game* g, const struct pd_config* cfg) {
     pd_gb_dex_use(cfg == &PD_GB_CONFIG_YELLOW ? &GB_DEX_YELLOW : cfg == &PD_GB_CONFIG_RED || cfg == &PD_GB_CONFIG_BLUE ? &GB_DEX_RED : NULL);
-    pd_gb_icons_use(cfg == &PD_GB_CONFIG_YELLOW ? &GB_ICONS_YELLOW : cfg == &PD_GB_CONFIG_RED || cfg == &PD_GB_CONFIG_BLUE ? &GB_ICONS_RED_BLUE :
-                    cfg == &PD_GB_CONFIG_CRYSTAL || cfg == &PD_GB_CONFIG_CRYSTAL_DE ? &GB_ICONS_CRYSTAL :
-                    cfg == &PD_GB_CONFIG_GOLD || cfg == &PD_GB_CONFIG_SILVER ? &GB_ICONS_GOLD_SILVER :
-                    cfg == &PD_GB_CONFIG_GOLD_DE ? &GB_ICONS_GOLD_DE : cfg == &PD_GB_CONFIG_SILVER_DE ? &GB_ICONS_SILVER_DE :
-                    NULL);
+    pd_gb_icons_use(gb_icons_of(cfg));
     uint32_t off = 0;
     enum pd_gb_charset cs = PD_GB_CHARS_GEN1;
     if (cfg == &PD_GB_CONFIG_YELLOW) off = 0x04 * 0x4000 + (0x4600 - 0x4000);
