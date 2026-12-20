@@ -83,4 +83,78 @@ class GbSaveRealTest {
         }
         assumeTrue(n > 0)
     }
+
+    private fun open(cart: GbCart, bytes: ByteArray) = roms.first { it.second == cart }.third.let { rom ->
+        val g = GbGameData.read(cart, rom)!!
+        GbSaveEditor((GbSaveFile.parse(bytes, cart.layout) as GbSaveFile.Parsed.Ok).save, g)
+    }
+
+    /** What an edit left, in words: compared after the game has saved over it. */
+    private fun describe(ed: GbSaveEditor): List<String> {
+        fun one(m: GbBoxMon) = "${m.species}${if (m.isEgg) " egg" else ""} '${m.nickname}' L${m.level} dv ${m.dv0.toString(16)} ${m.dv1.toString(16)} exp ${m.exp} " +
+            "sx ${m.evs.toList()} moves ${m.moves.toList()} pp ${m.pp.toList()} up ${m.ppBonuses} item ${m.heldItem} fr ${m.friendship} ot ${m.otName} ${m.otTid} hp ${m.hp}/${m.partyStats.toList()}"
+        return listOf("money ${ed.money}", "dex ${ed.dex.seen}/${ed.dex.caught}", "box ${ed.data.currentBox}") + ed.pockets.map { p -> "${p.kind} ${p.stacks}" } +
+            ed.data.partyMons.map { "party ${one(it.mon as GbBoxMon)}" } +
+            (0 until ed.data.boxCount).flatMap { b -> listOf("name ${ed.data.boxName(b)}") + ed.data.boxMons(b).filter { !it.isEmpty }.map { "box ${b + 1} ${one(it)}" } }
+    }
+
+    /** GB_EDIT_OUT=<folder>: an edited copy of each save, `<CART>.sav`, to boot in mgba_dump and save in the game on top. */
+    @Test
+    fun editedSavesForTheGames() {
+        val out = System.getenv("GB_EDIT_OUT")?.let(::File) ?: return
+        out.mkdirs()
+        for (cart in listOf(GbCart.RED, GbCart.BLUE, GbCart.YELLOW, GbCart.YELLOW_DE, GbCart.YELLOW_FR, GbCart.YELLOW_IT, GbCart.YELLOW_ES, GbCart.GOLD, GbCart.SILVER, GbCart.CRYSTAL)) {
+            val from = when (cart) { GbCart.BLUE -> GbCart.RED; GbCart.YELLOW_DE, GbCart.YELLOW_FR, GbCart.YELLOW_IT, GbCart.YELLOW_ES -> GbCart.YELLOW; else -> cart }
+            val sav = File(saves, roms.first { it.second == from && (from != GbCart.CRYSTAL || it.first.name.contains("(USA).gbc")) }.first.nameWithoutExtension + ".sav")
+            val ed = open(cart, sav.readBytes())
+            val g = ed.game
+            fun pc(b: Int, s: Int) = MonRef.Pc(BoxSlot(b, s))
+            fun new(species: Int, level: Int, egg: Boolean = false, moves: IntArray = intArrayOf(33), item: Int = 0) =
+                GbTestSave.mon(g, species, level, moves = moves, egg = egg, item = item, nick = if (egg) "EGG" else null, ot = "ASH", id = 4242)
+            listOf(new(16, 9), new(19, 12), new(129, 20)).forEach { ed.putIncoming(pc(0, 19), it) }
+            listOf(new(10, 5), new(13, 6)).forEach { ed.putIncoming(pc(7, 19), it) }
+            (1..20).forEach { ed.putIncoming(pc(11, 19), new(it, it + 1)) }
+            ed.move(pc(11, 3), pc(5, 0))
+            ed.move(pc(0, 0), pc(7, 1))
+            ed.release(BoxSlot(11, 18))
+            ed.setLevel(pc(0, 0), 33)
+            ed.setIvs(pc(0, 0), intArrayOf(0, 15, 14, 13, 12, 12))
+            ed.setEvs(pc(0, 0), intArrayOf(1000, 2000, 3000, 4000, 5000, 5000))
+            ed.move(pc(0, 0), MonRef.Party(if (ed.data.partyCount == 6) 5 else 6))
+            ed.setIvs(MonRef.Party(0), intArrayOf(0, 11, 10, 9, 8, 8))
+            ed.setNickname(MonRef.Party(0), "Dai-Sy")
+            ed.setMoney(123_456)
+            ed.addItem(PocketKind.ITEMS, if (g.gen == 1) 0x28 else 0x20, 7)
+            if (g.gen == 2) {
+                ed.putIncoming(MonRef.Party(6), new(25, 5, egg = true))
+                ed.setHeldItem(MonRef.Party(1), 0x20)
+                ed.reroll(MonRef.Party(1), shiny = true)
+                ed.setFriendship(MonRef.Party(0), 200)
+                ed.renameBox(7, "Mine 8")
+                ed.addItem(PocketKind.TMHM, 0xBF, 3)
+                ed.addItem(PocketKind.BALLS, 1, 1)
+            }
+            ed.registerOwned()
+            File(out, "${cart.name}.sav").writeBytes(ed.build())
+            File(out, "${cart.name}.txt").writeText(describe(ed).joinToString("\n"))
+        }
+    }
+
+    /** GB_READBACK=<folder>: each `<CART>.after.sav` the game saved, read again and compared with what the edit left. */
+    @Test
+    fun theGamesSavedWhatTheEditsLeft() {
+        val dir = System.getenv("GB_READBACK")?.let(::File) ?: return
+        val wrong = ArrayList<String>()
+        for (f in dir.listFiles().orEmpty().filter { it.name.endsWith(".after.sav") }.sorted()) {
+            val name = f.name.removeSuffix(".after.sav")
+            val before = File(dir, "$name.sav").readBytes()
+            val after = f.readBytes()
+            val said = File(dir, "$name.txt").readLines()
+            val now = runCatching { describe(open(GbCart.valueOf(name), after)) }.getOrElse { listOf("doesn't read: $it") }
+            val off = said.filter { it !in now } + now.filter { it !in said }.map { "NOW $it" }
+            println("$name: ${before.indices.count { before[it] != after[it] }} bytes the game changed; ${if (off.isEmpty()) "everything as edited (${now.size} lines)" else off.joinToString("\n  ", "\n  ")}")
+            if (off.isNotEmpty() || before.contentEquals(after)) wrong += name
+        }
+        assertEquals(emptyList<String>(), wrong)
+    }
 }
