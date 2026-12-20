@@ -1034,7 +1034,63 @@ object OnlineHubClient {
         val raw = if (res.bool("ok")) decodePk4(res.str("pk4_b64")) else null
         return raw?.let { HubClaimResult(it, res.str("source_game", HubGameId.HGRELOADED)) }
     }
+
+    // ---- Experimental Phase 2: PFO1 Overworld Multiplayer (in-memory, 12s TTL) ----
+
+    suspend fun overworldSync(
+        playerId: String,
+        trainerName: String,
+        gameId: String = HubGameId.HGRELOADED,
+        mapId: Int,
+        x: Int,
+        z: Int,
+        facing: Int,
+        state: Int,
+        gender: Int,
+        spriteTag: Int = 0,
+    ): List<HubOverworldPlayer> {
+        val res = postJson("/api/v1/overworld/sync", buildJsonObject {
+            put("player_id", playerId)
+            put("trainer_name", trainerName)
+            put("game_id", gameId)
+            put("map_id", mapId)
+            put("x", x)
+            put("z", z)
+            put("facing", facing)
+            put("state", state)
+            put("gender", gender)
+            put("sprite_tag", spriteTag)
+        })
+        if (!res.bool("ok")) return emptyList()
+        val arr = res["players"] as? JsonArray ?: return emptyList()
+        return arr.mapNotNull { el ->
+            val o = el as? JsonObject ?: return@mapNotNull null
+            HubOverworldPlayer(
+                playerId = o.str("player_id"),
+                trainerName = o.str("trainer_name", "Trainer"),
+                mapId = o.int("map_id"),
+                x = o.int("x"),
+                z = o.int("z"),
+                facing = o.int("facing"),
+                state = o.int("state"),
+                gender = o.int("gender"),
+                spriteTag = o.int("sprite_tag"),
+            )
+        }
+    }
 }
+
+data class HubOverworldPlayer(
+    val playerId: String,
+    val trainerName: String,
+    val mapId: Int,
+    val x: Int,
+    val z: Int,
+    val facing: Int,
+    val state: Int,
+    val gender: Int,
+    val spriteTag: Int = 0,
+)
 
 data class HubBankMon(
     val id: Int,
