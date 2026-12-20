@@ -1593,6 +1593,17 @@ open class CompanionScreenshotTest {
     @Test fun teamRocketGuideHere() = retailGuide("team_rocket_route", NATIVE_TR, TR_ROM, "HERE", kind = GameKind.TEAM_ROCKET)
     @Test fun teamRocketTrainer() = retail("team_rocket_trainer_next", NATIVE_TR, TR_ROM, GameKind.TEAM_ROCKET, "BATTLE", art = true)
     // Wishes of Tomorrow: its headless new game (the fixtures' READMEs); Emerald's party slots and bag from its ROM.
+    // Light and Shadow v2.0.4 (expansion 1.15.2, its own types): the headless new game and its scripted battle.
+    private fun lightAndShadow(fixture: String, tab: String, controls: Boolean = false) = retail(fixture,
+        com.pokedaisy.app.companion.data.NATIVE_LIGHT_AND_SHADOW, "Pokemon Light and Shadow (v2.0.4).gba",
+        GameKind.LIGHT_AND_SHADOW, tab, art = true, controls = controls, romText = "LIGHT_AND_SHADOW_ROM_TEXT")
+    @Test fun lightAndShadowParty() = lightAndShadow("light_and_shadow", "PARTY")
+    @Test fun lightAndShadowItems() = lightAndShadow("light_and_shadow", "ITEMS")
+    @Test fun lightAndShadowMap() = lightAndShadow("light_and_shadow_route", "MAP")
+    @Test fun lightAndShadowDex() = lightAndShadow("light_and_shadow", "DEX")
+    @Test fun lightAndShadowBattle() = lightAndShadow("light_and_shadow_battle", "BATTLE")
+    @Test fun lightAndShadowBattleMenu() = lightAndShadow("light_and_shadow_battle", "BATTLE", controls = true)
+
     @Test fun wishesParty() = retail("wishes", NATIVE_WOT, WOT_ROM, GameKind.WISHES, "PARTY", art = true)
     @Test fun wishesItems() = retail("wishes", NATIVE_WOT, WOT_ROM, GameKind.WISHES, "ITEMS", art = true)
     @Test fun wishesMap() = retail("wishes", NATIVE_WOT, WOT_ROM, GameKind.WISHES, "MAP", art = true)
@@ -2187,6 +2198,8 @@ open class CompanionScreenshotTest {
         pcMove: String = "swap",
         /** A summary with the PC's button: "deposit" (the party's second), "pick" (its box pick), "withdraw" (the box's first). */
         summary: String? = null,
+        /** A game whose names are read from its ROM: its MappedExpansionText (internal to shared/, hence by name). */
+        romText: String? = null,
     ) {
         val rom = RomFileReader.load(RETAIL_ROM_DIR + romFile) ?: return
         if (art) RomArt.extractTo(java.io.File(RETAIL_ROM_DIR + romFile).readBytes(), RomArt.dirOverride!!)
@@ -2197,6 +2210,12 @@ open class CompanionScreenshotTest {
         amethystV141 = cfg === NATIVE_AMETHYST_V1_4_1 // the Poller sets these with activeGame
         com.pokedaisy.app.companion.data.fireRedHack = com.pokedaisy.app.companion.data.fireRedHackFor(cfg)
         com.pokedaisy.app.companion.data.emeraldHack = com.pokedaisy.app.companion.data.emeraldHackFor(cfg)
+        romText?.let {
+            val text = Class.forName("com.pokedaisy.app.companion.data.MappedExpansionTextKt").getMethod("get$it").invoke(null)
+            val read = text.javaClass.methods.first { m -> m.name == "read" && m.parameterCount == 2 }
+            com.pokedaisy.app.companion.data.emeraldHack =
+                read.invoke(text, rom, java.io.File(RETAIL_ROM_DIR + romFile).length()) as com.pokedaisy.app.companion.data.HackText
+        }
         com.pokedaisy.app.companion.data.mariomonV13 = cfg === NATIVE_MARIOMON_V1_3
         com.pokedaisy.app.companion.data.quetzalV084 = cfg.quetzalV084
         com.pokedaisy.app.companion.data.rogueVanilla = cfg === com.pokedaisy.app.companion.data.NATIVE_EMERALD_ROGUE_VANILLA

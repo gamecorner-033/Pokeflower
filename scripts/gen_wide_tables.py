@@ -497,6 +497,18 @@ HACKS = [
              CAMERA_OFFSET=0x030012DC, OBJECT_EVENTS=0x02001694, SPRITES=0x0203A5EC, COORD_OFFSET=0x0203A166,
              COORD_OFFSET_Y=0x0203A168, SPRITE_ORDER=0x0203A124, GMAIN=0x03006960, CONTROLS_LOCKED=0x03001964,
              PAN_OFF=12)),
+    # Light and Shadow v2.0.4: expansion 1.15.2, Wishes of Tomorrow's recipe (find_wide_addrs.py on its own new game from the
+    # house and from Route 101, the same answer; PAN_OFF 12), gMapGroups through the current map's header, the controls lock
+    # the byte its ScriptContext_SetupScript (0x081F3E08) sets. The far-off people's tables from find_wide_objects.py (5 of 5
+    # live objects agree on the graphics table, its lock pair agrees).
+    dict(name="Light and Shadow v2.0.4", sha1="369aca7dca71596f8e6e9098c3c6e4faed86f329", family="EX",
+         save="light_and_shadow", boot_file="light_and_shadow_route.txt", script=0x081F3E09, script_ram=0x0203FC00, a=dict(
+             VMAP=0x0300250C, MAP_HEADER=0x02001AD4, MAP_GROUPS=0x08FED4DC, SAVE_BLOCK1_PTR=0x030051D0,
+             CAMERA_OFFSET=0x030012DC, OBJECT_EVENTS=0x020015C0, SPRITES=0x0203580C, COORD_OFFSET=0x02035386,
+             COORD_OFFSET_Y=0x02035388, SPRITE_ORDER=0x02035344, GMAIN=0x030066CC, CONTROLS_LOCKED=0x030016C8,
+             PAN_OFF=12, OBJ_GFX_INFO=0x08468894, OBJ_PALETTES=0x084623A4, OBJ_FACING=0x0845ED94,
+             ELEVATION_PRIO=0x0845F174, SPRITE_PAL_TAGS=0x03001830, OBJ_GFX_VAR_FROM=0xF0,
+             SB1_OFFSETS=0xC70 | 0x13DA << 16)),
     # Wishes of Tomorrow 1.3.2 / 1.3.0: 1.2.6 rebuilt, the two sharing their RAM (find_wide_addrs.py on 1.2.6's save in each,
     # a step up first: MUNEN VILLAGE's fence is under the player). The camera offset didn't move, most IWRAM +0x10 and the
     # sprites +0x290; the controls lock is again the byte its ScriptContext_SetupScript sets (its literal 0x03001718 + 4),

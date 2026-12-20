@@ -520,7 +520,7 @@ internal enum class MapLabelStyle(val width: Int, val height: Int) {
         private val EMERALD_FAMILY = setOf(
             GameKind.EMERALD, GameKind.EMERALD_SEAGLASS, GameKind.TMT2, GameKind.ROWE,
             GameKind.EMERALD_ROGUE, GameKind.HEART_AND_SOUL, GameKind.LAZARUS, GameKind.SOULGOLD,
-            GameKind.GLAZED, GameKind.IMPERIUM, GameKind.MARIOMON, GameKind.WISHES,
+            GameKind.GLAZED, GameKind.IMPERIUM, GameKind.MARIOMON, GameKind.WISHES, GameKind.LIGHT_AND_SHADOW,
             // Dreamstone Mysteries' TOWN MAP: its place name in a framed window bottom right, like Emerald's.
             GameKind.DREAMSTONE,
             // Team Rocket Edition: Emerald's region_map.c screen (its 2026 rebuild's seven maps).

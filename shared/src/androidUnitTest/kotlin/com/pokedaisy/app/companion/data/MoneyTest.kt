@@ -113,6 +113,7 @@ class MoneyTest {
         assertEquals(185092L, money("super_emerald", NATIVE_SUPER_EMERALD))   // retail Emerald's save, loaded in it
         // Petalburg Dynasty v1.9.1's new game (its LEADER CARD): SaveBlock1 +0x490 XOR SaveBlock2 +0xAC.
         assertEquals(3750L, money("petalburg_dynasty_v1_9_1", NATIVE_PETALBURG_DYNASTY_V1_9_1))
+        assertEquals(3000L, money("light_and_shadow", NATIVE_LIGHT_AND_SHADOW))
         // RougeRogue's run: its battle screen and pause menu show 1000 (SaveBlock1 +0x490 XOR SaveBlock2 +0xAC).
         assertEquals(1000L, money("rougerogue_trainer", NATIVE_ROUGEROGUE))
         assertEquals(1000L, money("rougerogue", NATIVE_ROUGEROGUE))

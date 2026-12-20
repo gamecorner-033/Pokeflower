@@ -172,6 +172,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Mercury | DE Beta 28 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Homestead | 1.0.1 ¹⁰⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Super Emerald | 1.8 ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | — | ✅ ¹²⁸ | — | ✅ ¹²³ | ◐ ¹²³ | — | ✅ ¹²⁸ | — | — | — | — | — | — | — |
+| Light and Shadow | 2.0.4 | ✅ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | — | ✅ ¹³⁰ | — | ✅ ¹³⁰ | ◐ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | ◐ ¹³⁰ | — | — | — | — | ✅ ³⁶ | — |
 | RougeRogue | 1.0.2 ¹²⁹ | n/a ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | n/a ¹²⁹ | n/a ¹²⁹ | — | n/a ¹²⁹ | n/a | n/a ¹²⁹ | n/a ¹²⁹ | — | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — | — ³⁶ | — |
 
@@ -2602,3 +2603,19 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     gBattlerPartyIndexes[0] 0 to 1 and the second Pokémon sent out). Its bag is Emerald's, holding the run's Poké Balls (the
     battle bag's count, 10 in wave 3, read the same); the other rewards are held items. No place name: every battle stands
     on one map whose section is LITTLEROOT TOWN, a name the game never shows, so the Poller leaves it out. No DEX, GUIDE or map.
+130. Light and Shadow v2.0.4 (`NATIVE_LIGHT_AND_SHADOW`, `GameKind.LIGHT_AND_SHADOW`, 2026-12-19; sha1 `369aca7d…`, CRC32
+    `7648783e`): pokeemerald-expansion 1.15.2 (32 MB BPEE, gcc, no source), on Homestead's path (note 105): its names, its own
+    types and its own type chart read from the ROM (`LIGHT_AND_SHADOW_ROM_TEXT`). No save of its own existed, so a new game was
+    played headless, its party, bag and Pokédex given by the game's own script commands, then saved in game. Addresses from a
+    build of expansion's 1.15.2 tag, each then read live. Battle input: the cursors walked by the D-pad and written (a written
+    move cell + A used that move), the five handlers read at the action menu, moves, bag, party and target screens (a wild
+    battle, a double and a three-Pokémon trainer), the switch on Emerald's list (DOWN, A, SHIFT sent slot 1 in). EXPAND by
+    Wishes of Tomorrow's recipe (note 90): 440 of 440 map and 1079 of 1079 battle frames exact, from the house and from Route
+    101, far-off people drawn. WILD ENCOUNTERS: the switch 0x02037818, about 3,800 frames of pacing in grass with none, a
+    battle at once without it. INSTANT TEXT, REUSABLE TMS, EXP SHARE and LOW HP BEEP find their code in the ROM (not played
+    through here); NO HMS NEEDED, FIELD POISON and ALWAYS CATCH don't. PC anywhere is special 63. FLY was checked to be the game's own before it was mapped: a script hands the HM
+    out and sets flag 0x6E, the one its party menu asks (no badge; without it the menu has no FLY), all sixteen Hoenn towns
+    have a landing spot on their own map and town scripts that mark them visited (its system flags sit 0x84 above Emerald's). Its
+    Fly map opened and refused an unvisited town; the shortcut landed at Littleroot, Oldale, Rustboro, Ever Grande and the
+    Battle Frontier with the controls free. Its own places past Hoenn's (0xD1 to 0xDD) aren't on its map. Left out: NEXT BOSS
+    (its story's order isn't known), the card, bag USE / GIVE / TAKE, BIKE / ROD, FREE FLIGHT and AREA's forms.

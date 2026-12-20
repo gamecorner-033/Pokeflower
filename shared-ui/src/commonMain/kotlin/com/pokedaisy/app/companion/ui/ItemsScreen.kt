@@ -941,6 +941,8 @@ private fun lightBagFor(game: GameKind, hgssPocket: Int = 0): BagPalette = when 
     GameKind.CERULEUM -> EmeraldBag
     GameKind.RECORDKEEPERS -> EmeraldBag
     GameKind.EMERALD_EX -> EmeraldBag
+    // Its bag screen is Emerald's (headless, in battle).
+    GameKind.LIGHT_AND_SHADOW -> EmeraldBag
     GameKind.FIRERED -> if (com.pokedaisy.app.companion.data.runningGhostGrey) GhostGreyBag else FireRedBag
     else -> FireRedBag
 }

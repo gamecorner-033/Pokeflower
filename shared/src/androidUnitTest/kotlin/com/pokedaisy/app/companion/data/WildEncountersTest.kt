@@ -77,6 +77,9 @@ class WildEncountersTest {
         // MELTING MILE with tall grass's behaviour 60 times, met nothing with the byte set and four battles without.
         "Pokemon Wishes of Tomorrow (v1.3.2).gba" to 0x02037B20L,
         "Pokemon Wishes of Tomorrow (v1.3.0).gba" to 0x02037B20L,
+        // Light and Shadow (expansion 1.15.2): set, ~3,800 frames of pacing in Route 101's grass met nothing; left alone, the
+        // same walk met a battle in its first steps.
+        "Pokemon Light and Shadow (v2.0.4).gba" to 0x02037818L,
         // Dreamstone Mysteries (expansion 1.11.2): checked headless - set, 160 steps in ROUTE 1's grass met nothing; left
         // alone, a PIDOVE came. Rolled by the field read since EXPAND's row (ROM_FEATURES' note 22).
         "Pokemon Dreamstone Mysteries.gba" to 0x02037F88L,

@@ -103,6 +103,7 @@ static const uint16_t SIZES_65b16b7c[] = {5, 123, 60, 66, 4, 6, 8, 10, 6, 8, 20,
 static const uint16_t SIZES_b01198aa[] = {5, 123, 60, 66, 4, 6, 8, 10, 6, 8, 20, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 5, 5, 1, 1, 1, 2, 1};
 static const uint16_t SIZES_f0632b49[] = {5, 123, 60, 66, 4, 6, 8, 10, 6, 8, 20, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 5, 5, 1, 1, 1, 2, 1};
 static const uint16_t SIZES_25c3d89f[] = {5, 123, 60, 66, 4, 6, 8, 10, 6, 8, 20, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 5, 5, 1, 1, 1, 2, 1};
+static const uint16_t SIZES_7648783e[] = {57, 5, 5, 6, 7, 8, 9, 7, 7, 14, 8, 17, 10, 23, 13, 15, 15, 2, 2, 2, 3, 1, 1, 1, 108, 61, 89, 2, 1, 13, 1, 1, 3, 65};
 static const uint16_t SIZES_4499ae2f[] = {54, 5, 5, 6, 7, 7, 8, 7, 7, 13, 8, 17, 10, 24, 13, 13, 14, 2, 2, 2, 3, 1, 1, 1, 86, 44, 12, 2, 1, 13, 1, 1, 3, 3};
 static const uint16_t SIZES_6f3d0145[] = {54, 5, 5, 6, 7, 7, 8, 7, 7, 13, 8, 17, 10, 24, 13, 13, 14, 2, 2, 2, 3, 1, 1, 1, 86, 44, 12, 2, 1, 13, 1, 1, 3, 3};
 static const uint16_t SIZES_263a1187[] = {57, 5, 6, 7, 8, 9, 10, 8, 8, 15, 9, 18, 11, 24, 14, 16, 17, 2, 2, 2, 3, 1, 1, 1, 126, 61, 94, 2, 1, 13, 1, 1, 3, 1};
@@ -258,6 +259,7 @@ const struct pd_area_tables pd_area_tables[] = {
     {0xb01198aau, 0x083526A8u, 0x00000000u, SIZES_b01198aa, 43, {640, 640, 7}, {0, 0, 0}, 26, 16, 0x3FF, false, 0x00000000u, 1000, false, false}, // Pokemon Let's Go Eevee.gba
     {0xf0632b49u, 0x083526A8u, 0x00000000u, SIZES_f0632b49, 43, {640, 640, 7}, {0, 0, 0}, 26, 16, 0x3FF, false, 0x00000000u, 1000, false, false}, // Pokemon Let's Go Pikachu (Translation Only).gba
     {0x25c3d89fu, 0x083526A8u, 0x00000000u, SIZES_25c3d89f, 43, {640, 640, 7}, {0, 0, 0}, 26, 16, 0x3FF, false, 0x00000000u, 1000, false, false}, // Pokemon Let's Go Pikachu.gba
+    {0x7648783eu, 0x08FED4DCu, 0x00000000u, SIZES_7648783e, 34, {512, 512, 6}, {0, 0, 0}, -1, 16, 0x3FF, false, 0x08346848u, 500, true, false}, // Pokemon Light and Shadow (v2.0.4).gba
     {0x4499ae2fu, 0x08308588u, 0x00000000u, SIZES_4499ae2f, 34, {512, 512, 6}, {0, 0, 0}, -1, 16, 0x3FF, false, 0x00000000u, -1, false, false}, // Pokemon Light Platinum (Light Platinum+) (2026-07-25).gba
     {0x6f3d0145u, 0x08308588u, 0x00000000u, SIZES_6f3d0145, 34, {512, 512, 6}, {0, 0, 0}, -1, 16, 0x3FF, false, 0x00000000u, -1, false, false}, // Pokemon Light Platinum (Light Platinum+).gba
     {0x263a1187u, 0x08CDEC28u, 0x00000000u, SIZES_263a1187, 34, {512, 512, 6}, {0, 0, 0}, -1, 16, 0x3FF, false, 0x00000000u, 500, true, false}, // Pokemon Modern Emerald (v3.6).gba
@@ -310,4 +312,4 @@ const struct pd_area_tables pd_area_tables[] = {
     {0x6b1d4a0fu, 0x086986B0u, 0x00000000u, SIZES_6b1d4a0f, 51, {512, 512, 6}, {0, 0, 0}, -1, 16, 0x3FF, false, 0x0830E210u, 500, true, false}, // Super Mariomon (v1.5.2 Anniversary).gba
     {0x771cf10au, 0x08B787ACu, 0x00000000u, SIZES_771cf10a, 46, {640, 640, 7}, {0, 0, 0}, 26, 16, 0x3FF, false, 0x00000000u, -1, false, false}, // Yu-Gi-Oh POKeDUEL (v4.0.6).gba
 };
-const int pd_area_tables_count = 153;
+const int pd_area_tables_count = 154;

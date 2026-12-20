@@ -119,6 +119,7 @@ The pages a game gets depend on how much of it has been mapped. The [supported g
 | Elite Redux | The wild Pokémon in HERE. Its gym leaders pick one of several teams when the battle starts, so there's no NEXT BOSS |
 | Epsilon Emerald | The wild Pokémon in HERE. Its gym leaders pick their team from a bigger group when the battle starts, so there's no NEXT BOSS |
 | Team Rocket Edition: Dragonsden Version | The wild Pokémon in HERE. Its story takes you around in its own order, so there's no NEXT BOSS yet |
+| Light and Shadow | The wild Pokémon in HERE. Its story goes its own way, so there's no NEXT BOSS yet |
 | Wishes of Tomorrow | The wild Pokémon in HERE, swapped the way your save swaps them when you play with its randomizer on. Its story takes you around its own region in its own order, so there's no NEXT BOSS yet |
 | Emerald Rogue, R.O.W.E., PureRed, PureBlue, PureGreen, Brown, Crystal Clear, Prism, Ambrosia, Gold and Silver in languages other than English | No guide yet |
 

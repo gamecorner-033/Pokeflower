@@ -4992,6 +4992,79 @@ val NATIVE_LAZARUS = NATIVE_EMERALD.copy(
     missions = MISSIONS_LAZARUS,
 )
 
+// ---- gamedata/gen3/hacks/light_and_shadow.toml ----
+
+// Pokémon Light and Shadow v2.0.4 (32 MB, BPEE, sha1 369aca7d…; CRC32 7648783E): pokeemerald-expansion 1.15.2 (its RHHEXP
+// block), gcc, no source. Mapped headless from a new game played in it (`light_and_shadow`: five Pokémon and an egg in
+// KITSUNE VILLAGE, saved in game). Every RAM global is the engine sites' unanimous answer from its own code
+// (scripts/gen_engine_sites.py --rom), agrees with a plain build of the expansion's 1.15.2 tag matched function by function,
+// and was read in the dumps:
+// - gPlayerParty 0x02031E9C / gPlayerPartyCount 0x02031C3D / gEnemyParty 0x02031C44: vanilla's 100-byte encrypted mons with
+// expansion's packing (species / moves 11 bits, PP 7, held item 10); the party screen shows the same six.
+// - gSaveBlock1Ptr / 2Ptr 0x030051D0 / 0x030051CC; money SB1+0x490 XOR SB2+0xAC (3000). gMain 0x030066CC.
+// - gMapHeader 0x02001AD4 (mapsec 0xD1), gObjectEvents 0x020015C0, gBagPockets 0x02006B50: Emerald's five pockets.
+// - Battle (a scripted wild battle, trainer 938's three, trainer 989's double): gBattleTypeFlags 0x020000AC, gBattlersCount
+// 0x020000B2, gBattlerPartyIndexes 0x02000144, gBattlerPositions 0x02000238, gBattleMons 0x0200041C (WISHES_BATTLE_MON:
+// 0x88 bytes), gBattleStruct 0x020000B4 with monToSwitchIntoId at +0xE5 ("is about to send out" his third: 2 for the foe,
+// 6 for the rest), the cursors 0x020003A8 / 0x020003AC (RIGHT 0 -> 1; DOWN in the moves 0 -> 2; a written move cell + A
+// used that move). gBattlerControllerFuncs 0x030023F8: the action / move / bag / party / target handlers each read in
+// their menu. gPartyMenu 0x02031B90, Emerald's list (DOWN walked slotId 0 -> 1 -> 2; A, SHIFT on slot 1 sent it in).
+// - Icons: gSpeciesInfo 0x086C8BD0 (0x104-byte entries, iconSprite +0x68, iconPalIndex +0x8A; 1745 species, 1746 its egg
+// entry), gMonIconPaletteTable 0x08D0E0AC; gItemsInfo 0x0867E4AC (0x2C-byte entries).
+// Names, types and the type chart (its own 15 types) are read from the ROM: LIGHT_AND_SHADOW_ROM_TEXT.
+val NATIVE_LIGHT_AND_SHADOW = NativeConfig(
+    movesInfoBase = 0x0869E264L,
+    movesInfoStride = 0x44,
+    itemDescs = ItemDescTable(0x0867E4C0L, 0x2C, -8, count = 876),
+    playerParty = 0x02031E9CL,
+    playerPartyCount = 0x02031C3DL,
+    enemyParty = 0x02031C44L,
+    gMain = 0x030066CCL,
+    saveBlock1Ptr = 0x030051D0L,
+    saveBlock2Ptr = 0x030051CCL,
+    encryptionKeyOff = 0xACL,
+    moneyOff = 0x490L,
+    playerGenderOff = 0x08L,
+    objectEvents = 0x020015C0L,
+    mapHeader = 0x02001AD4L,
+    bagPockets = 0x02006B50L,
+    bagPocketCount = 5,
+    bagPocketOrder = EMERALD_BAG_POCKET_ORDER,
+    speciesMask = 0x7FF,
+    moveMask = 0x7FF,
+    ppMask = 0x7F,
+    heldItemMask = 0x3FF,
+    battleTypeFlags = 0x020000ACL,
+    battlersCount = 0x020000B2L,
+    battlerPartyIndexes = 0x02000144L,
+    battlerPositions = 0x02000238L,
+    battleMons = 0x0200041CL,
+    battleMonLayout = WISHES_BATTLE_MON,
+    battleStructPtr = 0x020000B4L,
+    monToSwitchIntoOff = 0xE5,
+    actionCursor = 0x020003A8L,
+    moveCursor = 0x020003ACL,
+    battlerControllerFuncs = 0x030023F8L,
+    handleInputChooseAction = 0x0805CB9DL,
+    handleInputChooseMove = 0x0805BA9DL,
+    completeWhenChoseItem = 0x0805A2C5L,
+    waitForMonSelection = 0x0805A311L,
+    handleInputChooseTarget = 0x0805B5A5L,
+    partyMenu = 0x02031B90L,
+    eggSpecies = 1746,
+    monIconTable = 0x086C8C38L, // gSpeciesInfo[0].iconSprite
+    monIconStride = 0x104,
+    monIconPaletteIndices = 0x086C8C5AL, // gSpeciesInfo[0].iconPalIndex
+    monPalIdxStride = 0x104,
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x08D0E0ACL,
+    itemIconTable = 0x0867E4D0L, // gItemsInfo[0].icon
+    itemIconStride = 0x2C,
+    itemPalCompressed = false,
+    pokedex = POKEDEX_LIGHT_AND_SHADOW,
+    guideTables = GUIDE_TABLES_LIGHT_AND_SHADOW,
+)
+
 // ---- gamedata/gen3/hacks/light_platinum.toml ----
 
 // Pokémon Light Platinum+ (sha1 06efa797…, 16 MB under retail Ruby's own header: AXVE rev 0): WesleyFG's Light Platinum with
@@ -7918,6 +7991,7 @@ internal fun kitBaseConfig(key: String): NativeConfig? = when (key) {
     "journey" -> NATIVE_JOURNEY
     "journey_v1_0_4" -> NATIVE_JOURNEY_V1_0_4
     "lazarus" -> NATIVE_LAZARUS
+    "light_and_shadow" -> NATIVE_LIGHT_AND_SHADOW
     "light_platinum" -> NATIVE_LIGHT_PLATINUM
     "light_platinum_b" -> NATIVE_LIGHT_PLATINUM_B
     "mariomon_v1_5_1" -> NATIVE_MARIOMON_V1_5_1
@@ -8087,6 +8161,7 @@ internal val KIT_BASE_KEYS: List<String> = listOf(
     "journey",
     "journey_v1_0_4",
     "lazarus",
+    "light_and_shadow",
     "light_platinum",
     "light_platinum_b",
     "mariomon_v1_5_1",

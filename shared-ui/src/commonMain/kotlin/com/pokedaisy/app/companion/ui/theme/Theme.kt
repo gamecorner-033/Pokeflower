@@ -368,6 +368,10 @@ object AppColors {
         // Pokémon Brown's own (with Prism's Gas, Sound and Tri): WOOD, WIND, ABNORMAL - ours; its BIRD as Flying.
         "Wood" to Color(0xFF8C7A3C), "Wind" to Color(0xFF8CC8B0), "Abnormal" to Color(0xFFB0689C),
         "Bird" to Color(0xFFA890F0),
+        // Pokémon Light and Shadow's own, ours: each near the usual type it took over from.
+        "Beast" to Color(0xFFB08868), "Air" to Color(0xFF90B0E8), "Blight" to Color(0xFF9850A0), "Earth" to Color(0xFFC8A850),
+        "Metal" to Color(0xFFA8A8C0), "Sylvan" to Color(0xFF60B058), "Magic" to Color(0xFFF070A8), "Light" to Color(0xFFE8C860),
+        "Stellar" to Color(0xFF60B0B8),
     )
 
     /** By the game's own type name: title-cased ("Fire"), or Gen 1's capitals ("FIRE", and its unused BIRD as Flying). */
@@ -553,8 +557,8 @@ private val FIRERED_BACKDROP = intArrayOf(0xFF4AADA5.toInt(), 0xFF398C8C.toInt()
 private fun backdropColors(game: GameKind): IntArray? = when (game) {
     GameKind.EMERALD_ROGUE -> intArrayOf(0xFF080029.toInt(), 0xFF100042.toInt(), 0xFF080029.toInt())
     GameKind.GAIA -> intArrayOf(0xFF63BD7B.toInt(), 0xFF529C6B.toInt(), 0xFF42845A.toInt())
-    // Glazed's and Quetzal's party menus have the same olive stripes.
-    GameKind.TMT2, GameKind.GLAZED, GameKind.QUETZAL -> intArrayOf(0xFFCED67B.toInt(), 0xFFB5B55A.toInt(), 0xFF8C9C29.toInt())
+    // Glazed's, Quetzal's and Light and Shadow's party menus have the same olive stripes.
+    GameKind.TMT2, GameKind.GLAZED, GameKind.QUETZAL, GameKind.LIGHT_AND_SHADOW -> intArrayOf(0xFFCED67B.toInt(), 0xFFB5B55A.toInt(), 0xFF8C9C29.toInt())
     GameKind.EMERALD_SEAGLASS -> IntArray(3) { 0xFF4A4A63.toInt() }
     GameKind.LAZARUS -> IntArray(3) { 0xFFFFFFFF.toInt() }
     // Imperium's party grid: grey / near-black rows.

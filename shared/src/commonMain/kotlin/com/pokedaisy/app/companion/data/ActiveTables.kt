@@ -54,6 +54,9 @@ enum class GameKind { FIRERED, EMERALD, UNBOUND, GAIA, RADICAL_RED, ODYSSEY, HEA
     SUPER_EMERALD,
     /** Pokémon RougeRogue (expansion 1.16.4, a battle-only roguelike): its names read from its ROM ([ROUGEROGUE_ROM_TEXT]). */
     ROUGEROGUE,
+    /** Pokémon Light and Shadow (expansion 1.15.2, types and a type chart of its own): its names, types and chart read from its
+     * ROM ([LIGHT_AND_SHADOW_ROM_TEXT]). */
+    LIGHT_AND_SHADOW,
     /** A pokeemerald-expansion hack with no config of its own, read by itself ([ExpansionAuto]): its names from its ROM. */
     EXPANSION }
 
@@ -414,7 +417,7 @@ val runningLightPlatinumB: Boolean get() = runningEmeraldHack === hackTextLightP
 
 internal val GameKind?.usesMappedExpansion: Boolean
     get() = this == GameKind.CRESTFALL || this == GameKind.PETALBURG_DYNASTY || this == GameKind.EXPANSION || this == GameKind.JOURNEY || this == GameKind.HOMESTEAD ||
-        this == GameKind.SUPER_EMERALD || this == GameKind.ROUGEROGUE ||
+        this == GameKind.SUPER_EMERALD || this == GameKind.ROUGEROGUE || this == GameKind.LIGHT_AND_SHADOW ||
         (this == GameKind.HEART_AND_SOUL && activeNativeConfig === NATIVE_HEART_AND_SOUL_DE)
 
 internal val mappedExpansionText: HackText? get() = emeraldHack?.takeIf { activeGame.usesMappedExpansion }
@@ -860,7 +863,7 @@ val activeTypeEffectiveness: Map<Int, Int> get() = when {
     ceruleum -> typeEffectivenessCeruleum
     recordKeepers -> typeEffectivenessRecordKeepers
     platinumEmerald -> typeEffectivenessPlatinumEmerald
-    gen3Evolved || activeGame.usesMappedExpansion -> typeEffectivenessGen3Evolved
+    gen3Evolved || activeGame.usesMappedExpansion -> mappedExpansionText?.typeChart ?: typeEffectivenessGen3Evolved
     hnsLegends -> typeEffectivenessHnsLegends
     dreamstone -> typeEffectivenessDreamstone
     emeraldEx -> typeEffectivenessEmeraldEx
@@ -907,7 +910,7 @@ val activeTypeNames: Map<Int, String> get() = when {
     ceruleum -> typeNamesCeruleum
     recordKeepers -> typeNamesRecordKeepers
     platinumEmerald -> typeNamesPlatinumEmerald
-    gen3Evolved || activeGame.usesMappedExpansion -> typeNamesGen3Evolved
+    gen3Evolved || activeGame.usesMappedExpansion -> mappedExpansionText?.typeNames?.takeIf { it.isNotEmpty() } ?: typeNamesGen3Evolved
     hnsLegends -> typeNamesHnsLegends
     dreamstone -> typeNamesDreamstone
     emeraldEx -> typeNamesEmeraldEx
@@ -935,7 +938,7 @@ private val activeMapSecDataBase: Map<Int, MapSecInfo> get() = localText?.mapSec
     emerald -> runningEmeraldHack?.emeraldMapSecsMerged ?: mapSecDataEmerald
     seaglass || tmt2 -> mapSecDataEmerald
     // Own regions' names, text-only (no region-map image yet).
-    activeGame.usesMappedExpansion -> emptyMap()
+    activeGame.usesMappedExpansion -> mappedExpansionText?.mapSecBoxes.orEmpty()
     hns -> mapSecDataHns
     lazarus -> mapSecDataLazarus
     soulGold -> mapSecDataSoulGold
@@ -1064,6 +1067,8 @@ private val regionMapImagesRechargedEmerald = arrayOf("recharged_emerald")
 val activeRegionMapImages: Array<String> get() = when {
     // A game kit's own map ([KitRegionMaps], drawn from the ROM), before its game's kind's.
     KitRegionMaps.current != null -> arrayOf(KitRegionMaps.current!!.image)
+    // Light and Shadow's PokéNav map is Emerald's Hoenn (its cursor grid byte for byte).
+    activeGame == GameKind.LIGHT_AND_SHADOW -> regionMapImagesEmerald
     mercury || activeGame.usesMappedExpansion -> emptyArray()
     redBlue && gen1Gen2Graphics -> arrayOf(Gen1Art.RED_GEN2_GRAPHICS_TOWN_MAP_NAME)
     redBlue && gen1Shin -> arrayOf(Gen1Art.SHIN_RED_TOWN_MAP_NAME)
@@ -1226,6 +1231,7 @@ fun GameKind.displayName(): String = when (this) {
     GameKind.HOMESTEAD -> "Pokémon Homestead"
     GameKind.SUPER_EMERALD -> "Pokémon Super Emerald"
     GameKind.ROUGEROGUE -> "Pokémon RougeRogue"
+    GameKind.LIGHT_AND_SHADOW -> "Pokémon Light and Shadow"
     GameKind.EXPANSION -> "ROM hack"
     GameKind.PETALBURG_DYNASTY -> "Pokémon Petalburg Dynasty"
     GameKind.WISHES -> "Pokémon Wishes of Tomorrow"

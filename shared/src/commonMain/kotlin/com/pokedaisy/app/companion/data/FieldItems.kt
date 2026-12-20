@@ -783,6 +783,41 @@ val FIELD_ITEMS_DREAMSTONE = FieldItemFns(
 )
 
 /**
+ * Light and Shadow v2.0.4 (pokeemerald-expansion 1.15.2, no source): functions found from a build of that tag (by code or
+ * by the calls they share), then each run headless on its new game. FLY is the game's own: its party menu offers it once
+ * flag 0x6E is set, which the script that hands out the HM sets (its IsFieldMoveUnlocked_Fly, 0x0813A270, asks that flag
+ * or the HM in the bag, no badge), and not before. GetMapsecType says CITY_CANFLY for a visited Hoenn town alone (its
+ * flags sit 0x84 above Emerald's: 0x8F3 on). Its Fly map opened and turned an unvisited town away; the shortcut landed in
+ * front of Oldale's, Rustboro's, Ever Grande's and the Battle Frontier's Pokemon Centers and Littleroot's house with the
+ * field free. sMapHealLocations' Kanto rows name maps this game hasn't got, so the table stops at Ever Grande.
+ * PC anywhere: special 63, the menu, its boxes and back to a free field. No bag functions (0 = not checked).
+ */
+val FIELD_ITEMS_LIGHT_AND_SHADOW = FieldItemFns(
+    varGet = 0x08118EECL, varSet = 0x08118F78L, checkBagHasItem = 0, removeBagItem = 0,
+    fieldControlsLocked = 0x081F3D6CL, repelVar = 0, items = 0,
+    codeCrcs = listOf(0x6CBAC3D0L, 0x71D660ADL, 0xB8251590L),
+    party = PartyItemFns(
+        getMonData = 0x081AD754L, setMonData = 0x081AEC4CL, itemNoEffect = null, itemEffect = 0, addBagItem = 0,
+        party = 0x02031E9CL, partyCount = 0x02031C3DL, scratch = 0x0203FFF0L, itemCount = 0, unholdablePockets = emptySet(),
+        codeCrcs = listOf(0xE88B4907L, 0xD454A035L),
+    ),
+    bagActions = false,
+    pc = PcFns(0x081F3E08L, 63, 0x08279E5CL, 0x081CB80DL, listOf(0xCD26450AL, 0x6F7C4A3EL), requireFreeScratch = true),
+    fly = FlyFns(
+        flagGet = 0x08119140L, badgeFlag = 0x6E, setUpFieldMoveFly = 0x0819B724L, getMapsecType = 0x081E4C80L,
+        fadeScreen = 0x081474B4L, lockControls = 0x081F3D4CL, unlockControls = 0x081F3D60L, setFlyWarpDestination = 0,
+        partyMenuSlotId = 0x02031B99L, destinations = 0x08D23288L, firstMapsec = 0, count = 16,
+        codeCrcs = listOf(0x8DCF82E1L, 0xF4AA6E1BL, 0xAB9B259CL, 0xBEB09F41L, 0xEE05208FL, 0x228AFB04L, 0x32F3A1AEL, 0xF9EAC040L, 0x174461ACL),
+        flyTypes = setOf(2, 4), extraMapsecs = listOf(58), monMoveField = 20, monEggField = 54,
+        healWarp = HealWarp(
+            toHealLocation = 0x0818E328L, toMapWarp = 0x0818E298L, returnToField = 0x08136F08L,
+            saveBlock2Ptr = 0x030051CCL, special = mapOf(15 to 11, 58 to 22),
+            genderMapsec = 0, maleHeal = 12, femaleHeal = 13,
+        ),
+    ),
+)
+
+/**
  * Emerald Seaglass v3.0 (pokeemerald-expansion, no source, Lazarus's build of it: its RAM a few bytes off Lazarus's): every
  * function ported from Lazarus's verified table by masked code, else through its callers' BLs (votes), the 1.10 reference
  * agreeing; RAM and ROM data by the matched functions' pool words. Hoenn's 50-row sMapHealLocations, so Emerald's FLY rules
@@ -1311,6 +1346,7 @@ private fun fieldItemsByKind(kind: GameKind?, gameCode: String, revision: Int): 
     GameKind.IMPERIUM -> FIELD_ITEMS_IMPERIUM.takeIf { gameCode == "BPEE" }
     GameKind.LAZARUS -> FIELD_ITEMS_LAZARUS.takeIf { gameCode == "BPEE" }
     GameKind.DREAMSTONE -> FIELD_ITEMS_DREAMSTONE.takeIf { gameCode == "BPEE" }
+    GameKind.LIGHT_AND_SHADOW -> FIELD_ITEMS_LIGHT_AND_SHADOW.takeIf { gameCode == "BPEE" }
     GameKind.EMERALD_SEAGLASS -> FIELD_ITEMS_SEAGLASS.takeIf { gameCode == "BPEE" }
     GameKind.EMERALD_EX -> FIELD_ITEMS_EMERALD_EX.takeIf { gameCode == "BPEE" }
     GameKind.TMT2 -> FIELD_ITEMS_TMT2.takeIf { gameCode == "BPEE" }

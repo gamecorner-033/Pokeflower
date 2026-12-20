@@ -807,6 +807,8 @@ fun partySlotStyleFor(game: GameKind): PartySlotStyle? = when (game) {
     GameKind.WISHES -> EliteReduxPartyStyle
     // Emerald Ex's party menu is Emerald's slots and list in mixed case (headless, its battle party screen).
     GameKind.EMERALD_EX -> EliteReduxPartyStyle
+    // So is Light and Shadow's, on its olive stripes (Theme's backdropColors).
+    GameKind.LIGHT_AND_SHADOW -> EliteReduxPartyStyle
     GameKind.HEART_AND_SOUL, GameKind.HNS_LEGENDS -> HeartAndSoulPartyStyle
     // Unbound FR redrew "HP" / "Lv" as "PV" / "N." and its status icons (GitHub #227): its own art, English's layout.
     GameKind.UNBOUND -> if (romGameCode == com.pokedaisy.app.companion.data.UNBOUND_FR_TEXT) UnboundFrPartyStyle else UnboundPartyStyle
