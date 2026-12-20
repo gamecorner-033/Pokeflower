@@ -94,10 +94,17 @@ fun moveStats(id: Int): MoveStats? = if (activeGame.isN3ds) ownMoveFacts?.stats?
     // table stands in for retail's, as a randomized cart's does. Its moves aren't vanilla, so the check below would
     // otherwise drop it and the advice, the categories and the damage ranges would all go quiet.
     else hackMoveStats?.let { it.getOrNull(id)?.takeIf { id > 0 } }
+    // A pokeemerald-expansion game's own, read from its move table.
+    ?: ExpansionMoveFacts.current?.stats(id)
     ?: if (!movesAreVanilla) null
     else runningRandomized?.moveStats?.let { it.getOrNull(id)?.takeIf { id > 0 } }
     // Emerald Legacy rebalanced ~130 moves (accuracy, PP, a few effects): its own table, read from its ROM.
     ?: (if (emeraldLegacy) moveStatsEmeraldLegacy else vanillaMoveStats).getOrNull(id)?.takeIf { id > 0 }
+
+/** What move [id] does in the game's own words, read from its ROM or cart; null where the companion words it
+ * itself (from [MoveStats.effect]) or doesn't know. */
+fun moveDescription(id: Int): String? =
+    if (activeGame.isN3ds) ownMoveFacts?.description?.invoke(id) else ExpansionMoveFacts.current?.description(id)
 
 /** The original games' HMs (CUT, FLY, SURF, STRENGTH, FLASH, ROCK SMASH, WATERFALL, DIVE): the
  * game won't let a Pokémon forget one, so the advice never suggests it. */

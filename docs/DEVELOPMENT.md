@@ -1317,6 +1317,12 @@ down; Heart and Soul 2.0.6's `battle_util.c`). Paralysis still quarters Speed: H
 to GEN_3 (a hack picks it, so it isn't the engine's). The CFRU hacks (Unbound, Radical Red) have a split too and
 aren't read yet.
 
+The same table gives each move's accuracy, PP, priority and the game's own description (`ExpansionMoveFacts`, read beside
+it; `moveStats` / `moveDescription`): accuracy in the low 7 bits at +0x0C, PP at +0x0E, the priority's four signed bits found
+by moves whose sign never changes (their place moves with the build). It's taken on its shape, every accuracy up to 100 and
+every PP up to 64, since hacks rebalance the values. `MoveStats.effect` stays empty there: the numbers come from
+`ExpansionMoveEffects`, the words from the ROM.
+
 ### Item descriptions (ITEMS tab)
 
 The games' item descriptions aren't bundled (they're the games' own prose; item

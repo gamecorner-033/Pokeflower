@@ -2636,9 +2636,12 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     special 63. **FLY isn't the game's own, so there's no button**: its story is 12 maps (group 35 and 34.0) whose scripts hand out
     no HM and no badge and mark no town visited, and with Fly taught by hand its party menu answers that a new badge is needed.
     WILD ENCOUNTERS and the code helpers (INSTANT TEXT, REUSABLE TMS, NO HMS NEEDED...) don't find their code in this build.
+    STEADY music has a song call of its own shape there (`M4aSongs`: 0x0817E7CC, gSongTable 0x08ED39AC; song 350 played through it
+    headless). Battle INFO's damage ranges were held against the game: ten plain hits of one move all inside the range, the one past
+    it called a critical hit (`ExpansionMoveFactsTest`).
     Its places took over Hoenn's section numbers and its PokéNav still shows Emerald's Hoenn map with their names on Hoenn's
-    spots (opened headless), which isn't its world: left out, so MAP is the place's own map (AREA). The
-    bike and surf flags are read (gPlayerAvatar, 0x260 past gObjectEvents), never seen set. Left out: NEXT BOSS (its story hasn't
+    spots (opened headless), which isn't its world: left out, so MAP is the place's own map (AREA), the player on it a
+    red arrow of ours (`PlayerArrow`: its hero is its own, so no head of ours fits). The bike and surf flags are read (gPlayerAvatar, 0x260 past gObjectEvents), never seen set. Left out: NEXT BOSS (its story hasn't
     been followed), the card, bag USE / GIVE / TAKE.
 132. Wild Indigo v1.0.2 (`NATIVE_WILD_INDIGO`, `GameKind.WILD_INDIGO`, 2026-12-19; sha1 `f6229466…`, CRC32 `21f7c396`):
     pokeemerald-expansion 1.16.0 (32 MB BPEE, gcc, no source), on Light and Shadow's path (note 130): its names read from the ROM

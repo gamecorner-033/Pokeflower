@@ -140,6 +140,7 @@ open class CompanionScreenshotTest {
     fun game() {
         activeGame = GameKind.FIRERED
         com.pokedaisy.app.companion.data.MoveSplit.use(null)
+        com.pokedaisy.app.companion.data.ExpansionMoveFacts.use(null)
         // A retail() shot of another language leaves its ROM's globals behind (Japanese type names on SUGGESTIONS).
         romLanguage = 'E'
         romGameCode = ""
@@ -1607,13 +1608,15 @@ open class CompanionScreenshotTest {
     @Test fun lightAndShadowBattleMenu() = lightAndShadow("light_and_shadow_battle", "BATTLE", controls = true)
 
     // Fire of Sky v1.0.3 (expansion 1.13.4): the headless new game and its scripted battle.
-    private fun fireOfSky(fixture: String, tab: String, controls: Boolean = false) = retail(fixture,
+    private fun fireOfSky(fixture: String, tab: String, controls: Boolean = false, movePage: Int? = null) = retail(fixture,
         com.pokedaisy.app.companion.data.NATIVE_FIRE_OF_SKY, "Pokemon Fire of Sky (v1.0.3).gba",
-        GameKind.FIRE_OF_SKY, tab, art = true, controls = controls, romText = "FIRE_OF_SKY_ROM_TEXT", areaMap = tab == "MAP")
+        GameKind.FIRE_OF_SKY, tab, art = true, controls = controls, romText = "FIRE_OF_SKY_ROM_TEXT", areaMap = tab == "MAP" || tab == "HOME", movePage = movePage)
     @Test fun fireOfSkyParty() = fireOfSky("fire_of_sky", "PARTY")
     @Test fun fireOfSkyItems() = fireOfSky("fire_of_sky", "ITEMS")
     @Test fun fireOfSkyMap() = fireOfSky("fire_of_sky", "MAP")
     @Test fun fireOfSkyMapRoute() = fireOfSky("fire_of_sky_route", "MAP")
+    @Test fun fireOfSkyMove() = fireOfSky("fire_of_sky", "PARTY", movePage = 1)
+    @Test fun fireOfSkyHome() = withHomeTab { fireOfSky("fire_of_sky_route", "HOME") }
     @Test fun fireOfSkyDex() = fireOfSky("fire_of_sky", "DEX")
     @Test fun fireOfSkyBattle() = fireOfSky("fire_of_sky_battle", "BATTLE")
     @Test fun fireOfSkyBattleMenu() = fireOfSky("fire_of_sky_battle", "BATTLE", controls = true)
@@ -2228,6 +2231,8 @@ open class CompanionScreenshotTest {
         romText: String? = null,
         /** The place's AREA map, read from the ROM (a game with no region map opens MAP on it). */
         areaMap: Boolean = false,
+        /** The first Pokémon's summary, this move's page open. */
+        movePage: Int? = null,
     ) {
         val rom = RomFileReader.load(RETAIL_ROM_DIR + romFile) ?: return
         if (art) RomArt.extractTo(java.io.File(RETAIL_ROM_DIR + romFile).readBytes(), RomArt.dirOverride!!)
@@ -2258,6 +2263,9 @@ open class CompanionScreenshotTest {
         // An expansion game's move categories (the Poller reads them once the game's known).
         com.pokedaisy.app.companion.data.MoveSplit.use(com.pokedaisy.app.companion.data.MoveSplit.read(
             rom, cfg.movesInfoBase, cfg.movesInfoStride, com.pokedaisy.app.companion.data.activeMoveData))
+        com.pokedaisy.app.companion.data.ExpansionMoveFacts.use(com.pokedaisy.app.companion.data.MoveSplit.categories?.let {
+            com.pokedaisy.app.companion.data.ExpansionMoveFacts.read(rom, cfg.movesInfoBase, cfg.movesInfoStride, it.size)
+        })
         val t = readNativeTelemetry(rom.withRam(FixtureMemoryReader.load(fixture)), cfg)
         val v = buildSnapshotView(t).copy(game = kind)
         com.pokedaisy.app.companion.data.activeAreaMapCrc =
@@ -2307,7 +2315,8 @@ open class CompanionScreenshotTest {
                 ?.let { com.pokedaisy.app.companion.data.MoveLearning.best(it) } != null
         } ?: tms.firstOrNull()
         snapshot {
-            if (learn) AppTheme { MonDetailScreen(v.party, learnAt, {}, {}, learn = ctx, initialLearnPick = learnPick) }
+            if (movePage != null) AppTheme { MonDetailScreen(v.party, 0, {}, {}, initialMove = movePage) }
+            else if (learn) AppTheme { MonDetailScreen(v.party, learnAt, {}, {}, learn = ctx, initialLearnPick = learnPick) }
             else if (tmRow) AppTheme {
                 // The TMs & HMs alone, so their rows ("TM06 TOXIC") show above the bar.
                 ItemsScreen(

@@ -26,6 +26,7 @@ class TelemetrySampler {
         RomMissionText.clear()
         MoveSplit.use(null)
         ExpansionMoveEffects.use(null)
+        ExpansionMoveFacts.use(null)
     }
 
     private var kind: GameKind? = null
@@ -673,6 +674,10 @@ class TelemetrySampler {
                 // ... and each move's effect, learned from the same table (only where its categories checked out).
                 ExpansionMoveEffects.use(
                     if (cfg != null && split != null) ExpansionMoveEffects.read(reader, cfg.movesInfoBase, cfg.movesInfoStride, split.size) else null
+                )
+                // ... and its accuracy, PP, priority and the game's own words for it.
+                ExpansionMoveFacts.use(
+                    if (cfg != null && split != null) ExpansionMoveFacts.read(reader, cfg.movesInfoBase, cfg.movesInfoStride, split.size) else null
                 )
             }
 

@@ -322,7 +322,9 @@ fun AreaMapPane(
                 }
                 if (onFloor) {
                     val p = playerPx()
-                    drawHead(headImage, left + p.x * s, top + p.y * s, maxOf(s, gbaPx), style.cursorColor)
+                    // The arrow is smaller than a head: half as big again, still whole screen pixels.
+                    val least = if (headImage != null) gbaPx else round(gbaPx * 1.5f)
+                    drawHead(headImage, left + p.x * s, top + p.y * s, maxOf(s, least), snapshot.facingDirection)
                 }
             }
         }
@@ -391,8 +393,9 @@ private fun DrawScope.drawMarker(kind: AreaMarkers.Kind, cx: Float, cy: Float, p
 /** How dim a marker is once the save has taken what it marks. */
 private const val MARKER_TAKEN_ALPHA = 0.35f
 
-/** The player's region-map head centred on (cx, cy), [px] screen pixels a head pixel; no head = a cursor box. */
-private fun DrawScope.drawHead(head: ImageBitmap?, cx: Float, cy: Float, px: Float, cursor: Color) {
+/** The player's region-map head centred on (cx, cy), [px] screen pixels a head pixel; no head = an arrow
+ * pointing the way they face ([PlayerArrow]). */
+private fun DrawScope.drawHead(head: ImageBitmap?, cx: Float, cy: Float, px: Float, facing: String) {
     if (head != null) {
         val w = head.width * px
         val h = head.height * px
@@ -401,10 +404,7 @@ private fun DrawScope.drawHead(head: ImageBitmap?, cx: Float, cy: Float, px: Flo
             filterQuality = FilterQuality.None,
         )
     } else {
-        val r = 8 * px
-        // A dark copy a pixel down-right under it: white corners alone were lost on a pale floor.
-        drawMapCursor((cx - r + px).toInt(), (cy - r + px).toInt(), (cx + r + px).toInt(), (cy + r + px).toInt(), 1f, 1f, big = false, color = Color(0xFF181818))
-        drawMapCursor((cx - r).toInt(), (cy - r).toInt(), (cx + r).toInt(), (cy + r).toInt(), 1f, 1f, big = false, color = cursor)
+        drawPlayerArrow(facing, cx, cy, px)
     }
 }
 
@@ -454,7 +454,7 @@ internal fun HudAreaMap(snapshot: SnapshotView, mapW: Int, mapH: Int, u: Dp, mod
                 drawRect(Color(0xFF181818), Offset(dx - 2.5f * s, dy - 2.5f * s), Size(5 * s, 5 * s), alpha = a)
                 drawRect(markerColor(m.kind), Offset(dx - 1.5f * s, dy - 1.5f * s), Size(3 * s, 3 * s), alpha = a)
             }
-            drawHead(headImage, left + px, top + py, s, style.cursorColor)
+            drawHead(headImage, left + px, top + py, s, snapshot.facingDirection)
         }
     }
 }

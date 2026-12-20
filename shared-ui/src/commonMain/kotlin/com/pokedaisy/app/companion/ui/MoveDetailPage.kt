@@ -30,12 +30,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.MoveStats
-import com.pokedaisy.app.companion.data.isN3ds
 import com.pokedaisy.app.companion.data.MoveView
 import com.pokedaisy.app.companion.data.TYPE_NONE
 import com.pokedaisy.app.companion.data.TypeMatchup
 import com.pokedaisy.app.companion.data.activeTypeNames
 import com.pokedaisy.app.companion.data.formatMultiplier
+import com.pokedaisy.app.companion.data.moveDescription
 import com.pokedaisy.app.companion.data.moveKind
 import com.pokedaisy.app.companion.data.moveStats
 import com.pokedaisy.app.companion.data.typeIdOf
@@ -155,8 +155,8 @@ private fun MoveFacts(mv: MoveView, m: GbaTextMetrics, small: GbaTextMetrics, mo
                 }
             }
         }
-        // A 3DS game: the cart's own description of the move (more lines: it's the game's full sentence).
-        val own = if (com.pokedaisy.app.companion.data.activeGame.isN3ds) com.pokedaisy.app.companion.data.ownMoveFacts?.description?.invoke(mv.id) else null
+        // A 3DS or pokeemerald-expansion game: its own description of the move (more lines: it's the game's full sentence).
+        val own = remember(mv.id) { moveDescription(mv.id) }
         (own ?: stats?.let { s -> moveEffectWords(s, mv.power) })?.let { words ->
             Column {
                 HeadCell(tr("EFFECT"), c, small)

@@ -52,7 +52,7 @@ Tap a move in the summary and its page opens in the same window. The four moves 
 - `EFFECT`: what it does besides its damage, in plain words, with its chance where it has one ("10% chance to burn the target").
 - `AGAINST TYPES`: the types it's super effective on, the ones it's not very effective on, and any it has no effect on.
 
-`ACCURACY` and `EFFECT` come from the game's own move data, which PokeDaisy has for FireRed, LeafGreen, Ruby, Sapphire and Emerald. In other games those lines show a dash or stay off. BACK returns to the summary.
+`ACCURACY` and `EFFECT` come from the game's own move data, which PokeDaisy has for FireRed, LeafGreen, Ruby, Sapphire and Emerald, and for many newer hacks (Light and Shadow, Fire of Sky and Wild Indigo among them), where `EFFECT` is the game's own description. In other games those lines show a dash or stay off. BACK returns to the summary.
 
 Down the right side is a column with every Pokémon in your party, the one on show framed in red: tap another one to switch to its summary. The page you're on (moves, stats or learn) stays put while you switch, so you can compare the whole team's IVs one after another. The blue button under the column, or BACK, returns to the party.
 
