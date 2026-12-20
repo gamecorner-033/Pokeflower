@@ -135,7 +135,8 @@ class MoveTextsRomTest {
         val t = activeGen2.pokedex!!.gen2!!
         val texts = (1..251).mapNotNull { Gen2Dex.moveDescription(t, it) }
         assertEquals(251, texts.size)
-        assertTrue(texts.toSet().size > 200)
+        // Crystal repeats a description for moves that do the same (198 different ones in rev 1).
+        assertTrue(texts.toSet().size > 180)
         assertTrue("BURN" in Gen2Dex.moveDescription(t, 52)!!.uppercase())
         val numbers = GbMoveRom.find(Gen1Dex.rom!!, activeMoveData, gen2 = true)
         assertEquals(MoveNumbers(100, 35, null), numbers[1])

@@ -26,7 +26,8 @@ class SteadyMusicTest {
             }
             block(SteadyMusic(cache) { now })
         } finally {
-            fs.deleteRecursively(dir)
+            // notePlayed writes the cache's .played log off this thread, so it can land while the folder goes.
+            runCatching { fs.deleteRecursively(dir) }
         }
     }
 
