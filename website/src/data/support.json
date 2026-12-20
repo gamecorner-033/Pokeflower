@@ -10005,18 +10005,22 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.0"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.0"
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
