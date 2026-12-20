@@ -41,7 +41,7 @@ object OriginHeartGold {
 
     /** MapHeader_GetMapSec and MapHeader_GetWorldMapCoords' fields, read out of the [MAP_HEADER_COUNT] headers [raw]. */
     fun mapHeaders(raw: ByteArray): CartMapHeaders {
-        fun u8(at: Int) = raw[at].toInt() and 0xFF
+        fun u8(at: Int) = raw.getOrElse(at) { 0 }.toInt() and 0xFF
         fun u16(at: Int) = u8(at) or (u8(at + 1) shl 8)
         val main = mutableSetOf<Int>()
         val world = mutableMapOf<Int, Pair<Int, Int>>()
