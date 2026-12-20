@@ -64,6 +64,9 @@ data class Gen4Config(
     val mapPlaces: Map<Int, String>,
     /** Each map header's place as a line of the cart's location names ([NdsArt.Names.places]). */
     val mapPlaceIds: Map<Int, Int> = emptyMap(),
+    /** A hack that reused the map headers for other maps reads them from its cart, instead of [mapPlaceIds], [mapPlaces] and
+     * [pokegear]'s two header tables; null until the cart is read. */
+    val cartHeaders: (() -> CartMapHeaders?)? = null,
     /** The companion's pocket for an item (the game's own; the rest under ITEMS). */
     val itemPockets: Map<Int, Int>,
     /** FLY's spots by spawn id - 1 (the town map's destinations; nds/pk_nds_call.cpp checks and flies to them). */
@@ -135,6 +138,10 @@ data class Gen4Pokegear(
     val mainMatrixHeaders: Set<Int>,
     val worldMap: Map<Int, Pair<Int, Int>>,
 )
+
+/** What a cart's own map headers say, by header: its place (a line of the location names), whether it's on the main map
+ * matrix, and else its Pokégear block where it has one. */
+class CartMapHeaders(val placeIds: IntArray, val mainMatrixHeaders: Set<Int>, val worldMap: Map<Int, Pair<Int, Int>>)
 
 /**
  * The Town Map's reads (pret/pokeplatinum's town_map/context.c): the player's block on the main map matrix - their live
@@ -305,8 +312,11 @@ fun gen4FlyResult(error: Int): FlyResult = when (error) {
 fun Gen4Config.flySpotName(spawnId: Int): String? = flySpots.getOrNull(spawnId - 1)?.let { placeName(it.nameMap) }
 
 /** Map header [header]'s place name in the cart's own words (a translated cart's: GitHub #230), else the US game's. */
-fun Gen4Config.placeName(header: Int): String? =
-    mapPlaceIds[header]?.let { NdsArt.names?.place(it) } ?: mapPlaces[header]
+fun Gen4Config.placeName(header: Int): String? {
+    // No fallback to the base game's tables: they name these headers wrongly.
+    cartHeaders?.let { cart -> return cart()?.placeIds?.getOrNull(header)?.let { NdsArt.names?.place(it) } }
+    return mapPlaceIds[header]?.let { NdsArt.names?.place(it) } ?: mapPlaces[header]
+}
 
 /** Pokegear_RegionFromCoords: 0 Johto, 1 Kanto, 2 Indigo Plateau / Victory Road (either). */
 fun pokegearRegion(x: Int, y: Int): Int = when {
@@ -323,7 +333,8 @@ fun gen4PokegearBlock(r: (Long, Int) -> ByteArray, cfg: Gen4Config): Pair<Int, I
     if (ptr !in MAIN_RAM until MAIN_RAM_END - 0x20000) return null
     val body = ptr + cfg.bodyOff
     val header = u32(r(body + cfg.locationOff, 4), 0).toInt()
-    if (header in g.mainMatrixHeaders) {
+    val cart = cfg.cartHeaders?.let { it() ?: return null }
+    if (header in (cart?.mainMatrixHeaders ?: g.mainMatrixHeaders)) {
         val fs = u32(r(g.fieldSystemPtr, 4), 0)
         if (!inMain(fs)) return null
         val avatar = u32(r(fs + g.offPlayerAvatar, 4), 0)
@@ -332,7 +343,7 @@ fun gen4PokegearBlock(r: (Long, Int) -> ByteArray, cfg: Gen4Config): Pair<Int, I
         val xz = r(obj + g.offObjectX, g.offObjectZ + 4 - g.offObjectX)
         return u32(xz, 0).toInt() / 32 to u32(xz, g.offObjectZ - g.offObjectX).toInt() / 32
     }
-    g.worldMap[header]?.let { return it }
+    (cart?.worldMap ?: g.worldMap)[header]?.let { return it }
     val spawn = r(body + cfg.locationOff + g.offSpecialSpawn, 0x14)
     return u32(spawn, 8).toInt() / 32 to u32(spawn, 12).toInt() / 32
 }
@@ -511,6 +522,7 @@ val GEN4_HEARTGOLD_DE = gen4HeartGoldFamily(saveDataPtr = 0x021D2208, fieldSyste
 val GEN4_ORIGIN_HEARTGOLD = gen4HeartGoldFamily(saveDataPtr = 0x021D11B4, fieldSystemPtr = 0x021D31F4).copy(
     pocketSizes = intArrayOf(165, 50, 151, 12, 40, 64, 24, 30),
     locationOff = 0x1324,
+    cartHeaders = { OriginHeartGold.data?.headers },
     repelStepsOff = 0x6A48 + 0x65,
     // Its Pokedex: HeartGold's, the four flag arrays 0xC8 bytes each and no caughtLanguages; dexEnabled 0x366 (GivePokedex
     // set it headless), nationalDex 0x367.
