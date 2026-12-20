@@ -2,6 +2,7 @@
 
 #include "../core/pd_expansion_auto.h"
 #include "../core/pd_games.h"
+#include "../core/pd_gb.h"
 #include "../core/pd_tables.h"
 #include "../../linux/gb_field.h"
 #include "pd_mixer.h"
@@ -976,6 +977,7 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     s->host.hasPerf = true;
     s->host.hasStatusBar = true; // STATUS BAR: a strip along the top screen's top, the game under it
     s->host.hasSpeedChip = true; // SPEED ON SCREEN: the speed in the picture's top-left corner
+    s->host.hintsOnGameSupported = pd_game_move_hints_game(&s->game);
     s->host.fullSettings = true;
     s->gbField = !gba && s->game.cfg ? gb_field_find(s->rom, s->romSize) : NULL;
     s->host.wildSupported = s->wildSwitch != 0 || s->gbField;
@@ -2347,6 +2349,24 @@ static void overlay_update(struct pd_session* s) {
     key = key * 31 + (uint32_t) picture;
     bool chip = s->settings->speedChip && s->speedQuarters && s->speedQuarters != 4;
     if (chip) key = key * 31 + (uint32_t) s->speedQuarters * 2 + s->speedFf + 0x77u;
+    // HINTS ON GAME: while the game's own move list waits (and a few frames past a cursor move's busy gap: Yellow's is 2).
+    bool hints = false;
+    if (s->host.hintsOnGameSupported && !s->settings->noGameHints && !s->settings->hideHints && !s->settings->noBattleInfo && !wide &&
+        !s->quickOpen && s->shown.inBattle) {
+        int cur;
+        enum pd_battle_state st = pd_gb_battle_menu(s->game.cfg->gb, pd_session_read, s, &cur);
+        if (st == PD_BATTLE_MOVE) s->hintsHold = 12;
+        else if (st != PD_BATTLE_BUSY || s->hintsHold <= 0) s->hintsHold = 0;
+        else s->hintsHold--;
+        hints = s->hintsHold > 0;
+    } else {
+        s->hintsHold = 0;
+    }
+    if (hints) {
+        const struct pd_battle_mon* b = s->shown.battlers;
+        key = key * 31 + 0x4D31u + (uint32_t) b[1].species * 7 + (uint32_t) b[1].type1 * 3 + (uint32_t) b[1].type2;
+        for (int i = 0; i < PD_NUM_MOVES; i++) key = key * 31 + (uint32_t) b[0].moves[i] * 64 + (uint32_t) b[0].pp[i];
+    }
     // STATUS BAR's facts: its minute, the battery, the money and the place.
     time_t now = inset ? time(NULL) : 0;
     if (inset) {
@@ -2399,6 +2419,13 @@ static void overlay_update(struct pd_session* s) {
         pd_round_rect(&c, x, inset + 4, w, 18, 2, 0xB8121620u);
         pd_text(&c, x + 6, inset + 4, s->notice, 0xF8F8F8, 0x303840);
         s->overlayShown = true;
+    }
+    if (hints) {
+        pd_font_set(NULL, 0);
+        pd_font_size_set(1);
+        int left = (PD_TOP_W - picture) / 2, top = inset + (room - pictureH) / 2;
+        s->overlayShown |= pd_game_move_hints(&c, &s->game, &s->shown, left, top, picture * 256 / (int) gw, pictureH * 256 / (int) gh);
+        pd_font_set(gameFont, gameFontCount);
     }
     if (chip) {
         speed_chip(&c, (PD_TOP_W - picture) / 2 + 3, inset + 3, s->speedQuarters, s->speedFf);

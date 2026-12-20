@@ -979,6 +979,9 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             setting(ui, c, ix, &y, iw, SETTING_ONE_TAP, "ONE-TAP MOVES", st->oneTapMoves ? "ON" : "OFF");
             if (host->battleCoachSupported)
                 setting(ui, c, ix, &y, iw, SETTING_BATTLE_COACH, "BATTLE COACH", st->battleCoach ? "ON" : "OFF");
+            // HINTS ON GAME: the multipliers in the game's own move list; it needs BATTLE HINTS.
+            if (host->hintsOnGameSupported && !st->noBattleInfo && !st->hideHints)
+                setting(ui, c, ix, &y, iw, SETTING_HINTS_ON_GAME, "HINTS ON GAME", st->noGameHints ? "OFF" : "ON");
             if (host->hasCoreRows || host->hasHelperRows) {
                 if (host->lastBallSupported) setting(ui, c, ix, &y, iw, SETTING_LAST_BALL, "LAST BALL", st->lastBall ? "ON" : "OFF");
                 else muted_row(c, ix, &y, iw, "LAST BALL", "N/A");

@@ -885,6 +885,7 @@ static void act(struct pd_ui* ui, int id) {
                id == HIT_SETTING + SETTING_HIDE_BATTLE_MENU || id == HIT_SETTING + SETTING_LAST_BALL || id == HIT_SETTING + SETTING_GUIDE_HINTS ||
                id == HIT_SETTING + SETTING_TURBO_A || id == HIT_SETTING + SETTING_TURBO_B ||
                id == HIT_SETTING + SETTING_BATTLE_COACH || id == HIT_SETTING + SETTING_ALWAYS_CATCH ||
+               id == HIT_SETTING + SETTING_HINTS_ON_GAME ||
                id == HIT_SETTING + SETTING_EASY_FISHING) {
         struct pd_settings* st = ui->settings;
         bool* flag = id == HIT_SETTING + SETTING_MUTE ? &st->gameMuted : id == HIT_SETTING + SETTING_WILD ? &st->wildOff
@@ -912,6 +913,7 @@ static void act(struct pd_ui* ui, int id) {
             : id == HIT_SETTING + SETTING_TURBO_B ? &st->turboB
             : id == HIT_SETTING + SETTING_ALWAYS_CATCH ? &st->alwaysCatch : id == HIT_SETTING + SETTING_EASY_FISHING ? &st->easyFishing
             : id == HIT_SETTING + SETTING_BATTLE_COACH ? &st->battleCoach
+            : id == HIT_SETTING + SETTING_HINTS_ON_GAME ? &st->noGameHints
             : &st->battleGen5;
         *flag = !*flag;
         ui->action = PD_ACTION_SETTINGS_CHANGED;

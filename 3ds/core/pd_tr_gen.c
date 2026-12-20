@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1435] = {
+const struct pd_tr_entry pd_tr_table[1436] = {
     { "  HACK", { "  HACK", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL, NULL } },
     { "  SHINY", { "  SHINY", "  CHROMATIQUE", "  SCHILLERND", "  CROMATICO", "  VARIOCOLOR", "  BRILHANTE", "  BRILHANTE", NULL, NULL, NULL } },
@@ -466,6 +466,7 @@ const struct pd_tr_entry pd_tr_table[1435] = {
     { "HIDE BATTLE MENU", { "HIDE BATTLE MENU", "CACHER MENU COMBAT", "KAMPFMENÜ AUSBLENDEN", "NASCONDI MENU LOTTA", "OCULTAR MENÚ COMBATE", "OCULTAR MENU BATALHA", "OCULTAR MENU BATALHA", "バトルメニューを かくす", "배틀 메뉴 숨기기", "隐藏战斗菜单" } },
     { "HINT", { "HINT", "INDICE", "TIPP", "INDIZIO", "PISTA", "DICA", "DICA", "ヒント", "힌트", "提示" } },
     { "HINT: %s", { "HINT: %s", "INDICE : %s", "TIPP: %s", "INDIZIO: %s", "PISTA: %s", "DICA: %s", "DICA: %s", NULL, NULL, NULL } },
+    { "HINTS ON GAME", { "HINTS ON GAME", "CONSEILS EN JEU", "TIPPS IM SPIEL", "CONSIGLI IN GIOCO", "PISTAS EN EL JUEGO", "DICAS NO JOGO", "DICAS NO JOGO", "ゲームに ヒント", "게임 화면 힌트", "游戏画面提示" } },
     { "HMs", { "HMs", "CS", "VMs", "MN", "MO", "MOs", "MOs", "ひでんマシン", "비전머신", "秘传招式" } },
     { "HMs are handed out once and stay.", { "HMs are handed out once and stay.", "Les CS sont données une fois et restent.", "VMs gibt es einmal, und sie bleiben.", "Le MN si ricevono una volta e restano.", "Las MO se dan una vez y se quedan.", "MOs são dadas uma vez e ficam.", "As MO são dadas uma vez e ficam.", NULL, NULL, NULL } },
     { "HOENN", { "HOENN", NULL, NULL, NULL, NULL, NULL, NULL, "ホウエン", "호연", "丰缘" } },
@@ -1439,4 +1440,4 @@ const struct pd_tr_entry pd_tr_table[1435] = {
     { "{0} knows only one move.", { "{0} knows only one move.", "{0} ne connaît qu'une capacité.", "{0} kennt nur eine Attacke.", "{0} conosce una sola mossa.", "{0} solo conoce un movimiento.", "{0} só conhece um golpe.", "{0} só conhece um golpe.", "{0}は わざを 1つしか おぼえていない。", "기술이 하나뿐이에요: {0}", "{0} 只学会了一个招式。" } },
     { "{0}% BY NOW", { "{0}% BY NOW", "{0}% À CE STADE", "BISHER {0}%", "{0}% FINORA", "{0}% HASTA AHORA", "{0}% ATÉ AGORA", "{0}% ATÉ AGORA", "いままでに {0}%", "지금까지 {0}%", "至今 {0}%" } },
 };
-const int pd_tr_table_count = 1435;
+const int pd_tr_table_count = 1436;

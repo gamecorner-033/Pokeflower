@@ -492,8 +492,8 @@ others = "no"
 android = "1.7.2"
 ios = "1.7.2"
 desktop = "no"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 [[feature]]
 id = "last-ball"

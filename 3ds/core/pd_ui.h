@@ -122,6 +122,7 @@ struct pd_settings {
     bool hideHints;  // BATTLE HINTS off
     bool oneTapMoves; // ONE-TAP MOVES: the moves on the action menu where FIGHT is
     bool battleCoach; // BATTLE COACH: the battle's numbers where you pick your move (pd_battle_numbers.h)
+    bool noGameHints; // HINTS ON GAME off (it's on by default: pd_game_move_hints)
     bool battleGen5;  // BATTLE STYLE: GEN 5 (Black / White's touch screen); off = GEN 4
     bool noBattleInfo;    // BATTLE INFO off: the battle buttons alone, no INFO / SUGGESTIONS or move ratings
     int battleView;      // BATTLE VIEW: BUTTONS, INFO or SUGGESTIONS (what the BATTLE tab opens on)
@@ -430,6 +431,7 @@ struct pd_host_info {
     bool undoTurnSupported;   // UNDO TURN: the host keeps battle turns' states and can load one back
     bool spoilersSupported;   // SPOILERS: the host keeps pd_spoil per game and feeds it each sample (pd_spoilers.h)
     bool battleCoachSupported; // BATTLE COACH: a GBA game on the original games' moves, its battlers' stats read
+    bool hintsOnGameSupported; // HINTS ON GAME: pd_game_move_hints_game
     bool huntSupported;       // SHINY HUNT: the host keeps pd_hunts per game and feeds it (a game with shinies: not Gen 1)
     bool huntCanRestart;      // a RESETS hunt's RESTART GAME button (PD_ACTION_RESTART_GAME)
     int evolveTo[6];   // TRADE EVOS: what each party slot would become by trading now (0 = nothing), while the summary's up
@@ -954,6 +956,14 @@ void pd_ui_party_summary_control(struct pd_ui*, const struct pd_snapshot*, int d
 void pd_ui_focus_move(struct pd_ui* ui, int direction);
 void pd_ui_focus_press(struct pd_ui* ui);
 bool pd_ui_tap(struct pd_ui* ui, int x, int y);
+// HINTS ON GAME (the app's GameMoveHints): each damaging move's multiplier on the foe inside the game's own move list, at
+// the box's right edge on that move's line, in the verdict's colour; a dot where the name leaves no room for the tag.
+// English and European Red, Blue, Yellow, Gold, Silver and Crystal (MoveSelectionScreen's box, tiles (4, 12) to (19, 17)).
+// [left] / [top]: the game picture's corner on [c], [sx256] / [sy256] screen pixels a game pixel x 256 across and down
+// (STRETCH's differ). Draws nothing (false) where
+// the snapshot has no single battle or no move to mark; the host shows it while the move list waits.
+bool pd_game_move_hints_game(const struct pd_game* g);
+bool pd_game_move_hints(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, int left, int top, int sx256, int sy256);
 bool pd_ui_back(struct pd_ui* ui);
 // The last thing the player asked the host for (once), or PD_ACTION_NONE.
 enum pd_action pd_ui_take_action(struct pd_ui* ui);

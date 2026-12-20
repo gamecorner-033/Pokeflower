@@ -260,6 +260,7 @@ enum setting_row {
     SETTING_SIDE_BARS,    // hosts with sideBarsSupported: DEFAULT / BLACK / MY PICTURES (a pick-list)
     SETTING_SPOILERS,   // hosts with spoilersSupported: SHOW / HIDE (pd_spoil.choice)
     SETTING_BATTLE_COACH, // hosts with battleCoachSupported: ON / OFF, under ONE-TAP MOVES
+    SETTING_HINTS_ON_GAME, // hosts with hintsOnGameSupported, BATTLE HINTS on: ON / OFF, under BATTLE COACH
     SETTING_ALWAYS_CATCH, // hosts with alwaysCatchSupported: ON / OFF (OFF IN A NUZLOCKE RUN while one runs)
     SETTING_EASY_FISHING, // hosts with easyFishingSupported: ON / OFF
     SETTING_PLAYS_AS,     // hosts with gameOptions: the game an unknown build is read as (WHICH GAME IS THIS?)
