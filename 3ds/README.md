@@ -256,17 +256,19 @@ Target the **New 3DS / New 3DS XL / New 2DS XL** first; the original 3DS / 3DS X
   `pd_rom_options.c`, their code sites found in the one ROM pass, `host/pd_helper_scan.c`): NO HMS NEEDED, EXP SHARE,
   LEVEL CAP, LOW HP BEEP, FIELD POISON, ALWAYS CATCH (off in a Nuzlocke run), EASY FISHING, AUTO REFILL, LAST BALL,
   POKéMON CENTER (HEAL THE PARTY, and on the summary RELEARN / FORGET A MOVE and NICKNAME, the game's own specials:
-  `host/pd_center.c`), SHINY ODDS / SHINY ALERT, QUICK HATCH, WILD PIN, BATTLE COACH, UNDO TURN, BOSS RETRY, GAME CLOCK
+  `host/pd_center.c`), SHINY ODDS / SHINY ALERT, UNCAUGHT ALERT (`core/pd_uncaught.c`), QUICK HATCH, WILD PIN, BATTLE COACH, UNDO TURN, BOSS RETRY, GAME CLOCK
   (armGBA / gpSP / mGBA each keep their own clock offset; Gold, Silver and Crystal too), SPOILERS and the HUNT tab, each
   game's own file in `sdmc:/pokedaisy/games/`. SETTINGS FOR ALL GAMES / THIS GAME, EXPAND MENUS, TURBO A / B,
   the AREA map (its pictures only while the heap has room: `pd_area_set_budget`) and GAME KITS from
   `sdmc:/pokedaisy/kits/` (`linux/kit_files.c`). The PS Vita build gets the same (its session is a copy).
+- **LOOK AROUND** on a New 3DS: the C-stick moves EXPAND's view (`core/pd_wide_look.c`, WideCamera.kt's rules), the sim's
+  `cstick X Y` stands in for it.
 
 Not here yet: GUIDE's live pages on hacks with their own tables, the hacks'
 evolutions and learnsets in DEX, Quetzal v1's BAG4, the game's own font on the Game Boy games, Japanese text
 (kana), REWIND, STEADY music, shaders, ACHIEVEMENTS, co-op, seasonal themes, RAINBOW's coloured chips,
 per-cheat switches, the MAKEOVER group (PLAYER / RIVAL / TEXT LOOK, FOLLOWER, DAY AND NIGHT, RIDE ON: armGBA's and gpSP's
-renderers can't be hooked), the status bar, LOOK AROUND, PATCH A ROM, COLLECTION, the SETTINGS FILE.
+renderers can't be hooked), the status bar, PATCH A ROM, COLLECTION, the SETTINGS FILE.
 
 ## Sound and speed
 

@@ -6845,7 +6845,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -6853,7 +6854,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -8767,10 +8769,14 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2",
+      "note": "On a New 3DS, with its C-stick."
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2",
+      "note": "On a New 3DS, with its C-stick."
      }
     },
     "vita": {

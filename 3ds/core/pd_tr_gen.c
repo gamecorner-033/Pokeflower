@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1421] = {
+const struct pd_tr_entry pd_tr_table[1423] = {
     { "  HACK", { "  HACK", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL, NULL } },
     { "  SHINY", { "  SHINY", "  CHROMATIQUE", "  SCHILLERND", "  CROMATICO", "  VARIOCOLOR", "  BRILHANTE", "  BRILHANTE", NULL, NULL, NULL } },
@@ -755,6 +755,7 @@ const struct pd_tr_entry pd_tr_table[1421] = {
     { "None of your other saves trades with this one.", { "None of your other saves trades with this one.", "Aucune de vos autres sauvegardes n'échange avec celle-ci.", "Keiner deiner anderen Spielstände tauscht mit diesem.", "Nessuno degli altri salvataggi scambia con questo.", "Ninguna de tus otras partidas intercambia con esta.", "Nenhum dos seus outros saves troca com este.", "Nenhum dos teus outros jogos guardados troca com este.", "ほかの セーブとは こうかん できません。", "다른 세이브와는 교환할 수 없어요.", "没有其他存档能和它交换。" } },
     { "None yet", { "None yet", "Aucun pour l'instant", "Noch keine", "Ancora nessuno", "Ninguno aún", "Nenhuma ainda", "Ainda nenhuma", "まだ なし", "아직 없음", "暂无" } },
     { "Not a game PokeDaisy plays:", { "Not a game PokeDaisy plays:", "PokeDaisy ne lance pas ce jeu :", "Kein Spiel, das PokeDaisy startet:", "PokeDaisy non avvia questo gioco:", "PokeDaisy no ejecuta este juego:", "PokeDaisy não roda este jogo:", "O PokeDaisy não corre este jogo:", NULL, NULL, NULL } },
+    { "Not caught yet: {0}!", { "Not caught yet: {0}!", "Pas encore capturé : {0} !", "Noch nicht gefangen: {0}!", "Non ancora catturato: {0}!", "¡Sin capturar aún: {0}!", "Ainda não capturado: {0}!", "Ainda não capturado: {0}!", "まだ つかまえてない: {0}!", "아직 잡지 않았어요: {0}!", "尚未捕捉：{0}！" } },
     { "Not during a battle", { "Not during a battle", "Pas pendant un combat", "Nicht im Kampf", "Non durante la lotta", "No durante un combate", "Não durante uma batalha", "Não durante uma batalha", "バトルちゅうは つかえません", "배틀 중에는 안 돼요", "战斗中不可用" } },
     { "Not for an EGG.", { "Not for an EGG.", "Pas pour un ŒUF.", "Nicht für ein EI.", "Non per un UOVO.", "No para un HUEVO.", "Não para um OVO.", "Não para um OVO.", "タマゴには できない。", "알에는 할 수 없어요.", "蛋不能使用。" } },
     { "Not for this game:", { "Not for this game:", "Pas pour ce jeu :", "Nicht für dieses Spiel:", "Non per questo gioco:", "No para este juego:", "Não para este jogo:", "Não para este jogo:", NULL, NULL, NULL } },
@@ -1289,6 +1290,7 @@ const struct pd_tr_entry pd_tr_table[1421] = {
     { "Trade Pokémon between two saves, party or PC,", { "Trade Pokémon between two saves, party or PC,", "Échangez des Pokémon entre deux sauvegardes,", "Tausche Pokémon zwischen zwei Spielständen,", "Scambia Pokémon tra due salvataggi, squadra o PC,", "Cambia Pokémon entre dos partidas, equipo o PC,", "Troque Pokémon entre dois saves, equipe ou PC,", "Troca Pokémon entre dois jogos, equipa ou PC,", NULL, NULL, NULL } },
     { "Trade for {0}", { "Trade for {0}", "Échange contre {0}", "Tausch gegen {0}", "Scambio con {0}", "Intercambio por {0}", "Troca por {0}", "Troca por {0}", "{0}と こうかん", "교환 상대: {0}", "用 {0} 交换" } },
     { "Trade holding ", { "Trade holding ", "Échange en tenant ", "Tausch, trägt ", "Scambio tenendo ", "Intercambio con ", "Troca segurando ", "Troca a segurar ", NULL, NULL, NULL } },
+    { "UNCAUGHT ALERT", { "UNCAUGHT ALERT", "ALERTE NON CAPTURÉ", "UNGEFANGEN-ALARM", "AVVISO NON CATTURATO", "AVISO NO CAPTURADO", "ALERTA NÃO CAPTURADO", "ALERTA NÃO CAPTURADO", "つかまえてない アラート", "미포획 알림", "未捕捉提示" } },
     { "UNDO", { "UNDO", "ANNULER", "ZURÜCK", "ANNULLA", "DESHACER", "DESFAZER", "DESFAZER", "もどす", "되돌리기", "撤销" } },
     { "UNDO ALL", { "UNDO ALL", "TOUT ANNULER", "ALLES ZURÜCK", "ANNULLA TUTTO", "DESHACER TODO", "DESFAZER TUDO", "DESFAZER TUDO", "ぜんぶ もどす", "모두 되돌리기", "全部撤销" } },
     { "UNDO LOAD", { "UNDO LOAD", "ANNULER CHARG.", "LADEN RÜCKG.", "ANNULLA CARIC.", "DESHACER CARGA", "DESFAZER CARGA", "DESFAZER CARGA", "ロードを もどす", "로드 취소", "撤销载入" } },
@@ -1425,4 +1427,4 @@ const struct pd_tr_entry pd_tr_table[1421] = {
     { "{0} knows only one move.", { "{0} knows only one move.", "{0} ne connaît qu'une capacité.", "{0} kennt nur eine Attacke.", "{0} conosce una sola mossa.", "{0} solo conoce un movimiento.", "{0} só conhece um golpe.", "{0} só conhece um golpe.", "{0}は わざを 1つしか おぼえていない。", "기술이 하나뿐이에요: {0}", "{0} 只学会了一个招式。" } },
     { "{0}% BY NOW", { "{0}% BY NOW", "{0}% À CE STADE", "BISHER {0}%", "{0}% FINORA", "{0}% HASTA AHORA", "{0}% ATÉ AGORA", "{0}% ATÉ AGORA", "いままでに {0}%", "지금까지 {0}%", "至今 {0}%" } },
 };
-const int pd_tr_table_count = 1421;
+const int pd_tr_table_count = 1423;

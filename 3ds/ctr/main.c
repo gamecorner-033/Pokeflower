@@ -675,6 +675,21 @@ static void apply_volume(void) {
     ndspChnSetMix(0, mix);
 }
 
+// LOOK AROUND: a New 3DS's C-stick moves EXPAND's view (an Old 3DS has none: the row stays hidden there).
+static bool hasCstick;
+static void cstick(float* x, float* y) {
+    *x = *y = 0;
+    if (!hasCstick) return;
+    circlePosition c;
+    hidCstickRead(&c);
+    *x = c.dx / 156.0f; // about full tilt
+    *y = -c.dy / 156.0f;
+    if (*x > 1) *x = 1;
+    if (*x < -1) *x = -1;
+    if (*y > 1) *y = 1;
+    if (*y < -1) *y = -1;
+}
+
 // The left stick for the QUICK MENU's ring: degrees clockwise from up, -1 near the middle.
 static int stick_angle(void) {
     circlePosition pad;
@@ -1382,7 +1397,8 @@ static bool run_game_now(const char* file) {
         struct pd_input in = { .held = gba_keys(held & ~withheld), .down = gba_keys(down & ~withheld),
                                .quickMenu = (down & KEY_Y) && !uiPtr->keyFocus,
                                .ffHeld = held & KEY_ZR, .stickAngle = stick_angle(), .catchUp = catchUp,
-                               .drawPlan = drawPlan };
+                               .drawPlan = drawPlan, .lookStick = hasCstick };
+        cstick(&in.lookX, &in.lookY);
         DEV_MARK(coreStart);
         u64 busyStart = svcGetSystemTick();
         u64 tickNow = osGetTime();
@@ -2068,6 +2084,7 @@ int main(void) {
     // The New 3DS's 804 MHz mode (a no-op on the original models; off for the dev build's Old 3DS stand-in).
     if (!host_old_3ds_stand_in()) osSetSpeedupEnable(true);
     read_system_language();
+    hasCstick = host_is_new_3ds();
     mLogSetDefaultLogger(&silentLogger);
     // The CIA asks a New 3DS for its 124 MB mode (pokedaisy.rsf), which some launches didn't get: what this one got.
     if (host_is_new_3ds() && !envIsHomebrew())

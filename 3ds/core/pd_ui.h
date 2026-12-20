@@ -127,6 +127,7 @@ struct pd_settings {
     bool mapItems;       // MAP ITEMS: the AREA map's item balls and hidden items (OFF: it shows where things are)
     int gameClock;       // GAME CLOCK: the running game's (0 REAL, 1 MORNING, 2 DAY, 3 NIGHT); the host keeps it per game
     bool expandMenus;    // EXPAND MENUS: a menu screen's sides wide too (off: plain black beside it, the app's default)
+    bool lookAround;     // LOOK AROUND: the right stick moves EXPAND's view (WideCamera.kt), on by default
     int sideBars;        // SIDE BARS beside a game that doesn't fill the screen: enum pd_bars_style
     bool showFoeIvs;     // FOE IVS: the foe's IVs in FOE DETAILS
     bool expandOff;       // the one-time switch from 1.6.0's EXPAND to SHARP 1.5x done (1.6.1; ctr/main.c): a later pick stays
@@ -156,6 +157,7 @@ struct pd_settings {
     bool lowHpBeep;      // LOW HP BEEP: the game's own beep in the red; off = QuietPatches.kt's patch
     bool fieldPoison;    // FIELD POISON: the game's own damage while walking; off = QuietPatches.kt's patch
     bool shinyAlert;     // SHINY ALERT: count wild battles and stop FF when a shiny foe shows (ShinyHunt.kt)
+    bool uncaughtAlert;  // UNCAUGHT ALERT: a line when a wild foe the Pokédex hasn't caught shows (UncaughtAlert.kt)
     // The app's GAMEPLAY quality-of-life toggles, shared by the desktop cores.
     bool noHms;          // NO HMS NEEDED: field moves work once the badge is in (HmFree.kt)
     bool expShare;       // EXP SHARE: the whole party gains EXP from a win (ExpShare.kt)
@@ -374,6 +376,7 @@ struct pd_host_info {
     bool repelRefillSupported; // AUTO REFILL: the field's Repel calls and a bag to refill from
     bool lowHpBeepSupported, fieldPoisonSupported; // QuietPatches found this game's code
     bool shinyAlertSupported;  // this game's shiny check is readable
+    bool uncaughtAlertSupported; // the Pokédex's caught flags and the wild battle are read
     int shinyHuntCount;        // SHINY ALERT's wild battles since the last shiny (this game)
     bool noHmsSupported, expShareSupported, levelCapSupported, shinyOddsSupported, alwaysCatchSupported, easyFishingSupported;
     // WHICH GAME IS THIS? (an unknown build of a Gen 3 game): the games it can be read as, LIKELY where its party reads
@@ -387,6 +390,7 @@ struct pd_host_info {
     int levelCapLevel; // LEVEL CAP: the cap in force now (0 = none: every boss beaten, or not worked out yet)
     bool gameClockSupported; // GAME CLOCK: the host can move the game's clock (settings.gameClock)
     bool expandMenusSupported; // EXPAND MENUS: the host's EXPAND can carry a menu screen's back layer out (pk_wide.c)
+    bool lookAroundSupported;  // LOOK AROUND: EXPAND, and a right stick to move it with (a New 3DS's C-stick)
     bool sideBarsSupported;    // SIDE BARS: the host fills the room beside the game (DEFAULT / BLACK / MY PICTURES)
     bool sideBarStyles;        // ... the 3DS's own list for it: colours, the theme's, the app's page, the game blurred
     bool ffSteadySupported;    // FF MUSIC STEADY: the host records the songs and plays them at their speed (a pick-list)

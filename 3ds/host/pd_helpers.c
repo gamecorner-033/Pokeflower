@@ -12,13 +12,16 @@
 #include "../../shared/src/commonMain/cpp/pk_rom_touch.h"
 #include "../../shared/src/commonMain/cpp/pk_wide.h"
 #include "../core/pd_gb.h"
+#include "../core/pd_dex.h"
 #include "../core/pd_guide.h"
+#include "../core/pd_tr.h"
 #include "pd_helper_scan.h"
 #include "pd_writer.h"
 
 #define ROM_BASE 0x08000000u
 #define NOTICE 150
 #define SHINY_NOTICE 300
+#define UNCAUGHT_NOTICE 360 // GameUncaughtAlert.NOTICE_MILLIS
 // How often the kept files go out while they change: an SD card shouldn't be written every second.
 #define WRITE_EVERY 600
 
@@ -193,6 +196,47 @@ static void alert_tick(struct pd_helpers* h) {
     }
     h->host->shinyHuntCount = h->shinyHunt;
     if (before != h->shinyHunt) h->redraw = true;
+}
+
+// --- UNCAUGHT ALERT (GameUncaughtAlert.kt): a wild foe the Pokédex hasn't caught, said once a battle ---
+
+static int uncaught_dex(void* ctx, int species) {
+    const struct pd_helpers* h = ctx;
+    const int dex = pd_dex_national(h->game, species);
+    return dex > 0 ? dex : 0;
+}
+static int uncaught_caught(void* ctx, int dex) {
+    const struct pd_helpers* h = ctx;
+    return h->snap->dexOk ? (pd_dex_caught(h->snap, dex) ? 1 : 0) : -1;
+}
+
+static void uncaught_tick(struct pd_helpers* h) {
+    const struct pd_snapshot* s = h->snap;
+    if (!h->settings->uncaughtAlert || !h->host->uncaughtAlertSupported || !s->valid) {
+        memset(&h->uncaught, 0, sizeof h->uncaught);
+        return;
+    }
+    // A foe the game's tables can't name, or at no real level, is a battle read wrong (NUZLOCKE's rule).
+    struct pd_uncaught_foe foes[2];
+    int n = 0;
+    const int at[2] = { PD_POS_OPPONENT_LEFT, 3 };
+    char name[40];
+    for (int i = 0; s->inBattle && i < 2; i++) {
+        const struct pd_battle_mon* b = &s->battlers[at[i]];
+        const char* shown = b->species ? pd_species_name(h->game, b->species, name, sizeof name) : NULL;
+        if (!shown || !shown[0] || b->level < 1 || b->level > 100) continue;
+        foes[n++] = (struct pd_uncaught_foe){ b->species, b->level, b->maxHp, 0 }; // no personality in the battle read
+    }
+    const bool menuUp = s->battleState == PD_BATTLE_ACTION || s->battleState == PD_BATTLE_MOVE ||
+                        s->battleState == PD_BATTLE_BAG_OPEN || s->battleState == PD_BATTLE_PARTY_OPEN;
+    const int found = pd_uncaught_sample(&h->uncaught, s->inBattle, s->inBattle ? (s->isTrainer ? 1 : 0) : -1, foes, n, menuUp,
+                                         uncaught_caught, uncaught_dex, h);
+    if (found >= 0) {
+        char msg[96];
+        pd_trf(msg, sizeof msg, "Not caught yet: {0}!", pd_species_name(h->game, foes[found].species, name, sizeof name), NULL, NULL,
+               NULL);
+        h->io.show(h->io.ctx, msg, UNCAUGHT_NOTICE);
+    }
 }
 
 static void hunts_write(struct pd_helpers* h) {
@@ -756,6 +800,8 @@ void pd_helpers_start(struct pd_helpers* h, struct mCore* core, struct pd_game* 
     h->shinyOk = h->on && pd_shiny_target(g, &h->shinyTarget);
     host->shinyOddsSupported = h->shinyOk;
     host->shinyAlertSupported = h->on && pd_shiny_supported(g);
+    // UNCAUGHT ALERT: the Pokédex's caught flags and the battle's kind read.
+    host->uncaughtAlertSupported = h->on && g->cfg->dexBlock && g->cfg->dexBytes && g->cfg->battleTypeFlags;
     host->quickHatchSupported = h->on && pd_quick_hatch_find(g, &h->hatch);
     host->wildPinSupported = h->on && pd_wild_pin_game(g);
     host->battleCoachSupported = h->on && pd_move_effect_name(g, 1) != NULL;
@@ -820,6 +866,7 @@ void pd_helpers_sample(struct pd_helpers* h, const struct pd_helper_now* now) {
     hunt_tick(h, now);
     if (!h->on) return;
     alert_tick(h);
+    uncaught_tick(h);
     pin_tick(h);
     ball_sample(h);
     boss_sample(h);
@@ -880,6 +927,7 @@ void pd_helpers_jumped(struct pd_helpers* h) {
     h->ballPrevCount = h->ballBoxRoom = -1;
     h->refillKind = h->refillSteps = 0;
     h->shinyCounted = h->shinyAlerted = false;
+    memset(&h->uncaught, 0, sizeof h->uncaught); // what the game's memory holds from before isn't known
     if (h->undoOwnLoad) return; // its own load stays inside the battle
     undo_clear(h);
     boss_clear(h);

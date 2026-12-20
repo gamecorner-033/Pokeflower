@@ -96,10 +96,14 @@ static void pager_report(const char* when) {
     }
 }
 
+// `cstick X Y` (-100..100 each, right / down positive): the New 3DS's C-stick held there (LOOK AROUND).
+static float simLookX, simLookY;
+
 static void frames(int n, uint32_t keys) {
     static uint32_t last;
     while (n-- > 0) {
-        struct pd_input in = { .held = keys, .down = keys & ~last, .stickAngle = -1 };
+        struct pd_input in = { .held = keys, .down = keys & ~last, .stickAngle = -1, .lookStick = true, .lookX = simLookX,
+                               .lookY = simLookY };
         last = keys;
         pd_session_tick(&session, &in, 16);
     }
@@ -406,6 +410,9 @@ static void command(char* line) {
             if ((int) session.quick[i].action == atoi(args)) session.quickSel = i;
     } else if (!strcmp(cmd, "quick")) {
         quick_button();
+    } else if (!strcmp(cmd, "cstick") && sscanf(args, "%d %d", &a, &b) == 2) {
+        simLookX = a / 100.0f;
+        simLookY = b / 100.0f;
     } else if (!strcmp(cmd, "tap") && sscanf(args, "%d %d", &a, &b) == 2) {
         tap_at(a, b);
     } else if (!strcmp(cmd, "hit")) {

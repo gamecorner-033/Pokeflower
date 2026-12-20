@@ -20,6 +20,7 @@
 #include "../core/pd_shiny_odds.h"
 #include "../core/pd_snapshot.h"
 #include "../core/pd_spoilers.h"
+#include "../core/pd_uncaught.h"
 #include "../core/pd_ui.h"
 #include "pd_center.h"
 #include "pd_rom_options.h"
@@ -87,6 +88,7 @@ struct pd_helpers {
     bool shinyOk;
     int shinyHunt;
     bool shinyCounted, shinyAlerted, shinyAlertWas;
+    struct pd_uncaught uncaught;
 
 #define PD_PIN_BYTES 48
     uint32_t pinAddr; // 0 = no pin in

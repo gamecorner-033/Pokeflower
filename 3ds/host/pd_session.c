@@ -1145,6 +1145,16 @@ static void wide_tick(struct pd_session* s, bool skip) {
     if (s->scenic && flying && aspect == PD_ASPECT_EXPAND) aspect = PD_ASPECT_ZOOM_OUT;
     wide_window(s, aspect, &s->wideW, &s->wideH);
     struct PkWideView v = { (fw - s->wideW) / 2, (fh - s->wideH) / 2, s->wideW, s->wideH };
+    // LOOK AROUND: the view off the middle by the right stick; off the field (and in a flight) it springs back.
+    if (s->host.lookAroundSupported && s->settings->lookAround) {
+        int dx, dy;
+        bool close = flying || pk_wide_scene() != PK_WIDE_SCENE_FIELD;
+        pd_wide_look_step(&s->look, s->lookX, s->lookY, s->lookWalking, close, s->wideW, s->wideH, fw, fh, 1.0f / 60, &dx, &dy);
+        v.x += dx;
+        v.y += dy;
+    } else {
+        s->look = (struct pd_wide_look) { 0 };
+    }
     wideShown ^= 1;
     pk_wide_frame_wait(frame_whole, s);
     pk_wide_view(s->core, source, wideFrames[wideShown], v, NULL);
@@ -2269,6 +2279,10 @@ void pd_session_tick(struct pd_session* s, const struct pd_input* in, unsigned m
     if (menuWasOpen || s->quickOpen) s->quickHeld |= in->held;
     s->quickHeld &= in->held;
     uint32_t keys = s->quickOpen ? 0 : in->held & ~s->quickHeld;
+    s->host.lookAroundSupported = in->lookStick && s->wideKnown;
+    s->lookX = in->lookX;
+    s->lookY = in->lookY;
+    s->lookWalking = (keys & (PD_KEY_UP | PD_KEY_DOWN | PD_KEY_LEFT | PD_KEY_RIGHT)) != 0;
     // A loop is one screen refresh, so a speed is frames a refresh: 1.5x runs one, two, one, two; 0.5x every other.
     static const int SPEED_X4[PD_GAME_SPEED_COUNT] = { 4, 6, 8, 12, 16, 2, 1 };
     // SCENE SPEEDS: a scene's own pick (SAME = GAME SPEED's) while FF is off: 1x, 1.5x, 2x, 3x, 4x.

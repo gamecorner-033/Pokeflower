@@ -13,6 +13,7 @@
 #include "../../linux/flight.h"
 #include "pd_rom_options.h"
 #include "../core/pd_nuzlocke.h"
+#include "../core/pd_wide_look.h"
 #include "../../linux/hud.h"
 #include "pd_top_wings.h"
 #include "../../linux/quick_menu.h"
@@ -42,6 +43,9 @@ struct pd_input {
     bool quickMenu;  // QUICK MENU: pressed this loop
     bool ffHeld;     // FF HOLD
     int stickAngle;  // the left stick aims the ring: degrees clockwise from up, -1 = centred
+    // LOOK AROUND: a right stick to move EXPAND's view with (a New 3DS's C-stick), -1..1 a side (right / down positive).
+    bool lookStick;
+    float lookX, lookY;
     // Frames run undrawn before this loop's own, at 1x only: an Old 3DS that fell a refresh or two behind catches up, so
     // the game and its sound keep their speed while the picture skips (gpSP 3D's frame skip). 0 = none.
     int catchUp;
@@ -141,6 +145,9 @@ struct pd_session {
     bool menuLatched;     // the last scene looked at was a menu screen (pd_session.c's menu_screen)
     bool wideReady;       // this frame shows EXPAND's window
     struct pd_wide_hole wideHole;
+    struct pd_wide_look look; // LOOK AROUND's offset, and this loop's stick and walk
+    float lookX, lookY;
+    bool lookWalking;
     const uint32_t* nextVideo;
     int perfRight;        // FPS / CPU's right edge: the picture's, left of the HUD's minimap
     bool framePending;    // the core's run but the frame hasn't been waited for

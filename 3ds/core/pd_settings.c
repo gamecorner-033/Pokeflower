@@ -48,6 +48,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->battleView = 0;
     s->gameClock = 0;
     s->expandMenus = false;
+    s->lookAround = true;
     s->sideBars = 0;
     s->showFoeIvs = false; // the app's default: the foe's hidden stats stay off until asked for
     s->flyClassic = false;
@@ -61,7 +62,7 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->reusableTms = s->instantText = s->tradeEvos = false;
     s->quickHatch = s->undoTurn = false;
     s->wildPin = true; // the app's WILD PIN: on
-    s->autoRefill = s->shinyAlert = false;
+    s->autoRefill = s->shinyAlert = s->uncaughtAlert = false;
     s->lowHpBeep = s->fieldPoison = true;
     s->noHms = s->expShare = s->levelCap = s->bossRetry = s->alwaysCatch = s->easyFishing = false;
     s->shinyOdds = 0;
@@ -216,6 +217,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         }
         else if (!strcmp(key, "foeivs")) s->showFoeIvs = atoi(value) != 0;
         else if (!strcmp(key, "expandmenus")) s->expandMenus = atoi(value) != 0;
+        else if (!strcmp(key, "lookaround")) s->lookAround = atoi(value) != 0;
         else if (!strcmp(key, "sidebars")) s->sideBars = atoi(value) >= 0 && atoi(value) < PD_BARS_STYLES ? atoi(value) : 0;
         else if (!strcmp(key, "pokemonpictures")) s->pokemonPictures = atoi(value) != 0;
         else if (!strcmp(key, "battlefocus")) s->battleFocus = atoi(value) != 0;
@@ -240,6 +242,7 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
                     : !strcmp(key, "instanttext") ? &s->instantText : !strcmp(key, "autorefill") ? &s->autoRefill
                     : !strcmp(key, "lowhpbeep") ? &s->lowHpBeep : !strcmp(key, "fieldpoison") ? &s->fieldPoison
                     : !strcmp(key, "shinyalert") ? &s->shinyAlert : !strcmp(key, "tradeevos") ? &s->tradeEvos
+                    : !strcmp(key, "uncaughtalert") ? &s->uncaughtAlert
                     : !strcmp(key, "quickhatch") ? &s->quickHatch : !strcmp(key, "undoturn") ? &s->undoTurn : !strcmp(key, "wildpin") ? &s->wildPin
                     : !strcmp(key, "daynight") ? &s->dayNight : !strcmp(key, "follower") ? &s->follower
                     : !strcmp(key, "textlook") ? &s->textLook : !strcmp(key, "rivallook") ? &s->rivalLook
@@ -310,7 +313,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->gameVolume, s->hideHints, s->oneTapMoves, s->gameMuted, s->autoRun, s->showPerf ? 1 : 0);
     fprintf(f, "gen5=%d\nnoinfo=%d\nbattleview=%d\ninfofirst=%d\nfoeivs=%d\n", s->battleGen5 ? 1 : 0, s->noBattleInfo ? 1 : 0,
             s->battleView, s->battleView == 1 ? 1 : 0, s->showFoeIvs ? 1 : 0);
-    fprintf(f, "expandmenus=%d\nsidebars=%d\n", s->expandMenus ? 1 : 0, s->sideBars);
+    fprintf(f, "expandmenus=%d\nsidebars=%d\nlookaround=%d\n", s->expandMenus ? 1 : 0, s->sideBars, s->lookAround ? 1 : 0);
     fprintf(f, "flyclassic=%d\nflightanywhere=%d\nflyon=%d\n", s->flyClassic ? 1 : 0, s->flightAnywhere ? 1 : 0, s->flightVehicle);
     fprintf(f, "reusabletms=%d\ninstanttext=%d\ntradeevos=%d\nquickhatch=%d\nundoturn=%d\nwildpin=%d\n", s->reusableTms ? 1 : 0,
             s->instantText ? 1 : 0, s->tradeEvos ? 1 : 0, s->quickHatch ? 1 : 0, s->undoTurn ? 1 : 0, s->wildPin ? 1 : 0);
@@ -321,7 +324,8 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
     fprintf(f, "nohms=%d\nexpshare=%d\nlevelcap=%d\nshinyodds=%d\nbossretry=%d\nhealparty=%d\nrunningshoes=%d\n",
             s->noHms ? 1 : 0, s->expShare ? 1 : 0, s->levelCap ? 1 : 0, s->shinyOdds, s->bossRetry ? 1 : 0,
             s->healParty ? 1 : 0, s->runningShoes ? 1 : 0);
-    fprintf(f, "alwayscatch=%d\neasyfishing=%d\n", s->alwaysCatch ? 1 : 0, s->easyFishing ? 1 : 0);
+    fprintf(f, "alwayscatch=%d\neasyfishing=%d\nuncaughtalert=%d\n", s->alwaysCatch ? 1 : 0, s->easyFishing ? 1 : 0,
+            s->uncaughtAlert ? 1 : 0);
     fprintf(f, "hidebattlemenu=%d\nlastball=%d\nturboa=%d\nturbob=%d\nbattlecoach=%d\n", s->hideBattleMenu ? 1 : 0,
             s->lastBall ? 1 : 0, s->turboA ? 1 : 0, s->turboB ? 1 : 0, s->battleCoach ? 1 : 0);
     fprintf(f, "pokemonpictures=%d\nbattlefocus=%d\nitempopups=%d\nclicksound=%d\naudioeffects=%d\nlightcompanion=%d\n"

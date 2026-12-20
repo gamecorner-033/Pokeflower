@@ -1110,8 +1110,8 @@ desktop = "no"
 ds-melonds = "no"
 ds-dsperate = "no"
 desktop-3ds = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "always-catch"
@@ -1490,7 +1490,7 @@ desktop = "no"
 ds-melonds = "1.7.1"
 ds-dsperate = "no"
 desktop-3ds = "1.7.2"
-homebrew = "no"
+homebrew = { since = "1.7.2", systems = ["gb", "gba"], note = "On a New 3DS, with its C-stick." }
 vita = "no"
 
 [[feature]]
