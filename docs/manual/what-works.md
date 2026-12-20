@@ -55,7 +55,6 @@ In part:
 - [POKéMON CENTER](party.md#center-heal-relearn-forget-rename): only in GBA games.
 - [QUICK HATCH](party.md#quick-hatch): only in GBA games.
 - [WILD PIN](guide.md#pin-your-next-wild-encounter): only in GBA games.
-- [WILD PIN UNTIL UNPINNED](guide.md#pin-your-next-wild-encounter): only in GBA games.
 - [BOSS RETRY](controls.md#boss-retry): only in GBA games.
 
 ### Linux PC and Steam Deck
@@ -63,7 +62,7 @@ In part:
 - **The companion:** [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [HINTS ON GAME](battle.md#hints-on-game).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [WILD PIN UNTIL UNPINNED](guide.md#pin-your-next-wild-encounter), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **DS and 3DS games:** [DS RESOLUTION](screen.md#ds-resolution-sharper-3d), [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
@@ -114,7 +113,7 @@ In part:
 - **The companion:** [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [HINTS ON GAME](battle.md#hints-on-game).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [WILD PIN UNTIL UNPINNED](guide.md#pin-your-next-wild-encounter), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [LOOK AROUND](screen.md#zoom-and-looking-around), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **DS and 3DS games:** [DS RESOLUTION](screen.md#ds-resolution-sharper-3d), [DS CPU BOOST](screen.md#ds-cpu-boost-fewer-slowdowns), [DS 60 FPS](screen.md#ds-60-fps-smoother-3d), [BATTLE ZOOM](screen.md#battle-zoom-see-more-of-the-battle).
@@ -170,7 +169,7 @@ In part:
 - **The companion:** [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [HINTS ON GAME](battle.md#hints-on-game).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [WILD PIN UNTIL UNPINNED](guide.md#pin-your-next-wild-encounter), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
@@ -221,7 +220,7 @@ In part:
 - **The companion:** [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [HINTS ON GAME](battle.md#hints-on-game).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [WILD PIN UNTIL UNPINNED](guide.md#pin-your-next-wild-encounter), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
@@ -272,7 +271,7 @@ In part:
 - **The companion:** [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [HINTS ON GAME](battle.md#hints-on-game).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [WILD PIN UNTIL UNPINNED](guide.md#pin-your-next-wild-encounter), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [UNCAUGHT ALERT](controls.md#uncaught-alert), [MIRAGE ISLAND](controls.md#mirage-island).
 - **The game's screen:** [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music).
@@ -320,7 +319,7 @@ In part:
 - **The companion:** [AREA MAP](map.md#caves-and-buildings-the-area-map), [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy), [SHINY HUNT](shiny-hunt.md), [MISSIONS](missions.md), [SPOILERS](spoilers.md), [SETTINGS FOR THIS GAME](companion.md#settings-for-one-game).
 - **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [BATTLE COACH](battle.md#battle-coach), [HINTS ON GAME](battle.md#hints-on-game), [LAST BALL](battle.md#last-ball), [BATTLE FOCUS](battle.md#battle-focus).
 - **Getting around:** [POKéMON CENTER](party.md#center-heal-relearn-forget-rename), [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
-- **Quality of life:** [AUTO REFILL](bag.md#auto-refill), [NO HMS NEEDED](controls.md#no-hms-needed), [EXP SHARE](controls.md#exp-share), [LEVEL CAP](controls.md#level-cap), [LEVEL UP ALL](controls.md#level-up-all), [QUICK HATCH](party.md#quick-hatch), [WILD PIN](guide.md#pin-your-next-wild-encounter), [WILD PIN UNTIL UNPINNED](guide.md#pin-your-next-wild-encounter), [SHINY ODDS](controls.md#shiny-odds), [SHINY ALERT](controls.md#shiny-alert), [UNCAUGHT ALERT](controls.md#uncaught-alert), [ALWAYS CATCH](controls.md#always-catch), [EASY FISHING](controls.md#easy-fishing), [MIRAGE ISLAND](controls.md#mirage-island), [BOSS RETRY](controls.md#boss-retry), [UNDO TURN](controls.md#undo-turn), [LOW HP BEEP](controls.md#low-hp-beep-and-field-poison), [FIELD POISON](controls.md#low-hp-beep-and-field-poison), [GAME CLOCK](controls.md#game-clock).
+- **Quality of life:** [AUTO REFILL](bag.md#auto-refill), [NO HMS NEEDED](controls.md#no-hms-needed), [EXP SHARE](controls.md#exp-share), [LEVEL CAP](controls.md#level-cap), [LEVEL UP ALL](controls.md#level-up-all), [QUICK HATCH](party.md#quick-hatch), [WILD PIN](guide.md#pin-your-next-wild-encounter), [SHINY ODDS](controls.md#shiny-odds), [SHINY ALERT](controls.md#shiny-alert), [UNCAUGHT ALERT](controls.md#uncaught-alert), [ALWAYS CATCH](controls.md#always-catch), [EASY FISHING](controls.md#easy-fishing), [MIRAGE ISLAND](controls.md#mirage-island), [BOSS RETRY](controls.md#boss-retry), [UNDO TURN](controls.md#undo-turn), [LOW HP BEEP](controls.md#low-hp-beep-and-field-poison), [FIELD POISON](controls.md#low-hp-beep-and-field-poison), [GAME CLOCK](controls.md#game-clock).
 - **Makeover:** [PLAYER LOOK](companion.md#player-look), [RIVAL LOOK](companion.md#rival-look), [TEXT LOOK](companion.md#text-look), [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [LOOK AROUND](screen.md#zoom-and-looking-around), [EXPAND MENUS](screen.md#expand-more-of-the-map), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game), [STATUS BAR](screen.md#status-bar), [FPS / CPU](screen.md#fps--cpu), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music), [REWIND](fast-forward.md#rewind).
@@ -342,7 +341,7 @@ In part:
 - **The companion:** [AREA MAP](map.md#caves-and-buildings-the-area-map), [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy), [SHINY HUNT](shiny-hunt.md), [MISSIONS](missions.md), [SPOILERS](spoilers.md), [SETTINGS FOR THIS GAME](companion.md#settings-for-one-game).
 - **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [BATTLE COACH](battle.md#battle-coach), [HINTS ON GAME](battle.md#hints-on-game), [LAST BALL](battle.md#last-ball), [BATTLE FOCUS](battle.md#battle-focus).
 - **Getting around:** [POKéMON CENTER](party.md#center-heal-relearn-forget-rename), [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
-- **Quality of life:** [AUTO REFILL](bag.md#auto-refill), [NO HMS NEEDED](controls.md#no-hms-needed), [EXP SHARE](controls.md#exp-share), [LEVEL CAP](controls.md#level-cap), [LEVEL UP ALL](controls.md#level-up-all), [QUICK HATCH](party.md#quick-hatch), [WILD PIN](guide.md#pin-your-next-wild-encounter), [WILD PIN UNTIL UNPINNED](guide.md#pin-your-next-wild-encounter), [SHINY ODDS](controls.md#shiny-odds), [SHINY ALERT](controls.md#shiny-alert), [UNCAUGHT ALERT](controls.md#uncaught-alert), [ALWAYS CATCH](controls.md#always-catch), [EASY FISHING](controls.md#easy-fishing), [MIRAGE ISLAND](controls.md#mirage-island), [BOSS RETRY](controls.md#boss-retry), [UNDO TURN](controls.md#undo-turn), [LOW HP BEEP](controls.md#low-hp-beep-and-field-poison), [FIELD POISON](controls.md#low-hp-beep-and-field-poison), [GAME CLOCK](controls.md#game-clock).
+- **Quality of life:** [AUTO REFILL](bag.md#auto-refill), [NO HMS NEEDED](controls.md#no-hms-needed), [EXP SHARE](controls.md#exp-share), [LEVEL CAP](controls.md#level-cap), [LEVEL UP ALL](controls.md#level-up-all), [QUICK HATCH](party.md#quick-hatch), [WILD PIN](guide.md#pin-your-next-wild-encounter), [SHINY ODDS](controls.md#shiny-odds), [SHINY ALERT](controls.md#shiny-alert), [UNCAUGHT ALERT](controls.md#uncaught-alert), [ALWAYS CATCH](controls.md#always-catch), [EASY FISHING](controls.md#easy-fishing), [MIRAGE ISLAND](controls.md#mirage-island), [BOSS RETRY](controls.md#boss-retry), [UNDO TURN](controls.md#undo-turn), [LOW HP BEEP](controls.md#low-hp-beep-and-field-poison), [FIELD POISON](controls.md#low-hp-beep-and-field-poison), [GAME CLOCK](controls.md#game-clock).
 - **Makeover:** [PLAYER LOOK](companion.md#player-look), [RIVAL LOOK](companion.md#rival-look), [TEXT LOOK](companion.md#text-look), [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [LOOK AROUND](screen.md#zoom-and-looking-around), [EXPAND MENUS](screen.md#expand-more-of-the-map), [WINGS](hud.md#wings), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game), [STATUS BAR](screen.md#status-bar), [FPS / CPU](screen.md#fps--cpu), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music), [REWIND](fast-forward.md#rewind).

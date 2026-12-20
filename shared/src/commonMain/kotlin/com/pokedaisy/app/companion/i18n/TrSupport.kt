@@ -26,7 +26,6 @@ internal val trSupport: Map<String, Tr> = mapOf(
     "TWO SCREENS" to Tr(ja = "2がめん", fr = "DEUX ÉCRANS", de = "ZWEI BILDSCHIRME", it = "DUE SCHERMI", es = "DOS PANTALLAS", br = "DUAS TELAS", pt = "DOIS ECRÃS", ko = "두 화면"),
     "TOUCH SKINS" to Tr(ja = "タッチ スキン", fr = "SKINS TACTILES", de = "TOUCH-SKINS", it = "SKIN TOUCH", es = "SKINS TÁCTILES", br = "SKINS DE TOQUE", pt = "SKINS DE TOQUE", ko = "터치 스킨"),
     "TURBO A AND B" to Tr(ja = "ターボ A / B", fr = "TURBO A ET B", de = "TURBO A UND B", it = "TURBO A E B", es = "TURBO A Y B", br = "TURBO A E B", pt = "TURBO A E B", ko = "터보 A와 B"),
-    "WILD PIN UNTIL UNPINNED" to Tr(ja = "ピン はずすまで", fr = "ÉPINGLE JUSQU'AU RETRAIT", de = "PIN BIS ZUM LÖSEN", it = "PIN FINO A TOGLIERE", es = "FIJAR HASTA QUITAR", br = "FIXAR ATÉ SOLTAR", pt = "FIXAR ATÉ SOLTAR", ko = "해제할 때까지 핀"),
     // INFO's WHAT WORKS HERE, and why a setting says N/A (Support.kt).
     "WHAT WORKS HERE" to Tr(ja = "ここで つかえるもの", fr = "CE QUI MARCHE ICI", de = "WAS HIER GEHT", it = "COSA FUNZIONA QUI", es = "QUÉ FUNCIONA AQUÍ", br = "O QUE FUNCIONA AQUI", pt = "O QUE FUNCIONA AQUI", ko = "여기서 되는 기능"),
     "WORKS" to Tr(ja = "つかえる", fr = "MARCHE", de = "GEHT", it = "FUNZIONA", es = "FUNCIONA", br = "FUNCIONA", pt = "FUNCIONA", ko = "됨"),

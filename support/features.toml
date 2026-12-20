@@ -1020,31 +1020,12 @@ systems = ["gb", "gba", "ds"]
 manual = "guide.md#pin-your-next-wild-encounter"
 column = "Wild pin"
 labels = ["WILD PIN"]
-new = ["WILD_PIN"]
+new = ["WILD_PIN", "WILD_PIN_KEEP"]
 flag = { app = "wildPinSupported", core = "wildPinSupported" }
 [feature.on]
 android = "1.7.0"
 ios = { since = "1.7.0", systems = ["gba"] }
 desktop = { since = "1.7.2", systems = ["gba"] }
-ds-melonds = "no"
-ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
-
-[[feature]]
-id = "wild-pin-keep"
-group = "helpers"
-label = "WILD PIN UNTIL UNPINNED"
-says = "A pin that stays through every wild battle until you unpin it."
-systems = ["gb", "gba", "ds"]
-manual = "guide.md#pin-your-next-wild-encounter"
-new = ["WILD_PIN_KEEP"]
-flag = { app = "wildPinSupported" }
-column = "Wild pin"
-[feature.on]
-android = "1.7.3"
-ios = { since = "1.7.3", systems = ["gba"] }
-desktop = "no"
 ds-melonds = "no"
 ds-dsperate = "no"
 homebrew = "no"
