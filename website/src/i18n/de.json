@@ -825,5 +825,9 @@
   "UNCAUGHT ALERT": "UNGEFANGEN-ALARM",
   "UNDO TURN": "ZUG ZURÜCK",
   "WILD ENCOUNTERS": "WILDE POKéMON",
-  "WINGS": "FLÜGEL"
+  "WINGS": "FLÜGEL",
+  "WILD PIN UNTIL UNPINNED": "PIN BIS ZUM LÖSEN",
+  "A pin that stays through every wild battle until you unpin it.": "Ein Pin, der jeden wilden Kampf übersteht, bis du ihn löst.",
+  "MIRAGE ISLAND": "TRUGINSEL",
+  "The island off Route 130 is there every day.": "Die Insel bei Route 130 ist jeden Tag da."
 }

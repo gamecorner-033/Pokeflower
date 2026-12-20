@@ -6346,6 +6346,118 @@
    }
   },
   {
+   "id": "wild-pin-keep",
+   "group": "helpers",
+   "label": "WILD PIN UNTIL UNPINNED",
+   "says": "A pin that stays through every wild battle until you unpin it.",
+   "systems": [
+    "gb",
+    "gba",
+    "ds"
+   ],
+   "manual": "guide.md#pin-your-next-wild-encounter",
+   "column": "Wild pin",
+   "on": {
+    "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "ds": {
+      "state": "no"
+     }
+    },
+    "linux-pc": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     },
+     "ds": {
+      "state": "no"
+     }
+    },
+    "linux-handheld": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     },
+     "ds": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     },
+     "ds": {
+      "state": "no"
+     }
+    },
+    "mac": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     },
+     "ds": {
+      "state": "no"
+     }
+    },
+    "switch": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     },
+     "ds": {
+      "state": "no"
+     }
+    },
+    "3ds": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "vita": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    }
+   }
+  },
+  {
    "id": "other-version",
    "group": "helpers",
    "label": "OTHER VERSION",
@@ -7098,6 +7210,71 @@
      "gb": {
       "state": "no"
      },
+     "gba": {
+      "state": "no"
+     }
+    }
+   }
+  },
+  {
+   "id": "mirage-island",
+   "group": "helpers",
+   "label": "MIRAGE ISLAND",
+   "says": "The island off Route 130 is there every day.",
+   "systems": [
+    "gba"
+   ],
+   "manual": "controls.md#mirage-island",
+   "others": "varies",
+   "games": [
+    "Emerald",
+    "Ruby",
+    "Sapphire"
+   ],
+   "on": {
+    "android": {
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "linux-pc": {
+     "gba": {
+      "state": "no"
+     }
+    },
+    "linux-handheld": {
+     "gba": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "gba": {
+      "state": "no"
+     }
+    },
+    "mac": {
+     "gba": {
+      "state": "no"
+     }
+    },
+    "switch": {
+     "gba": {
+      "state": "no"
+     }
+    },
+    "3ds": {
+     "gba": {
+      "state": "no"
+     }
+    },
+    "vita": {
      "gba": {
       "state": "no"
      }

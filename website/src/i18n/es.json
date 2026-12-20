@@ -825,5 +825,9 @@
   "UNCAUGHT ALERT": "AVISO NO CAPTURADO",
   "UNDO TURN": "DESHACER TURNO",
   "WILD ENCOUNTERS": "POKéMON SALVAJES",
-  "WINGS": "ALAS"
+  "WINGS": "ALAS",
+  "WILD PIN UNTIL UNPINNED": "FIJAR HASTA QUITAR",
+  "A pin that stays through every wild battle until you unpin it.": "Un pin que se queda en cada combate salvaje hasta que lo quites.",
+  "MIRAGE ISLAND": "ISLA ESPEJISMO",
+  "The island off Route 130 is there every day.": "La isla de la Ruta 130 está todos los días."
 }

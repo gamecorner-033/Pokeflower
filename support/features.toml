@@ -1032,6 +1032,25 @@ homebrew = "no"
 vita = "no"
 
 [[feature]]
+id = "wild-pin-keep"
+group = "helpers"
+label = "WILD PIN UNTIL UNPINNED"
+says = "A pin that stays through every wild battle until you unpin it."
+systems = ["gb", "gba", "ds"]
+manual = "guide.md#pin-your-next-wild-encounter"
+new = ["WILD_PIN_KEEP"]
+flag = { app = "wildPinSupported" }
+column = "Wild pin"
+[feature.on]
+android = "1.7.3"
+ios = { since = "1.7.3", systems = ["gba"] }
+desktop = "no"
+ds-melonds = "no"
+ds-dsperate = "no"
+homebrew = "no"
+vita = "no"
+
+[[feature]]
 id = "other-version"
 group = "helpers"
 label = "OTHER VERSION"
@@ -1155,6 +1174,25 @@ ios = "1.7.2"
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
+homebrew = "no"
+vita = "no"
+
+[[feature]]
+id = "mirage-island"
+group = "helpers"
+label = "MIRAGE ISLAND"
+says = "The island off Route 130 is there every day."
+systems = ["gba"]
+manual = "controls.md#mirage-island"
+labels = ["MIRAGE ISLAND"]
+new = ["MIRAGE_ISLAND"]
+flag = { app = "mirageIslandSupported" }
+games = ["Emerald", "Ruby", "Sapphire"]
+others = "varies"
+[feature.on]
+android = "1.7.3"
+ios = "1.7.3"
+desktop = "no"
 homebrew = "no"
 vita = "no"
 
