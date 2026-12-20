@@ -55,6 +55,9 @@ class WildIndigoDecodeTest {
         assertEquals(4 to POCKET_POKE_BALLS, bag["Ultra Ball"])
         assertEquals(3 to POCKET_BERRIES, bag["Cheri Berry"])
         assertEquals("SHIP", emeraldHack?.mapSecs?.get(t.regionMapSectionId))
+        // Facing south in both captures: its object events are 4 bytes longer, the facing byte with them.
+        assertEquals(1, t.facingDirection)
+        assertEquals(1, decodeNative("wild_indigo_route", cfg).facingDirection)
         assertFalse(t.inBattle)
         assertPocketsInRange(t)
     }

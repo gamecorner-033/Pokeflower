@@ -2883,8 +2883,8 @@ int pk_wide_configure(uint32_t crc) {
     }
     const struct PkWideRom* rom = lookup(crc);
     configured = rom != NULL;
+    grownObjects = crc == WILD_INDIGO_CRC;
     if (configured) {
-        grownObjects = crc == WILD_INDIGO_CRC;
         memcpy(C, rom->a, sizeof(rom->a));
         memcpy(C + PK_WIDE_ADDRS, FAMILIES[rom->family], sizeof(FAMILIES[0]));
         layoutKind = false;   // C[] has the engine's tilesets again
@@ -2945,8 +2945,8 @@ int pk_field_configure(uint32_t crc) {
     memset(&selfTrack, 0, sizeof(selfTrack));
     wildOwned = false;
     partnerReset();
-    if (!rom) return 0;
     grownObjects = crc == WILD_INDIGO_CRC;
+    if (!rom) return 0;
     F.locked = (uint32_t) rom->a[PK_WIDE_CONTROLS_LOCKED];
     F.main = (uint32_t) rom->a[PK_WIDE_GMAIN];
     F.inBattleOff = (uint32_t) FAMILIES[rom->family][PK_WIDE_INBATTLE_OFF - PK_WIDE_ADDRS];

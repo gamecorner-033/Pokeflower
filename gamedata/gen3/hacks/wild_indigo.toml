@@ -31,6 +31,7 @@ encryptionKeyOff = 0xAC
 moneyOff = 0x490
 playerGenderOff = 0x08
 objectEvents = 0x02001858
+objectFacingOff = 0x1C
 mapHeader = 0x02001DAC
 bagPockets = 0x02006E28
 bagPocketCount = 5

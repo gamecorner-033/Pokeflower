@@ -281,6 +281,11 @@ kotlin = 'Long'
 type = 'long'
 default = 8
 
+[field.objectFacingOff]
+kotlin = 'Long'
+type = 'long'
+default = 0x18
+
 # SaveBlock1 offset of `money` (XOR SaveBlock2.encryptionKey, like bag
 # quantities); -1 = not known for this game, so no money is shown.
 [field.moneyOff]

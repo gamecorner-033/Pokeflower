@@ -61,6 +61,7 @@ class FireOfSkyDecodeTest {
         assertEquals(5 to POCKET_BERRIES, bag["Oran Berry"])
         assertEquals(1 to POCKET_TM_HM, bag["TS01"])
         assertEquals("TOWN SQUARE", emeraldHack?.mapSecs?.get(t.regionMapSectionId))
+        assertEquals(1, t.facingDirection) // south
         assertFalse(t.inBattle)
         assertPocketsInRange(t)
     }

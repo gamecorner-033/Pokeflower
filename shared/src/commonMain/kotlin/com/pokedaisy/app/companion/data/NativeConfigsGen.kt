@@ -7786,6 +7786,7 @@ val NATIVE_WILD_INDIGO = NativeConfig(
     moneyOff = 0x490L,
     playerGenderOff = 0x08L,
     objectEvents = 0x02001858L,
+    objectFacingOff = 0x1CL,
     mapHeader = 0x02001DACL,
     bagPockets = 0x02006E28L,
     bagPocketCount = 5,

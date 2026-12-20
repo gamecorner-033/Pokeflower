@@ -2633,7 +2633,8 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     special 63. **FLY isn't the game's own, so there's no button**: its story is 12 maps (group 35 and 34.0) whose scripts hand out
     no HM and no badge and mark no town visited, and with Fly taught by hand its party menu answers that a new badge is needed.
     WILD ENCOUNTERS and the code helpers (INSTANT TEXT, REUSABLE TMS, NO HMS NEEDED...) don't find their code in this build.
-    Its places took over Hoenn's section numbers, so none has a spot on a region map: MAP is the place's own map (AREA). The
+    Its places took over Hoenn's section numbers and its PokéNav still shows Emerald's Hoenn map with their names on Hoenn's
+    spots (opened headless), which isn't its world: left out, so MAP is the place's own map (AREA). The
     bike and surf flags are read (gPlayerAvatar, 0x260 past gObjectEvents), never seen set. Left out: NEXT BOSS (its story hasn't
     been followed), the card, bag USE / GIVE / TAKE.
 132. Wild Indigo v1.0.2 (`NATIVE_WILD_INDIGO`, `GameKind.WILD_INDIGO`, 2026-12-19; sha1 `f6229466…`, CRC32 `21f7c396`):
@@ -2644,12 +2645,14 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     the action menu, moves, bag, party and target screens (a wild battle, a double and a three-Pokémon trainer), the switch on
     Emerald's list (A, SHIFT sent slot 1 in). Its fourth command says Scan in a wild battle and gets away all the same: RUN. EXPAND
     by Wishes of Tomorrow's recipe (note 90): 440 of 440 map and 1133 of 1133 battle frames exact, from the SHIP and from the
-    TWILIGHT PLATEAU. Its object events are 0x28 bytes, 4 more than any other game's (`pk_wide.c`'s `objectMem` puts them in the
+    TWILIGHT PLATEAU (its walks differ with the clock: on some, a few frames differ only in the game's own stale column at the
+    screen's edge, which `widecheck` doesn't count). Its object events are 0x28 bytes, 4 more than any other game's (`pk_wide.c`'s `objectMem` puts them in the
     usual shape), and the far-off ones aren't drawn (most are roaming Pokémon, whose graphics ids aren't in the graphics table).
     WILD ENCOUNTERS: the switch 0x02037648, 3,900 frames of pacing in grass with none from it, a battle in the first steps without
     it; **the Pokémon you see walking about still start a battle when they touch you** (the engine's overworld encounters, not its
     grass roll). PC anywhere is special 63. **FLY isn't the game's own, so there's no button**: no script of its world (groups 75 to
     77) hands out the HM or marks a place visited, and with Fly taught by hand its party menu says it can't be used here. INSTANT
     TEXT, NO HMS NEEDED, EXP SHARE and LOW HP BEEP find their code in the ROM (not played through here); REUSABLE TMS doesn't. Its
-    own places stand on no region map: MAP is the place's own map (AREA). Left out: NEXT BOSS (its story hasn't been followed), the
+    PokéNav still shows Emerald's Hoenn map, the SHIP in the middle of it (opened headless), which isn't its world: left out, so
+    MAP is the place's own map (AREA). Left out: NEXT BOSS (its story hasn't been followed), the
     card, bag USE / GIVE / TAKE.

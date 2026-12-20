@@ -183,7 +183,7 @@ internal val LIGHT_AND_SHADOW_ROM_TEXT = MappedExpansionText(
     typesBase = 0x083CA10CL, typeCount = 21, chartBase = 0x083CA454L, onHoennMap = true,
 )
 // Pokémon Fire of Sky v1.0.3 (expansion 1.13.4): its GF ROM header's tables and gRegionMapEntries' 213 places (its own took over
-// LITTLEROOT TOWN's number and others', so none has a spot on a region map). Its Shadow type (21, and a chart of 22) is its own:
+// LITTLEROOT TOWN's number and others', so its PokéNav puts them on Hoenn's map: not shown). Its Shadow type (21, and a chart of 22) is its own:
 // the types and the chart are read from it (gTypesInfo, gTypeEffectivenessTable, found by the names).
 internal val FIRE_OF_SKY_ROM_TEXT = MappedExpansionText(
     speciesBase = 0x08959574L, speciesCount = 1525,
@@ -192,7 +192,7 @@ internal val FIRE_OF_SKY_ROM_TEXT = MappedExpansionText(
     typesBase = 0x08A3785CL, typeCount = 22, chartBase = 0x08A4C734L,
 )
 // Pokémon Wild Indigo v1.0.2 (expansion 1.16.0): its GF ROM header's tables and gRegionMapEntries' 219 places (its own from the
-// SHIP, 0xD2, stand on no region map). The types and the chart are expansion's.
+// SHIP, 0xD2, on a leftover Hoenn map: not shown). The types and the chart are expansion's.
 internal val WILD_INDIGO_ROM_TEXT = MappedExpansionText(
     speciesBase = 0x086F8684L, speciesCount = 1574,
     movesBase = 0x086DDEDCL, moveStride = 0x44, moveCount = 848,

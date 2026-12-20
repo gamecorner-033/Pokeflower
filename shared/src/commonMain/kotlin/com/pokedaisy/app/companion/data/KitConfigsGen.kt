@@ -216,6 +216,7 @@ internal fun kitBuildNativeConfig(t: KitNode, base: NativeConfig?): NativeConfig
         moveCursor = t.long("moveCursor", b.moveCursor, null),
         saveBlock1PosOff = t.long("saveBlock1PosOff", b.saveBlock1PosOff, null),
         playerGenderOff = t.long("playerGenderOff", b.playerGenderOff, null),
+        objectFacingOff = t.long("objectFacingOff", b.objectFacingOff, null),
         moneyOff = t.long("moneyOff", b.moneyOff, null),
         battleMonLayout = t.record("battleMonLayout", b.battleMonLayout, false, ::kitRefNativeConfigBattleMonLayout) { node, base, current -> kitBuildBattleMonLayout(node, base?.let { kitBaseBattleMonLayout(it) } ?: current) },
         partyMonLayout = t.record("partyMonLayout", b.partyMonLayout, false, ::kitRefNativeConfigPartyMonLayout) { node, base, current -> kitBuildPartyMonLayout(node, base?.let { kitBasePartyMonLayout(it) } ?: current) },
@@ -2195,6 +2196,7 @@ internal fun kitConfigField(c: NativeConfig, name: String): Any? = when (name) {
     "moveCursor" -> c.moveCursor
     "saveBlock1PosOff" -> c.saveBlock1PosOff
     "playerGenderOff" -> c.playerGenderOff
+    "objectFacingOff" -> c.objectFacingOff
     "moneyOff" -> c.moneyOff
     "battleMonLayout" -> c.battleMonLayout
     "partyMonLayout" -> c.partyMonLayout

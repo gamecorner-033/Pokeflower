@@ -35,7 +35,7 @@ In the GBA games (FireRed, LeafGreen, Emerald, Ruby, Sapphire in every language,
 
 Towns and routes have an AREA map too, in the GBA games above and in Red, Blue, Yellow, Gold, Silver and Crystal: the map you're on with your head on it, the maps joined to it drawn a little darker around its edges. There the `MAP` tab starts on the region map, and `AREA MAP` opens the town's or route's own map.
 
-`MAP OPENS ON` (SETTINGS > COMPANION, on both screens) picks the map you start on. `AUTO` is what this section describes. `AREA MAP` starts on the place's own map wherever there is one: towns, routes and small rooms too. `REGION MAP` always starts on the region map. Either way, `AREA MAP` and `REGION MAP` still switch, until you leave the place. A hack with no region map opens on the AREA map everywhere, with no `REGION MAP` button.
+`MAP OPENS ON` (SETTINGS > COMPANION, on both screens) picks the map you start on. `AUTO` is what this section describes. `AREA MAP` starts on the place's own map wherever there is one: towns, routes and small rooms too. `REGION MAP` always starts on the region map. Either way, `AREA MAP` and `REGION MAP` still switch, until you leave the place. On phones, tablets and Android handhelds, a hack with no region map opens on the AREA map everywhere, with no `REGION MAP` button.
 
 The HUD's minimap follows the same pick: in a big cave or building it shows the floor around you, zoomed out to about three screens of it, with the floor's name next to the place's. Tap it for the whole floor. On an AREA map, on the `MAP` tab, the HUD's minimap and HOME's map card, your head walks along with you rather than jumping once a second (in the GBA and Game Boy games; `LIGHT COMPANION` keeps the once a second updates).
 
@@ -139,7 +139,7 @@ A town you can't reach over land and sea from where you are (one behind gatehous
 No game art comes with PokeDaisy. The map picture is rebuilt from your own ROM, once, the first time you play a game, and kept after that. So the very first time, the map can take a moment to appear.
 
 - **FireRed, LeafGreen, Emerald, Ruby and Sapphire** use their region's own map.
-- **Many hacks** have their own region drawn into the ROM, and get it: Unbound, Radical Red, Gaia, Odyssey and other FireRed-based hacks, plus hacks like Lazarus, SoulGold, Heart and Soul, Glazed, Quetzal and Wishes of Tomorrow. Monomyth shows the map its PokeNav has. Quetzal Alpha 0.8.4 (and Moemon Quetzal) is Hoenn only and shows the Hoenn map. Light and Shadow shows the Hoenn map too; the new places it adds aren't on it, as in the game. Fire of Sky and Wild Indigo have no region map of their own places: the map there is the place you're in.
+- **Many hacks** have their own region drawn into the ROM, and get it: Unbound, Radical Red, Gaia, Odyssey and other FireRed-based hacks, plus hacks like Lazarus, SoulGold, Heart and Soul, Glazed, Quetzal and Wishes of Tomorrow. Monomyth shows the map its PokeNav has. Quetzal Alpha 0.8.4 (and Moemon Quetzal) is Hoenn only and shows the Hoenn map. Light and Shadow shows the Hoenn map too; the new places it adds aren't on it, as in the game. Fire of Sky and Wild Indigo never drew a map of their own world (theirs is still the Hoenn map, which doesn't match where you walk), so the map there is the place you're in.
 - **Hacks that kept the original map** use FireRed's or Emerald's.
 
 Quetzal shows the map of the region you're in: Hoenn, Johto, Kanto or the Sevii Islands. Its region button flips between them.

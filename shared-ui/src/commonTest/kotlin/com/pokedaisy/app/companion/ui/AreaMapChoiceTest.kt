@@ -1,6 +1,7 @@
 package com.pokedaisy.app.companion.ui
 
 import com.pokedaisy.app.companion.data.AreaMap
+import com.pokedaisy.app.companion.data.GameKind
 import kotlin.test.*
 
 /** SETTINGS > MAP OPENS ON and REGION MAP / AREA MAP's picks ([AreaMapChoice]). */
@@ -29,6 +30,13 @@ class AreaMapChoiceTest {
         assertEquals(listOf(false), kept)
         AreaMapChoice.pickItems(true)
         assertEquals(listOf(false, true), kept)
+    }
+
+    /** Their heroes are their own: no Red or Brendan on the map, whichever retail ROM's heads were scanned. */
+    @Test fun noBorrowedHeadForHeroesOfTheirOwn() {
+        for (game in listOf(GameKind.FIRE_OF_SKY, GameKind.WILD_INDIGO)) for (gender in 0..1) {
+            assertEquals(null, MapLabelStyle.of(game).headAsset(gender, game), "$game $gender")
+        }
     }
 
     @Test fun autoFollowsEachPlace() {

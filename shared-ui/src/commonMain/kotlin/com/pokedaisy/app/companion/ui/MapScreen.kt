@@ -492,11 +492,8 @@ internal enum class MapLabelStyle(val width: Int, val height: Int) {
         // Wishes of Tomorrow's JOKAIM map keeps Emerald's Brendan / May heads (by gender, checked headless).
         // Team Rocket Edition 2026's player is a Rocket recruit of the player's choosing: no head of ours fits either.
         // Monomyth's ATHANTO MAP has one head of its own for either gender.
-        // Fire of Sky's hero is its own.
-        // Wild Indigo's hero is its own.
-        EMERALD -> if (game == GameKind.DREAMSTONE || game == GameKind.TEAM_ROCKET) null
-            else if (game == GameKind.FIRE_OF_SKY) null
-            else if (game == GameKind.WILD_INDIGO) null
+        // Fire of Sky's and Wild Indigo's heroes are their own.
+        EMERALD -> if (game == GameKind.DREAMSTONE || game == GameKind.TEAM_ROCKET || game == GameKind.FIRE_OF_SKY || game == GameKind.WILD_INDIGO) null
             else if (game == GameKind.MONOMYTH) "player_monomyth"
             else if (com.pokedaisy.app.companion.data.runningRechargedEmerald) { if (gender == 1) "player_may_re" else "player_brendan_re" }
             else if (gender == 1) "player_may" else if (game == GameKind.MARIOMON) "player_mario" else "player_brendan"
@@ -533,6 +530,8 @@ internal enum class MapLabelStyle(val width: Int, val height: Int) {
             GameKind.MONOMYTH,
             // Emerald Ex's Hoenn (Emerald's region_map.c, its own tilemap).
             GameKind.EMERALD_EX,
+            // Fire of Sky's and Wild Indigo's PokeNav is Emerald's too (and no hero of ours fits: ownHeadAsset).
+            GameKind.FIRE_OF_SKY, GameKind.WILD_INDIGO,
         )
 
         fun of(game: GameKind?) = when (game) {

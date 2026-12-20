@@ -147,7 +147,7 @@ fun rememberPlayerArea(snapshot: SnapshotView): AreaMap.Area? {
  */
 @Composable
 fun rememberShowsArea(area: AreaMap.Area?, snapshot: SnapshotView, hasRegionMap: Boolean = true): Boolean {
-    // No region map to open on (a hack whose places stand on none): the place's own map, whatever MAP OPENS ON says.
+    // No region map to open on (a hack that never drew its own world's): the place's own map, whatever MAP OPENS ON says.
     if (!hasRegionMap) return area != null
     val here = AreaMap.MapId(snapshot.mapGroup, snapshot.mapNum)
     val left = if (area != null && !area.outdoor) AreaMarkers.anyLeft(rememberAreaMarkers(here), snapshot.progress) else false

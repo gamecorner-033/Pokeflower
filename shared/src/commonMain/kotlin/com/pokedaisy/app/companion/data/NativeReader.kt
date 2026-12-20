@@ -110,6 +110,8 @@ data class NativeConfig(
     // SaveBlock2 offset of playerGender (after the 8-byte name). Recharged Emerald Rebalanced puts 4 bytes in front
     // of SaveBlock2's fields (and SaveBlock1's: [saveBlock1PosOff]), so it's 0xC there.
     val playerGenderOff: Long = 8,
+    /** The facing byte in an ObjectEvent (Wild Indigo's records are 4 bytes longer, so it sits later). */
+    val objectFacingOff: Long = 0x18,
     // SaveBlock1 offset of `money` (XOR SaveBlock2.encryptionKey, like bag
     // quantities); -1 = not known for this game, so no money is shown.
     val moneyOff: Long = -1,
@@ -422,7 +424,6 @@ val NATIVE_MARIOMON_ALL by lazy {
 }
 
 private const val MAP_HEADER_REGION_MAPSEC_OFF = 0x14L
-private const val OBJECT_EVENT_FACING_OFF = 0x18L
 private const val BATTLE_TYPE_DOUBLE = 0x0001
 private const val BATTLE_TYPE_TRAINER = 0x0008
 /** FireRed / LeafGreen's BATTLE_TYPE_OLD_MAN_TUTORIAL, Emerald and Ruby / Sapphire's BATTLE_TYPE_WALLY_TUTORIAL (pret's
@@ -705,7 +706,7 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig, moveWatch: Move
         if (cfg.altMapSecGroups?.contains(mapGroup) == true) 0x100 + id else id
     }.getOrDefault(0)
     val facing = runCatching {
-        client.readCoreMemory(cfg.objectEvents + OBJECT_EVENT_FACING_OFF, 1)[0].toInt() and 0x0F
+        client.readCoreMemory(cfg.objectEvents + cfg.objectFacingOff, 1)[0].toInt() and 0x0F
     }.getOrDefault(0)
 
     // --- bag (throttled) ---
