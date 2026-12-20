@@ -7,6 +7,7 @@
 
 #include "../../linux/field_items.h"
 #include "../../linux/hud.h"
+#include "../../linux/tm_teach.h"
 #include "../../shared/src/commonMain/cpp/pk_call.h"
 #include "../../shared/src/commonMain/cpp/pk_rom_touch.h"
 #include "../../shared/src/commonMain/cpp/pk_wide.h"
@@ -372,6 +373,71 @@ static void hatch_job(struct pd_helpers* h, const struct pd_helper_now* now) {
     h->redraw = true;
 }
 
+// --- POKéMON CENTER (PokemonCenter.kt, the summary's CENTER): HEAL THE PARTY, then the game's Move Tutor, Move Deleter and Name
+// Rater on the summary's Pokémon, each the game's own special from the free field (pd_center.c). RELEARN's screen opens in two
+// steps like the TM screen's: the fade to black, then TM_FADE_FRAMES later the screen. ---
+
+static void center_job(struct pd_helpers* h, const struct pd_helper_now* now) {
+    const struct pd_config* cfg = h->game->cfg;
+    char why[96];
+    if (h->centerStage == 1) {
+        if (++h->centerWait < TM_FADE_FRAMES || !pk_call_safe(h->core)) return;
+        h->centerStage = 0;
+        bool left = tm_main_callback(h->core, cfg) != h->centerCallback;
+        if (!pd_center_relearn_finish(h->core, cfg, &h->center, h->centerSlot, h->centerPersonality, left) && !left)
+            show(h, pd_center_reason(PD_CENTER_FAILED, "", why, sizeof why));
+        return;
+    }
+    if (!h->centerAsk) return;
+    if (!pk_call_safe(h->core)) {
+        if (++h->centerTries > 120) {
+            h->centerAsk = 0;
+            show(h, pd_center_reason(PD_CENTER_FAILED, "", why, sizeof why));
+        }
+        return;
+    }
+    const int ask = h->centerAsk, slot = h->centerSlot;
+    h->centerAsk = 0;
+    const bool battle = h->snap->inBattle || (now->fieldFlags & PK_FIELD_BATTLE);
+    const bool busy = now->flying || now->menuOpen || (now->fieldFlags & PK_FIELD_LOCKED) ||
+                      (now->scene >= 0 && now->scene != PK_WIDE_SCENE_FIELD);
+    if (ask == PD_ACTION_CENTER_HEAL) {
+        enum item_result r = heal_party(h->core, cfg, h->rom, h->romSize, busy, battle);
+        if (r == ITEM_USED) {
+            show(h, "Your POKéMON are fully healed.");
+            h->redraw = true;
+        } else {
+            show(h, item_reason(r));
+        }
+        return;
+    }
+    if (slot < 0 || slot >= h->snap->partyCount) return;
+    const struct pd_mon* m = &h->snap->party[slot];
+    enum pd_center_result r = PD_CENTER_FAILED;
+    bool oneStep = false;
+    if (ask == PD_ACTION_CENTER_NICKNAME) {
+        r = pd_center_nickname(h->core, cfg, &h->center, h->rom, h->romSize, slot, h->centerPersonality, busy, battle);
+    } else if (ask == PD_ACTION_CENTER_FORGET) {
+        const int i = h->centerMove & 3;
+        r = pd_center_forget(h->core, cfg, &h->center, h->rom, h->romSize, slot, h->centerPersonality, i, m->moves[i],
+                             h->settings->noHms && h->hmIn, busy, battle);
+    } else if (ask == PD_ACTION_CENTER_RELEARN) {
+        r = pd_center_relearn_start(h->core, cfg, &h->center, h->rom, h->romSize, slot, h->centerPersonality, busy, battle,
+                                    &oneStep);
+        if (r == PD_CENTER_OK && !oneStep) {
+            h->centerStage = 1;
+            h->centerWait = 0;
+            h->centerCallback = tm_main_callback(h->core, cfg);
+        }
+    }
+    if (r == PD_CENTER_OK) {
+        h->ui->summarySlot = -1; // the game's own screen takes over (FORGET: its tune plays on the field)
+        h->redraw = true;
+    } else {
+        show(h, pd_center_reason(r, m->nickname, why, sizeof why));
+    }
+}
+
 // --- LAST BALL (GameLastBall / BattleInputController.throwBall): the BATTLE page's ball button throws the ball thrown last
 // (else the bag's first) without the bag. BAG is picked as a tap on it would; the player's controller is then caught at
 // OpenBagAndChooseItem before the bag opens: the ball out of the bag (RemoveBagItem), into gSpecialVar_ItemId, the controller
@@ -644,6 +710,7 @@ static void find_patches(struct pd_helpers* h) {
     h->expOk = pd_qol_exp_at(h->rom, h->romSize, at[PD_SITE_GETEXP], &h->exp);
     h->capOk = h->expOk && pd_qol_level_cap_find(h->rom, h->romSize, h->exp.getexp, &h->cap);
     const struct pd_config* cfg = h->game->cfg;
+    h->centerOk = pd_center_find(cfg, h->rom, h->romSize, at, &h->center);
     h->throwOk = h->itemsOk && cfg->fieldRemoveBag &&
                  pd_qol_ball_find(h->rom, h->romSize, cfg->completeWhenChoseItem, cfg->battlerControllerFuncs, &h->ballFns);
 }
@@ -683,6 +750,9 @@ void pd_helpers_start(struct pd_helpers* h, struct mCore* core, struct pd_game* 
     host->repelRefillSupported = h->on && itemsOk;
     host->lastBallSupported = h->throwOk;
     host->healPartySupported = h->on && healOk;
+    host->centerForgetSupported = h->centerOk && h->center.forget >= 0;
+    host->centerNicknameSupported = h->centerOk && h->center.nickname >= 0;
+    host->centerRelearnSupported = h->centerOk && (h->center.relearn >= 0 || h->center.relearnSpecial >= 0);
     h->shinyOk = h->on && pd_shiny_target(g, &h->shinyTarget);
     host->shinyOddsSupported = h->shinyOk;
     host->shinyAlertSupported = h->on && pd_shiny_supported(g);
@@ -774,6 +844,7 @@ void pd_helpers_jobs(struct pd_helpers* h, const struct pd_helper_now* now) {
     cap_tick(h, now);
     if (now->frame % 30 == 0) refill_tick(h, now);
     hatch_job(h, now);
+    center_job(h, now);
     throw_job(h);
     undo_job(h);
     boss_job(h);
@@ -782,6 +853,14 @@ void pd_helpers_jobs(struct pd_helpers* h, const struct pd_helper_now* now) {
 bool pd_helpers_action(struct pd_helpers* h, enum pd_action action) {
     switch (action) {
     case PD_ACTION_QUICK_HATCH: h->hatchAsk = true; return true;
+    case PD_ACTION_CENTER_HEAL: case PD_ACTION_CENTER_RELEARN: case PD_ACTION_CENTER_NICKNAME: case PD_ACTION_CENTER_FORGET:
+        if (h->centerStage) return true;
+        h->centerAsk = (int) action;
+        h->centerTries = 0;
+        h->centerSlot = h->ui->summarySlot;
+        h->centerMove = h->ui->centerMove;
+        h->centerPersonality = h->centerSlot >= 0 && h->centerSlot < h->snap->partyCount ? h->snap->party[h->centerSlot].personality : 0;
+        return true;
     case PD_ACTION_WILD_PIN:
         if (!h->ui->wildPinBlocked) pin_set(h, h->ui->pinAskSpecies, h->ui->pinAskMethod);
         return true;
@@ -796,6 +875,7 @@ void pd_helpers_jumped(struct pd_helpers* h) {
     if (!h->host) return;
     if (h->shinyRoller) pd_shiny_roller_forget(h->shinyRoller);
     h->hatchAsk = false;
+    h->centerAsk = h->centerStage = 0;
     h->throwFrames = -1;
     h->ballPrevCount = h->ballBoxRoom = -1;
     h->refillKind = h->refillSteps = 0;

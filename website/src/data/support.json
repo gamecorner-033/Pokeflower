@@ -4591,9 +4591,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "part",
-      "since": "1.7.2",
-      "note": "Healing only."
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -4601,9 +4600,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "part",
-      "since": "1.7.2",
-      "note": "Healing only."
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }

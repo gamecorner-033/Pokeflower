@@ -1,6 +1,6 @@
 // The companion's game helpers on a host of our own (pd_session.c: the 3DS, the Vita): GAMEPLAY's patches of the game's code
 // (NO HMS NEEDED, EXP SHARE, LEVEL CAP, LOW HP BEEP, FIELD POISON, ALWAYS CATCH, EASY FISHING), SHINY ODDS, WILD PIN, AUTO
-// REFILL, SHINY ALERT, QUICK HATCH, LAST BALL, GAME CLOCK, UNDO TURN and BOSS RETRY, and what the companion keeps per game
+// REFILL, SHINY ALERT, QUICK HATCH, POKéMON CENTER, LAST BALL, GAME CLOCK, UNDO TURN and BOSS RETRY, and what the companion keeps per game
 // (SPOILERS, SHINY HUNT, MISSIONS). The desktop core has the same in libretro/pd_libretro.c: keep the rules in step.
 //
 // It knows the session only through pd_helper_io, so the Vita's own pd_session.c runs it too.
@@ -21,6 +21,7 @@
 #include "../core/pd_snapshot.h"
 #include "../core/pd_spoilers.h"
 #include "../core/pd_ui.h"
+#include "pd_center.h"
 #include "pd_rom_options.h"
 
 struct mCore;
@@ -95,6 +96,12 @@ struct pd_helpers {
 
     struct pd_hatch hatch;
     bool hatchAsk;
+
+    // POKéMON CENTER: the game's specials, the service asked (a PD_ACTION_CENTER_*), RELEARN's fade (stage 1).
+    struct pd_center center;
+    bool centerOk;
+    int centerAsk, centerTries, centerStage, centerWait, centerSlot, centerMove;
+    uint32_t centerPersonality, centerCallback;
 
     struct pd_qol_ball ballFns;
     bool throwOk;

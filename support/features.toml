@@ -722,8 +722,8 @@ desktop = { since = "1.7.2", state = "part", systems = ["gba"], note = "Healing 
 ds-melonds = "no"
 ds-dsperate = "no"
 desktop-3ds = "no"
-homebrew = { since = "1.7.2", state = "part", systems = ["gba"], note = "Healing only." }
-vita = { since = "1.7.2", state = "part", systems = ["gba"], note = "Healing only." }
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "auto-run"

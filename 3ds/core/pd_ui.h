@@ -274,6 +274,9 @@ enum pd_action {
     PD_ACTION_PARTY_SWAP, // the summary's SWITCH: party slots ui.switchFrom and ui.switchTo trade places
     PD_ACTION_TRADE_EVOLVE, // the summary's EVOLVE (TRADE EVOS): party slot ui.summarySlot evolves as a trade would
     PD_ACTION_QUICK_HATCH,  // the summary's HATCH (QUICK HATCH): party slot ui.summarySlot, an Egg, hatches on the next step
+    // POKéMON CENTER (the summary's CENTER pane) on party slot ui.summarySlot: the game's own Pokémon Center services.
+    PD_ACTION_CENTER_HEAL, PD_ACTION_CENTER_RELEARN, PD_ACTION_CENTER_NICKNAME,
+    PD_ACTION_CENTER_FORGET, // ... move ui.centerMove (0-3)
     PD_ACTION_WILD_PIN,     // a HERE row's PIN / UNPIN (WILD PIN): ui.pinAskSpecies on ui.pinAskMethod, species 0 = unpin
     PD_ACTION_UNDO_TURN,    // the BATTLE page's UNDO (UNDO TURN): the battle back at an earlier turn's menu
     PD_ACTION_NUZLOCKE_TOGGLE, // SETTINGS' NUZLOCKE / the tab's TURN ON: this game's tracking on or off
@@ -395,6 +398,8 @@ struct pd_host_info {
     const char* gameKeys;
     bool hasSceneSpeeds; // a frontendOwnsPlayback host that paces GAME SPEED and SCENE SPEEDS (PD_ENV_SET_SCENE_SPEED)
     bool bossRetrySupported, healPartySupported, runningShoesSupported;
+    // POKéMON CENTER's services past HEAL THE PARTY (healPartySupported): where this game's specials were found.
+    bool centerRelearnSupported, centerForgetSupported, centerNicknameSupported;
     bool hideBattleMenuSupported, lastBallSupported, turboASupported, turboBSupported;
     bool tradeEvoSupported;
     bool quickHatchSupported; // QUICK HATCH: the host can make a party Egg hatch on the next step
@@ -473,9 +478,12 @@ enum pd_overlay {
     PD_OVERLAY_PICK_MISSION_FILTER, // MISSIONS' filter: SHOW ALL, ACTIVE ONLY, REWARD WAITING, DONE ONLY (MissionFilter)
     PD_OVERLAY_PICK_GAME,        // WHICH GAME IS THIS? over the companion (SETTINGS > PLAYS AS)
     PD_OVERLAY_WRONG_GAME,       // WRONG GAME?: the player's pick doesn't hold with the party (KEEP / PICK AGAIN)
+    PD_OVERLAY_CONFIRM_FORGET,   // POKéMON CENTER's FORGET A MOVE: ui.centerMove, asked once more
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
+enum { PD_CENTER_HEAL = 1, PD_CENTER_RELEARN = 2, PD_CENTER_FORGET = 4, PD_CENTER_NICKNAME = 8 };
+
 struct pd_party_slot_colors {
     uint32_t outline, light, fill, shade, band, stripe;
 };
@@ -707,6 +715,10 @@ struct pd_ui {
     int summaryLearnRow, summaryLearnLast;
     bool summaryStats; // STATS replaces MOVES, as in MonDetailScreen
     bool summaryInfo;  // INFO (EXP, held item, type matchups) replaces them
+    int summaryCenter; // POKéMON CENTER's pane in their place: 0 none, 1 its services, 2 FORGET A MOVE's pick
+    int centerMove;    // FORGET's pick, asked by PD_OVERLAY_CONFIRM_FORGET
+    char centerAsk[PD_NUM_MOVES][80]; // FORGET's question for each move, written as its pick is drawn
+    int centerOffer;   // what CENTER offers for the summary's Pokémon (ui_party_tab): PD_CENTER_* bits, 0 = no button
     bool summarySwitching; // SWITCH: the party in the summary's place, the Pokemon tapped trades places with it
     bool summaryCanSwitch; // ... offered (set by the party tab from the host)
     int switchFrom, switchTo; // PD_ACTION_PARTY_SWAP's slots

@@ -255,7 +255,8 @@ Target the **New 3DS / New 3DS XL / New 2DS XL** first; the original 3DS / 3DS X
 - **GAMEPLAY's helpers** on every GBA core (`host/pd_helpers.c`, the desktop core's own rules: `pd_qol.c` /
   `pd_rom_options.c`, their code sites found in the one ROM pass, `host/pd_helper_scan.c`): NO HMS NEEDED, EXP SHARE,
   LEVEL CAP, LOW HP BEEP, FIELD POISON, ALWAYS CATCH (off in a Nuzlocke run), EASY FISHING, AUTO REFILL, LAST BALL,
-  HEAL THE PARTY, SHINY ODDS / SHINY ALERT, QUICK HATCH, WILD PIN, BATTLE COACH, UNDO TURN, BOSS RETRY, GAME CLOCK
+  POKéMON CENTER (HEAL THE PARTY, and on the summary RELEARN / FORGET A MOVE and NICKNAME, the game's own specials:
+  `host/pd_center.c`), SHINY ODDS / SHINY ALERT, QUICK HATCH, WILD PIN, BATTLE COACH, UNDO TURN, BOSS RETRY, GAME CLOCK
   (armGBA / gpSP / mGBA each keep their own clock offset; Gold, Silver and Crystal too), SPOILERS and the HUNT tab, each
   game's own file in `sdmc:/pokedaisy/games/`. SETTINGS FOR ALL GAMES / THIS GAME, EXPAND MENUS, TURBO A / B,
   the AREA map (its pictures only while the heap has room: `pd_area_set_budget`) and GAME KITS from

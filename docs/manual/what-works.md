@@ -336,7 +336,7 @@ In part:
 - [LAST BALL](battle.md#last-ball): only in GBA games.
 - [ITEMS IN ONE PRESS](bag.md#using-an-item-from-the-companion): only in GBA games.
 - [MOVE POKéMON TO THE PC](boxes.md): only in GBA games.
-- [POKéMON CENTER](party.md#center-heal-relearn-forget-rename): only in GBA games. Healing only.
+- [POKéMON CENTER](party.md#center-heal-relearn-forget-rename): only in GBA games.
 - [INSTANT TEXT](fast-forward.md#instant-text): only in GBA games.
 - [REUSABLE TMS](bag.md#reusable-tms): only in GBA games.
 - [AUTO REFILL](bag.md#auto-refill): only in GBA games.
@@ -377,7 +377,7 @@ In part:
 - [LAST BALL](battle.md#last-ball): only in GBA games.
 - [ITEMS IN ONE PRESS](bag.md#using-an-item-from-the-companion): only in GBA games.
 - [MOVE POKéMON TO THE PC](boxes.md): only in GBA games.
-- [POKéMON CENTER](party.md#center-heal-relearn-forget-rename): only in GBA games. Healing only.
+- [POKéMON CENTER](party.md#center-heal-relearn-forget-rename): only in GBA games.
 - [INSTANT TEXT](fast-forward.md#instant-text): only in GBA games.
 - [REUSABLE TMS](bag.md#reusable-tms): only in GBA games.
 - [AUTO REFILL](bag.md#auto-refill): only in GBA games.

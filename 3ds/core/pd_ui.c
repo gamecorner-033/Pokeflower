@@ -273,7 +273,7 @@ void pd_ui_update(struct pd_ui* ui, const struct pd_snapshot* s) {
     }
     if (ui->foeSelected >= s->foeCount) ui->foeSelected = -1;
     if (ui->summarySlot >= s->partyCount) ui->summarySlot = -1;
-    if (ui->summarySlot < 0) ui->summaryMove = -1;
+    if (ui->summarySlot < 0) ui->summaryMove = -1, ui->summaryCenter = 0;
 }
 
 static const struct pd_hit* hit_at(const struct pd_ui* ui, int x, int y) {
@@ -630,6 +630,7 @@ bool ui_summary_learn(struct pd_ui* ui) {
     if (!ui->handheldParty || ui->summarySlot < 0 || !ui->summaryCanLearn) return false;
     ui->summaryLearn = !ui->summaryLearn;
     ui->summaryStats = ui->summaryInfo = false;
+    ui->summaryCenter = 0;
     ui->summaryLearnRow = 0;
     return true;
 }
@@ -721,6 +722,9 @@ static void act(struct pd_ui* ui, int id) {
         } else if (id == HIT_YES && ui->overlay == PD_OVERLAY_CONFIRM_RESET) {
             pd_settings_defaults(ui->settings);
             close_overlay(ui, PD_ACTION_SETTINGS_CHANGED);
+        } else if (id == HIT_YES && ui->overlay == PD_OVERLAY_CONFIRM_FORGET) {
+            ui->summaryCenter = 0;
+            close_overlay(ui, PD_ACTION_CENTER_FORGET);
         } else if (id == HIT_YES) {
             enum pd_action a = ui->overlay == PD_OVERLAY_CONFIRM_SAVE ? PD_ACTION_SAVE_STATE
                 : ui->overlay == PD_OVERLAY_CONFIRM_LOAD ? PD_ACTION_LOAD_STATE
@@ -931,10 +935,12 @@ static void act(struct pd_ui* ui, int id) {
         }
         ui->summarySlot = id - HIT_SLOT;
         ui->summaryStats = ui->summaryInfo = ui->summaryLearn = false;
+        ui->summaryCenter = 0;
         ui->summaryLearnRow = ui->summaryMoveRow = 0;
         ui->summaryMove = -1;
     } else if (id >= HIT_SUMMARY_MON && id < HIT_SUMMARY_MON + PD_PARTY_SIZE) {
         ui->summarySlot = id - HIT_SUMMARY_MON;
+        if (ui->summaryCenter == 2) ui->summaryCenter = 1;
         ui->summaryLearnRow = ui->summaryMoveRow = 0;
         ui->summaryMove = -1;
     } else if (id >= HIT_SUMMARY_MOVE && id < HIT_SUMMARY_MOVE + PD_NUM_MOVES) {
@@ -947,10 +953,27 @@ static void act(struct pd_ui* ui, int id) {
         ui->summaryMove = -1;
         ui->summaryStats = !ui->summaryStats;
         ui->summaryInfo = ui->summaryLearn = false;
+        ui->summaryCenter = 0;
     } else if (id == HIT_SUMMARY_INFO) {
         ui->summaryMove = -1;
         ui->summaryInfo = !ui->summaryInfo;
         ui->summaryStats = ui->summaryLearn = false;
+        ui->summaryCenter = 0;
+    } else if (id == HIT_SUMMARY_CENTER) {
+        ui->summaryMove = -1;
+        ui->summaryCenter = ui->summaryCenter ? 0 : 1;
+        ui->summaryStats = ui->summaryInfo = ui->summaryLearn = false;
+    } else if (id == HIT_CENTER_HEAL) {
+        ui->action = PD_ACTION_CENTER_HEAL;
+    } else if (id == HIT_CENTER_RELEARN) {
+        ui->action = PD_ACTION_CENTER_RELEARN;
+    } else if (id == HIT_CENTER_NICKNAME) {
+        ui->action = PD_ACTION_CENTER_NICKNAME;
+    } else if (id == HIT_CENTER_FORGET) {
+        ui->summaryCenter = 2;
+    } else if (id >= HIT_CENTER_MOVE && id < HIT_CENTER_MOVE + PD_NUM_MOVES) {
+        ui->centerMove = id - HIT_CENTER_MOVE;
+        ui->overlay = PD_OVERLAY_CONFIRM_FORGET;
     } else if (id == HIT_SUMMARY_TAKE) {
         ui->action = PD_ACTION_ITEM_TAKE;
     } else if (id == HIT_BACK) {
@@ -1336,6 +1359,10 @@ bool pd_ui_back(struct pd_ui* ui) {
     }
     if (ui->summaryMove >= 0) {
         ui->summaryMove = -1;
+        return true;
+    }
+    if (ui->summaryCenter) { // FORGET's pick back to the services, the services back to the moves
+        ui->summaryCenter = ui->summaryCenter == 2 ? 1 : 0;
         return true;
     }
     if (ui->summarySlot >= 0) {

@@ -1436,6 +1436,9 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
         confirm(ui, c, "RESET SETTINGS",
                 "Put every companion setting back to how it started? Your saves and states aren't touched.", "RESET");
         break;
+    case PD_OVERLAY_CONFIRM_FORGET:
+        confirm(ui, c, "FORGET A MOVE", ui->centerAsk[ui->centerMove & 3], "FORGET");
+        break;
     case PD_OVERLAY_CONFIRM_RESTART:
         confirm(ui, c, "RESTART GAME", "Start the game again from its save? Anything since the last save is lost.", "RESTART");
         break;
