@@ -99,6 +99,7 @@ struct pd_settings {
     bool wildOff;    // WILD ENCOUNTERS off (hosts that can: the Linux host's quick menu)
     int tabBar;      // TAB BAR: a bit per enum pd_tab on the bar (PARTY .. DEX, CARD); the rest open from MORE
     bool showPerf;   // FPS / CPU in the corner of the game (hosts with hasPerf)
+    bool speedChip;  // SPEED ON SCREEN: the speed in the game's top-left corner while it isn't 1x (hosts with hasSpeedChip)
     bool hud;        // HUD over the overworld (hosts with hasHud) ...
     bool statusBar;  // STATUS BAR over the game: its name / place / money, the time and the battery (hosts that draw it)
     bool statusBarSet; // STATUS BAR was picked by the player: the 3DS and the Vita keep it off until then (statusbarset)
@@ -334,6 +335,7 @@ struct pd_host_info {
     bool hasFfChip;      // Optional: a fast-forward chip on the tab bar (the Linux host's; the 3DS has its own hotkeys)
     bool frontendOwnsPlayback; // Optional: the frontend runs fast-forward, save states and leaving the game: no such rows
     bool hasPerf;        // Optional: the host can show FPS / CPU (its SETTINGS row)
+    bool hasSpeedChip;   // Optional: the host draws SPEED ON SCREEN (its SETTINGS row)
     bool hasStatusBar;   // Optional: the host draws the status bar over the game (its SETTINGS row)
     bool hasFlightArea;  // Optional: TAKE OFF works in this game (FLIGHT AREA's row; the libretro core's free flight)
     bool hasState;      // a save state exists for LOAD STATE

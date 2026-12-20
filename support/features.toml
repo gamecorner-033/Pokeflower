@@ -1703,8 +1703,8 @@ desktop = "no"
 ds-melonds = "no"
 ds-dsperate = "no"
 desktop-3ds = "no"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 # ==== DS and 3DS games ==============================================================================================
 

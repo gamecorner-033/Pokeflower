@@ -526,6 +526,7 @@ static void compact_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp,
     const bool lookGroup = host && host->hasFontType && host->hasCoreRows;
     if (host && host->hasCoreRows && !lookGroup) setting(ui, c, ix, yp, iw, SETTING_DARK, "DARK MODE", st->darkMode ? "ON" : "OFF");
     if (host && host->hasPerf) setting(ui, c, ix, yp, iw, SETTING_PERF, "FPS / CPU", st->showPerf ? "ON" : "OFF");
+    if (host && host->hasSpeedChip) setting(ui, c, ix, yp, iw, SETTING_SPEED_CHIP, "SPEED ON SCREEN", st->speedChip ? "ON" : "OFF");
     if (lookGroup) {
         pendingGroup = "LOOK";
         setting(ui, c, ix, yp, iw, SETTING_DARK, "DARK MODE", st->darkMode ? "ON" : "OFF");
@@ -932,6 +933,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         if (host && host->hasStatusBar) setting(ui, c, ix, &y, iw, SETTING_STATUS_BAR, "STATUS BAR", st->statusBar ? "ON" : "OFF");
         if (host && host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", st->hud ? "ON" : "OFF");
         if (host && host->hasPerf) setting(ui, c, ix, &y, iw, SETTING_PERF, "FPS / CPU", st->showPerf ? "ON" : "OFF");
+        if (host && host->hasSpeedChip) setting(ui, c, ix, &y, iw, SETTING_SPEED_CHIP, "SPEED ON SCREEN", st->speedChip ? "ON" : "OFF");
         if (host && host->hasDisplayFilter)
             setting(ui, c, ix, &y, iw, SETTING_FILTER, "FILTER", st->lcdFilter ? "LCD" : "OFF");
         // The app keeps them in GAMEPLAY; a host without the groups has them by the QUICK MENU, where TAKE OFF is: FLIGHT

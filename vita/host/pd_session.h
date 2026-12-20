@@ -157,6 +157,8 @@ struct pd_session {
     const uint32_t* nextVideo;
     int perfRight;        // FPS / CPU's right edge: the picture's, left of the HUD's minimap
     int topInset;         // the rows STATUS BAR takes at the top screen's top (0 = none): the game, FPS / CPU under it
+    int speedQuarters;    // the speed this loop ran at, in quarters (4 = 1x), and whether it was FF: SPEED ON SCREEN
+    bool speedFf;
     bool framePending;    // the core's run but the frame hasn't been waited for
     int wideW, wideH;     // ... this big, in game pixels
     int hudFieldFrames;

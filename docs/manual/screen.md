@@ -445,6 +445,8 @@ Tap the readout to open a longer panel with frame times, late frames, the screen
 
 `SPEED ON SCREEN` puts the game's speed in its top-left corner whenever it isn't running at `1x`: `FF` and its speed in gold while fast-forward is on, or the speed itself (`2x`, `0.5x`) when `GAME SPEED` or a scene's speed has changed it. At `1x` nothing shows, and with `FPS / CPU` on it sits under that readout. It's off until you turn it on, in the `GAME SCREEN` group.
 
+On the 3DS and the PS Vita it's in the companion's `SETTINGS` next to `FPS / CPU`, at the top left of the game's picture (the readout is at the top right there).
+
 ## In game: the game's colors
 
 `IN GAME`, right under `THEME`, picks the colors while you play. On `GAME COLORS` (the default), the companion keeps your `VIEW` and font but wears the game's colors in place of your theme, the same colors as the game's own menus and the HUD over the game, and the HUD takes on the game's own windows:

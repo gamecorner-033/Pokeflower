@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1429] = {
+const struct pd_tr_entry pd_tr_table[1430] = {
     { "  HACK", { "  HACK", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL, NULL } },
     { "  SHINY", { "  SHINY", "  CHROMATIQUE", "  SCHILLERND", "  CROMATICO", "  VARIOCOLOR", "  BRILHANTE", "  BRILHANTE", NULL, NULL, NULL } },
@@ -1062,6 +1062,7 @@ const struct pd_tr_entry pd_tr_table[1429] = {
     { "SPED-UP", { "SPED-UP", "ACCÉLÉRÉE", "BESCHLEUNIGT", "ACCELERATA", "ACELERADA", "ACELERADA", "ACELERADA", "はやい", "빠르게", "跟随加速" } },
     { "SPEED", { "SPEED", "VITESSE", "INIT.", "VELOCITÀ", "VELOCIDAD", "VELOC.", "VELOC.", "すばやさ", "스피드", "速度" } },
     { "SPEED %d VS YOUR %d", { "SPEED %d VS YOUR %d", "VITESSE %d CONTRE %d", "INIT. %d GEGEN %d", "VELOCITÀ %d CONTRO %d", "VELOCIDAD %d CONTRA %d", "VELOC. %d CONTRA %d", "VELOC. %d CONTRA %d", "すばやさ %d たい %d", "스피드 %d 대 %d", "速度 %d 对你的 %d" } },
+    { "SPEED ON SCREEN", { "SPEED ON SCREEN", "VITESSE À L'ÉCRAN", "TEMPO ANZEIGEN", "VELOCITÀ A SCHERMO", "VELOCIDAD EN PANTALLA", "VELOCIDADE NA TELA", "VELOCIDADE NO ECRÃ", "はやさを がめんに", "속도 표시", "屏幕显示速度" } },
     { "SPEED OPTIONS", { "SPEED OPTIONS", "OPTIONS DE VITESSE", "TEMPOOPTIONEN", "OPZIONI VELOCITÀ", "OPCIONES DE VELOCIDAD", "OPÇÕES DE VELOCIDADE", "OPÇÕES DE VELOCIDADE", "はやさの せってい", "속도 옵션", "速度选项" } },
     { "SPEED TIE", { "SPEED TIE", "ÉGALITÉ", "GLEICHSTAND", "PARI VELOCITÀ", "EMPATE", "EMPATE", "EMPATE", "おなじ すばやさ", "같은 스피드", "同速" } },
     { "SPEED|emulation", { "SPEED", "VITESSE", "TEMPO", "VELOCITÀ", "VELOCIDAD", "VELOCIDADE", "VELOCIDADE", NULL, NULL, NULL } },
@@ -1433,4 +1434,4 @@ const struct pd_tr_entry pd_tr_table[1429] = {
     { "{0} knows only one move.", { "{0} knows only one move.", "{0} ne connaît qu'une capacité.", "{0} kennt nur eine Attacke.", "{0} conosce una sola mossa.", "{0} solo conoce un movimiento.", "{0} só conhece um golpe.", "{0} só conhece um golpe.", "{0}は わざを 1つしか おぼえていない。", "기술이 하나뿐이에요: {0}", "{0} 只学会了一个招式。" } },
     { "{0}% BY NOW", { "{0}% BY NOW", "{0}% À CE STADE", "BISHER {0}%", "{0}% FINORA", "{0}% HASTA AHORA", "{0}% ATÉ AGORA", "{0}% ATÉ AGORA", "いままでに {0}%", "지금까지 {0}%", "至今 {0}%" } },
 };
-const int pd_tr_table_count = 1429;
+const int pd_tr_table_count = 1430;

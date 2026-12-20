@@ -188,6 +188,7 @@ enum setting_row {
     SETTING_COMPANION_BTN,
     SETTING_HUD_BTN,    // also NONE
     SETTING_PERF,      // hosts with hasPerf: flips in place
+    SETTING_SPEED_CHIP, // hosts with hasSpeedChip: SPEED ON SCREEN, flips in place
     SETTING_FF_TOGGLE,
     SETTING_GAME_SPEED,
     SETTING_VOLUME,

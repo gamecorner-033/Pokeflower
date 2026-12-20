@@ -975,6 +975,7 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     pd_font_size_set(1);
     s->host.hasPerf = true;
     s->host.hasStatusBar = true; // STATUS BAR: a strip along the top screen's top, the game under it
+    s->host.hasSpeedChip = true; // SPEED ON SCREEN: the speed in the picture's top-left corner
     s->host.fullSettings = true;
     s->gbField = !gba && s->game.cfg ? gb_field_find(s->rom, s->romSize) : NULL;
     s->host.wildSupported = s->wildSwitch != 0 || s->gbField;
@@ -2203,6 +2204,22 @@ static void status_strip(struct pd_session* s, int x, int w, time_t now) {
     for (int y = 0; y < PD_STATUS_H; y++) memcpy(overlayPx + y * PD_TOP_W + x, px + y * w, (size_t) w * 4);
 }
 
+// SPEED ON SCREEN (the app's speed chip): FF and its speed in gold while fast-forward runs, else the speed itself (2x,
+// 0.5x) where GAME SPEED or a scene's speed set it; nothing at 1x. The FPS / CPU box's look, in the picture's top-left.
+static void speed_chip(struct pd_canvas* c, int x, int y, int quarters, bool ff) {
+    char speed[16], text[24];
+    if (quarters % 4 == 0) snprintf(speed, sizeof speed, "%dx", quarters / 4);
+    else if (quarters == 2) snprintf(speed, sizeof speed, "0.5x");
+    else if (quarters == 1) snprintf(speed, sizeof speed, "0.25x");
+    else snprintf(speed, sizeof speed, "%d.%dx", quarters / 4, quarters % 4 * 25 / 10);
+    snprintf(text, sizeof text, ff ? "FF %s" : "%s", speed);
+    pd_font_set(NULL, 0);
+    pd_font_size_set(1);
+    int w = pd_text_width(text) + 8;
+    pd_round_rect(c, x, y, w, PD_PERF_H - 2, 2, 0xB8121620u);
+    pd_text(c, x + 4, (PD_PERF_H - 2 - 10) / 2 - 4 + y, text, ff ? 0xF8D030 : 0xF8F8F8, 0x303840);
+}
+
 static void overlay_clear(void) {
     for (int i = 0; i < PD_TOP_W * PD_TOP_H; i++) overlayPx[i] = QUICK_CLEAR;
 }
@@ -2328,6 +2345,8 @@ static void overlay_update(struct pd_session* s) {
         key ^= hud_key(&s->game, &s->shown, &s->hud, hudSettings) ^ (flying ? 0x5A5Au : 0);
     }
     key = key * 31 + (uint32_t) picture;
+    bool chip = s->settings->speedChip && s->speedQuarters && s->speedQuarters != 4;
+    if (chip) key = key * 31 + (uint32_t) s->speedQuarters * 2 + s->speedFf + 0x77u;
     // STATUS BAR's facts: its minute, the battery, the money and the place.
     time_t now = inset ? time(NULL) : 0;
     if (inset) {
@@ -2381,6 +2400,11 @@ static void overlay_update(struct pd_session* s) {
         pd_text(&c, x + 6, inset + 4, s->notice, 0xF8F8F8, 0x303840);
         s->overlayShown = true;
     }
+    if (chip) {
+        speed_chip(&c, (PD_TOP_W - picture) / 2 + 3, inset + 3, s->speedQuarters, s->speedFf);
+        s->overlayShown = true;
+        pd_font_set(gameFont, gameFontCount);
+    }
     if (inset) {
         status_strip(s, (PD_TOP_W - picture) / 2, picture, now);
         s->overlayShown = true;
@@ -2425,6 +2449,8 @@ void pd_session_tick(struct pd_session* s, const struct pd_input* in, unsigned m
     // The scenic FLY's trip runs at 2x at least (EmulatorEngine.SCENIC_SPEED): a show, nothing to steer.
     if (s->scenic && s->flightState != PK_FLIGHT_IDLE && s->flightState != PK_FLIGHT_DISMOUNT && quarter < 8) quarter = 8;
     s->speedDebt += quarter;
+    s->speedQuarters = quarter;
+    s->speedFf = ff && !smart_slows(s);
     int count = s->speedDebt / 4;
     s->speedDebt %= 4;
     // At 1x the plan is the loop's last frame's: catching up runs its frames undrawn before it, as ever.
