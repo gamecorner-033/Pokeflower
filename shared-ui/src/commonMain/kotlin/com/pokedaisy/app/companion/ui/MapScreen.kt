@@ -95,6 +95,16 @@ import com.pokedaisy.app.companion.data.isHgss
 import com.pokedaisy.app.companion.data.isPcGame
 import kotlin.math.floor
 
+/** The running game's region map for where the player stands ([regionMapAt]); null = none to show. Made again once
+ * RomRegionMap has landed a hack's own map (announced as new art), when a PC fan game's player changes region
+ * (PcTownMap.version), and from place to place only where it depends on the place ([areaMapFirst]). */
+@Composable
+internal fun rememberRegionMap(snapshot: SnapshotView): RegionMapModel? {
+    val section = snapshot.regionMapSectionId
+    val pcVersion = if (snapshot.game.isPcGame) com.pokedaisy.app.companion.data.PcTownMap.version else 0
+    return remember(snapshot.game, rememberArtGeneration(), pcVersion, section.takeIf { snapshot.game.areaMapFirst }) { regionMapAt(section) }
+}
+
 /**
  * The game's region map, stretched to the whole tab (cropped to the map
  * itself by [regionMapContentBounds]) in a rounded frame, drawn the way the
@@ -116,12 +126,7 @@ fun MapScreen(
     /** FLY's destinations open first - for screenshot tests, which can't tap. */
     initialFly: com.pokedaisy.app.companion.data.FlyTargets? = null,
 ) {
-    val gen = rememberArtGeneration()
-    // RomRegionMap lands a hack's own map in the background and announces it as new art.
-    // A PC fan game's map follows the region its player is in (PcTownMap.version).
-    val model = remember(snapshot.game, gen, com.pokedaisy.app.companion.data.PcTownMap.version, snapshot.regionMapSectionId.takeIf { snapshot.game.areaMapFirst }) {
-        regionMapAt(snapshot.regionMapSectionId)
-    }
+    val model = rememberRegionMap(snapshot)
     // A town, a route, a cave or a building (AreaMap.kt): the map SETTINGS > MAP OPENS ON picks first (under AUTO a
     // small indoor room with an item still on it opens on its AREA map), the other a button away.
     val area = rememberPlayerArea(snapshot)

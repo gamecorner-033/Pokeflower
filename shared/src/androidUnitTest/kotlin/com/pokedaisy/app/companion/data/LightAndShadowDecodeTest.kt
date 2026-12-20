@@ -125,7 +125,6 @@ class LightAndShadowDecodeTest {
         assertEquals(0 to 16, here.mapGroup to here.mapNum)
         assertEquals("ROUTE 101", activeMapSecData[here.regionMapSectionId]!!.name)
         val route = GuideRomSource.encounters(t, 0, 16)!!
-        println("Route 101: " + route.grass.map { "${speciesName(it.species)} ${it.minLevel}-${it.maxLevel}" })
         assertTrue(route.grass.isNotEmpty() && route.grass.all { it.minLevel in 1..10 })
         assertEquals(listOf("Vulpix", "Tideshrew", "Buizel"), GuideRomSource.party(t, 989)!!.map { speciesName(it.species) })
     }
@@ -140,7 +139,6 @@ class LightAndShadowDecodeTest {
         assertNull(lookupLocation(0xD1).regionMapAsset)
         assertEquals("KITSUNE VILLAGE", lookupLocation(0xD1).mapSecName)
         val art = RomArt.compose(RomArt.find(rom))
-        println("rom art: " + art.keys.sorted())
         assertTrue("regionmap/hoenn.png" in art)
     }
 
