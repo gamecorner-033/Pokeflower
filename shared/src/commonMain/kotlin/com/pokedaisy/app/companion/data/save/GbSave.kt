@@ -77,6 +77,8 @@ class GbBoxMon(
     override val moves: IntArray get() = IntArray(4) { u8(struct, movesAt + it) }
     override val pp: IntArray get() = IntArray(4) { u8(struct, ppAt + it) and 0x3F }
     override val ppBonuses: Int get() = (0 until 4).fold(0) { a, i -> a or ((u8(struct, ppAt + i) shr 6) shl (i * 2)) }
+    /** The PP bytes as kept: the PP, and the PP Ups in the top two bits. */
+    internal fun rawPp(): IntArray = IntArray(4) { u8(struct, ppAt + it) }
     /** The DVs: HP's from the others' lowest bits, one Special for both. */
     override val ivs: IntArray get() = gbDvs(dv0, dv1).toIntArray()
     /** The stat experience, one Special for both. */
@@ -294,7 +296,9 @@ class GbSaveEditor(val file: GbSaveFile, val game: GbGameData) : MonSaveEditor, 
     private fun intoPc(m: GbBoxMon): GbBoxMon {
         refuseIf(game.isMail(m.heldItem)) { tr("A Pokémon holding mail can't go in the PC") }
         refuseIf(isWalkingPikachu(m)) { tr("Your own Pikachu stays with you") }
-        if (gen1 || m.isEgg) return m
+        // A box keeps a Gen 1 Pokémon's level in a byte of its own, which a traded one's party record may not have.
+        if (gen1) return GbBoxMon(game, m.struct.copyOf().also { it[3] = m.level.toByte() }, m.ot, m.nick, m.listed)
+        if (m.isEgg) return m
         // RestorePPOfDepositedPokemon.
         val ups = m.ppBonuses
         return m.with(pp = IntArray(4) { i -> m.moves[i].let { mv -> if (mv == 0) 0 else game.ppWithBonus(mv, (ups shr (i * 2)) and 3) or (((ups shr (i * 2)) and 3) shl 6) } }, heal = true)
@@ -521,7 +525,7 @@ class GbSaveEditor(val file: GbSaveFile, val game: GbGameData) : MonSaveEditor, 
     // ---- What a trade puts in or takes out ----
 
     /** Puts a traded-in Pokémon at [at]: in place of one there, or last. */
-    internal fun putIncoming(at: MonRef, mon: GbBoxMon) {
+    fun putIncoming(at: MonRef, mon: GbBoxMon) {
         when (at) {
             is MonRef.Party -> writeParty(partyList().also { p -> if (at.index < p.size) p[at.index] = mon else p += mon })
             is MonRef.Pc -> writeBox(at.at.box, boxList(at.at.box).also { b -> val m = intoPc(mon); if (at.at.slot < b.size) b[at.at.slot] = m else b += m })

@@ -776,6 +776,9 @@ object Gen2Art {
         return img
     }
 
+    /** The tables of the cart with this whole-file SHA-1, or null. */
+    fun tablesFor(sha1: String): Gen2ArtTables? = GAMES.firstOrNull { sha1 in it.sha1s }
+
     /**
      * Writes [rom]'s art into [dir] if it's a known Gen 2 cart, unless its family's paths already hold this very
      * build's (at this [VERSION]); returns the paths written. A family's builds (Crystal's releases, Crystal Clear's

@@ -1652,8 +1652,10 @@ class LibraryActivity : ComponentActivity() {
             // CLOUD SYNC (hidden): this game's cloud saves and whether it syncs.
             if (com.pokedaisy.app.cloud.Cloud.active(this@LibraryActivity)) addAll(cloudMenuItems(rom))
             // The save's party and PC boxes, read (and edited) from the file: Gen 3's, Diamond / Pearl / Platinum / HeartGold /
-            // SoulSilver's and Black / White's (with their sequels).
-            if (!is3dsRom(rom) && (rom.extension.lowercase() !in setOf("gb", "gbc", "nds") || SaveFileEdits.isDsEditable(rom) || SaveFileEdits.isGen5(rom))) {
+            // SoulSilver's, Black / White's (with their sequels), Red / Blue / Yellow's and Gold / Silver / Crystal's.
+            if (!is3dsRom(rom) && (rom.extension.lowercase() !in setOf("gb", "gbc", "nds") || SaveFileEdits.isDsEditable(rom) || SaveFileEdits.isGen5(rom) ||
+                    // A Game Boy game once [checkSaveTools] knows its cart (hashed off this thread).
+                    menuSaveTools[rom.absolutePath]?.isNotEmpty() == true)) {
                 add(RomMenuItem(tr("SAVE EDITOR"), LibraryIcons.Inventory2, opens = true) {
                     startActivity(Intent(this@LibraryActivity, SaveEditorActivity::class.java).putExtra(SaveEditorActivity.EXTRA_ROM, rom.absolutePath))
                 })

@@ -61,6 +61,10 @@ val prepSrc = tasks.register<Sync>("prepSrc") {
         include("SyntheticGen4.kt", "SyntheticGen5.kt")
         into("synthetic")
     }
+    from(rootDir.resolve("../shared/src/commonTest/kotlin/$saveFixtures")) {
+        include("GbTestSave.kt")
+        into("synthetic")
+    }
     into(layout.buildDirectory.dir("appsrc"))
     filter { line: String ->
         line.replace("Icons.AutoMirrored.Filled.", "Icons.Filled.")

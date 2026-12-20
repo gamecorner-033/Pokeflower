@@ -8,13 +8,13 @@ package com.pokedaisy.app.companion.data.save
 enum class GbLayout(
     val gen: Int,
     /** What the main checksum covers. */
-    internal val main: IntRange,
-    internal val checksum: Int,
+    val main: IntRange,
+    val checksum: Int,
     /** The second copy's parts (main offset, copy offset, length) and its checksum; none in Gen 1. */
-    internal val backup: List<IntArray>,
-    internal val backupChecksum: Int,
+    val backup: List<IntArray>,
+    val backupChecksum: Int,
     /** Gen 2's check values (99 and 127), both copies'. */
-    internal val checkValues: List<Pair<Int, Int>>,
+    val checkValues: List<Pair<Int, Int>>,
     val playerName: Int, val playerId: Int, val money: Int, val badges: Int, val badgeBytes: Int,
     val playHours: Int, val playMinutes: Int,
     val caught: Int, val seen: Int, val dexBytes: Int,
@@ -52,7 +52,7 @@ enum class GbLayout(
     );
 
     /** Box [box]'s stored copy: banks 2 and 3 of the file. */
-    internal fun box(box: Int): Int = BOXES + box / boxesPerBank * BANK + box % boxesPerBank * boxSize
+    fun box(box: Int): Int = BOXES + box / boxesPerBank * BANK + box % boxesPerBank * boxSize
     /** A box's or the party's record, without what only a party Pokémon has. */
     val boxMon: Int get() = if (gen == 1) 33 else 32
     val partyMon: Int get() = if (gen == 1) 44 else 48

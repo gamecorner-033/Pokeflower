@@ -824,9 +824,9 @@ object Gen2Dex {
      * columns, placed in the 7x7-tile box the way PadFrontpic does - centred across (a 5x5 one column in),
      * on the box's bottom.
      */
-    /** [shiny]: in the species' shiny pair (PokemonPalettes' second two colours). */
-    fun frontPixels(t: Gen2DexTables, species: Int, shiny: Boolean = false): IntArray? {
-        val rom = Gen1Dex.rom ?: return null
+    /** [shiny]: in the species' shiny pair (PokemonPalettes' second two colours). [from]: another cart than the one playing. */
+    fun frontPixels(t: Gen2DexTables, species: Int, shiny: Boolean = false, from: ByteArray? = Gen1Dex.rom): IntArray? {
+        val rom = from ?: return null
         if (t.dexOf(species) == 0) return null
         t.polished?.let { a ->
             // Polished Crystal: PokemonPicPointers' {bank, front, back, frames} by index, its size a nybble of PokemonPicSizes
