@@ -57,6 +57,9 @@ enum class GameKind { FIRERED, EMERALD, UNBOUND, GAIA, RADICAL_RED, ODYSSEY, HEA
     /** Pokémon Light and Shadow (expansion 1.15.2, types and a type chart of its own): its names, types and chart read from its
      * ROM ([LIGHT_AND_SHADOW_ROM_TEXT]). */
     LIGHT_AND_SHADOW,
+    /** Pokémon Fire of Sky (expansion 1.13.4 with a Shadow type of its own): its names, types and chart read from its
+     * ROM ([FIRE_OF_SKY_ROM_TEXT]). */
+    FIRE_OF_SKY,
     /** A pokeemerald-expansion hack with no config of its own, read by itself ([ExpansionAuto]): its names from its ROM. */
     EXPANSION }
 
@@ -417,7 +420,7 @@ val runningLightPlatinumB: Boolean get() = runningEmeraldHack === hackTextLightP
 
 internal val GameKind?.usesMappedExpansion: Boolean
     get() = this == GameKind.CRESTFALL || this == GameKind.PETALBURG_DYNASTY || this == GameKind.EXPANSION || this == GameKind.JOURNEY || this == GameKind.HOMESTEAD ||
-        this == GameKind.SUPER_EMERALD || this == GameKind.ROUGEROGUE || this == GameKind.LIGHT_AND_SHADOW ||
+        this == GameKind.SUPER_EMERALD || this == GameKind.ROUGEROGUE || this == GameKind.LIGHT_AND_SHADOW || this == GameKind.FIRE_OF_SKY ||
         (this == GameKind.HEART_AND_SOUL && activeNativeConfig === NATIVE_HEART_AND_SOUL_DE)
 
 internal val mappedExpansionText: HackText? get() = emeraldHack?.takeIf { activeGame.usesMappedExpansion }
@@ -1232,6 +1235,7 @@ fun GameKind.displayName(): String = when (this) {
     GameKind.SUPER_EMERALD -> "Pokémon Super Emerald"
     GameKind.ROUGEROGUE -> "Pokémon RougeRogue"
     GameKind.LIGHT_AND_SHADOW -> "Pokémon Light and Shadow"
+    GameKind.FIRE_OF_SKY -> "Pokémon Fire of Sky"
     GameKind.EXPANSION -> "ROM hack"
     GameKind.PETALBURG_DYNASTY -> "Pokémon Petalburg Dynasty"
     GameKind.WISHES -> "Pokémon Wishes of Tomorrow"

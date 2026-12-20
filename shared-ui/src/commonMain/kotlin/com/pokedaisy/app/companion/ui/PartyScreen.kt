@@ -528,6 +528,16 @@ private fun flatSlot(outline: Color, fill: Color, text: Color? = null) =
     PartySlotColors(outline, fill, fill, fill, text = text, textShadow = if (text != null) Color.Transparent else null)
 
 /**
+ * Pokémon Fire of Sky (headless, its party screen: the cursor's Pokémon in a sandy card, the rest round it over brown checks):
+ * its card's and its egg card's colours on FireRed's slot, the cursor's orange line.
+ */
+val FireOfSkyPartyPalette = FireRedPartyPalette.copy(
+    normal = PartySlotColors(Color(0xFF312929), Color(0xFFBD9484), Color(0xFF8C635A), Color(0xFF73635A)),
+    selected = PartySlotColors(Color(0xFFF77B42), Color(0xFFE7C6BD), Color(0xFFB5948C), Color(0xFF8C635A)),
+    empty = flatSlot(Color(0xFF312929), Color(0xFF4A3942)),
+)
+
+/**
  * Pokémon Yellow (Game Boy): the GBC party menu's few colours - black text and frames
  * on white, no shadows, the HP bar's GBC green / orange / red on white (pokeyellow's
  * CGB PAL_GREENBAR / YELLOWBAR / REDBAR) - and no Poké Ball (Gen 1 draws none). The
@@ -716,6 +726,7 @@ fun partyPaletteFor(game: GameKind): PartyPalette = when (game) {
     // Dreamstone Mysteries' party grid is Imperium's, colour for colour (sampled headless: boxes, cursor, empty slots).
     GameKind.DREAMSTONE -> ImperiumPartyPalette
     GameKind.MONOMYTH -> MonomythPartyPalette
+    GameKind.FIRE_OF_SKY -> FireOfSkyPartyPalette
     GameKind.SWORD_SHIELD -> SwordShieldPartyPalette
     GameKind.MARIOMON -> MariomonPartyPalette
     GameKind.HEARTGOLD, GameKind.SOULSILVER -> HeartGoldPartyPalette

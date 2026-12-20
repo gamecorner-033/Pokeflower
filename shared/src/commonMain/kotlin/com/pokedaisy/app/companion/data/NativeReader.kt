@@ -371,6 +371,9 @@ val MONOMYTH_BAG_POCKET_ORDER = listOf(
     POCKET_ITEMS, POCKET_ITEMS, POCKET_POKE_BALLS, POCKET_ITEMS, POCKET_TM_HM, POCKET_BERRIES, POCKET_KEY_ITEMS, POCKET_ITEMS,
 )
 
+/** Pokémon Fire of Sky's gBagPockets, in an order of its own (its bag screen: ITEMS, BERRIES, SCROLLS = the TMs). */
+val FIRE_OF_SKY_BAG_POCKET_ORDER = listOf(POCKET_ITEMS, POCKET_POKE_BALLS, POCKET_KEY_ITEMS, POCKET_BERRIES, POCKET_TM_HM)
+
 /** Pokémon FireRed & LeafGreen+'s gBagPockets: seven, by its items' own pocket numbers (gItems +0x1A: 1 Items, 2 Medicine,
  * 3 Key Items, 4 Held Items, 5 Poké Balls, 6 TM Case, 7 Berry Pouch); Medicine and Held Items fold into the app's ITEMS. */
 val FRLG_PLUS_BAG_POCKET_ORDER = listOf(
@@ -1362,7 +1365,7 @@ private fun Mon.withNativeGender(raw: ByteArray, off: Int, layout: PartyMonLayou
         GameKind.MONOMYTH -> genderRatiosMonomyth
         GameKind.DREAMSTONE -> genderRatiosDreamstone
         GameKind.EMERALD_EX -> genderRatiosEmeraldEx
-        GameKind.CRESTFALL, GameKind.PETALBURG_DYNASTY, GameKind.EXPANSION, GameKind.JOURNEY, GameKind.HOMESTEAD, GameKind.SUPER_EMERALD, GameKind.ROUGEROGUE, GameKind.LIGHT_AND_SHADOW -> mappedExpansionText?.genderRatios ?: return this
+        GameKind.CRESTFALL, GameKind.PETALBURG_DYNASTY, GameKind.EXPANSION, GameKind.JOURNEY, GameKind.HOMESTEAD, GameKind.SUPER_EMERALD, GameKind.ROUGEROGUE, GameKind.LIGHT_AND_SHADOW, GameKind.FIRE_OF_SKY -> mappedExpansionText?.genderRatios ?: return this
         else -> return this
     }
     // BoxPokemon +0x13 flags byte (isBadEgg:1, hasSpecies:1, isEgg:1): an egg

@@ -363,6 +363,7 @@ ROM hacks, **in the exact version listed** (another version shows a "not support
 | Homestead                      | 1.0.1                      |  ✅   | ✅  |   ◐    |  ◐  |   —     |   —   |
 | Super Emerald                  | 1.8                        |  ✅   | ✅  |   ◐    |  ◐  |   —     |   —   |
 | Light and Shadow               | 2.0.4                      |  ✅   | ✅  |   ◐    | ✅  |   ✅    |   ◐   |
+| Fire of Sky                    | 1.0.3                      |  ✅   | ✅  |   ◐    |  ◐  |   ✅    |   ◐   |
 | RougeRogue                     | 1.0.2                      |  ✅   | ✅  |   ◐    |  —  |   —     |   —   |
 | Dreamstone Mysteries           | the one release            |  ✅   | ✅  |   ◐    | ✅  |   ✅    |   ◐   |
 | Emerald Ex                     | 1.0.5                      |  ✅   | ✅  |   ◐    | ✅  |   ✅    |   ◐   |

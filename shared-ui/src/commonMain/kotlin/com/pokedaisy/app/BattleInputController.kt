@@ -1253,6 +1253,10 @@ private fun builtInSwitchAddrs(
     // opened it, DOWN walked slotId 0 -> 1 -> 2, A, SHIFT sent slot 1 in (gBattlerPartyIndexes[0] = 1).
     game == com.pokedaisy.app.companion.data.GameKind.LIGHT_AND_SHADOW ->
         telemetry.knownPartyMenu()?.let { (menu, party) -> BattleInputController.SwitchAddrs(partyMenu = menu, party = party) }
+    // Fire of Sky: a two-column grid at its own gPartyMenu (NATIVE_FIRE_OF_SKY). Headless: a written POKéMON cell + A opened it,
+    // RIGHT walked slotId 0 -> 1, DOWN 0 -> 2 -> 4, A, SHIFT sent slot 3 in (gBattlerPartyIndexes[0] = 3).
+    game == com.pokedaisy.app.companion.data.GameKind.FIRE_OF_SKY ->
+        telemetry.knownPartyMenu()?.let { (menu, party) -> BattleInputController.SwitchAddrs(partyMenu = menu, party = party, grid = true) }
     // Ceruleum: a two-column grid at its own gPartyMenu (NATIVE_CERULEUM). Headless: a written POKéMON cell + A opened it,
     // DOWN walked slotId 0 -> 2 -> 3.
     game == com.pokedaisy.app.companion.data.GameKind.CERULEUM ->

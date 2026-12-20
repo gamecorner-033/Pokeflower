@@ -173,6 +173,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Homestead | 1.0.1 ¹⁰⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Super Emerald | 1.8 ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | — | ✅ ¹²⁸ | — | ✅ ¹²³ | ◐ ¹²³ | — | ✅ ¹²⁸ | — | — | — | — | — | — | — |
 | Light and Shadow | 2.0.4 | ✅ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | — | ✅ ¹³⁰ | — | ✅ ¹³⁰ | ◐ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | ◐ ¹³⁰ | — | — | — | — | ✅ ³⁶ | — |
+| Fire of Sky | 1.0.3 | ✅ ¹³¹ | ✅ ¹³¹ | ✅ ¹³¹ | ✅ ¹³¹ | — | — ¹³¹ | — | ✅ ¹³¹ | ◐ ¹³¹ | — | ✅ ¹³¹ | — | — | — | — | — | ✅ ³⁶ | — |
 | RougeRogue | 1.0.2 ¹²⁹ | n/a ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | n/a ¹²⁹ | n/a ¹²⁹ | — | n/a ¹²⁹ | n/a | n/a ¹²⁹ | n/a ¹²⁹ | — | — | — | — | — | — | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — | — ³⁶ | — |
 
@@ -2619,3 +2620,18 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     Fly map opened and refused an unvisited town; the shortcut landed at Littleroot, Oldale, Rustboro, Ever Grande and the
     Battle Frontier with the controls free. Its own places past Hoenn's (0xD1 to 0xDD) aren't on its map. Left out: NEXT BOSS
     (its story's order isn't known), the card, bag USE / GIVE / TAKE, BIKE / ROD, FREE FLIGHT and AREA's forms.
+131. Fire of Sky v1.0.3 (`NATIVE_FIRE_OF_SKY`, `GameKind.FIRE_OF_SKY`, 2026-12-19; sha1 `b9a94b4d…`, CRC32 `989e7d4b`):
+    pokeemerald-expansion 1.13.4 (32 MB BPEE, gcc with link-time optimization, so its EWRAM and code sit in an order of their
+    own; no source), on Light and Shadow's path (note 130): its names, its Shadow type and its chart read from the ROM
+    (`FIRE_OF_SKY_ROM_TEXT`). No save of its own existed, so a new game was played headless, its party, bag and Pokédex given by
+    the game's own script commands, then saved in game. Battle input: the cursors walked by the D-pad and written (a written move
+    cell + A used that move), the four handlers read at the action menu, moves, bag and party (a wild battle and a three-Pokémon
+    trainer), the switch on its two-column grid (A, SHIFT sent slot 3 in). No target handler: a double battle stops dead in the
+    game itself, and its story has none. EXPAND by Wishes of Tomorrow's recipe (note 90), triple-layer metatiles: 440 of 440 map
+    and 1099 of 1099 battle frames exact, from TOWN SQUARE and from the MOUNTAIN PATH, far-off people drawn. PC anywhere is
+    special 63. **FLY isn't the game's own, so there's no button**: its story is 12 maps (group 35 and 34.0) whose scripts hand out
+    no HM and no badge and mark no town visited, and with Fly taught by hand its party menu answers that a new badge is needed.
+    WILD ENCOUNTERS and the code helpers (INSTANT TEXT, REUSABLE TMS, NO HMS NEEDED...) don't find their code in this build.
+    Its places took over Hoenn's section numbers, so none has a spot on a region map: MAP is the place's own map (AREA). The
+    bike and surf flags are read (gPlayerAvatar, 0x260 past gObjectEvents), never seen set. Left out: NEXT BOSS (its story hasn't
+    been followed), the card, bag USE / GIVE / TAKE.

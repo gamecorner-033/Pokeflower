@@ -158,6 +158,8 @@ val AREA_MAP_TABLES: Map<Long, AreaMapTables> by lazy {
         0xa0e71923L to AreaMapTables(0x08B59614L, 0x0L, listOf(9, 11, 14, 11, 5, 9, 39, 37, 28), 512, 512, 6, -1, 16, 0x3FF, hiddenFlagBase = 500, hiddenIdWide = true),
         // Pokemon Emerald Seaglass (v3.0).gba
         0x14465a33L to AreaMapTables(0x08B45148L, 0x0L, listOf(66, 5, 5, 6, 7, 8, 10, 7, 7, 14, 8, 17, 10, 23, 13, 15, 15, 2, 2, 2, 3, 1, 1, 1, 108, 61, 89, 2, 1, 13, 1, 1, 3, 1), 512, 512, 6, -1, 16, 0x3FF, hiddenFlagBase = 500, hiddenIdWide = true),
+        // Pokemon Fire of Sky (v1.0.3).gba
+        0x989e7d4bL to AreaMapTables(0x08E4D280L, 0x0L, listOf(58, 5, 5, 6, 7, 8, 9, 7, 7, 14, 8, 17, 10, 23, 13, 15, 15, 2, 2, 2, 3, 1, 1, 1, 108, 61, 89, 2, 1, 13, 1, 1, 3, 1, 1, 12), 512, 512, 6, -1, 24, 0x3FF, itemBallScript = 0x0836702FL, hiddenFlagBase = 500, hiddenIdWide = true),
         // Pokemon FireRed & LeafGreen+ (v1.5.1).gba
         0x964763c0L to AreaMapTables(0x083A716CL, 0x0L, listOf(5, 126, 72, 69, 4, 6, 8, 10, 6, 8, 20, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 6, 5, 8, 10, 5, 5, 1, 1, 1, 2, 1, 22), 640, 640, 7, 26, 16, 0x3FF, hiddenFlagBase = 1000),
         // Pokemon FireRed QoL (2026-09-03 build).gba

@@ -3902,6 +3902,78 @@ val NATIVE_EPSILON_EMERALD_V1_0_6 = NATIVE_EPSILON_EMERALD_V1_0_5.copy(
     fieldItems = FIELD_ITEMS_EPSILON_EMERALD_V1_0_6,
 )
 
+// ---- gamedata/gen3/hacks/fire_of_sky.toml ----
+
+// Pokémon Fire of Sky v1.0.3 (32 MB, BPEE, sha1 b9a94b4d…; CRC32 989E7D4B): pokeemerald-expansion 1.13.4 (its RHHEXP block),
+// gcc with link-time optimization (its EWRAM and code in an order of their own), no source. Mapped headless from a new game
+// played in it (`fire_of_sky`: five Pokémon and an egg in TOWN SQUARE, saved in game) and a build of the expansion's 1.13.4
+// tag for the struct shapes; every address below was then read in the dumps:
+// - gPlayerParty 0x02000328 / gPlayerPartyCount 0x02021480 / gEnemyParty 0x02000590: vanilla's 100-byte encrypted mons with
+// expansion's packing (species / moves 11 bits, PP 7, held item 10); the party screen shows the same six.
+// - gSaveBlock1Ptr / 2Ptr 0x03002D18 / 0x03002D14; money SB1+0x490 XOR SB2+0xAC (1000). gMain 0x03002DA4.
+// - gMapHeader 0x02003F9C, gObjectEvents 0x020226EC, gBagPockets 0x02003FB8 in an order of its own (FIRE_OF_SKY_BAG_POCKET_ORDER;
+// the game's bag shows ITEMS, BERRIES and SCROLLS, its word for TMs).
+// - Battle (a scripted wild battle and trainer 265's three): gBattleTypeFlags 0x0200001C, gBattlersCount 0x02000024,
+// gBattlerPartyIndexes 0x02000070, gBattlerPositions 0x02000028, gBattleMons 0x020007E8 (TEAM_ROCKET_V3_BATTLE_MON: 0x68 bytes),
+// gBattleStruct 0x020000F4 with monToSwitchIntoId at +0x8B, the cursors 0x02021210 / 0x02003EF4 (walked by the D-pad, then
+// written: a written move cell + A used that move). gBattlerControllerFuncs 0x030035B4: the action / move / bag / party handlers
+// each read in their menu. No target handler: a double battle stops dead in the game itself, and its story has none.
+// gPartyMenu 0x02022D80, a two-column grid (RIGHT 0 -> 1, DOWN 0 -> 2 -> 4; A, SHIFT on slot 3 sent it in).
+// - Icons: gSpeciesInfo 0x08959574 (0x108-byte entries, iconSprite +0x68, iconPalIndex +0x8A; 1525 its egg entry),
+// gMonIconPaletteTable 0x083FB49C; gItemsInfo 0x08944980 (0x2C-byte entries).
+// Names, types and the type chart (a Shadow type of its own) are read from the ROM: FIRE_OF_SKY_ROM_TEXT.
+val NATIVE_FIRE_OF_SKY = NativeConfig(
+    movesInfoBase = 0x0894DC3CL,
+    movesInfoStride = 0x30,
+    itemDescs = ItemDescTable(0x08944994L, 0x2C, -8, count = 829),
+    playerParty = 0x02000328L,
+    playerPartyCount = 0x02021480L,
+    enemyParty = 0x02000590L,
+    gMain = 0x03002DA4L,
+    saveBlock1Ptr = 0x03002D18L,
+    saveBlock2Ptr = 0x03002D14L,
+    encryptionKeyOff = 0xACL,
+    moneyOff = 0x490L,
+    playerGenderOff = 0x08L,
+    objectEvents = 0x020226ECL,
+    mapHeader = 0x02003F9CL,
+    bagPockets = 0x02003FB8L,
+    bagPocketCount = 5,
+    bagPocketOrder = FIRE_OF_SKY_BAG_POCKET_ORDER,
+    speciesMask = 0x7FF,
+    moveMask = 0x7FF,
+    ppMask = 0x7F,
+    heldItemMask = 0x3FF,
+    battleTypeFlags = 0x0200001CL,
+    battlersCount = 0x02000024L,
+    battlerPartyIndexes = 0x02000070L,
+    battlerPositions = 0x02000028L,
+    battleMons = 0x020007E8L,
+    battleMonLayout = TEAM_ROCKET_V3_BATTLE_MON,
+    battleStructPtr = 0x020000F4L,
+    monToSwitchIntoOff = 0x8B,
+    actionCursor = 0x02021210L,
+    moveCursor = 0x02003EF4L,
+    battlerControllerFuncs = 0x030035B4L,
+    handleInputChooseAction = 0x0805F4B5L,
+    handleInputChooseMove = 0x080605FDL,
+    completeWhenChoseItem = 0x0805A9B1L,
+    waitForMonSelection = 0x0805C299L,
+    partyMenu = 0x02022D80L,
+    eggSpecies = 1525,
+    monIconTable = 0x089595DCL, // gSpeciesInfo[0].iconSprite
+    monIconStride = 0x108,
+    monIconPaletteIndices = 0x089595FEL, // gSpeciesInfo[0].iconPalIndex
+    monPalIdxStride = 0x108,
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x083FB49CL,
+    itemIconTable = 0x089449A4L, // gItemsInfo[0].icon
+    itemIconStride = 0x2C,
+    itemPalCompressed = false,
+    pokedex = POKEDEX_FIRE_OF_SKY,
+    guideTables = GUIDE_TABLES_FIRE_OF_SKY,
+)
+
 // ---- gamedata/gen3/hacks/frlg_plus.toml ----
 
 // Pokémon FireRed & LeafGreen+ v1.5.1 (Deokishisu; BPRE rev 0, 16 MB, sha1 c34a4401…): a pokefirered fork built with agbcc,
@@ -7971,6 +8043,7 @@ internal fun kitBaseConfig(key: String): NativeConfig? = when (key) {
     "epsilon_emerald_v1_0_4" -> NATIVE_EPSILON_EMERALD_V1_0_4
     "epsilon_emerald_v1_0_5" -> NATIVE_EPSILON_EMERALD_V1_0_5
     "epsilon_emerald_v1_0_6" -> NATIVE_EPSILON_EMERALD_V1_0_6
+    "fire_of_sky" -> NATIVE_FIRE_OF_SKY
     "frlg_plus" -> NATIVE_FRLG_PLUS
     "gaia_v3_2" -> NATIVE_GAIA_V3_2
     "gen3_evolved" -> NATIVE_GEN3_EVOLVED
@@ -8141,6 +8214,7 @@ internal val KIT_BASE_KEYS: List<String> = listOf(
     "epsilon_emerald_v1_0_4",
     "epsilon_emerald_v1_0_5",
     "epsilon_emerald_v1_0_6",
+    "fire_of_sky",
     "frlg_plus",
     "gaia_v3_2",
     "gen3_evolved",

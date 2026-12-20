@@ -1604,6 +1604,18 @@ open class CompanionScreenshotTest {
     @Test fun lightAndShadowBattle() = lightAndShadow("light_and_shadow_battle", "BATTLE")
     @Test fun lightAndShadowBattleMenu() = lightAndShadow("light_and_shadow_battle", "BATTLE", controls = true)
 
+    // Fire of Sky v1.0.3 (expansion 1.13.4): the headless new game and its scripted battle.
+    private fun fireOfSky(fixture: String, tab: String, controls: Boolean = false) = retail(fixture,
+        com.pokedaisy.app.companion.data.NATIVE_FIRE_OF_SKY, "Pokemon Fire of Sky (v1.0.3).gba",
+        GameKind.FIRE_OF_SKY, tab, art = true, controls = controls, romText = "FIRE_OF_SKY_ROM_TEXT", areaMap = tab == "MAP")
+    @Test fun fireOfSkyParty() = fireOfSky("fire_of_sky", "PARTY")
+    @Test fun fireOfSkyItems() = fireOfSky("fire_of_sky", "ITEMS")
+    @Test fun fireOfSkyMap() = fireOfSky("fire_of_sky", "MAP")
+    @Test fun fireOfSkyMapRoute() = fireOfSky("fire_of_sky_route", "MAP")
+    @Test fun fireOfSkyDex() = fireOfSky("fire_of_sky", "DEX")
+    @Test fun fireOfSkyBattle() = fireOfSky("fire_of_sky_battle", "BATTLE")
+    @Test fun fireOfSkyBattleMenu() = fireOfSky("fire_of_sky_battle", "BATTLE", controls = true)
+
     @Test fun wishesParty() = retail("wishes", NATIVE_WOT, WOT_ROM, GameKind.WISHES, "PARTY", art = true)
     @Test fun wishesItems() = retail("wishes", NATIVE_WOT, WOT_ROM, GameKind.WISHES, "ITEMS", art = true)
     @Test fun wishesMap() = retail("wishes", NATIVE_WOT, WOT_ROM, GameKind.WISHES, "MAP", art = true)
@@ -2200,6 +2212,8 @@ open class CompanionScreenshotTest {
         summary: String? = null,
         /** A game whose names are read from its ROM: its MappedExpansionText (internal to shared/, hence by name). */
         romText: String? = null,
+        /** The place's AREA map, read from the ROM (a game with no region map opens MAP on it). */
+        areaMap: Boolean = false,
     ) {
         val rom = RomFileReader.load(RETAIL_ROM_DIR + romFile) ?: return
         if (art) RomArt.extractTo(java.io.File(RETAIL_ROM_DIR + romFile).readBytes(), RomArt.dirOverride!!)
@@ -2232,6 +2246,13 @@ open class CompanionScreenshotTest {
             rom, cfg.movesInfoBase, cfg.movesInfoStride, com.pokedaisy.app.companion.data.activeMoveData))
         val t = readNativeTelemetry(rom.withRam(FixtureMemoryReader.load(fixture)), cfg)
         val v = buildSnapshotView(t).copy(game = kind)
+        com.pokedaisy.app.companion.data.activeAreaMapCrc =
+            if (areaMap) java.util.zip.CRC32().apply { update(java.io.File(RETAIL_ROM_DIR + romFile).readBytes()) }.value else 0
+        com.pokedaisy.app.companion.data.AreaMaps.romChanged()
+        if (areaMap) com.pokedaisy.app.companion.data.AreaMap.MapId(v.mapGroup, v.mapNum).let { id ->
+            com.pokedaisy.app.companion.data.AreaMaps.area(id)
+            com.pokedaisy.app.companion.data.AreaMaps.image(id)
+        }
         DecompIconSource.reader = rom
         DecompIconSource.tables = cfg.iconTables
         val dex = v.pokedex

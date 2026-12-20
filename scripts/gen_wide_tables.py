@@ -509,6 +509,17 @@ HACKS = [
              PAN_OFF=12, OBJ_GFX_INFO=0x08468894, OBJ_PALETTES=0x084623A4, OBJ_FACING=0x0845ED94,
              ELEVATION_PRIO=0x0845F174, SPRITE_PAL_TAGS=0x03001830, OBJ_GFX_VAR_FROM=0xF0,
              SB1_OFFSETS=0xC70 | 0x13DA << 16)),
+    # Fire of Sky v1.0.3: expansion 1.13.4 built with link-time optimization (its EWRAM in an order of its own), the same recipe
+    # (TOWN SQUARE and MOUNTAIN PATH, the same answer; PAN_OFF 8), gMapGroups by walking its maps, the controls lock the byte
+    # its ScriptContext_SetupScript (0x0820A27C) sets. Triple-layer metatiles. 8 of 9 live objects agree on the graphics table.
+    dict(name="Fire of Sky v1.0.3", sha1="b9a94b4d07b149ec3227ce763d15e83445241bd6", family="EX",
+         save="fire_of_sky", boot_file="fire_of_sky_route.txt", script=0x0820A27D, script_ram=0x0203FC00, a=dict(
+             VMAP=0x03003684, MAP_HEADER=0x02003F9C, MAP_GROUPS=0x08E4D280, SAVE_BLOCK1_PTR=0x03002D18,
+             CAMERA_OFFSET=0x030005D0, OBJECT_EVENTS=0x020226EC, SPRITES=0x02002C38, COORD_OFFSET=0x02003F38,
+             COORD_OFFSET_Y=0x02003F3A, SPRITE_ORDER=0x020392F4, GMAIN=0x03002DA4, CONTROLS_LOCKED=0x030001A3,
+             PAN_OFF=8, OBJ_GFX_INFO=0x08B3A458, OBJ_PALETTES=0x08B3AEC0, OBJ_FACING=0x08ABFC14,
+             ELEVATION_PRIO=0x08ABFFD8, SPRITE_PAL_TAGS=0x03000388, OBJ_GFX_VAR_FROM=0xF9,
+             SB1_OFFSETS=0xC70 | 0x139C << 16, METATILE_SIZE=24)),
     # Wishes of Tomorrow 1.3.2 / 1.3.0: 1.2.6 rebuilt, the two sharing their RAM (find_wide_addrs.py on 1.2.6's save in each,
     # a step up first: MUNEN VILLAGE's fence is under the player). The camera offset didn't move, most IWRAM +0x10 and the
     # sprites +0x290; the controls lock is again the byte its ScriptContext_SetupScript sets (its literal 0x03001718 + 4),

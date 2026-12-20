@@ -78,6 +78,7 @@ static const uint16_t SIZES_5e197edf[] = {57, 5, 5, 6, 7, 8, 9, 7, 7, 14, 8, 17,
 static const uint16_t SIZES_d14f12a3[] = {9, 11, 14, 11, 5, 9, 39, 37, 28};
 static const uint16_t SIZES_a0e71923[] = {9, 11, 14, 11, 5, 9, 39, 37, 28};
 static const uint16_t SIZES_14465a33[] = {66, 5, 5, 6, 7, 8, 10, 7, 7, 14, 8, 17, 10, 23, 13, 15, 15, 2, 2, 2, 3, 1, 1, 1, 108, 61, 89, 2, 1, 13, 1, 1, 3, 1};
+static const uint16_t SIZES_989e7d4b[] = {58, 5, 5, 6, 7, 8, 9, 7, 7, 14, 8, 17, 10, 23, 13, 15, 15, 2, 2, 2, 3, 1, 1, 1, 108, 61, 89, 2, 1, 13, 1, 1, 3, 1, 1, 12};
 static const uint16_t SIZES_964763c0[] = {5, 126, 72, 69, 4, 6, 8, 10, 6, 8, 20, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 6, 5, 8, 10, 5, 5, 1, 1, 1, 2, 1, 22};
 static const uint16_t SIZES_9ff1c3ed[] = {5, 123, 60, 66, 4, 6, 8, 10, 6, 8, 20, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 5, 5, 1, 1, 1, 2, 1};
 static const uint16_t SIZES_cccf4e05[] = {5, 123, 60, 66, 4, 6, 8, 10, 6, 8, 20, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 5, 5, 1, 1, 1, 2, 1};
@@ -234,6 +235,7 @@ const struct pd_area_tables pd_area_tables[] = {
     {0xd14f12a3u, 0x0928BF04u, 0x00000000u, SIZES_d14f12a3, 9, {512, 512, 6}, {0, 0, 0}, -1, 16, 0x3FF, false, 0x00000000u, 500, true, false}, // Pokemon Emerald Rogue (v2.2.1-EX).gba
     {0xa0e71923u, 0x08B59614u, 0x00000000u, SIZES_a0e71923, 9, {512, 512, 6}, {0, 0, 0}, -1, 16, 0x3FF, false, 0x00000000u, 500, true, false}, // Pokemon Emerald Rogue (v2.2.1-Vanilla).gba
     {0x14465a33u, 0x08B45148u, 0x00000000u, SIZES_14465a33, 34, {512, 512, 6}, {0, 0, 0}, -1, 16, 0x3FF, false, 0x00000000u, 500, true, false}, // Pokemon Emerald Seaglass (v3.0).gba
+    {0x989e7d4bu, 0x08E4D280u, 0x00000000u, SIZES_989e7d4b, 36, {512, 512, 6}, {0, 0, 0}, -1, 24, 0x3FF, false, 0x0836702Fu, 500, true, false}, // Pokemon Fire of Sky (v1.0.3).gba
     {0x964763c0u, 0x083A716Cu, 0x00000000u, SIZES_964763c0, 44, {640, 640, 7}, {0, 0, 0}, 26, 16, 0x3FF, false, 0x00000000u, 1000, false, false}, // Pokemon FireRed & LeafGreen+ (v1.5.1).gba
     {0x9ff1c3edu, 0x08352A08u, 0x00000000u, SIZES_9ff1c3ed, 43, {640, 640, 7}, {0, 0, 0}, 26, 16, 0x3FF, false, 0x00000000u, -1, false, false}, // Pokemon FireRed QoL (2026-09-03 build).gba
     {0xcccf4e05u, 0x08353068u, 0x00000000u, SIZES_cccf4e05, 43, {640, 640, 7}, {0, 0, 0}, 26, 16, 0x3FF, false, 0x00000000u, -1, false, false}, // Pokemon FireRed QoL (2026-09-27 build).gba
@@ -312,4 +314,4 @@ const struct pd_area_tables pd_area_tables[] = {
     {0x6b1d4a0fu, 0x086986B0u, 0x00000000u, SIZES_6b1d4a0f, 51, {512, 512, 6}, {0, 0, 0}, -1, 16, 0x3FF, false, 0x0830E210u, 500, true, false}, // Super Mariomon (v1.5.2 Anniversary).gba
     {0x771cf10au, 0x08B787ACu, 0x00000000u, SIZES_771cf10a, 46, {640, 640, 7}, {0, 0, 0}, 26, 16, 0x3FF, false, 0x00000000u, -1, false, false}, // Yu-Gi-Oh POKeDUEL (v4.0.6).gba
 };
-const int pd_area_tables_count = 154;
+const int pd_area_tables_count = 155;

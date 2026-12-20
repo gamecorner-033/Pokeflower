@@ -182,6 +182,15 @@ internal val LIGHT_AND_SHADOW_ROM_TEXT = MappedExpansionText(
     itemsBase = 0x0867E4ACL, itemCount = 876, itemStride = 0x2C, sectionsBase = 0x08D27D90L, sectionCount = 222,
     typesBase = 0x083CA10CL, typeCount = 21, chartBase = 0x083CA454L, onHoennMap = true,
 )
+// Pokémon Fire of Sky v1.0.3 (expansion 1.13.4): its GF ROM header's tables and gRegionMapEntries' 213 places (its own took over
+// LITTLEROOT TOWN's number and others', so none has a spot on a region map). Its Shadow type (21, and a chart of 22) is its own:
+// the types and the chart are read from it (gTypesInfo, gTypeEffectivenessTable, found by the names).
+internal val FIRE_OF_SKY_ROM_TEXT = MappedExpansionText(
+    speciesBase = 0x08959574L, speciesCount = 1525,
+    movesBase = 0x0894DC3CL, moveStride = 0x30, moveCount = 866,
+    itemsBase = 0x08944980L, itemCount = 829, itemStride = 0x2C, sectionsBase = 0x08BC2A14L, sectionCount = 213,
+    typesBase = 0x08A3785CL, typeCount = 22, chartBase = 0x08A4C734L,
+)
 internal val PETALBURG_DYNASTY_ROM_TEXT = MappedExpansionText(
     speciesBase = 0x0874BC34L, speciesCount = 1574,
     movesBase = 0x0872AFACL, moveStride = 0x44, moveCount = 849,

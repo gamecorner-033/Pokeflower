@@ -262,6 +262,7 @@ object GameTitleCatalog {
         TelemetrySampler.SUPER_EMERALD_V1_8_SHA1 to "Pokémon Super Emerald",
         TelemetrySampler.ROUGEROGUE_V1_0_2_SHA1 to "Pokémon RougeRogue",
         TelemetrySampler.LIGHT_AND_SHADOW_V2_0_4_SHA1 to "Pokémon Light and Shadow",
+        TelemetrySampler.FIRE_OF_SKY_V1_0_3_SHA1 to "Pokémon Fire of Sky",
         TelemetrySampler.MERCURY_DE_B28_SHA1 to "Pokémon Mercury",
         "9c0100b78a76b1e71a14571239ff369cd8a6aeea" to "Pokémon Petalburg Dynasty",
         "0d2e71cb8302567d4bade87ffe4e75b67daedbbd" to "Pokémon Petalburg Dynasty",

@@ -2953,6 +2953,7 @@ int pk_field_configure(uint32_t crc) {
     // fade once made pass for one (a bike read in the menu).
     if (crc == 0x7c93b454u) F.avatarAlt = 0x02024900;
     if (crc == 0x10dc853au) F.avatarAlt = 0x02004928;
+    if (crc == 0x989e7d4bu) F.avatarAlt = F.objects + 0x260;   // Fire of Sky (its build orders EWRAM its own way)
     F.bannerSign = crc == 0xdc343b57u;   // seen on a Thor; no other game is checked for it (textUp)
     return F.locked != 0;
 }

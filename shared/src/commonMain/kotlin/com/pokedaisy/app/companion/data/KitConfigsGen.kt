@@ -303,6 +303,7 @@ internal fun kitBuildDexFlags(t: KitNode, base: DexFlags?): DexFlags {
 internal fun kitBaseDexFlags(name: String): DexFlags = when (name) {
     "EMERALD_DEX_FLAGS" -> EMERALD_DEX_FLAGS
     "FIRERED_DEX_FLAGS" -> FIRERED_DEX_FLAGS
+    "POKEDEX_FIRE_OF_SKY_FLAGS" -> POKEDEX_FIRE_OF_SKY_FLAGS
     "POKEDEX_LIGHT_AND_SHADOW_FLAGS" -> POKEDEX_LIGHT_AND_SHADOW_FLAGS
     "RUBY_DEX_FLAGS" -> RUBY_DEX_FLAGS
     else -> kitUnknown("base", name)
@@ -782,6 +783,7 @@ internal fun kitBaseGuideTables(name: String): GuideTables = when (name) {
     "GUIDE_TABLES_EPSILON_EMERALD_V1_0_6" -> GUIDE_TABLES_EPSILON_EMERALD_V1_0_6
     "GUIDE_TABLES_FIRERED_REV0" -> GUIDE_TABLES_FIRERED_REV0
     "GUIDE_TABLES_FIRERED_REV1" -> GUIDE_TABLES_FIRERED_REV1
+    "GUIDE_TABLES_FIRE_OF_SKY" -> GUIDE_TABLES_FIRE_OF_SKY
     "GUIDE_TABLES_FRLG_PLUS" -> GUIDE_TABLES_FRLG_PLUS
     "GUIDE_TABLES_GAIA" -> GUIDE_TABLES_GAIA
     "GUIDE_TABLES_GLAZED" -> GUIDE_TABLES_GLAZED
@@ -1272,6 +1274,7 @@ internal fun kitBasePokedexTables(name: String): PokedexTables = when (name) {
     "POKEDEX_EPSILON_EMERALD_V1_0_6" -> POKEDEX_EPSILON_EMERALD_V1_0_6
     "POKEDEX_FIRERED_REV0" -> POKEDEX_FIRERED_REV0
     "POKEDEX_FIRERED_REV1" -> POKEDEX_FIRERED_REV1
+    "POKEDEX_FIRE_OF_SKY" -> POKEDEX_FIRE_OF_SKY
     "POKEDEX_FRLG_PLUS" -> POKEDEX_FRLG_PLUS
     "POKEDEX_GAIA" -> POKEDEX_GAIA
     "POKEDEX_GS_CHRONICLES" -> POKEDEX_GS_CHRONICLES
@@ -1465,6 +1468,7 @@ internal fun kitBuildTrainerMonLayout(t: KitNode, base: TrainerMonLayout?): Trai
 
 /** What a spelled-out [TrainerMonLayout]'s `base` may name. */
 internal fun kitBaseTrainerMonLayout(name: String): TrainerMonLayout = when (name) {
+    "GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON" -> GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON
     "GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON" -> GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON
     else -> kitUnknown("base", name)
 }
@@ -1528,6 +1532,7 @@ private fun kitRefTrainerCardSaveStyle(name: String): CardStyle = when (name) {
 private fun kitRefTrainerCardSaveDexFlags(name: String): DexFlags = when (name) {
     "EMERALD_DEX_FLAGS" -> EMERALD_DEX_FLAGS
     "FIRERED_DEX_FLAGS" -> FIRERED_DEX_FLAGS
+    "POKEDEX_FIRE_OF_SKY_FLAGS" -> POKEDEX_FIRE_OF_SKY_FLAGS
     "POKEDEX_LIGHT_AND_SHADOW_FLAGS" -> POKEDEX_LIGHT_AND_SHADOW_FLAGS
     "RUBY_DEX_FLAGS" -> RUBY_DEX_FLAGS
     else -> kitUnknown("dexFlags", name)
@@ -1549,6 +1554,7 @@ private fun kitRefNativeConfigBagPocketOrder(name: String): List<Int> = when (na
     "DREAMSTONE_BAG_POCKET_ORDER" -> DREAMSTONE_BAG_POCKET_ORDER
     "EMERALD_BAG_POCKET_ORDER" -> EMERALD_BAG_POCKET_ORDER
     "FIRERED_BAG_POCKET_ORDER" -> FIRERED_BAG_POCKET_ORDER
+    "FIRE_OF_SKY_BAG_POCKET_ORDER" -> FIRE_OF_SKY_BAG_POCKET_ORDER
     "FRLG_PLUS_BAG_POCKET_ORDER" -> FRLG_PLUS_BAG_POCKET_ORDER
     "GEN3_EVOLVED_BAG_POCKET_ORDER" -> GEN3_EVOLVED_BAG_POCKET_ORDER
     "HNS_BAG_POCKET_ORDER" -> HNS_BAG_POCKET_ORDER
@@ -1638,6 +1644,7 @@ private fun kitRefNativeConfigPokedex(name: String): PokedexTables? = when (name
     "POKEDEX_EPSILON_EMERALD_V1_0_6" -> POKEDEX_EPSILON_EMERALD_V1_0_6
     "POKEDEX_FIRERED_REV0" -> POKEDEX_FIRERED_REV0
     "POKEDEX_FIRERED_REV1" -> POKEDEX_FIRERED_REV1
+    "POKEDEX_FIRE_OF_SKY" -> POKEDEX_FIRE_OF_SKY
     "POKEDEX_FRLG_PLUS" -> POKEDEX_FRLG_PLUS
     "POKEDEX_GAIA" -> POKEDEX_GAIA
     "POKEDEX_GS_CHRONICLES" -> POKEDEX_GS_CHRONICLES
@@ -1722,6 +1729,7 @@ private fun kitRefNativeConfigGuideTables(name: String): GuideTables? = when (na
     "GUIDE_TABLES_EPSILON_EMERALD_V1_0_6" -> GUIDE_TABLES_EPSILON_EMERALD_V1_0_6
     "GUIDE_TABLES_FIRERED_REV0" -> GUIDE_TABLES_FIRERED_REV0
     "GUIDE_TABLES_FIRERED_REV1" -> GUIDE_TABLES_FIRERED_REV1
+    "GUIDE_TABLES_FIRE_OF_SKY" -> GUIDE_TABLES_FIRE_OF_SKY
     "GUIDE_TABLES_FRLG_PLUS" -> GUIDE_TABLES_FRLG_PLUS
     "GUIDE_TABLES_GAIA" -> GUIDE_TABLES_GAIA
     "GUIDE_TABLES_GLAZED" -> GUIDE_TABLES_GLAZED
@@ -2080,12 +2088,14 @@ private fun kitRefFlyFnsWithoutMove(name: String): FlyWithoutMove? = when (name)
 
 private fun kitRefGuideTablesGuide(name: String): GuideId = when (name) {
     "GuideId.EMERALD" -> GuideId.EMERALD
+    "GuideId.FIRE_OF_SKY" -> GuideId.FIRE_OF_SKY
     "GuideId.LEAFGREEN" -> GuideId.LEAFGREEN
     "GuideId.LIGHT_AND_SHADOW" -> GuideId.LIGHT_AND_SHADOW
     else -> kitUnknown("guide", name)
 }
 
 private fun kitRefGuideTablesTrainerMon(name: String): TrainerMonLayout? = when (name) {
+    "GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON" -> GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON
     "GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON" -> GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON
     else -> kitUnknown("trainerMon", name)
 }
@@ -2106,12 +2116,14 @@ private fun kitRefPcStorageLayoutFormat(name: String): BoxRecordFormat = when (n
 private fun kitRefPokedexTablesFlags(name: String): DexFlags = when (name) {
     "EMERALD_DEX_FLAGS" -> EMERALD_DEX_FLAGS
     "FIRERED_DEX_FLAGS" -> FIRERED_DEX_FLAGS
+    "POKEDEX_FIRE_OF_SKY_FLAGS" -> POKEDEX_FIRE_OF_SKY_FLAGS
     "POKEDEX_LIGHT_AND_SHADOW_FLAGS" -> POKEDEX_LIGHT_AND_SHADOW_FLAGS
     "RUBY_DEX_FLAGS" -> RUBY_DEX_FLAGS
     else -> kitUnknown("flags", name)
 }
 
 private fun kitRefPokedexTablesEvoLayout(name: String): EvoLayout? = when (name) {
+    "EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 37)" -> EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 37)
     "EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39)" -> EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39)
     else -> kitUnknown("evoLayout", name)
 }

@@ -142,6 +142,8 @@ class RomItemTextTest {
         Case("Pokemon Petalburg Dynasty (v1.9.1).gba", GameKind.PETALBURG_DYNASTY, NATIVE_PETALBURG_DYNASTY_V1_9_1, mapOf(1 to "catching wild", 28 to "20 points")),
         // Light and Shadow's POTION, as its bag shows it.
         Case("Pokemon Light and Shadow (v2.0.4).gba", GameKind.LIGHT_AND_SHADOW, NATIVE_LIGHT_AND_SHADOW, mapOf(28 to "20 points")),
+        // Fire of Sky's POTION, as its bag shows it.
+        Case("Pokemon Fire of Sky (v1.0.3).gba", GameKind.FIRE_OF_SKY, NATIVE_FIRE_OF_SKY, mapOf(28 to "20")),
         Case("Pokemon RougeRogue (v1.0.2).gba", GameKind.ROUGEROGUE, NATIVE_ROUGEROGUE, mapOf(1 to "catching wild", 28 to "Restores 20 HP")),
         // Monomyth's REPEL and ANTIDOTE, as its bag screen prints them (its own item ids, 32-byte gItems).
         Case("Pokemon Monomyth (v1.0).gba", GameKind.MONOMYTH, NATIVE_MONOMYTH, mapOf(93 to "for 100 steps", 33 to "poisoned")),

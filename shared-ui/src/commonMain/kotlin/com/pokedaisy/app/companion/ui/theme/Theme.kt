@@ -372,6 +372,8 @@ object AppColors {
         "Beast" to Color(0xFFB08868), "Air" to Color(0xFF90B0E8), "Blight" to Color(0xFF9850A0), "Earth" to Color(0xFFC8A850),
         "Metal" to Color(0xFFA8A8C0), "Sylvan" to Color(0xFF60B058), "Magic" to Color(0xFFF070A8), "Light" to Color(0xFFE8C860),
         "Stellar" to Color(0xFF60B0B8),
+        // Pokémon Fire of Sky's own.
+        "Shadow" to Color(0xFF584878),
     )
 
     /** By the game's own type name: title-cased ("Fire"), or Gen 1's capitals ("FIRE", and its unused BIRD as Flying). */
@@ -568,6 +570,8 @@ private fun backdropColors(game: GameKind): IntArray? = when (game) {
     GameKind.ROWE -> IntArray(3) { 0xFF292929.toInt() }
     // Pokémon Monomyth's party menu: orange behind its slots (its dots left out).
     GameKind.MONOMYTH -> IntArray(3) { 0xFFFFBD52.toInt() }
+    // Fire of Sky's party screen: brown checks.
+    GameKind.FIRE_OF_SKY -> intArrayOf(0xFF5A4A4A.toInt(), 0xFF4A3942.toInt(), 0xFF312929.toInt())
     // Super Mariomon's party menu: flat brown behind its wood-plank slots.
     GameKind.MARIOMON -> IntArray(3) { 0xFF845A4A.toInt() }
     // SoulGold's party list: light-blue stripes, a deeper blue edge.
