@@ -8,7 +8,7 @@ keywords: [flash, dark cave, light up cave, remap, rebind, keybind, reset contro
 
 PokeDaisy works out of the box on handhelds like the AYN Thor: the face buttons, shoulders, START and SELECT are the GBA's, and a few button combinations do emulator things like saving a state. Everything here is about changing that: which button presses what, which shortcuts exist, and what happens when you plug in a controller or play by touch.
 
-The button settings live in the `CONTROLS` group, on both screens: the top screen's Settings (from the library) and the companion's `SETTINGS`. `AUTO-RUN`, `RUN INDOORS`, `RUNNING SHOES`, `WILD ENCOUNTERS`, `SHINY ODDS`, `SHINY ALERT`, `UNCAUGHT ALERT`, `ALWAYS CATCH`, `LOW HP BEEP`, `FIELD POISON`, `BOSS RETRY`, `UNDO TURN`, `EXP SHARE`, `LEVEL CAP` and `NO HMS NEEDED` change the game itself, so they're in the companion's `GAMEPLAY` group, near the top.
+The button settings live in the `CONTROLS` group, on both screens: the top screen's Settings (from the library) and the companion's `SETTINGS`. `AUTO-RUN`, `RUN INDOORS`, `RUNNING SHOES`, `WILD ENCOUNTERS`, `SHINY ODDS`, `SHINY ALERT`, `UNCAUGHT ALERT`, `ALWAYS CATCH`, `MIRAGE ISLAND`, `LOW HP BEEP`, `FIELD POISON`, `BOSS RETRY`, `UNDO TURN`, `EXP SHARE`, `LEVEL CAP` and `NO HMS NEEDED` change the game itself, so they're in the companion's `GAMEPLAY` group, near the top.
 
 ## Game buttons
 
@@ -344,6 +344,16 @@ With `EASY FISHING` on, in the companion's `GAMEPLAY` > `QUALITY OF LIFE`, the r
 It works in FireRed, LeafGreen, Emerald, Ruby and Sapphire (every language and release PokeDaisy supports) and in many hacks built on their code, and on the Game Boy in Red, Blue, Yellow, Gold, Silver, Crystal and Ambrosia. On the DS it works in the English Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, on any DS core: every cast gets its bite wherever there's something to fish, and you still press A in time to reel it in, as the game asks. Elsewhere it shows `N/A`. The change applies at once, no restart needed.
 
 On the Game Boy the rod has no rounds of dots to wait through: with `EASY FISHING` on, the cast simply never comes up empty where the water has fish. In Red, Blue and Yellow that's the two better rods (the first rod always bites anyway).
+
+## MIRAGE ISLAND
+
+In Ruby, Sapphire and Emerald a small island off Route 130 shows up only on days when one of your party's Pokémon happens to match that day's number, which can mean never. With `MIRAGE ISLAND` on, in the companion's `GAMEPLAY` > `QUALITY OF LIFE`, the island is there every day. It's `OFF` (the game's own rule) until you turn it on.
+
+The route decides what it looks like as you arrive, so if you're already on Route 130, leave it and come back. Nothing in your save changes: turn it off and the island goes back to the game's own days.
+
+While it's on, [achievements](achievements.md) are paused, since the island holds things you'd otherwise wait for.
+
+It works in Ruby, Sapphire and Emerald in every release PokeDaisy supports, and in the hacks that kept their code. Other games, and hacks rebuilt from newer source code, show `N/A`.
 
 ## BOSS RETRY
 

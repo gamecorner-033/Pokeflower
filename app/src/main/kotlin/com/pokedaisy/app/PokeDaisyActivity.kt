@@ -309,6 +309,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         syncDsHmFree(host)
         syncExpShareAchievements(options.expShareActive)
         runCatching { RetroAchievements.setAlwaysCatchActive(options.alwaysCatchActive) }
+        runCatching { RetroAchievements.setMirageIslandActive(options.mirageIslandActive) }
     }
 
     /** NO HMS NEEDED on a DS cart ([com.pokedaisy.app.companion.data.DsHmFree]): hooks of ours rather than a ROM patch, so
@@ -2271,6 +2272,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             if (!coopRefuses()) stored.setEasyFishing(on)
         }
         override val easyFishingSupported get() = currentGameOptions()?.easyFishingSupported == true
+        override fun setMirageIsland(on: Boolean) {
+            if (!coopRefuses()) stored.setMirageIsland(on)
+        }
+        override val mirageIslandSupported get() = currentGameOptions()?.mirageIslandSupported == true
         override fun setRunningShoes(on: Boolean) {
             if (!coopRefuses()) stored.setRunningShoes(on)
         }
@@ -3234,6 +3239,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         currentGameOptions()?.resetMetadata()
         syncExpShareAchievements(false)
         runCatching { RetroAchievements.setAlwaysCatchActive(false) }
+        runCatching { RetroAchievements.setMirageIslandActive(false) }
         if (::engine.isInitialized) engine.shiny.observe(null)
         syncShinyAchievements()
         gbBoxCache = null

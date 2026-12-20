@@ -144,6 +144,8 @@ interface CompanionSettings : StoredCompanionSettings {
     val fieldPoisonBadge: String? get() = null
     /** EASY FISHING - supported = the ROM's code is known ([com.pokedaisy.app.companion.data.EasyFishing]). */
     val easyFishingSupported: Boolean get() = false
+    /** MIRAGE ISLAND - supported = the ROM's code is known ([com.pokedaisy.app.companion.data.MirageIsland]). */
+    val mirageIslandSupported: Boolean get() = false
     val runningShoesSupported: Boolean get() = false
     /** AUTO REFILL - see [com.pokedaisy.app.Prefs.repelRefill]; [repelRefillSupported]: the game can take a REPEL from the
      * companion (the quick menu's REPEL). */
