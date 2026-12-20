@@ -65,12 +65,12 @@ source = ["libretro/n3ds/pk_n3ds_overlay.cpp"]
 [build.homebrew]
 says = "The Nintendo 3DS app"
 systems = ["gb", "gba"]
-source = ["3ds/host/pd_session.c"]
+source = ["3ds/host/pd_session.c", "3ds/host/pd_helpers.c", "3ds/host/pd_makeover.c"]
 
 [build.vita]
 says = "The PS Vita app (3ds/'s code, copied)"
 systems = ["gb", "gba"]
-source = ["vita/host/pd_session.c"]
+source = ["vita/host/pd_session.c", "3ds/host/pd_helpers.c", "3ds/host/pd_makeover.c"]
 
 # ---- devices ---------------------------------------------------------------------------------------------------------
 # [download]: its card on the homepage (website/src/lib/downloads.js). [preview]: an early preview, said as the card says it.

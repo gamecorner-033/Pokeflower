@@ -1022,11 +1022,7 @@ static bool pickGuess; // BEST EFFORT's guess is the running game (the pick sect
 #define TRADE_MON_SIZE 100
 #define EVO_MODE_TRADE 1
 static bool tradeEvoOk;
-static int hatchCounterOff; // QUICK HATCH: the daycare's step counter in SaveBlock1, 0 = not offered
-// Heart and Soul v2.0.6 (the app's FIELD_ITEMS_HEART_AND_SOUL): the counter is a u32 that hatches past 255, and its
-// MON_DATA_IS_EGG is 54 (not the shifted 45).
-static bool hatchCounterU32;
-static int hatchEggField;
+static struct pd_hatch hatch; // QUICK HATCH: what this game needs for it, counter 0 = not offered
 static char nuzPath[1200];
 static char nuzText[48 * 1024];
 static char cheatText[64 * 1024];
@@ -1306,117 +1302,22 @@ static void trade_evolve(void) {
   memset(host.evolveTo, 0, sizeof(host.evolveTo));
 }
 
-/* QUICK HATCH (QuickHatch.kt's hatchSoon, keep in sync): the Egg's cycles (MON_DATA_FRIENDSHIP) to 0 through the game's
- * SetMonData and SaveBlock1's daycare step counter to 254, so the game's own TryProduceOrHatchEgg hatches it on the next
- * step ("Huh?", the scene, the nickname question). Offered on the English retail carts (FireRed / LeafGreen 0x309A,
- * Emerald 0x314C; their randomized builds and collection dumps too) and English Ruby / Sapphire (0x30B6 in the static
- * gSaveBlock1), where the app checked it headless. */
-#define MON_DATA_PERSONALITY 0
-#define MON_DATA_SANITY_IS_BAD_EGG 4
-#define MON_DATA_FRIENDSHIP 32
-#define MON_DATA_IS_EGG 45
-static int quick_hatch_counter(void) {
-  const struct pd_config *cfg = game.cfg;
-  if (!cfg || !cfg->partyFns || !cfg->playerParty || !cfg->saveBlock1Ptr) return 0;
-  const struct pd_party_fns *p = cfg->partyFns;
-  if (!p->getMonData || !p->setMonData || !p->scratch || !p->partyCount) return 0;
-  hatchCounterU32 = false;
-  hatchEggField = MON_DATA_IS_EGG + p->monFieldShift;
-  // English Heart and Soul v2.0.6 by its hash (the app's own config: not the German build or Hasep, whose save blocks
-  // weren't checked): its daycare's u32 stepCounter (SaveBlock1 0x3750 + two DaycareMons + offspringPersonality).
-  if (game.entry && game.entry->sha1 && !strcmp(game.entry->sha1, "79ee6df0869c1773c8c6a5f764afc1f8d833d8bb") &&
-      !strcmp(game.code, "BPEE")) {
-    hatchCounterU32 = true;
-    hatchEggField = 54;
-    return 0x386C;
-  }
-  // English Ruby / Sapphire (a 16 MB cart: a bigger one is a hack, which detect leaves without a config).
-  if (game.kind == PD_GAME_EMERALD && cfg->staticSaveBlocks && (!strcmp(game.code, "AXVE") || !strcmp(game.code, "AXPE")))
-    return 0x30B6;
-  // The other languages' carts: known by hash under their No-Intro names (a hack's entry is named after the hack:
-  // Legacy and Recharged share Emerald's code but not its save block). They share English's save layout.
-  const bool retailCart = game.retail || (game.entry && game.entry->file &&
-                                          (!strncmp(game.entry->file, "Pokemon - ", 10) ||
-                                           !strncmp(game.entry->file, "Pocket Monsters - ", 18) ||
-                                           // Emerald Kaizo: retail Emerald edited in place, its save retail's (the app's too)
-                                           !strncmp(game.entry->file, "Pokemon Emerald Kaizo ", 22)));
-  if (!retailCart) return 0;
-  const bool japanese = game.code[3] == 'J';
-  if (game.kind == PD_GAME_EMERALD && cfg->staticSaveBlocks && (!strncmp(game.code, "AXV", 3) || !strncmp(game.code, "AXP", 3)) &&
-      !japanese)
-    return 0x30B6;
-  if (cfg->staticSaveBlocks) return 0;
-  if (game.kind == PD_GAME_FIRERED && (!strncmp(game.code, "BPR", 3) || !strncmp(game.code, "BPG", 3)) && !japanese)
-    return 0x309A;
-  if (game.kind == PD_GAME_EMERALD && !strncmp(game.code, "BPE", 3)) return 0x314C;
-  return 0;
+/* QUICK HATCH (pd_qol.h): the summary's HATCH. */
+static uint32_t hatch_call(void *ctx, uint32_t fn, uint32_t a0, uint32_t a1, uint32_t a2, bool *ok) {
+  (void)ctx;
+  return game_call(fn, a0, a1, a2, 0, ok);
 }
 static void quick_hatch(void) {
-  const struct pd_config *cfg = game.cfg;
   const int slot = ui.summarySlot;
-  if (!hatchCounterOff || !settings.quickHatch || !cfg || slot < 0 || slot >= 6) return;
+  if (!hatch.counter || !settings.quickHatch || !game.cfg || slot < 0 || slot >= 6) return;
   if (!trade_evo_field() || !pk_call_safe(core)) {
     notice("Not now: close the game's menus first");
     return;
   }
-  const struct pd_party_fns *p = cfg->partyFns;
-  uint8_t count = 0;
-  if (!pd_lr_read_memory(core, p->partyCount, &count, 1) || slot >= count || slot >= snap.partyCount) {
-    notice("The party changed");
-    return;
-  }
-  bool ok = true;
-  const uint32_t mon = cfg->playerParty + (uint32_t) (slot * TRADE_MON_SIZE);
-  const int shift = p->monFieldShift;
-  if (game_call(p->getMonData, mon, MON_DATA_PERSONALITY, 0, 0, &ok) != snap.party[slot].personality) {
-    notice("The party changed");
-    return;
-  }
-  if (!game_call(p->getMonData, mon, hatchEggField, 0, 0, &ok) ||
-      game_call(p->getMonData, mon, MON_DATA_SANITY_IS_BAD_EGG, 0, 0, &ok)) {
-    notice(ok ? "That isn't an Egg that can hatch" : "Couldn't hatch it");
-    return;
-  }
-  // The game hatches the first Egg at 0 cycles in party order: one ahead of this one would hatch in its place.
-  for (int i = 0; i < slot && ok; i++) {
-    const uint32_t ahead = cfg->playerParty + (uint32_t) (i * TRADE_MON_SIZE);
-    if (!game_call(p->getMonData, ahead, hatchEggField, 0, 0, &ok)) continue;
-    if (game_call(p->getMonData, ahead, MON_DATA_SANITY_IS_BAD_EGG, 0, 0, &ok)) continue;
-    if (!game_call(p->getMonData, ahead, MON_DATA_FRIENDSHIP + shift, 0, 0, &ok)) {
-      notice("An Egg higher in the party hatches first");
-      return;
-    }
-  }
-  // SaveBlock1: behind gSaveBlock1Ptr, or (Ruby / Sapphire) the static block itself.
-  uint8_t sb[4];
-  if (!ok || (!cfg->staticSaveBlocks && !pd_lr_read_memory(core, cfg->saveBlock1Ptr, sb, 4))) {
-    notice("Couldn't hatch it");
-    return;
-  }
-  const uint32_t base = cfg->staticSaveBlocks ? cfg->saveBlock1Ptr : (sb[0] | sb[1] << 8 | sb[2] << 16 | (uint32_t) sb[3] << 24);
-  const uint32_t counter = base + (uint32_t) hatchCounterOff;
-  if (counter < 0x02000000u || counter > 0x0203FFFFu) {
-    notice("Couldn't hatch it");
-    return;
-  }
-  // The cycles to 0: SetMonData reads the value through a pointer (a byte for FRIENDSHIP), from the scratch word.
-  uint8_t before[2], zero[2] = {0, 0};
-  if (!pd_lr_read_memory(core, p->scratch, before, 2) || !pd_lr_write_memory(core, p->scratch, zero, 2)) {
-    notice("Couldn't hatch it");
-    return;
-  }
-  game_call(p->setMonData, mon, MON_DATA_FRIENDSHIP + shift, p->scratch, 0, &ok);
-  pd_lr_write_memory(core, p->scratch, before, 2);
-  // One below where TryProduceOrHatchEgg hatches: 254 for the u8 counter, 255 for a u32 one that hatches past 255.
-  uint8_t next[4] = {hatchCounterU32 ? 255 : 254, 0, 0, 0}, check[4] = {0};
-  const size_t size = hatchCounterU32 ? 4 : 1;
-  if (!ok || game_call(p->getMonData, mon, MON_DATA_FRIENDSHIP + shift, 0, 0, &ok) != 0 || (hatchCounterU32 && counter % 4) ||
-      counter + size - 1 > 0x0203FFFFu || !pd_lr_write_memory(core, counter, next, size) ||
-      !pd_lr_read_memory(core, counter, check, size) || memcmp(check, next, size)) {
-    notice("Couldn't hatch it");
-    return;
-  }
-  notice("It hatches on your next step");
+  bool done = false;
+  notice(pd_quick_hatch(&game, &hatch, slot, slot < snap.partyCount ? snap.party[slot].personality : 0, hatch_call,
+                        pd_lr_read_memory, pd_lr_write_memory, core, &done));
+  if (!done) return;
   ui.summarySlot = -1;
   companion = false; // the walk is the game's: back to it
 }
@@ -1920,7 +1821,6 @@ static void ball_setup(void); // LAST BALL (below)
 static void shiny_setup(void); // SHINY ODDS (below)
 static void shiny_tick(void);
 static void wild_pin_reset(void); // WILD PIN (below)
-static bool wild_pin_game(void);
 static void game_clock_setup(void) {
   settings.gameClock = 0;
   clockPath[0] = 0;
@@ -3940,7 +3840,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
   host.bossRetrySupported = PD_BE_IS_GBA() && game.cfg; // the snapshot tells a trainer's battle from a wild one
   // WILD PIN: HERE's PINs where the app has them.
   wild_pin_reset();
-  host.wildPinSupported = wild_pin_game();
+  host.wildPinSupported = PD_BE_IS_GBA() && pd_wild_pin_game(&game);
   host.dayNightSupported = day_night_game();
   day_night_reset();
   follower_setup(crc);
@@ -4010,9 +3910,9 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
   companion = hudFocus = false;
   nuz_load();
   tradeEvoOk = trade_evo_check();
-  hatchCounterOff = quick_hatch_counter();
+  pd_quick_hatch_find(&game, &hatch);
   host.tradeEvoSupported = tradeEvoOk;
-  host.quickHatchSupported = hatchCounterOff != 0;
+  host.quickHatchSupported = hatch.counter != 0;
   memset(host.evolveTo, 0, sizeof(host.evolveTo));
   companionClosing = false;
   haveGame = true;
@@ -4063,18 +3963,6 @@ static bool pinBattleHold, pinWasBattle, pinRaIdle;
 static uint32_t pinAddr; // 0 = no pin in
 static int pinLen, pinGroup, pinNum;
 static uint8_t pinOrig[PIN_MAX_BYTES], pinData[PIN_MAX_BYTES];
-
-static bool wild_pin_game(void) {
-  const struct pd_config *cfg = game.cfg;
-  if (!PD_BE_IS_GBA() || !cfg || cfg->gb || game.code[3] != 'E') return false;
-  // The cart itself (a hack under the same header has its own name in KNOWN_ROMS), or a collection's / randomizer's copy.
-  if (!game.retail && !(game.entry && game.entry->file && !strncmp(game.entry->file, "Pokemon - ", 10))) return false;
-  const int r = game.revision;
-  const bool listed = (!strcmp(game.code, "BPRE") && r == 1) || (!strcmp(game.code, "BPGE") && r <= 1) ||
-                      !strcmp(game.code, "BPEE") || ((!strcmp(game.code, "AXVE") || !strcmp(game.code, "AXPE")) && (r == 1 || r == 2));
-  // The pin's own lookup must find a header there (vanilla's one-set shape).
-  return listed && cfg->wildHeaders && !cfg->wildLayout && cfg->wildSets <= 1;
-}
 
 /* ---- SHINY ODDS (the app's ShinyOdds.Roller): a new wild foe made shiny at the odds picked, before the battle draws it
  * (pd_shiny_odds.c). The games whose hash gave them a shiny check (pd_shiny_target); foes only, not the app's gifts. */
@@ -5351,7 +5239,7 @@ RETRO_API void retro_unload_game(void) {
   host.achievements = NULL;
   achievementData.available = 0;
   tradeEvoOk = false;
-  hatchCounterOff = 0;
+  hatch.counter = 0;
   host.tradeEvoSupported = false;
   host.quickHatchSupported = false;
   host.undoTurnSupported = false;

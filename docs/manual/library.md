@@ -137,6 +137,8 @@ X Legacy and Y Legacy, the 3DS hacks, come as a `.zip` of patches: pick that zip
 
 If the companion doesn't support the patched game, you're told so and it stays out of the library, but the file is still saved. `ASK FOR SUPPORT` asks for the game to be added. If it was saved in PokeDaisy's own games folder, Settings > `HIDDEN GAMES` can still show it in the library.
 
+On the 3DS and the PS Vita, put the `.bps` file in the games folder (`sdmc:/pokedaisy/roms/` on a 3DS, `ux0:data/pokedaisy/roms/` on a Vita) and pick it under `PATCH A ROM` in the library's `SETTINGS`. The row shows `LOOKING…` while it finds the game, then how far along it is; the patched game is saved in the same folder and picked on the games page. `NO ROM FITS` means none of your games there is the one the patch wants, and `DAMAGED PATCH` that the file is cut short or damaged. Only `.bps` patches work there, and a big hack takes a while on an older 3DS.
+
 ### Randomize a game
 
 A randomized run plays a game you know with everything shuffled: a different first partner, other Pokémon in the grass, new teams for every trainer. `RANDOMIZE` under `TOOLS` makes one from your own copy of an English game: Red, Blue, Yellow, Gold, Silver or Crystal (its second release, Rev 1) on the Game Boy, FireRed or LeafGreen (their second release, Rev 1), Ruby or Sapphire (their third, Rev 2), Emerald, or on the DS Platinum (its second release, Rev 1), HeartGold, SoulSilver, Black, White, Black 2 or White 2. A zipped DS game works too: it's unpacked into the new file as it's made.

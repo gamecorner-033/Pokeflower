@@ -170,6 +170,8 @@ You can also walk around as one of your own Pokémon. With a game whose Pokémon
 
 In the [Linux, Windows and Switch version](linux.md) it's in `MAKEOVER` for the same games on the Switch, Linux, the Steam Deck and Windows: a pick-list of the heroes you can wear, each with the game it comes from, taken from a copy of that game you've played there or one in your ROMs folder. The MAP and the HUD's map show the hero you wear. Your party's Pokémon are in the list too once a game whose Pokémon follow you has been played there or sits in your ROMs folder.
 
+On a New 3DS and the PS Vita it's in `MAKEOVER` for the same games, from a copy of the other game you've played there (not from the ROMs folder). Pokémon aren't in the list there yet. An older 3DS doesn't have it: it reads the game from the memory card as it goes, and a look needs the whole game at hand.
+
 ### RIVAL LOOK
 
 In Ruby, Sapphire and Emerald your rival is the game's other hero. With `RIVAL LOOK` on (it starts on), they dress up too, as the other hero of the game you picked: wear FireRed's boy and your rival turns up as its girl, on the map and in battle. Turn it `OFF` and your rival keeps their own look while you wear another. It shows `N/A` until you pick a `PLAYER LOOK`, and FireRed and LeafGreen don't have it (their rival isn't one of the heroes).
@@ -181,6 +183,8 @@ In Ruby, Sapphire and Emerald your rival is the game's other hero. With `RIVAL L
 Like the heroes, the box and the letters come from your own copy of the other game, so the row shows once you've played it here or it's in your library. Tap it to switch between your game's own look (`OFF`) and the other game's. Your save isn't touched.
 
 In the [Linux, Windows and Switch version](linux.md) it's in `MAKEOVER` for the Game Boy Advance games on the Switch, Linux, the Steam Deck and Windows, the other game's look taken from a copy of it you've played there or one in your ROMs folder.
+
+On a New 3DS and the PS Vita it's there too, once you've played the other game on it.
 
 > [!NOTE]
 > The letters only change between games in the same language (an English FireRed's in an English Emerald, say), since each language has letters of its own. The boxes work in every language. Emerald Imperium keeps its own box but takes the letters.

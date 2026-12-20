@@ -29,7 +29,7 @@
 #include "pd_tables.h"
 #include "pd_ui.h"
 
-enum stage { PICK_A, PICK_B, LOADING, OPEN };
+enum stage { PICK_A, PICK_B, LOADING, OPEN, COLLECTION };
 enum tab { TAB_MONS, TAB_BAG, TAB_TRAINER, TABS };
 enum dialog { NONE, CONFIRM, MESSAGE, NUMBER, PICK };
 enum confirm_of { C_WRITE, C_EVOLVE, C_LEAVE, C_RELEASE, C_REGISTER, C_SEEN, C_CAUGHT, C_EVENT, C_QUIT, C_TRADE_BACK };
@@ -61,6 +61,14 @@ struct side {
 };
 
 static void step_box(struct pd_library_saves* s, int step);
+// COLLECTION (below).
+static void col_open(struct pd_library* l);
+static void col_back(struct pd_library* l);
+static void col_keys(struct pd_library* l, unsigned down);
+static void col_tap(struct pd_library* l, int hit);
+static void col_read(struct pd_library* l);
+static void collection_tab(struct pd_library* l, struct pd_canvas* c);
+static void collection_top(struct pd_library* l, struct pd_canvas* c);
 struct pd_library_saves {
     int page, stage, loadingFrames;
     struct lib_list pick;
@@ -78,6 +86,10 @@ struct pd_library_saves {
     bool missingOpen;
     int missingCount, missingRow, missingScroll, missingSources;
     int missingGames[PD_LIBRARY_MAX];
+    // COLLECTION: read yet, how many in all and shown, the row, its scroll, the order, SHINY ONLY, a row the list must show,
+    // and whether the editor open now was opened from it (BACK goes back there).
+    bool colLoaded, colShiny, colFollow, fromCollection;
+    int colCount, colShown, colRow, colScroll, colOrder;
     struct pd_game names; // side 0's game, for its names and (with its ROM loaded) its icons
     bool icons;
     int dialog, confirmOf, confirmArg;
@@ -172,6 +184,7 @@ void lib_saves_open(struct pd_library* l, int page) {
     s->held = PD_AT_NONE;
     s->monPage = false;
     s->missingOpen = false;
+    s->fromCollection = false;
     s->pick.count = 0;
     s->pick.scroll = 0;
     fill_pick(l);
@@ -184,6 +197,7 @@ struct lib_list* lib_saves_list(struct pd_library* l) {
 
 int* lib_saves_scroll(struct pd_library* l) {
     struct pd_library_saves* s = S(l);
+    if (s->stage == COLLECTION && s->dialog == NONE) return &s->colScroll;
     if (s->stage != OPEN) return NULL;
     if (s->dialog == PICK) return &s->pickScroll;
     if (s->dialog != NONE || s->page != PD_PAGE_EDITOR) return NULL;
@@ -350,6 +364,8 @@ static void picked(struct pd_library* l, int game) {
 
 void lib_saves_tick(struct pd_library* l) {
     struct pd_library_saves* s = l->saves;
+    // COLLECTION reads every save a frame after showing that it does.
+    if (s && s->stage == COLLECTION && !s->colLoaded && ++s->loadingFrames >= 2) col_read(l);
     if (!s || s->stage != LOADING || ++s->loadingFrames < 2) return;
     if (s->sides[0].ds) {
         for (int i = s->page == PD_PAGE_TRADE ? 1 : 0; i >= 0; i--) {
@@ -1648,6 +1664,7 @@ static void leave(struct pd_library* l) {
     lib_dsed_close();
     s->sides[0].ds = false;
     fill_pick(l);
+    col_back(l);
 }
 
 static void answer(struct pd_library* l, bool yes) {
@@ -1686,6 +1703,7 @@ static void answer(struct pd_library* l, bool yes) {
         s->stage = PICK_A;
         s->monPage = false;
         fill_pick(l);
+        col_back(l);
     } else if (d == C_RELEASE && s->sides[0].ds) {
         done_or_why(s, lib_dsed_release(s->confirmArg));
     } else if (d == C_RELEASE) {
@@ -1761,8 +1779,16 @@ void lib_saves_keys(struct pd_library* l, unsigned down) {
         return;
     }
     if (s->stage == LOADING) return;
+    if (s->stage == COLLECTION) {
+        col_keys(l, down);
+        return;
+    }
     int dx = dx_of(down), dy = dy_of(down);
     if (s->stage != OPEN) {
+        if (down & PD_LIB_Y && s->page == PD_PAGE_EDITOR && s->stage == PICK_A) {
+            col_open(l);
+            return;
+        }
         bool grid = lib_grid(l);
         if (dx || dy) lib_list_move(&s->pick, grid ? dx : 0, dy, l->columns, 0, grid);
         if (down & PD_LIB_A && s->pick.count) picked(l, s->pick.items[s->pick.selected]);
@@ -1858,7 +1884,15 @@ void lib_saves_tap(struct pd_library* l, int hit) {
         if (hit == HIT_YES || hit == HIT_NO) answer(l, hit == HIT_YES);
         return;
     }
+    if (s->stage == COLLECTION) {
+        col_tap(l, hit);
+        return;
+    }
     if (s->stage == PICK_A || s->stage == PICK_B) {
+        if (hit == HIT_COLLECTION) {
+            col_open(l);
+            return;
+        }
         int i = lib_list_hit(&s->pick, hit);
         if (i >= 0) {
             if (i == s->pick.selected) picked(l, s->pick.items[i]);
@@ -2556,15 +2590,276 @@ static void trainer_tab(struct pd_library* l, struct pd_canvas* c) {
     bottom_buttons(l, c, 1, LABELS, HITS);
 }
 
+// --- COLLECTION (the app's SaveCollection): every readable GBA save's party and PC in one list, opened from SAVE EDITOR's
+// game pick (Y or COLLECTION). A row opens that save in the editor on that Pokémon; BACK there comes back here, read again
+// (the edit may have been written). Its order is the saves' own (GAME), LEVEL or NAME; SHINY ONLY leaves the rest out. ---
+
+#define COL_MAX 4800 // a library's GBA saves, each up to 6 + 14 x 30
+struct col_entry {
+    int16_t game, at;
+    uint8_t level;
+    bool shiny, egg;
+    int species;
+    char name[24], kind[24];
+};
+static struct col_entry col[COL_MAX];
+static int colView[COL_MAX]; // the rows shown, in order: indexes into col
+enum { COL_BY_GAME, COL_BY_LEVEL, COL_BY_NAME, COL_ORDERS };
+static const char* const COL_ORDER_LABELS[COL_ORDERS] = { "BY GAME", "BY LEVEL", "BY NAME" };
+static int colOrderNow;
+
+static int col_cmp(const void* a, const void* b) {
+    int i = *(const int*) a, j = *(const int*) b;
+    const struct col_entry *x = &col[i], *y = &col[j];
+    int d = colOrderNow == COL_BY_LEVEL ? y->level - x->level : colOrderNow == COL_BY_NAME ? strcmp(x->kind, y->kind) : 0;
+    return d ? d : i - j;
+}
+
+static void col_filter(struct pd_library_saves* s) {
+    s->colShown = 0;
+    for (int i = 0; i < s->colCount; i++)
+        if (!s->colShiny || col[i].shiny) colView[s->colShown++] = i;
+    colOrderNow = s->colOrder;
+    qsort(colView, (size_t) s->colShown, sizeof colView[0], col_cmp);
+    if (s->colRow >= s->colShown) s->colRow = s->colShown ? s->colShown - 1 : 0;
+}
+
+static void col_read(struct pd_library* l) {
+    struct pd_library_saves* s = S(l);
+    const struct pd_library_host* h = l->host;
+    s->colCount = 0;
+    bool named = false;
+    for (int i = 0; i < s->pick.count && s->colCount < COL_MAX; i++) {
+        int game = s->pick.items[i];
+        const struct pd_library_game* g = &l->games[game];
+        if (!editable(g)) continue;
+        long n = h && h->read_save ? h->read_save(h->ctx, g->file, readBuf, sizeof readBuf) : -1;
+        if (n <= 0 || pd_save_parse(&missingSave, readBuf, (size_t) n, pd_save_layout_for(g->code)) || pd_save_mismatch(&missingSave)) continue;
+        if (!named) {
+            load_names(l, game); // the names, and the icons with its ROM: the Gen 3 games share them
+            named = true;
+        }
+        int party = pd_save_party_count(&missingSave);
+        for (int k = -PD_PARTY_SIZE; k < PD_SAVE_BOXES * PD_SAVE_BOX_SLOTS && s->colCount < COL_MAX; k++) {
+            if (k < 0 && k + PD_PARTY_SIZE >= party) continue;
+            int at = k < 0 ? PD_AT_PARTY(k + PD_PARTY_SIZE) : k;
+            struct pd_mon m;
+            struct pd_box_mon b;
+            if (!pd_save_mon_at(&missingSave, at, &m) || !pd_save_record_at(&missingSave, at, &b) || (!m.species && !m.egg)) continue;
+            struct col_entry* e = &col[s->colCount++];
+            e->game = (int16_t) game;
+            e->at = (int16_t) at;
+            e->species = m.species;
+            e->level = (uint8_t) m.level;
+            e->egg = m.egg;
+            e->shiny = !m.egg && pd_save_is_shiny(pd_box_mon_personality(&b), pd_box_mon_ot_id(&b));
+            snprintf(e->name, sizeof e->name, "%.23s", m.nickname);
+            if (m.egg) snprintf(e->kind, sizeof e->kind, "%s", pd_tr("EGG"));
+            else species_text(s, m.species, e->kind, sizeof e->kind);
+        }
+    }
+    s->colLoaded = true;
+    col_filter(s);
+    l->dirty = true;
+}
+
+static void col_open(struct pd_library* l) {
+    struct pd_library_saves* s = S(l);
+    s->stage = COLLECTION;
+    s->colLoaded = false;
+    s->loadingFrames = 0;
+    s->fromCollection = false;
+    l->dirty = true;
+}
+
+// Back from the editor to the list, read again.
+static void col_back(struct pd_library* l) {
+    struct pd_library_saves* s = S(l);
+    if (!s->fromCollection) return;
+    s->fromCollection = false;
+    fill_pick(l);
+    col_open(l);
+}
+
+// A row: that save in the editor, on that Pokémon.
+static void col_pick(struct pd_library* l, int row) {
+    struct pd_library_saves* s = S(l);
+    if (row < 0 || row >= s->colShown) return;
+    const struct col_entry* e = &col[colView[row]];
+    s->stage = PICK_A;
+    picked(l, e->game);
+    if (s->stage != LOADING) { // it couldn't be opened: picked() said why
+        s->stage = COLLECTION;
+        return;
+    }
+    s->fromCollection = true;
+    struct side* side = &s->sides[0];
+    if (PD_AT_IS_PARTY(e->at)) {
+        side->box = PARTY_VIEW;
+        s->cursor = PD_AT_PARTY_INDEX(e->at);
+    } else {
+        side->box = e->at / PD_SAVE_BOX_SLOTS;
+        s->cursor = e->at % PD_SAVE_BOX_SLOTS;
+    }
+}
+
+static void col_keys(struct pd_library* l, unsigned down) {
+    struct pd_library_saves* s = S(l);
+    if (!s->colLoaded) return;
+    int n = s->colShown, dy = dy_of(down);
+    if (down & PD_LIB_L) dy = -8;
+    if (down & PD_LIB_R) dy = 8;
+    if (dy && n) {
+        int at = s->colRow + dy;
+        if (dy == 1 || dy == -1) at = (at + n) % n;
+        else at = at < 0 ? 0 : at >= n ? n - 1 : at;
+        s->colRow = at;
+        s->colFollow = true;
+    }
+    if (down & PD_LIB_X) {
+        s->colOrder = (s->colOrder + 1) % COL_ORDERS;
+        col_filter(s);
+    }
+    if (down & PD_LIB_Y) {
+        s->colShiny = !s->colShiny;
+        s->colRow = 0;
+        col_filter(s);
+    }
+    if (down & PD_LIB_A) col_pick(l, s->colRow);
+    if (down & PD_LIB_B) {
+        s->stage = PICK_A;
+        fill_pick(l);
+    }
+}
+
+static void col_tap(struct pd_library* l, int hit) {
+    struct pd_library_saves* s = S(l);
+    if (hit >= HIT_COL_ROW && hit < HIT_COL_ROW + COL_MAX) {
+        int row = hit - HIT_COL_ROW;
+        if (row == s->colRow) col_pick(l, row);
+        else s->colRow = row;
+    } else if (hit == HIT_COL_ORDER) {
+        col_keys(l, PD_LIB_X);
+    } else if (hit == HIT_COL_SHINY) {
+        col_keys(l, PD_LIB_Y);
+    } else if (hit == HIT_DONE) {
+        col_keys(l, PD_LIB_B);
+    }
+}
+
+static const char* col_game(const struct pd_library* l, const struct col_entry* e) {
+    const char* t = l->games[e->game].title;
+    return !strncmp(t, "Pokémon ", strlen("Pokémon ")) ? t + strlen("Pokémon ") : t;
+}
+
+static void col_where(const struct col_entry* e, char* out, size_t len) {
+    if (PD_AT_IS_PARTY(e->at)) snprintf(out, len, "%s", pd_tr("PARTY"));
+    else snprintf(out, len, pd_tr("BOX %d"), e->at / PD_SAVE_BOX_SLOTS + 1);
+}
+
+static void collection_tab(struct pd_library* l, struct pd_canvas* c) {
+    struct pd_library_saves* s = S(l);
+    char count[40];
+    snprintf(count, sizeof count, pd_tr("%d POKéMON"), s->colShown);
+    lib_title(c, "COLLECTION", s->colLoaded ? count : NULL, false);
+    int y = TITLE_Y + TITLE_H + LIB_M, h = LIB_H - y - BUTTON_H - 2 * LIB_M;
+    int x = PAGE_X, w = PAGE_W, f = pd_list_box(c, x, y, w, h);
+    if (!s->colLoaded) {
+        pd_text(c, x + f + 10, y + f + 16, pd_tr("Reading your saves..."), PD_LABEL, PD_LABEL_SHADOW);
+        l->dirty = true;
+    } else if (!s->colShown) {
+        pd_text_wrap(c, x + f + 8, y + f + 10, w - 2 * f - 16, 18, 4,
+                     pd_tr(s->colShiny ? "No shiny Pokémon in your saves." : "No save here holds a Pokémon yet."), PD_LABEL, PD_LABEL_SHADOW);
+    } else {
+        int top = y + f + 2, view = h - 2 * f - 4, total = s->colShown * ROW_H;
+        if (s->colFollow) {
+            if (s->colRow * ROW_H < s->colScroll) s->colScroll = s->colRow * ROW_H;
+            if ((s->colRow + 1) * ROW_H > s->colScroll + view) s->colScroll = (s->colRow + 1) * ROW_H - view;
+            s->colFollow = false;
+        }
+        if (s->colScroll > total - view) s->colScroll = total - view;
+        if (s->colScroll < 0) s->colScroll = 0;
+        int lx = x + f + 6, lw = w - 2 * f - 12 - (total > view ? 10 : 0);
+        pd_clip(c, x + f, top, w - 2 * f, view);
+        for (int i = s->colScroll / ROW_H; i < s->colShown; i++) {
+            int ry = top + i * ROW_H - s->colScroll;
+            if (ry >= top + view) break;
+            const struct col_entry* e = &col[colView[i]];
+            int ty = pd_text_y(ry, ROW_H);
+            if (i == s->colRow || l->pressedHit == HIT_COL_ROW + i) pd_fill(c, lx - 4, ry, lw + 8, ROW_H, PD_ROW_SELECTED);
+            // A shiny one: a gold mark before its name.
+            int nx = lx;
+            if (e->shiny) {
+                pd_soft_rect(c, lx, ry + (ROW_H - 6) / 2, 6, 6, 3, 0xE0A820);
+                nx += 10;
+            }
+            pd_text_fit(c, nx, ty, 96 - (nx - lx), e->name, PD_LABEL, PD_LABEL_SHADOW);
+            char lv[12], where[24], right[64];
+            if (e->egg) lv[0] = 0;
+            else snprintf(lv, sizeof lv, "Lv%d", e->level);
+            pd_text(c, lx + 100, ty, lv, PD_VALUE, PD_VALUE_SHADOW);
+            col_where(e, where, sizeof where);
+            snprintf(right, sizeof right, "%s  %s", col_game(l, e), where);
+            pd_text_right(c, lx + lw, ty, right, PD_MUTED, PD_MUTED_SHADOW);
+            int vy = ry < top ? top : ry, vh = (ry + ROW_H > top + view ? top + view : ry + ROW_H) - vy;
+            if (vh > 0) lib_hit(x + f, vy, w - 2 * f, vh, HIT_COL_ROW + i);
+        }
+        pd_unclip(c);
+        lib_scroll_bar(c, x + w - f - 8, top + 1, view - 2, total, view, &s->colScroll);
+    }
+    const char* labels[3] = { COL_ORDER_LABELS[s->colOrder], s->colShiny ? "SHINY ONLY" : "ALL", "BACK" };
+    static const int HITS[3] = { HIT_COL_ORDER, HIT_COL_SHINY, HIT_DONE };
+    bottom_buttons(l, c, 3, labels, HITS);
+}
+
+static void collection_top(struct pd_library* l, struct pd_canvas* c) {
+    struct pd_library_saves* s = S(l);
+    int x = TOP_M, w = TOP_W - 2 * TOP_M, h = TOP_BODY_END - TOP_M;
+    int f = pd_title_box(c, x, TOP_M, w, h, PD_TITLE_FILL);
+    int lx = x + f + 8, ty = TOP_M + f + 6, cw = w - 2 * f - 16;
+    pd_text(c, lx, ty, pd_tr("COLLECTION"), PD_MUTED, PD_MUTED_SHADOW);
+    if (s->colLoaded && s->colShown) {
+        const struct col_entry* e = &col[colView[s->colRow]];
+        struct pd_mon m;
+        memset(&m, 0, sizeof m);
+        m.species = e->species;
+        m.egg = e->egg;
+        draw_mon(s, c, &m, lx, ty + 22, false);
+        char text[96], where[24];
+        int tx = lx + 40;
+        pd_text_fit(c, tx, ty + 22, cw - 40, e->name, PD_VALUE, PD_VALUE_SHADOW);
+        if (e->egg) snprintf(text, sizeof text, "%s", e->kind);
+        else snprintf(text, sizeof text, "%s  Lv%d%s", e->kind, e->level, e->shiny ? pd_tr("  SHINY") : "");
+        pd_text_fit(c, tx, ty + 40, cw - 40, text, PD_LABEL, PD_LABEL_SHADOW);
+        col_where(e, where, sizeof where);
+        snprintf(text, sizeof text, "%s  %s", l->games[e->game].title, where);
+        pd_text_fit(c, lx, ty + 66, cw, text, PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_wrap(c, lx, ty + 94, cw, 16, 3, pd_tr("A opens its save in the editor on this Pokémon. BACK there comes back to this list."),
+                     PD_MUTED, PD_MUTED_SHADOW);
+    } else if (s->colLoaded) {
+        pd_text_wrap(c, lx, ty + 24, cw, 16, 4, pd_tr("Every Pokémon in your GBA saves, party and PC, in one list."), PD_LABEL, PD_LABEL_SHADOW);
+    }
+    lib_hint_bar(c, pd_tr("A: OPEN   X: ORDER   Y: SHINY   B: BACK"));
+}
+
 void lib_saves_draw(struct pd_library* l, struct pd_canvas* c) {
     struct pd_library_saves* s = S(l);
     if (s->stage == PICK_A || s->stage == PICK_B) {
         const char* which = s->page == PD_PAGE_EDITOR ? "PICK A GAME" : s->stage == PICK_A ? "FIRST GAME" : "SECOND GAME";
         lib_title(c, tool_title(s), which, false);
         int top = TITLE_Y + TITLE_H + LIB_M;
-        lib_list_draw(l, c, &s->pick, top, LIB_H - top - LIB_M, lib_grid(l),
+        // SAVE EDITOR: COLLECTION under the games (every save's Pokémon in one list).
+        bool collection = s->page == PD_PAGE_EDITOR && s->stage == PICK_A && s->pick.count;
+        if (collection) {
+            static const char* const LABELS[1] = { "COLLECTION" };
+            static const int HITS[1] = { HIT_COLLECTION };
+            bottom_buttons(l, c, 1, LABELS, HITS);
+        }
+        lib_list_draw(l, c, &s->pick, top, LIB_H - top - LIB_M - (collection ? BUTTON_H + LIB_M : 0), lib_grid(l),
                       s->stage == PICK_B ? "None of your other saves trades with this one." : "No game here has a save these tools open.",
                       s->stage == PICK_B ? "GBA saves trade with GBA ones, a DS save with one of its generation." : "FireRed, LeafGreen, Ruby, Sapphire, Emerald");
+    } else if (s->stage == COLLECTION) {
+        collection_tab(l, c);
     } else if (s->stage == LOADING) {
         lib_title(c, tool_title(s), NULL, false);
         int f = pd_list_box(c, PAGE_X, 60, PAGE_W, 60);
@@ -2875,9 +3170,14 @@ void lib_saves_draw_top(struct pd_library* l, struct pd_canvas* c) {
     struct lib_area a, b;
     lib_top_split(&a, &b);
     lib_page_backdrop(c);
+    if (s->stage == COLLECTION) {
+        collection_top(l, c);
+        return;
+    }
     if (s->stage == PICK_A || s->stage == PICK_B || s->stage == LOADING) {
         tool_help(l, s, c);
-        lib_hint_bar(c, s->stage == LOADING ? pd_tr("Loading...") : s->stage == PICK_B ? pd_tr("A: OPEN THE SECOND SAVE   B: BACK") : pd_tr("A: OPEN ITS SAVE   B: GAMES"));
+        lib_hint_bar(c, s->stage == LOADING ? pd_tr("Loading...") : s->stage == PICK_B ? pd_tr("A: OPEN THE SECOND SAVE   B: BACK")
+                        : s->page == PD_PAGE_EDITOR ? pd_tr("A: OPEN ITS SAVE   Y: COLLECTION   B: GAMES") : pd_tr("A: OPEN ITS SAVE   B: GAMES"));
         return;
     }
     if (s->page == PD_PAGE_EDITOR && s->sides[0].ds && s->tab == TAB_BAG) {

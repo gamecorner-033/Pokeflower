@@ -147,6 +147,8 @@ Each one arrives the way the Lab makes it: the same Pokémon with its trainer, n
 
 On iPhone and iPad, `COLLECTION` lists Pokémon from all your supported GBA, Gen 4 and Gen 5 saves. Tap a Pokémon to open its save in the editor, pick it for a trade or send a GBA PC Pokémon to Pal Park.
 
+On the 3DS and the PS Vita, `COLLECTION` is the button under the games in the library's `SAVE EDITOR` (or `Y` there). It lists the Pokémon of all your FireRed, LeafGreen, Ruby, Sapphire and Emerald saves, party and boxes, with the level, the game and where each one is, a gold mark beside a shiny one. `X` changes the order (by game, by level, by name) and `Y` shows only the shiny ones. `A` opens that save in the editor on that Pokémon, and `BACK` from the editor brings you back to the list.
+
 Tap `TOOLS` in the library, then `COLLECTION`, to see every Pokémon in all your saves in one list: the party and every box of each game the save editor can read. The title counts them, and how many different kinds you have. Each row shows the Pokémon's number, name and level, with the game and the box it's in (or `PARTY`) under it, and a `SHINY` tag on a shiny one.
 
 - Type in the box at the top to find one by its name or its species.

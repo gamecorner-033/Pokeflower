@@ -51,7 +51,7 @@ def game(name, change):
 
 CASES = [
     ("a wired feature marked no", on("exp-share", "desktop", "no"), None, "expShareSupported on"),
-    ("a feature marked there with nothing wired", on("exp-share", "homebrew", "1.7.2"), None, "never switches expShareSupported on"),
+    ("a feature marked there with nothing wired", on("follower", "homebrew", "1.7.2"), None, "never switches followerSupported on"),
     ("the iOS app's override gone", None, swap("IosCompanionSettings.kt", "override val levelCapSupported", "val was"), "level-cap, ios"),
     ("a DS core's flag turned off", None, swap("pd_ds_overlay.cpp", "shell.hasHmFree = hm_free_supported()", "shell.hasHmFree = false"), "no-hms, ds-melonds"),
     ("a Game Boy answer the code's own gate refuses", on("battle-coach", "desktop", "1.7.2"), None, "for GBA games only"),

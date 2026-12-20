@@ -58,7 +58,7 @@ With `EXPAND` on, the `ZOOM` hotkey steps the view out so you see further around
 
 Under `ZOOM`, `AUTO ZOOM` opens a page that decides what each kind of screen does with your zoom: `TEXT / SIGNS`, `FULL MENUS`, `BATTLES` and `TITLE / OTHER`. Each is `1x` (pull in to EXPAND's closest step, the default), `KEEP ZOOM` (stay at your chosen step) or `NO EXPAND` (the game's own picture with no map past its edges, like `ORIGINAL`, while the field goes back to EXPAND). At `ZOOM` `1x`, `KEEP ZOOM` does the same as `1x`, so in a game the companion offers it only once you pick a step above `1x`; the top screen's Settings always lists it. Some games draw their START menu over the field, so it follows `TEXT / SIGNS`; a full-screen party or bag screen, in a battle too, follows `FULL MENUS`. In a Game Boy game the title screen counts as a menu and follows `FULL MENUS`. A picture over the field never moves the camera. A DS game on Android has one row instead, `AUTO ZOOM IN`: turn it off to keep your zoom through conversations and signs, while battles and menus still ease in.
 
-The **right stick** looks around (turn off `LOOK AROUND` in the `GAME SCREEN` group if you'd rather it didn't). Push it and the view moves; let go and it stays put until you walk, then glides back to you. Hold it while you walk and the camera looks ahead in that direction, keeping your character on screen.
+The **right stick** looks around (turn off `LOOK AROUND` in the `GAME SCREEN` group if you'd rather it didn't). Push it and the view moves; let go and it stays put until you walk, then glides back to you. Hold it while you walk and the camera looks ahead in that direction, keeping your character on screen. On a New 3DS the C-stick does the same (an older 3DS has none, so the row isn't there).
 
 ## DS core: DS games on weaker devices
 
@@ -167,6 +167,8 @@ It starts off. On the companion, the row only shows while a DS or 3DS game is ru
 | `OFF` | No bar (the default). |
 | `GAME` | Across the top of the game, exactly as wide as it. The game shrinks a little to make room. |
 | `COMPANION` | Over the companion's tabs on the bottom screen, so the game keeps its full size. |
+
+On the 3DS and the PS Vita it's `ON` or `OFF` (off to begin with): the strip runs along the top of the top screen, as wide as the game, and the game moves down under it. At 1x and 1.25x the game keeps its size; the bigger views shrink it a little. It stays off while the HUD's layout is `WINGS`, whose side panels already show the place and the time.
 
 The clock follows your device's 12 or 24 hour setting. Money shows for the games where PokeDaisy can read it.
 
@@ -442,6 +444,8 @@ Tap the readout to open a longer panel with frame times, late frames, the screen
 ## SPEED ON SCREEN
 
 `SPEED ON SCREEN` puts the game's speed in its top-left corner whenever it isn't running at `1x`: `FF` and its speed in gold while fast-forward is on, or the speed itself (`2x`, `0.5x`) when `GAME SPEED` or a scene's speed has changed it. At `1x` nothing shows, and with `FPS / CPU` on it sits under that readout. It's off until you turn it on, in the `GAME SCREEN` group.
+
+On the 3DS and the PS Vita it's in the companion's `SETTINGS` next to `FPS / CPU`, at the top left of the game's picture (the readout is at the top right there).
 
 ## In game: the game's colors
 

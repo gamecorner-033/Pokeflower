@@ -71,6 +71,7 @@
 #include "backdrop.h"
 #include "sfx.h"
 #include "../3ds/core/pd_font.h"
+#include "../3ds/host/pd_settings_layout.h"
 
 // The app's main thread (the 3DS runs the same code in libctru's 32 KB; plenty of room here).
 unsigned int sceUserMainThreadStackSize = 1024 * 1024;
@@ -901,6 +902,13 @@ static void nuzlocke_path(void* ctx, uint32_t crc, char* path, size_t len) {
     snprintf(path, len, BASE_DIR "/nuzlocke/%08lX.txt", (unsigned long) crc);
 }
 
+// What the companion keeps of a game (pd_helpers.h): <folder>/<CRC32>-spoilers.txt, -hunts.txt, -clock.txt ...
+static void game_path(void* ctx, uint32_t crc, const char* name, char* path, size_t len) {
+    (void) ctx;
+    mkdir(BASE_DIR "/games", 0777);
+    snprintf(path, len, BASE_DIR "/games/%08lX-%s.txt", (unsigned long) crc, name);
+}
+
 static void flight_area_path(void* ctx, uint32_t crc, uint32_t key, char* path, size_t len) {
     (void) ctx;
     mkdir(BASE_DIR "/flight-area", 0777);
@@ -1182,8 +1190,9 @@ static void run_game(const char* file) {
     bool wideThreaded = wide_thread_start();
     struct pd_session_host files = { state_path, backup_for_load, settings_changed, cheat_path, &gameFiles,
                                      wideThreaded ? wide_go : NULL, wideThreaded ? wide_join : NULL, session_clock,
-                                     flight_area_path, nuzlocke_path,
+                                     flight_area_path, nuzlocke_path, game_path, SETTINGS_FILE, BASE_DIR "/kits",
                                      0 /* companionIntervalMs: the frame cadence, as a New 3DS */ };
+    files.lookDir = BASE_DIR;
     session.host = (struct pd_host_info) { .count = 2 };
     front_rows(&session.host);
     session.oneScreen = true;
@@ -1517,7 +1526,8 @@ static void run_game(const char* file) {
             video_set_companion(companionPx, compW, compH);
             drawUs += host_us() - drawStart;
         }
-        video_set_perf(perfPicture, session.perfRight - perfWidth, 3, settings.showPerf ? perfWidth : 0);
+        video_set_top_inset(session.topInset);
+        video_set_perf(perfPicture, session.perfRight - perfWidth, 3 + session.topInset, settings.showPerf ? perfWidth : 0);
         perfPicture = NULL;
         video_hold_game(pd_session_holds_frame(&session));
         if (session.wideReady) wide_join(); // its margins drawn
@@ -1553,6 +1563,7 @@ static void run_game(const char* file) {
     wide_join(); // EXPAND's last margins done before the core goes
     audioCore = NULL;
     write_card(file, &session.game, &session.snap);
+    pd_session_end(&session); // what it keeps of this game goes to the writer, drained below
     pd_top_wings_end(&session.wings);
     free(session.cheatText);
     session.cheatText = NULL;
@@ -1787,6 +1798,34 @@ static void lib_settings_changed(void* ctx) {
     pd_settings_save(&settings, SETTINGS_FILE);
     apply_volume();
 }
+#define SF_DIR BASE_DIR
+
+// SETTINGS FILE (the library's SETTINGS > APP): pd_settings_layout.h's files.
+static bool lib_settings_export(void* ctx) {
+    (void) ctx;
+    pd_settings_file_use(&PD_SF_VITA);
+    char name[96];
+    return pd_settings_file_export(SF_DIR, SF_DIR, time(NULL), NULL, name, sizeof name) > 0;
+}
+
+static int lib_settings_files(void* ctx, char names[][96], char labels[][32], int max) {
+    (void) ctx;
+    int n = pd_settings_file_list(SF_DIR, names, max);
+    for (int i = 0; i < n; i++) pd_settings_file_label(names[i], labels[i], 32);
+    return n;
+}
+
+static bool lib_settings_import(void* ctx, const char* name) {
+    (void) ctx;
+    pd_settings_file_use(&PD_SF_VITA);
+    if (pd_settings_file_import(SF_DIR, SF_DIR, name) <= 0) return false;
+    pd_settings_load(&settings, SETTINGS_FILE);
+    if (!settings.statusBarSet) settings.statusBar = false;
+    vita_settings_load();
+    video_set_backdrop(!pd_one_screen.backgroundOff);
+    apply_volume();
+    return true;
+}
 
 static struct pd_library library;
 static bool cacheDirty;
@@ -1842,6 +1881,8 @@ static bool pick_rom(char* out, size_t outLen) {
         .read_rom = lib_read_rom, .read_save = lib_read_save, .write_saves = lib_write_saves, .load_rom = lib_load_rom,
         .read_card = lib_read_card, .settings_changed = lib_settings_changed, .cache_changed = lib_cache_changed,
         .version = PD_VERSION " (PS Vita)", .edit_text = lib_edit_text,
+        .patchDir = ROM_DIR, // PATCH A ROM: its .bps files, and the patched game
+        .settings_export = lib_settings_export, .settings_files = lib_settings_files, .settings_import = lib_settings_import,
     };
     int n = list_roms(names);
     pd_library_screen(VIDEO_PAGE_W, LIB_AREA_H, page_key());
@@ -2039,6 +2080,8 @@ int main(void) {
     if (sceDisplayGetRefreshRate(&hz) >= 0 && hz > 50 && hz < 70) refreshHz = hz;
     mLogSetDefaultLogger(&silentLogger);
     pd_settings_load(&settings, SETTINGS_FILE);
+    // STATUS BAR takes rows from the game here: off until the player turns it on (the shared default is the desktop's).
+    if (!settings.statusBarSet) settings.statusBar = false;
     vita_settings_load();
     if (vitaSettings.oldBackground == 0 && !vitaSettings.hasPrefs) pd_one_screen.backgroundOff = true; // v0.7's switch
     video_set_backdrop(!pd_one_screen.backgroundOff);

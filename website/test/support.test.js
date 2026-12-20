@@ -50,7 +50,7 @@ test('an answer is the weakest of the device, the feature there and the game', (
   // A console that doesn't play the system has nothing of it.
   assert.equal(plays(of(all).d('vita'), of(all).g('platinum')), 'no');
   assert.equal(ask(all, 'party', 'vita', 'platinum').state, 'n');
-  assert.deepEqual(worksOn(all, of(all).f('hide-battle-menu'), { game: of(all).g('emerald') }).map((d) => d.id), ['android']);
+  assert.deepEqual(worksOn(all, of(all).f('hide-battle-menu'), { game: of(all).g('emerald') }).map((d) => d.id), ['android', '3ds']);
 });
 
 test("a game a device can't read keeps what needs no companion", () => {

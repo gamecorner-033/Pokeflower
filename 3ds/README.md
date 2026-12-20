@@ -252,11 +252,36 @@ Target the **New 3DS / New 3DS XL / New 2DS XL** first; the original 3DS / 3DS X
   vanilla's tables), region maps on the hacks (`RomRegionMap`, RomArt's fingerprints, smol) and the Game Boy games'
   town maps, **STATES** with ten slots, thumbnails and UNDO, **DARK MODE**, **THEME**, **FF MODE**, **CHEATS**
   (mGBA's format, `sdmc:/pokedaisy/cheats/<CRC32>.cheats`, one master switch).
+- **GAMEPLAY's helpers** on every GBA core (`host/pd_helpers.c`, the desktop core's own rules: `pd_qol.c` /
+  `pd_rom_options.c`, their code sites found in the one ROM pass, `host/pd_helper_scan.c`): NO HMS NEEDED, EXP SHARE,
+  LEVEL CAP, LOW HP BEEP, FIELD POISON, ALWAYS CATCH (off in a Nuzlocke run), EASY FISHING, AUTO REFILL, LAST BALL,
+  POKéMON CENTER (HEAL THE PARTY, and on the summary RELEARN / FORGET A MOVE and NICKNAME, the game's own specials:
+  `host/pd_center.c`), SHINY ODDS / SHINY ALERT, UNCAUGHT ALERT (`core/pd_uncaught.c`), QUICK HATCH, WILD PIN, BATTLE COACH, UNDO TURN, BOSS RETRY, GAME CLOCK
+  (armGBA / gpSP / mGBA each keep their own clock offset; Gold, Silver and Crystal too), SPOILERS and the HUNT tab, each
+  game's own file in `sdmc:/pokedaisy/games/`. SETTINGS FOR ALL GAMES / THIS GAME, EXPAND MENUS, TURBO A / B,
+  the AREA map (its pictures only while the heap has room: `pd_area_set_budget`) and GAME KITS from
+  `sdmc:/pokedaisy/kits/` (`linux/kit_files.c`). The PS Vita build gets the same (its session is a copy).
+- **The Game Boy games' helpers** (`core/pd_gb_patches.c`, the app's GbGamePatches.kt in C): INSTANT TEXT, REUSABLE TMS,
+  LOW HP BEEP, FIELD POISON, EXP SHARE (its FULL way, every party Pokémon marked in a battle), RUNNING SHOES, ALWAYS CATCH,
+  EASY FISHING and NO HMS NEEDED, each found in the cart's code and put in through mGBA's `GBPatch8` (`pk_cheats_patch`),
+  all taken out and the wanted ones put back when one changes. The English carts' NO HMS NEEDED is the app's generated
+  table (`core/pd_hm_free_gb_gen.c`, `tools/gen_hm_free_gb.py`); `make test-gb-patches` checks the places on the carts.
+  Not yet: EXP SHARE's MODERN and LEVEL CAP. SHINY ALERT (Gen 2: the battle read's DVs), UNCAUGHT ALERT and BOSS RETRY
+  run on the Game Boy games too.
+- **MAKEOVER's PLAYER LOOK, RIVAL LOOK and TEXT LOOK** (`host/pd_makeover.c`, the desktop core's rules): ROM blocks over the
+  bytes they were built from, the loaded palettes swapped (`help_repalette`: mGBA's own, armGBA's and gpSP's through the
+  session), the player's sprite set up again (`pk_look_refresh`). Each FireRed / LeafGreen / Ruby / Sapphire / Emerald played
+  keeps its heroes and box in `sdmc:/pokedaisy/look/` for the others. Not with the ROM read on demand (an Old 3DS): the
+  keeping and the build read the whole ROM. On mGBA a ROM write goes where mGBA runs the ROM now (`rom_write`): its
+  breakpoints make it copy the ROM, after which the session's pointer is the old copy.
+- **LOOK AROUND** on a New 3DS: the C-stick moves EXPAND's view (`core/pd_wide_look.c`, WideCamera.kt's rules), the sim's
+  `cstick X Y` stands in for it.
 
 Not here yet: GUIDE's live pages on hacks with their own tables, the hacks'
 evolutions and learnsets in DEX, Quetzal v1's BAG4, the game's own font on the Game Boy games, Japanese text
-(kana), REWIND, STEADY music, shaders, ACHIEVEMENTS, Nuzlocke, co-op, translated UI, seasonal themes, RAINBOW's
-coloured chips, per-cheat switches.
+(kana), REWIND, STEADY music, shaders, ACHIEVEMENTS, co-op, seasonal themes, RAINBOW's coloured chips,
+per-cheat switches, MAKEOVER's FOLLOWER, DAY AND NIGHT and RIDE ON (they draw into the picture: armGBA's and gpSP's
+renderers can't be hooked), PLAYER LOOK's Pokémon, the status bar, PATCH A ROM, COLLECTION, the SETTINGS FILE.
 
 ## Sound and speed
 

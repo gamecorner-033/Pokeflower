@@ -107,6 +107,8 @@ The games' own rules stay: an egg gets none of these, a Pokémon keeps at least 
 > On the DS (Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, and Boundless Black 2, versions 1.0.9 and 1.1.0 and both Definitive Editions) `CENTER` has all four, and the quick menu has `HEAL`. The heal is quiet there (no jingle). `RELEARN A MOVE` there lists the moves it could have learned by now and doesn't know, picked on the companion: with four moves you pick one to forget for it (never a hidden machine's move). It costs nothing. `NICKNAME` there opens a row of letter keys on the companion: type the name (`abc` and `ABC` switch the letters' case, `DEL` takes one back) and press `OK`. As the game's name changer does, it only names a Pokémon you caught yourself, never an egg.
 >
 > The 3DS games on Android have all four too, and `HEAL` in the quick menu, the same way as on the DS. A name there can have up to 12 letters. Save in the game afterwards to keep the change.
+>
+> On a 3DS and on the PS Vita, `CENTER` has all four in the GBA games above, the same way as on Android. On the Linux, Steam Deck, Windows, Mac and Switch versions it has `HEAL THE PARTY` only.
 
 ## STATS: IVs, EVs, nature and ability
 

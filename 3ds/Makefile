@@ -20,7 +20,7 @@ CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Werror
 CORE_SRC := $(wildcard core/*.c)
 DEVKITARM_IMAGE := devkitpro/devkitarm:latest
 
-.PHONY: test-old3ds test-blocked test-best-effort test-area-gb test-ride test-text-look test-player-look
+.PHONY: test-gb-patches test-old3ds test-blocked test-best-effort test-area-gb test-ride test-text-look test-player-look
 # Portable scheduling, pixel conversion, worker fallback and log-buffer tests.
 # The separate rom_memory_test executable optionally accepts a user's own ROM.
 test-old3ds:
@@ -130,6 +130,24 @@ $(BUILD)/pd_blocked_test: $(CORE_SRC) $(wildcard core/*.h) test/blocked_test.c
 test-blocked: $(BUILD)/pd_blocked_test
 	$(BUILD)/pd_blocked_test
 
+$(BUILD)/pd_library_patch_test: $(CORE_SRC) $(wildcard core/*.h) test/library_patch_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/library_patch_test.c -lm
+
+$(BUILD)/pd_settings_file_test: ../linux/settings_file.c ../linux/settings_file.h host/pd_settings_layout.h test/settings_file_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ ../linux/settings_file.c test/settings_file_test.c
+
+# make test-settings-file: SETTINGS FILE's files on the 3DS / Vita: what goes in, what an import changes and keeps.
+.PHONY: test-settings-file
+test-settings-file: $(BUILD)/pd_settings_file_test
+	$(BUILD)/pd_settings_file_test
+
+# make test-library-patch: PATCH A ROM in the library, the game found and the patched one written and listed.
+.PHONY: test-library-patch
+test-library-patch: $(BUILD)/pd_library_patch_test
+	$(BUILD)/pd_library_patch_test
+
 $(BUILD)/pd_settings_game_test: $(CORE_SRC) $(wildcard core/*.h) test/settings_game_test.c
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/settings_game_test.c -lm
@@ -210,6 +228,17 @@ $(BUILD)/pd_shiny_test: $(CORE_SRC) $(wildcard core/*.h) test/shiny_test.c
 $(BUILD)/pd_shiny_odds_test: $(CORE_SRC) $(wildcard core/*.h) test/shiny_odds_test.c
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/shiny_odds_test.c -lm
+
+$(BUILD)/pd_gb_patches_test: core/pd_gb_patches.c core/pd_gb_patches.h core/pd_hm_free_gb_gen.c core/pd_sha1.c core/pd_sha1.h test/gb_patches_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ core/pd_gb_patches.c core/pd_hm_free_gb_gen.c core/pd_sha1.c test/gb_patches_test.c
+
+# make test-gb-patches: GAMEPLAY's Game Boy patches (pd_gb_patches.c) on the carts in $(ROMS)/gbc, where the app's tests
+# pin them; carts not on this machine are skipped. The generated NO HMS table is checked first.
+ROMS ?= $(HOME)/Downloads/Game ROMs & Emulation
+test-gb-patches: $(BUILD)/pd_gb_patches_test
+	python3 tools/gen_hm_free_gb.py --check
+	$(BUILD)/pd_gb_patches_test "$(ROMS)"
 
 # make test-shiny-odds: SHINY ODDS' roller (pd_shiny_odds.c) over a GBA memory of its own; no ROM or fixture needed.
 test-shiny-odds: $(BUILD)/pd_shiny_odds_test
