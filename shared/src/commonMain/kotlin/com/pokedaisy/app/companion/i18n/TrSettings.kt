@@ -826,6 +826,8 @@ internal val trSettings: Map<String, Tr> = mapOf(
     "Pick the next wild POKéMON from HERE" to Tr(ja = "つぎの やせいの ポケモンを ここから えらぶ", fr = "Choisir le prochain POKéMON sauvage dans ICI", de = "Nächstes wildes POKéMON unter HIER wählen", it = "Scegli il prossimo POKéMON selvatico da QUI", es = "Elige el próximo POKéMON salvaje desde AQUÍ", br = "Escolha o próximo POKéMON selvagem em AQUI", pt = "Escolhe o próximo POKéMON selvagem em AQUI", ko = "여기에서 다음 야생 포켓몬 고르기", zh = "从「此处」选择下一只野生宝可梦"),
     "PIN" to Tr(ja = "ピン", fr = "ÉPINGLER", de = "PINNEN", it = "FISSA", es = "FIJAR", br = "FIXAR", pt = "FIXAR", ko = "핀", zh = "锁定"),
     "UNPIN" to Tr(ja = "ピン はずす", fr = "RETIRER", de = "LÖSEN", it = "TOGLI", es = "QUITAR", br = "SOLTAR", pt = "SOLTAR", ko = "핀 해제", zh = "取消锁定"),
+    "ONE BATTLE" to Tr(ja = "1かいの せんとう", fr = "UN COMBAT", de = "EIN KAMPF", it = "UNA LOTTA", es = "UN COMBATE", br = "UMA BATALHA", pt = "UMA BATALHA", ko = "배틀 한 번", zh = "一场战斗"),
+    "UNTIL UNPINNED" to Tr(ja = "はずすまで", fr = "JUSQU'AU RETRAIT", de = "BIS ZUM LÖSEN", it = "FINO A TOGLIERE", es = "HASTA QUITAR", br = "ATÉ SOLTAR", pt = "ATÉ SOLTAR", ko = "해제할 때까지", zh = "直到取消"),
     "PIN: {0}" to Tr(ja = "ピン: {0}", fr = "ÉPINGLE : {0}", de = "PIN: {0}", it = "PIN: {0}", es = "PIN: {0}", br = "PIN: {0}", pt = "PIN: {0}", ko = "핀: {0}", zh = "锁定：{0}"),
     // SCREEN > OVERLAY (overlay/Overlays.kt).
     "OVERLAY" to Tr(ja = "オーバーレイ", fr = "SURIMPRESSION", de = "OVERLAY", it = "OVERLAY", es = "SUPERPOSICIÓN", br = "MOLDURA", pt = "MOLDURA", ko = "오버레이", zh = "叠加层"),

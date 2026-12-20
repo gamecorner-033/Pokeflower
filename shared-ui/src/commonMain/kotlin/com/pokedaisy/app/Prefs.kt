@@ -349,6 +349,11 @@ class Prefs(
         get() = p.getBoolean("wild_pin", true)
         set(v) = p.edit().putBoolean("wild_pin", v).apply()
 
+    /** WILD PIN's UNTIL UNPINNED (off = ONE BATTLE, the default): a pin stays through its wild battles ([com.pokedaisy.app.companion.WildPins.keep]). */
+    var wildPinKeep: Boolean
+        get() = p.getBoolean("wild_pin_keep", false)
+        set(v) = p.edit().putBoolean("wild_pin_keep", v).apply()
+
     /** SHINY ODDS: a wild foe is shiny 1 in this many ([com.pokedaisy.app.companion.data.ShinyOdds]; NORMAL 8192 = the
      * game's own odds). Read through [com.pokedaisy.app.companion.data.ShinyOdds.valid]: a value not on the pick-list reads as
      * NORMAL. */

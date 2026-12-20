@@ -3164,7 +3164,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         com.pokedaisy.app.companion.ui.CompanionTweaks.load { Prefs(this).tweak(it) }
         Prefs(this).let { prefs ->
             com.pokedaisy.app.companion.FavoriteItems.load(prefs.favoriteItemsFor(crc)) { prefs.setFavoriteItemsFor(crc, it) }
-            com.pokedaisy.app.companion.WildPins.load(prefs.wildPin) { prefs.wildPin = it }
+            com.pokedaisy.app.companion.WildPins.load(prefs.wildPin, { prefs.wildPin = it }, prefs.wildPinKeep) { prefs.wildPinKeep = it }
             com.pokedaisy.app.companion.WildPins.setPinned(null)
             com.pokedaisy.app.companion.WildPins.dsOffered = false   // a Gen 4 / 5 cart's set once its core is known (syncDsExpShare)
             com.pokedaisy.app.companion.WildPins.host = com.pokedaisy.app.companion.WildPins.Host(::pinWild, ::unpinWild) { currentCoopPair != null }
@@ -3471,6 +3471,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 com.pokedaisy.app.companion.WildPins.pinned?.let { p ->
                     if (snap.connected && !p.onMap(snap.mapGroup, snap.mapNum)) runOnUiThread { unpinWild() }
                 }
+                // UNTIL UNPINNED: the kept pin back once its battle is over.
+                runOnUiThread { com.pokedaisy.app.companion.WildPins.observe(snap) }
             }
             playback.startSampling(romIsGameBoy, romIsNds,
                 game = object : kotlinx.coroutines.CoroutineDispatcher() {

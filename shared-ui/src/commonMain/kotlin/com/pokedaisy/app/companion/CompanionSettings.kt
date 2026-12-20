@@ -221,6 +221,9 @@ interface CompanionSettings : StoredCompanionSettings {
     val wildPinSupported: Boolean get() = false
     val wildPin: Boolean get() = WildPins.on
     fun setWildPin(on: Boolean) = WildPins.setOn(on)
+    /** WILD PIN's UNTIL UNPINNED ([WildPins.keep]); off = ONE BATTLE. */
+    val wildPinKeep: Boolean get() = WildPins.keep
+    fun setWildPinKeep(keep: Boolean) = WildPins.setKeep(keep)
 
     val nuzlockeSupported: Boolean get() = false
     val nuzlockeBadge: String? get() = null
