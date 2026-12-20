@@ -493,8 +493,10 @@ internal enum class MapLabelStyle(val width: Int, val height: Int) {
         // Team Rocket Edition 2026's player is a Rocket recruit of the player's choosing: no head of ours fits either.
         // Monomyth's ATHANTO MAP has one head of its own for either gender.
         // Fire of Sky's hero is its own.
+        // Wild Indigo's hero is its own.
         EMERALD -> if (game == GameKind.DREAMSTONE || game == GameKind.TEAM_ROCKET) null
             else if (game == GameKind.FIRE_OF_SKY) null
+            else if (game == GameKind.WILD_INDIGO) null
             else if (game == GameKind.MONOMYTH) "player_monomyth"
             else if (com.pokedaisy.app.companion.data.runningRechargedEmerald) { if (gender == 1) "player_may_re" else "player_brendan_re" }
             else if (gender == 1) "player_may" else if (game == GameKind.MARIOMON) "player_mario" else "player_brendan"

@@ -520,6 +520,15 @@ HACKS = [
              PAN_OFF=8, OBJ_GFX_INFO=0x08B3A458, OBJ_PALETTES=0x08B3AEC0, OBJ_FACING=0x08ABFC14,
              ELEVATION_PRIO=0x08ABFFD8, SPRITE_PAL_TAGS=0x03000388, OBJ_GFX_VAR_FROM=0xF9,
              SB1_OFFSETS=0xC70 | 0x139C << 16, METATILE_SIZE=24)),
+    # Wild Indigo v1.0.2: expansion 1.16.0, matched function by function with a build of that tag, then read on its TWILIGHT
+    # PLATEAU (PAN_OFF 12). Its object events are 0x28 bytes (pk_wide.c's WILD_INDIGO_CRC). No far-off people: most of its
+    # characters are overworld Pokemon, whose graphics ids (0x4000 on) aren't in the graphics table.
+    dict(name="Wild Indigo v1.0.2", sha1="f6229466c9a3276b0781351b2e456bd2f3fcc71c", family="EX",
+         save="wild_indigo", boot_file="wild_indigo_route.txt", script=0x081E78B1, script_ram=0x0203FC00, a=dict(
+             VMAP=0x03002508, MAP_HEADER=0x02001DAC, MAP_GROUPS=0x08EB4AC8, SAVE_BLOCK1_PTR=0x030051CC,
+             CAMERA_OFFSET=0x030012E4, OBJECT_EVENTS=0x02001858, SPRITES=0x0203558C, COORD_OFFSET=0x02035106,
+             COORD_OFFSET_Y=0x02035108, SPRITE_ORDER=0x020350C4, GMAIN=0x030066C8, CONTROLS_LOCKED=0x030016CC,
+             PAN_OFF=12, SB1_OFFSETS=0xCB0 | 0x13DC << 16)),
     # Wishes of Tomorrow 1.3.2 / 1.3.0: 1.2.6 rebuilt, the two sharing their RAM (find_wide_addrs.py on 1.2.6's save in each,
     # a step up first: MUNEN VILLAGE's fence is under the player). The camera offset didn't move, most IWRAM +0x10 and the
     # sprites +0x290; the controls lock is again the byte its ScriptContext_SetupScript sets (its literal 0x03001718 + 4),

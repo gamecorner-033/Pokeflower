@@ -364,6 +364,7 @@ ROM hacks, **in the exact version listed** (another version shows a "not support
 | Super Emerald                  | 1.8                        |  ✅   | ✅  |   ◐    |  ◐  |   —     |   —   |
 | Light and Shadow               | 2.0.4                      |  ✅   | ✅  |   ◐    | ✅  |   ✅    |   ◐   |
 | Fire of Sky                    | 1.0.3                      |  ✅   | ✅  |   ◐    |  ◐  |   ✅    |   ◐   |
+| Wild Indigo                    | 1.0.2                      |  ✅   | ✅  |   ◐    |  ◐  |   ✅    |   ◐   |
 | RougeRogue                     | 1.0.2                      |  ✅   | ✅  |   ◐    |  —  |   —     |   —   |
 | Dreamstone Mysteries           | the one release            |  ✅   | ✅  |   ◐    | ✅  |   ✅    |   ◐   |
 | Emerald Ex                     | 1.0.5                      |  ✅   | ✅  |   ◐    | ✅  |   ✅    |   ◐   |

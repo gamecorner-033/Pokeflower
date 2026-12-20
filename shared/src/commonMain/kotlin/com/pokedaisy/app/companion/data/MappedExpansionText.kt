@@ -191,6 +191,13 @@ internal val FIRE_OF_SKY_ROM_TEXT = MappedExpansionText(
     itemsBase = 0x08944980L, itemCount = 829, itemStride = 0x2C, sectionsBase = 0x08BC2A14L, sectionCount = 213,
     typesBase = 0x08A3785CL, typeCount = 22, chartBase = 0x08A4C734L,
 )
+// Pokémon Wild Indigo v1.0.2 (expansion 1.16.0): its GF ROM header's tables and gRegionMapEntries' 219 places (its own from the
+// SHIP, 0xD2, stand on no region map). The types and the chart are expansion's.
+internal val WILD_INDIGO_ROM_TEXT = MappedExpansionText(
+    speciesBase = 0x086F8684L, speciesCount = 1574,
+    movesBase = 0x086DDEDCL, moveStride = 0x44, moveCount = 848,
+    itemsBase = 0x086AF1A0L, itemCount = 874, sectionsBase = 0x08CA31B8L, sectionCount = 219,
+)
 internal val PETALBURG_DYNASTY_ROM_TEXT = MappedExpansionText(
     speciesBase = 0x0874BC34L, speciesCount = 1574,
     movesBase = 0x0872AFACL, moveStride = 0x44, moveCount = 849,

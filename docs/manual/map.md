@@ -139,7 +139,7 @@ A town you can't reach over land and sea from where you are (one behind gatehous
 No game art comes with PokeDaisy. The map picture is rebuilt from your own ROM, once, the first time you play a game, and kept after that. So the very first time, the map can take a moment to appear.
 
 - **FireRed, LeafGreen, Emerald, Ruby and Sapphire** use their region's own map.
-- **Many hacks** have their own region drawn into the ROM, and get it: Unbound, Radical Red, Gaia, Odyssey and other FireRed-based hacks, plus hacks like Lazarus, SoulGold, Heart and Soul, Glazed, Quetzal and Wishes of Tomorrow. Monomyth shows the map its PokeNav has. Quetzal Alpha 0.8.4 (and Moemon Quetzal) is Hoenn only and shows the Hoenn map. Light and Shadow shows the Hoenn map too; the new places it adds aren't on it, as in the game. Fire of Sky has no region map of its own places: the map there is the place you're in.
+- **Many hacks** have their own region drawn into the ROM, and get it: Unbound, Radical Red, Gaia, Odyssey and other FireRed-based hacks, plus hacks like Lazarus, SoulGold, Heart and Soul, Glazed, Quetzal and Wishes of Tomorrow. Monomyth shows the map its PokeNav has. Quetzal Alpha 0.8.4 (and Moemon Quetzal) is Hoenn only and shows the Hoenn map. Light and Shadow shows the Hoenn map too; the new places it adds aren't on it, as in the game. Fire of Sky and Wild Indigo have no region map of their own places: the map there is the place you're in.
 - **Hacks that kept the original map** use FireRed's or Emerald's.
 
 Quetzal shows the map of the region you're in: Hoenn, Johto, Kanto or the Sevii Islands. Its region button flips between them.

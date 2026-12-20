@@ -572,6 +572,8 @@ private fun backdropColors(game: GameKind): IntArray? = when (game) {
     GameKind.MONOMYTH -> IntArray(3) { 0xFFFFBD52.toInt() }
     // Fire of Sky's party screen: brown checks.
     GameKind.FIRE_OF_SKY -> intArrayOf(0xFF5A4A4A.toInt(), 0xFF4A3942.toInt(), 0xFF312929.toInt())
+    // Wild Indigo's party screen: a night sky (its stars left out).
+    GameKind.WILD_INDIGO -> intArrayOf(0xFF081021.toInt(), 0xFF081021.toInt(), 0xFF212142.toInt())
     // Super Mariomon's party menu: flat brown behind its wood-plank slots.
     GameKind.MARIOMON -> IntArray(3) { 0xFF845A4A.toInt() }
     // SoulGold's party list: light-blue stripes, a deeper blue edge.

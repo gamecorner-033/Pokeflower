@@ -326,6 +326,19 @@ private val EmeraldBag = BagPalette(
     backdrop = Color(0xFFC871F7) to Color(0xFF5882F7),
 )
 
+/** Sampled 1:1 from Pokémon Wild Indigo's bag screen (headless): Emerald's layout in greens, white text. */
+private val WildIndigoBag = BagPalette(
+    panelLayers = listOf(Color(0xFF398C42) to 2, Color(0xFF294239) to 1, Color(0xFF085200) to 1, Color(0xFF186B00) to 2),
+    tabLayerCount = 3,
+    fill = Color(0xFF9CD6BD), divider = null,
+    text = Color(0xFFFFFFFF), textShadow = Color(0xFF949494),
+    tabText = Color(0xFFFFFFFF), tabTextShadow = Color(0xFF636363), tabUnderline = Color(0xFFFF5200),
+    descLayers = listOf(Color(0xFF215A42) to 1), descFill = Color(0xFF9CD6BD),
+    descText = Color(0xFFFFFFFF), descTextShadow = Color(0xFF949494),
+    iconBox = Color(0xFF9CD6BD), iconBoxEdge = Color(0xFF215A42),
+    backdrop = Color(0xFFC6FFCE) to Color(0xFF84D684),
+)
+
 /**
  * Sampled 1:1 from Pokémon Monomyth's bag screen (headless, the user's save): Emerald's layout in its own colours - a
  * cream list in a grey line, a pale gold edge and a gold band, black text, the pocket title's orange arrows, a white
@@ -944,6 +957,7 @@ private fun lightBagFor(game: GameKind, hgssPocket: Int = 0): BagPalette = when 
     // Its bag screen is Emerald's (headless, in battle).
     GameKind.LIGHT_AND_SHADOW -> EmeraldBag
     GameKind.FIRE_OF_SKY -> EmeraldBag
+    GameKind.WILD_INDIGO -> WildIndigoBag
     GameKind.FIRERED -> if (com.pokedaisy.app.companion.data.runningGhostGrey) GhostGreyBag else FireRedBag
     else -> FireRedBag
 }

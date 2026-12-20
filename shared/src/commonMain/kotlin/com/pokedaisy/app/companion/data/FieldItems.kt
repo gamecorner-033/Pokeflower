@@ -831,6 +831,19 @@ val FIELD_ITEMS_FIRE_OF_SKY = FieldItemFns(
 )
 
 /**
+ * Wild Indigo v1.0.2 (pokeemerald-expansion 1.16.0, no source): PC anywhere alone (special 63), opened headless from the field, its boxes,
+ * and the field's controls free again after it. FLY isn't this game's: its own world (the ship, its shore and caves) has no HM and no script
+ * that marks a place visited, and with Fly taught by hand its party menu says "Can't use that here."
+ */
+val FIELD_ITEMS_WILD_INDIGO = FieldItemFns(
+    varGet = 0, varSet = 0, checkBagHasItem = 0, removeBagItem = 0,
+    fieldControlsLocked = 0, repelVar = 0, items = 0, codeCrcs = emptyList(),
+    bagActions = false, repelItems = emptySet(),
+    pc = PcFns(0x081E78B0L, 63, 0x08281A68L, 0x081C4131L, listOf(0xB41D4149L, 0x7AEE25FFL),
+        script = 0x0203FFC0L, fieldLockFlag = 0x030016CCL, requireFreeScratch = true),
+)
+
+/**
  * Emerald Seaglass v3.0 (pokeemerald-expansion, no source, Lazarus's build of it: its RAM a few bytes off Lazarus's): every
  * function ported from Lazarus's verified table by masked code, else through its callers' BLs (votes), the 1.10 reference
  * agreeing; RAM and ROM data by the matched functions' pool words. Hoenn's 50-row sMapHealLocations, so Emerald's FLY rules
@@ -1361,6 +1374,7 @@ private fun fieldItemsByKind(kind: GameKind?, gameCode: String, revision: Int): 
     GameKind.DREAMSTONE -> FIELD_ITEMS_DREAMSTONE.takeIf { gameCode == "BPEE" }
     GameKind.LIGHT_AND_SHADOW -> FIELD_ITEMS_LIGHT_AND_SHADOW.takeIf { gameCode == "BPEE" }
     GameKind.FIRE_OF_SKY -> FIELD_ITEMS_FIRE_OF_SKY.takeIf { gameCode == "BPEE" }
+    GameKind.WILD_INDIGO -> FIELD_ITEMS_WILD_INDIGO.takeIf { gameCode == "BPEE" }
     GameKind.EMERALD_SEAGLASS -> FIELD_ITEMS_SEAGLASS.takeIf { gameCode == "BPEE" }
     GameKind.EMERALD_EX -> FIELD_ITEMS_EMERALD_EX.takeIf { gameCode == "BPEE" }
     GameKind.TMT2 -> FIELD_ITEMS_TMT2.takeIf { gameCode == "BPEE" }

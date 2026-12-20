@@ -294,6 +294,8 @@ val AREA_MAP_TABLES: Map<Long, AreaMapTables> by lazy {
         0xfc35fe2eL to AreaMapTables(0x08B70498L, 0xB749DEL, listOf(6, 123, 60, 109, 13, 7, 13, 12, 6, 8, 26, 12, 9, 2, 16, 4, 1, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 7, 20, 10, 7, 13, 5, 1, 1, 1, 2, 4, 8, 6, 7, 10, 4, 4, 16, 2, 2, 3, 12, 23, 9, 13), 640, 640, 7, 26, 16, 0x3FF, hiddenFlagBase = 1000),
         // Pokemon Unbound (v2.1.1.1).gba
         0x4b3d4957L to AreaMapTables(0x08B70498L, 0xB749DEL, listOf(6, 123, 60, 109, 13, 7, 13, 12, 6, 8, 26, 12, 9, 2, 16, 4, 1, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 7, 20, 10, 7, 13, 5, 1, 1, 1, 2, 4, 8, 6, 7, 10, 4, 4, 16, 2, 2, 3, 12, 23, 9, 13), 640, 640, 7, 26, 16, 0x3FF, hiddenFlagBase = 1000),
+        // Pokemon Wild Indigo (v1.0.2).gba
+        0x21f7c396L to AreaMapTables(0x08EB4AC8L, 0x0L, listOf(58, 5, 5, 6, 7, 8, 9, 7, 7, 14, 8, 17, 10, 23, 13, 15, 15, 2, 2, 2, 3, 1, 1, 1, 108, 61, 90, 2, 1, 13, 1, 1, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 8, 14), 512, 512, 6, -1, 16, 0x3FF, itemBallScript = 0x0833AF09L, hiddenFlagBase = 500, hiddenIdWide = true),
         // Pokemon Wishes of Tomorrow (v1.2.6).gba
         0xf1eeea17L to AreaMapTables(0x08F90738L, 0x0L, listOf(122, 5, 6, 6, 7, 8, 9, 7, 7, 14, 8, 17, 10, 23, 13, 15, 15, 2, 2, 2, 3, 1, 1, 1, 108, 61, 89, 2, 1, 13, 1, 1, 3, 1), 512, 512, 6, -1, 16, 0x3FF, hiddenFlagBase = 500, hiddenIdWide = true),
         // Pokemon Wishes of Tomorrow (v1.3.0).gba

@@ -115,6 +115,7 @@ class MoneyTest {
         assertEquals(3750L, money("petalburg_dynasty_v1_9_1", NATIVE_PETALBURG_DYNASTY_V1_9_1))
         assertEquals(3000L, money("light_and_shadow", NATIVE_LIGHT_AND_SHADOW))
         assertEquals(1000L, money("fire_of_sky", NATIVE_FIRE_OF_SKY))
+        assertEquals(3000L, money("wild_indigo", NATIVE_WILD_INDIGO))
         // RougeRogue's run: its battle screen and pause menu show 1000 (SaveBlock1 +0x490 XOR SaveBlock2 +0xAC).
         assertEquals(1000L, money("rougerogue_trainer", NATIVE_ROUGEROGUE))
         assertEquals(1000L, money("rougerogue", NATIVE_ROUGEROGUE))

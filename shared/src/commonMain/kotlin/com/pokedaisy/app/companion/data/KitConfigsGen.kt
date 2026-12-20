@@ -305,6 +305,7 @@ internal fun kitBaseDexFlags(name: String): DexFlags = when (name) {
     "FIRERED_DEX_FLAGS" -> FIRERED_DEX_FLAGS
     "POKEDEX_FIRE_OF_SKY_FLAGS" -> POKEDEX_FIRE_OF_SKY_FLAGS
     "POKEDEX_LIGHT_AND_SHADOW_FLAGS" -> POKEDEX_LIGHT_AND_SHADOW_FLAGS
+    "POKEDEX_WILD_INDIGO_FLAGS" -> POKEDEX_WILD_INDIGO_FLAGS
     "RUBY_DEX_FLAGS" -> RUBY_DEX_FLAGS
     else -> kitUnknown("base", name)
 }
@@ -838,6 +839,7 @@ internal fun kitBaseGuideTables(name: String): GuideTables = when (name) {
     "GUIDE_TABLES_UNBOUND" -> GUIDE_TABLES_UNBOUND
     "GUIDE_TABLES_UNBOUND_FR" -> GUIDE_TABLES_UNBOUND_FR
     "GUIDE_TABLES_UNBOUND_ZA" -> GUIDE_TABLES_UNBOUND_ZA
+    "GUIDE_TABLES_WILD_INDIGO" -> GUIDE_TABLES_WILD_INDIGO
     "GUIDE_TABLES_WISHES" -> GUIDE_TABLES_WISHES
     else -> kitUnknown("base", name)
 }
@@ -1326,6 +1328,7 @@ internal fun kitBasePokedexTables(name: String): PokedexTables = when (name) {
     "POKEDEX_UNBOUND_FR" -> POKEDEX_UNBOUND_FR
     "POKEDEX_UNBOUND_IT" -> POKEDEX_UNBOUND_IT
     "POKEDEX_UNBOUND_ZA" -> POKEDEX_UNBOUND_ZA
+    "POKEDEX_WILD_INDIGO" -> POKEDEX_WILD_INDIGO
     "POKEDEX_WISHES" -> POKEDEX_WISHES
     else -> kitUnknown("base", name)
 }
@@ -1470,6 +1473,7 @@ internal fun kitBuildTrainerMonLayout(t: KitNode, base: TrainerMonLayout?): Trai
 internal fun kitBaseTrainerMonLayout(name: String): TrainerMonLayout = when (name) {
     "GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON" -> GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON
     "GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON" -> GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON
+    "GUIDE_TABLES_WILD_INDIGO_TRAINER_MON" -> GUIDE_TABLES_WILD_INDIGO_TRAINER_MON
     else -> kitUnknown("base", name)
 }
 
@@ -1534,6 +1538,7 @@ private fun kitRefTrainerCardSaveDexFlags(name: String): DexFlags = when (name) 
     "FIRERED_DEX_FLAGS" -> FIRERED_DEX_FLAGS
     "POKEDEX_FIRE_OF_SKY_FLAGS" -> POKEDEX_FIRE_OF_SKY_FLAGS
     "POKEDEX_LIGHT_AND_SHADOW_FLAGS" -> POKEDEX_LIGHT_AND_SHADOW_FLAGS
+    "POKEDEX_WILD_INDIGO_FLAGS" -> POKEDEX_WILD_INDIGO_FLAGS
     "RUBY_DEX_FLAGS" -> RUBY_DEX_FLAGS
     else -> kitUnknown("dexFlags", name)
 }
@@ -1696,6 +1701,7 @@ private fun kitRefNativeConfigPokedex(name: String): PokedexTables? = when (name
     "POKEDEX_UNBOUND_FR" -> POKEDEX_UNBOUND_FR
     "POKEDEX_UNBOUND_IT" -> POKEDEX_UNBOUND_IT
     "POKEDEX_UNBOUND_ZA" -> POKEDEX_UNBOUND_ZA
+    "POKEDEX_WILD_INDIGO" -> POKEDEX_WILD_INDIGO
     "POKEDEX_WISHES" -> POKEDEX_WISHES
     else -> kitUnknown("pokedex", name)
 }
@@ -1784,6 +1790,7 @@ private fun kitRefNativeConfigGuideTables(name: String): GuideTables? = when (na
     "GUIDE_TABLES_UNBOUND" -> GUIDE_TABLES_UNBOUND
     "GUIDE_TABLES_UNBOUND_FR" -> GUIDE_TABLES_UNBOUND_FR
     "GUIDE_TABLES_UNBOUND_ZA" -> GUIDE_TABLES_UNBOUND_ZA
+    "GUIDE_TABLES_WILD_INDIGO" -> GUIDE_TABLES_WILD_INDIGO
     "GUIDE_TABLES_WISHES" -> GUIDE_TABLES_WISHES
     else -> kitUnknown("guideTables", name)
 }
@@ -2091,12 +2098,14 @@ private fun kitRefGuideTablesGuide(name: String): GuideId = when (name) {
     "GuideId.FIRE_OF_SKY" -> GuideId.FIRE_OF_SKY
     "GuideId.LEAFGREEN" -> GuideId.LEAFGREEN
     "GuideId.LIGHT_AND_SHADOW" -> GuideId.LIGHT_AND_SHADOW
+    "GuideId.WILD_INDIGO" -> GuideId.WILD_INDIGO
     else -> kitUnknown("guide", name)
 }
 
 private fun kitRefGuideTablesTrainerMon(name: String): TrainerMonLayout? = when (name) {
     "GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON" -> GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON
     "GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON" -> GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON
+    "GUIDE_TABLES_WILD_INDIGO_TRAINER_MON" -> GUIDE_TABLES_WILD_INDIGO_TRAINER_MON
     else -> kitUnknown("trainerMon", name)
 }
 
@@ -2118,6 +2127,7 @@ private fun kitRefPokedexTablesFlags(name: String): DexFlags = when (name) {
     "FIRERED_DEX_FLAGS" -> FIRERED_DEX_FLAGS
     "POKEDEX_FIRE_OF_SKY_FLAGS" -> POKEDEX_FIRE_OF_SKY_FLAGS
     "POKEDEX_LIGHT_AND_SHADOW_FLAGS" -> POKEDEX_LIGHT_AND_SHADOW_FLAGS
+    "POKEDEX_WILD_INDIGO_FLAGS" -> POKEDEX_WILD_INDIGO_FLAGS
     "RUBY_DEX_FLAGS" -> RUBY_DEX_FLAGS
     else -> kitUnknown("flags", name)
 }

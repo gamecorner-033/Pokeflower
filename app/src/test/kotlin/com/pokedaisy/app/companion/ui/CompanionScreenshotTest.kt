@@ -1616,6 +1616,18 @@ open class CompanionScreenshotTest {
     @Test fun fireOfSkyBattle() = fireOfSky("fire_of_sky_battle", "BATTLE")
     @Test fun fireOfSkyBattleMenu() = fireOfSky("fire_of_sky_battle", "BATTLE", controls = true)
 
+    // Wild Indigo v1.0.2 (expansion 1.16.0): the headless new game and its scripted battle.
+    private fun wildIndigo(fixture: String, tab: String, controls: Boolean = false) = retail(fixture,
+        com.pokedaisy.app.companion.data.NATIVE_WILD_INDIGO, "Pokemon Wild Indigo (v1.0.2).gba",
+        GameKind.WILD_INDIGO, tab, art = true, controls = controls, romText = "WILD_INDIGO_ROM_TEXT", areaMap = tab == "MAP")
+    @Test fun wildIndigoParty() = wildIndigo("wild_indigo", "PARTY")
+    @Test fun wildIndigoItems() = wildIndigo("wild_indigo", "ITEMS")
+    @Test fun wildIndigoMap() = wildIndigo("wild_indigo", "MAP")
+    @Test fun wildIndigoMapRoute() = wildIndigo("wild_indigo_route", "MAP")
+    @Test fun wildIndigoDex() = wildIndigo("wild_indigo", "DEX")
+    @Test fun wildIndigoBattle() = wildIndigo("wild_indigo_battle", "BATTLE")
+    @Test fun wildIndigoBattleMenu() = wildIndigo("wild_indigo_battle", "BATTLE", controls = true)
+
     @Test fun wishesParty() = retail("wishes", NATIVE_WOT, WOT_ROM, GameKind.WISHES, "PARTY", art = true)
     @Test fun wishesItems() = retail("wishes", NATIVE_WOT, WOT_ROM, GameKind.WISHES, "ITEMS", art = true)
     @Test fun wishesMap() = retail("wishes", NATIVE_WOT, WOT_ROM, GameKind.WISHES, "MAP", art = true)

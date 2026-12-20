@@ -136,6 +136,7 @@ They play from a decrypted `.3ds`, `.cci` or `.cxi` dump of your own cart. The c
 | Pokémon Super Emerald | 1.8 (party, bag, battle information, battle buttons, place names, EXPAND, in-game PC and FLY; a save from Emerald loads in it) |
 | Pokémon Light and Shadow | 2.0.4 (its own types and type chart are in every matchup) |
 | Pokémon Fire of Sky | 1.0.3 (its own type and type chart are in every matchup; no `FLY` button, since the game has no flying) |
+| Pokémon Wild Indigo | 1.0.2 (no `FLY` button, since the game has no flying) |
 | Pokémon RougeRogue | 1.0.2 (party, bag, battle information, battle buttons and the switch in battle; the game has no overworld) |
 | Pokémon Heart and Soul Legends | M9.16, M9.17f (party, bag, map and EXPAND; battles not yet) |
 | Pokémon Heart and Soul Legends | M8.1b (party, bag and place names) |

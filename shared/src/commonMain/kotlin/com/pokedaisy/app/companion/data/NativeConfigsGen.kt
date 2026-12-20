@@ -7753,6 +7753,78 @@ val NATIVE_UNBOUND_ZA = NATIVE_UNBOUND_WITH_DEX.copy(
     guideTables = GUIDE_TABLES_UNBOUND_ZA,
 )
 
+// ---- gamedata/gen3/hacks/wild_indigo.toml ----
+
+// Pokémon Wild Indigo v1.0.2 (32 MB, BPEE, sha1 f6229466…; CRC32 21F7C396): pokeemerald-expansion 1.16.0 (its RHHEXP block),
+// gcc, no source. Mapped headless from a new game played in it (`wild_indigo`: five Pokémon and an egg aboard the SHIP, saved in
+// game; a reloaded save always starts there) and a build of the expansion's 1.16.0 tag matched function by function; every
+// address below was then read in the dumps:
+// - gPlayerParty 0x02031E0C / gPlayerPartyCount 0x02031E04 / gEnemyParty 0x02032064: vanilla's 100-byte encrypted mons with
+// expansion's packing (species / moves 11 bits, PP 7, held item 10); the party screen shows the same six.
+// - gSaveBlock1Ptr / 2Ptr 0x030051CC / 0x030051C8; money SB1+0x490 XOR SB2+0xAC (3000). gMain 0x030066C8.
+// - gMapHeader 0x02001DAC, gObjectEvents 0x02001858 (0x28-byte records here: pk_wide.c), gBagPockets 0x02006E28: Emerald's five.
+// - Battle (a scripted wild battle and trainer 265's three): gBattleTypeFlags 0x020000CC, gBattlersCount 0x020000D0,
+// gBattlerPartyIndexes 0x02000164, gBattlerPositions 0x020001E8, gBattleMons 0x020004E8 (GEN3_EVOLVED_BATTLE_MON: 0x8C bytes),
+// gBattleStruct 0x020000D4 with monToSwitchIntoId at +0x145, the cursors 0x02000344 / 0x02000348 (walked by the D-pad, then
+// written: a written move cell + A used that move). gBattlerControllerFuncs 0x030023F4: the action / move / bag / party / target
+// handlers each read in their menu. Its fourth command reads Scan in a wild battle and gets away all the same. gPartyMenu
+// 0x02036DE8, Emerald's list (DOWN 0 -> 1 -> 2; A, SHIFT sent slot 1 in).
+// - Icons: gSpeciesInfo 0x086F8684 (0x108-byte entries, iconSprite +0x68, iconPalIndex +0x8A; 1574 its egg entry),
+// gMonIconPaletteTable 0x08C8C67C; gItemsInfo 0x086AF1A0 (0x30-byte entries).
+// Names are read from the ROM: WILD_INDIGO_ROM_TEXT.
+val NATIVE_WILD_INDIGO = NativeConfig(
+    movesInfoBase = 0x086DDEDCL,
+    movesInfoStride = 0x44,
+    itemDescs = ItemDescTable(0x086AF1B4L, 0x30, -8, count = 874),
+    playerParty = 0x02031E0CL,
+    playerPartyCount = 0x02031E04L,
+    enemyParty = 0x02032064L,
+    gMain = 0x030066C8L,
+    saveBlock1Ptr = 0x030051CCL,
+    saveBlock2Ptr = 0x030051C8L,
+    encryptionKeyOff = 0xACL,
+    moneyOff = 0x490L,
+    playerGenderOff = 0x08L,
+    objectEvents = 0x02001858L,
+    mapHeader = 0x02001DACL,
+    bagPockets = 0x02006E28L,
+    bagPocketCount = 5,
+    bagPocketOrder = EMERALD_BAG_POCKET_ORDER,
+    speciesMask = 0x7FF,
+    moveMask = 0x7FF,
+    ppMask = 0x7F,
+    heldItemMask = 0x3FF,
+    battleTypeFlags = 0x020000CCL,
+    battlersCount = 0x020000D0L,
+    battlerPartyIndexes = 0x02000164L,
+    battlerPositions = 0x020001E8L,
+    battleMons = 0x020004E8L,
+    battleMonLayout = GEN3_EVOLVED_BATTLE_MON,
+    battleStructPtr = 0x020000D4L,
+    monToSwitchIntoOff = 0x145,
+    actionCursor = 0x02000344L,
+    moveCursor = 0x02000348L,
+    battlerControllerFuncs = 0x030023F4L,
+    handleInputChooseAction = 0x0805E1DDL,
+    handleInputChooseMove = 0x0805D269L,
+    completeWhenChoseItem = 0x0805BA89L,
+    waitForMonSelection = 0x0805BACDL,
+    handleInputChooseTarget = 0x0805CD75L,
+    partyMenu = 0x02036DE8L,
+    eggSpecies = 1574,
+    monIconTable = 0x086F86ECL, // gSpeciesInfo[0].iconSprite
+    monIconStride = 0x108,
+    monIconPaletteIndices = 0x086F870EL, // gSpeciesInfo[0].iconPalIndex
+    monPalIdxStride = 0x108,
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x08C8C67CL,
+    itemIconTable = 0x086AF1C4L, // gItemsInfo[0].icon
+    itemIconStride = 0x30,
+    itemPalCompressed = false,
+    pokedex = POKEDEX_WILD_INDIGO,
+    guideTables = GUIDE_TABLES_WILD_INDIGO,
+)
+
 // ---- gamedata/gen3/hacks/wishes.toml ----
 
 // Pokémon Wishes of Tomorrow v1.2.6 (32 MB, BPEE, sha1 60182b93…; FlatFoot Labs): pokeemerald-expansion 1.15.3 (its RHHEXP
@@ -8133,6 +8205,7 @@ internal fun kitBaseConfig(key: String): NativeConfig? = when (key) {
     "unbound_es" -> NATIVE_UNBOUND_ES
     "unbound_es_za" -> NATIVE_UNBOUND_ES_ZA
     "unbound_za" -> NATIVE_UNBOUND_ZA
+    "wild_indigo" -> NATIVE_WILD_INDIGO
     "wishes" -> NATIVE_WISHES
     "wishes_v1_3_2" -> NATIVE_WISHES_V1_3_2
     "wishes_v1_3_0" -> NATIVE_WISHES_V1_3_0
@@ -8304,6 +8377,7 @@ internal val KIT_BASE_KEYS: List<String> = listOf(
     "unbound_es",
     "unbound_es_za",
     "unbound_za",
+    "wild_indigo",
     "wishes",
     "wishes_v1_3_2",
     "wishes_v1_3_0",

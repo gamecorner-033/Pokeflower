@@ -538,6 +538,16 @@ val FireOfSkyPartyPalette = FireRedPartyPalette.copy(
 )
 
 /**
+ * Pokémon Wild Indigo (headless, its party screen): white pills with black text over a night sky, the cursor's black with
+ * white text.
+ */
+val WildIndigoPartyPalette = FireRedPartyPalette.copy(
+    normal = PartySlotColors(Color(0xFFD6D6CE), Color.White, Color.White, Color.White, text = Color(0xFF101010), textShadow = Color(0xFFD6D6CE)),
+    selected = PartySlotColors(Color(0xFF6B52CE), Color.Black, Color.Black, Color.Black, text = Color.White, textShadow = Color(0xFF5A5A5A)),
+    empty = flatSlot(Color(0xFF292963), Color(0xFF212142)),
+)
+
+/**
  * Pokémon Yellow (Game Boy): the GBC party menu's few colours - black text and frames
  * on white, no shadows, the HP bar's GBC green / orange / red on white (pokeyellow's
  * CGB PAL_GREENBAR / YELLOWBAR / REDBAR) - and no Poké Ball (Gen 1 draws none). The
@@ -727,6 +737,7 @@ fun partyPaletteFor(game: GameKind): PartyPalette = when (game) {
     GameKind.DREAMSTONE -> ImperiumPartyPalette
     GameKind.MONOMYTH -> MonomythPartyPalette
     GameKind.FIRE_OF_SKY -> FireOfSkyPartyPalette
+    GameKind.WILD_INDIGO -> WildIndigoPartyPalette
     GameKind.SWORD_SHIELD -> SwordShieldPartyPalette
     GameKind.MARIOMON -> MariomonPartyPalette
     GameKind.HEARTGOLD, GameKind.SOULSILVER -> HeartGoldPartyPalette
