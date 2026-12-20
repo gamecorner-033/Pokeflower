@@ -31,6 +31,7 @@
 #include "../core/pd_pixels.h"
 #include "../core/pd_game.h"
 #include "../core/pd_games.h"
+#include "../core/pd_area_map.h"
 #include "../core/pd_library.h"
 #include "../core/pd_menu.h"
 #include "../core/pd_romart.h"
@@ -713,8 +714,7 @@ static void backup_for_load(void* ctx) {
 }
 
 static void settings_changed(void* ctx) {
-    (void) ctx;
-    pd_settings_save(&settings, SETTINGS_FILE);
+    (void) ctx; // written by the session (pd_session_settings_save)
 }
 
 // A Game Boy cart's own screen, not a Super Game Boy border (pk_gb_config).
@@ -759,6 +759,13 @@ static void nuzlocke_path(void* ctx, uint32_t crc, char* path, size_t len) {
     (void) ctx;
     mkdir("sdmc:" BASE_DIR "/nuzlocke", 0777);
     snprintf(path, len, "sdmc:" BASE_DIR "/nuzlocke/%08lX.txt", (unsigned long) crc);
+}
+
+// What the companion keeps of a game (pd_helpers.h): <folder>/<CRC32>-spoilers.txt, -hunts.txt, -clock.txt ...
+static void game_path(void* ctx, uint32_t crc, const char* name, char* path, size_t len) {
+    (void) ctx;
+    mkdir("sdmc:" BASE_DIR "/games", 0777);
+    snprintf(path, len, "sdmc:" BASE_DIR "/games/%08lX-%s.txt", (unsigned long) crc, name);
 }
 
 // FLIGHT AREA's maps for one save of a ROM (the app's flight-area/<rom>-<save>.txt).
@@ -1115,7 +1122,8 @@ static bool run_game_now(const char* file) {
     bool wideThread = gpu_wide_thread(pd_session_wide_finish);
     struct pd_session_host files = { state_path, backup_for_load, settings_changed, cheat_path, &gameFiles,
                                      wideThread ? gpu_wide_go : NULL, wideThread ? gpu_wide_join : NULL, NULL, flight_area_path,
-                                     nuzlocke_path };
+                                     nuzlocke_path, game_path, SETTINGS_FILE, "sdmc:" BASE_DIR "/kits" };
+    mkdir("sdmc:" BASE_DIR "/kits", 0777);
     files.romAhead = pager_active() ? pager_ahead : NULL;
     files.companionIntervalMs = host_is_new_3ds() ? 0 : PD_SNAPSHOT_INTERVAL_MS;
 #ifdef PD_DEV
@@ -1128,6 +1136,7 @@ static bool run_game_now(const char* file) {
     snprintf(session.host.values[1], sizeof(session.host.values[1]), "-");
     pd_session_start(&session, core, gpu_game_buffer(), &settings, &files);
     host_core1_quiet(false);
+    pd_area_set_budget(host_heap_free() / 4); // an AREA map's picture never takes more of what the game left
     if (pickedSha1[0] && strcasecmp(session.game.sha1, pickedSha1))
         host_log("game: the running ROM hashes to %s, its file to %s (not kept)", session.game.sha1, pickedSha1);
     else if (!romId.known) rom_id_write(file, &romId, session.game.sha1, session.romCrc);
@@ -1361,7 +1370,7 @@ static bool run_game_now(const char* file) {
                 pk_heal_rtc(core);
                 break;
             case PD_ACTION_SETTINGS_CHANGED:
-                pd_settings_save(&settings, SETTINGS_FILE);
+                pd_session_settings_save(&session);
                 apply_volume();
                 break;
             default:
@@ -1613,6 +1622,7 @@ static bool run_game_now(const char* file) {
     gbAudioOn = false;
     gpu_wide_join();
     write_card(file, &session.game, &session.snap);
+    pd_session_end(&session); // what it keeps of this game goes to the writer, drained below
     // armGBA writes the save if the game changed it, and its warm list; mGBA's VFile flushes on unmap.
     core->deinit(core);
     pd_writer_drain(); // the saves and states handed over so far are on the card before another game opens

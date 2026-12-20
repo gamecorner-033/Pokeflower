@@ -23,6 +23,7 @@
 #include "../../3ds/core/pd_game.h"
 #include "../../3ds/core/pd_snapshot.h"
 #include "../../3ds/core/pd_ui.h"
+#include "../../3ds/host/pd_helpers.h"
 #include "../../3ds/host/pd_items.h"
 #include "../../3ds/host/pd_refresh.h"
 
@@ -69,6 +70,12 @@ struct pd_session_host {
     void (*flightAreaPath)(void* ctx, uint32_t crc, uint32_t key, char* path, size_t len);
     // NUZLOCKE's file for a ROM (by its CRC32: whether it's on and its run); NULL = kept for this run only.
     void (*nuzlockePath)(void* ctx, uint32_t crc, char* path, size_t len);
+    // This game's own file called [name] ("spoilers", "hunts", "clock" ...), by its CRC32; NULL = those are kept for this run only.
+    void (*gamePath)(void* ctx, uint32_t crc, const char* name, char* path, size_t len);
+    // The settings' file: with gamePath, SETTINGS FOR's THIS GAME keeps a game's own values beside it ("settings").
+    const char* settingsPath;
+    // GAME KITS: the folder of the player's .pdkit files (pd_kit.h), NULL = none.
+    const char* kitsDir;
     // Nonzero: background companion reads use this wall-time interval.
     // Old 3DS uses 334 ms; zero preserves the original frame-based cadence.
     unsigned companionIntervalMs;
@@ -87,7 +94,7 @@ struct pd_session_prof {
     int startSteps;
 };
 
-enum pd_job { PD_JOB_NONE, PD_JOB_GB_TAKEN, PD_JOB_PC, PD_JOB_REPEL, PD_JOB_BIKE, PD_JOB_BIKE_WAIT, PD_JOB_BIKE_RESTORE };
+enum pd_job { PD_JOB_NONE, PD_JOB_GB_TAKEN, PD_JOB_PC, PD_JOB_HEAL, PD_JOB_REPEL, PD_JOB_BIKE, PD_JOB_BIKE_WAIT, PD_JOB_BIKE_RESTORE };
 
 // The window's rectangle the frame fills (w 0: none): the game's pixels from (gameX, gameY) go in at (x, y).
 struct pd_wide_hole {
@@ -167,7 +174,11 @@ struct pd_session {
     const struct pd_config* tmCfg;    // USE on a TM / HM (linux/tm_teach.c), where the ROM has its code
     int tmStage, tmWait, tmItem;      // 1 = the fade's on its way to the game's TM screen
     uint32_t tmCallback;
-    bool itemsOk, pcOk, bikeOk;
+    bool itemsOk, pcOk, bikeOk, healOk;
+    char gameSettings[512], gameSettingsKeys[1100]; // SETTINGS FOR: this game's file ("" = none) and the keys it holds
+    unsigned turboFrames[2]; // TURBO A / B: frames A and B have been held
+    struct pd_kit* kit; // the player's game kit this game is read with (pd_kit.h), NULL = none
+    struct pd_helpers help; // GAMEPLAY's helpers, the shiny tools, UNDO TURN, SPOILERS, HUNT, MISSIONS (pd_helpers.h)
 
     // FREE FLIGHT, FLIGHT AREA and the scenic FLY (linux/flight.c over the app's pk_flight.c): NULL where the game can't.
     const struct pd_config* flightCfg;
@@ -249,6 +260,10 @@ struct pd_session {
 // reads, scans the ROM's art.
 void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* video, struct pd_settings* settings,
                       const struct pd_session_host* files);
+// The settings written back: a game's own file first while it has one (SETTINGS FOR), else files.settingsPath.
+void pd_session_settings_save(struct pd_session* s);
+// The player leaves the game: what's kept of it is written, the memory it took given back.
+void pd_session_end(struct pd_session* s);
 // One loop: the QUICK MENU, the frames (several in fast-forward), the jobs between them, the overlay.
 void pd_session_tick(struct pd_session* s, const struct pd_input* in, unsigned ms);
 // One emulated frame with the player's keys held: the battle's touch controls may take the keys over.

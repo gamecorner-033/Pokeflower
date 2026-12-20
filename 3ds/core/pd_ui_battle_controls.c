@@ -145,12 +145,20 @@ static int fit_scale(const char* text, int w, int max) {
     return s;
 }
 
+// A battle word's scale for a button [h] tall: its capitals (9 px a scale) about a quarter of the button, as the app's
+// (FIGHT 52 sp over 88 DS pixels, BAG 36 over 46), rounded to the nearest whole scale, never past [max].
+static int word_scale(int h, int max) {
+    int s = (h * 24 + 450) / 900;
+    return s < 1 ? 1 : s > max ? max : s;
+}
+
 // A label HeartGold's way at [scale], its letters narrowed first (FittedGbaText: 2 tall, 1.5 wide) where it's too wide.
 static void outlined_label(struct pd_canvas* c, int x, int y, int w, int h, const char* text, int scale) {
     int room = w - 8 - 2 * scale, num = scale * 4, den = 4;
     while (num > 4 && pd_text_width_pixel(text) * num / den > room) num--;
     int tw = pd_text_width_pixel(text) * num / den, tx = x + (w - tw) / 2, ty = y + (h - 17 * scale) / 2;   // the capitals in the middle, their outline all round
-    if (num == scale * 4 || GB_LOOK) {
+    // At scale 1 pd_text_scaled would be TEXT SIZE's font: the narrow path keeps Pixel Operator, FIGHT's letters.
+    if (GB_LOOK || (num == scale * 4 && scale > 1)) {
         outlined(c, tx, ty, text, scale);
         return;
     }
@@ -383,9 +391,9 @@ static void action_buttons(struct pd_ui* ui, struct pd_canvas* c, const struct p
             w -= rowH + 10;
         }
         int bw = (w - 2 * 10) / 3;
-        hg_button(ui, c, x, by, bw, rowH, "BAG", 2, HG_ORANGE, HG_ORANGE_LOW, HIT_BATTLE_BAG, !busy);
-        hg_button(ui, c, x + bw + 10, by, bw, rowH, "RUN", 2, HG_BLUE, HG_BLUE_LOW, HIT_BATTLE_RUN, !busy);
-        hg_button(ui, c, x + 2 * (bw + 10), by, w - 2 * (bw + 10), rowH, "POKéMON", 2, HG_GREEN, HG_GREEN_LOW,
+        hg_button(ui, c, x, by, bw, rowH, "BAG", word_scale(rowH, 2), HG_ORANGE, HG_ORANGE_LOW, HIT_BATTLE_BAG, !busy);
+        hg_button(ui, c, x + bw + 10, by, bw, rowH, "RUN", word_scale(rowH, 2), HG_BLUE, HG_BLUE_LOW, HIT_BATTLE_RUN, !busy);
+        hg_button(ui, c, x + 2 * (bw + 10), by, w - 2 * (bw + 10), rowH, "POKéMON", word_scale(rowH, 2), HG_GREEN, HG_GREEN_LOW,
                   HIT_BATTLE_POKEMON, !busy);
         // BATTLE COACH: the party Pokémon that would do better than the one out, on POKéMON's left end.
         if (coach && coach->switchSlot >= 0)
@@ -413,7 +421,7 @@ static void action_buttons(struct pd_ui* ui, struct pd_canvas* c, const struct p
     // The active mon's icon left of the word, like the game.
     // The word in the menus' language, at the largest scale (up to 3) that fits beside the icon.
     const char* fight = pd_tr("FIGHT");
-    int scale = fit_scale(fight, fightW - PD_ICON, 3), tw = pd_text_width_scaled(fight, scale), iconW = PD_ICON + 6;
+    int scale = fit_scale(fight, fightW - PD_ICON, word_scale(fightH, 3)), tw = pd_text_width_scaled(fight, scale), iconW = PD_ICON + 6;
     int cx = fx + (fightW - tw - iconW) / 2;
     // (A party icon stands at the bottom of its 32 x 32: raised a little, it sits level with the word.)
     if (pd_draw_mon_icon(c, g, you->species, cx, fy + (fightH - PD_ICON) / 2 - 3, false)) cx += iconW;
@@ -426,9 +434,9 @@ static void action_buttons(struct pd_ui* ui, struct pd_canvas* c, const struct p
     // The row's ends flush with the move places' (HeartGold's 254 of 256 rounds to the pane's own edges).
     int rowW = w, bw = WIDE(82), bh = DS(46);
     int rx = x, ry = bottom - bottomRow;
-    hg_button(ui, c, rx, ry, bw, bh, "BAG", 2, HG_ORANGE, HG_ORANGE_LOW, HIT_BATTLE_BAG, !busy);
-    hg_button(ui, c, rx + (rowW - bw) / 2, bottom - bh, bw, bh, "RUN", 2, HG_BLUE, HG_BLUE_LOW, HIT_BATTLE_RUN, !busy);
-    hg_button(ui, c, rx + rowW - bw, ry, bw, bh, "POKéMON", 2, HG_GREEN, HG_GREEN_LOW, HIT_BATTLE_POKEMON, !busy);
+    hg_button(ui, c, rx, ry, bw, bh, "BAG", word_scale(bh, 2), HG_ORANGE, HG_ORANGE_LOW, HIT_BATTLE_BAG, !busy);
+    hg_button(ui, c, rx + (rowW - bw) / 2, bottom - bh, bw, bh, "RUN", word_scale(bh, 2), HG_BLUE, HG_BLUE_LOW, HIT_BATTLE_RUN, !busy);
+    hg_button(ui, c, rx + rowW - bw, ry, bw, bh, "POKéMON", word_scale(bh, 2), HG_GREEN, HG_GREEN_LOW, HIT_BATTLE_POKEMON, !busy);
 #undef DS
 #undef WIDE
 }

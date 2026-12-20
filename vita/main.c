@@ -901,6 +901,13 @@ static void nuzlocke_path(void* ctx, uint32_t crc, char* path, size_t len) {
     snprintf(path, len, BASE_DIR "/nuzlocke/%08lX.txt", (unsigned long) crc);
 }
 
+// What the companion keeps of a game (pd_helpers.h): <folder>/<CRC32>-spoilers.txt, -hunts.txt, -clock.txt ...
+static void game_path(void* ctx, uint32_t crc, const char* name, char* path, size_t len) {
+    (void) ctx;
+    mkdir(BASE_DIR "/games", 0777);
+    snprintf(path, len, BASE_DIR "/games/%08lX-%s.txt", (unsigned long) crc, name);
+}
+
 static void flight_area_path(void* ctx, uint32_t crc, uint32_t key, char* path, size_t len) {
     (void) ctx;
     mkdir(BASE_DIR "/flight-area", 0777);
@@ -1182,7 +1189,7 @@ static void run_game(const char* file) {
     bool wideThreaded = wide_thread_start();
     struct pd_session_host files = { state_path, backup_for_load, settings_changed, cheat_path, &gameFiles,
                                      wideThreaded ? wide_go : NULL, wideThreaded ? wide_join : NULL, session_clock,
-                                     flight_area_path, nuzlocke_path,
+                                     flight_area_path, nuzlocke_path, game_path, SETTINGS_FILE, BASE_DIR "/kits",
                                      0 /* companionIntervalMs: the frame cadence, as a New 3DS */ };
     session.host = (struct pd_host_info) { .count = 2 };
     front_rows(&session.host);
@@ -1553,6 +1560,7 @@ static void run_game(const char* file) {
     wide_join(); // EXPAND's last margins done before the core goes
     audioCore = NULL;
     write_card(file, &session.game, &session.snap);
+    pd_session_end(&session); // what it keeps of this game goes to the writer, drained below
     pd_top_wings_end(&session.wings);
     free(session.cheatText);
     session.cheatText = NULL;

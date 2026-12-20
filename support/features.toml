@@ -95,8 +95,8 @@ flag = { core = "areaMapSupported" }
 android = "yes"
 ios = "yes"
 desktop = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 [[feature]]
 id = "guide"
@@ -252,8 +252,8 @@ desktop = { since = "1.7.2", state = "part", note = "Not in Red, Blue and Yellow
 ds-melonds = "1.7.2"
 ds-dsperate = "1.7.2"
 desktop-3ds = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", state = "part", note = "Not in Red, Blue and Yellow." }
+vita = { since = "1.7.2", state = "part", note = "Not in Red, Blue and Yellow." }
 
 [[feature]]
 id = "missions"
@@ -269,8 +269,8 @@ others = "no"
 android = "1.7.0"
 ios = "yes"
 desktop = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 [[feature]]
 id = "nuzlocke"
@@ -312,8 +312,8 @@ desktop = "1.7.2"
 ds-melonds = "no"
 ds-dsperate = "no"
 desktop-3ds = "no"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 [[feature]]
 id = "per-game-settings"
@@ -331,8 +331,8 @@ desktop = "1.7.2"
 ds-melonds = "1.7.2"
 ds-dsperate = "1.7.2"
 desktop-3ds = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 # ==== Battles =======================================================================================================
 
@@ -474,8 +474,8 @@ ios = "yes"
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "hints-on-game"
@@ -514,8 +514,8 @@ desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "1.7.2"
 ds-dsperate = "1.7.2"
 desktop-3ds = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "battle-focus"
@@ -722,8 +722,8 @@ desktop = { since = "1.7.2", state = "part", systems = ["gba"], note = "Healing 
 ds-melonds = "no"
 ds-dsperate = "no"
 desktop-3ds = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", state = "part", systems = ["gba"], note = "Healing only." }
+vita = { since = "1.7.2", state = "part", systems = ["gba"], note = "Healing only." }
 
 [[feature]]
 id = "auto-run"
@@ -873,8 +873,8 @@ desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "no"
 desktop-3ds = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "no-hms"
@@ -896,8 +896,8 @@ ios = "1.6.2"
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.2"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "exp-share"
@@ -918,8 +918,8 @@ ios = "1.6.2"
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "level-cap"
@@ -940,8 +940,8 @@ ios = "1.6.2"
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "1.7.2"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "level-up-all"
@@ -1008,8 +1008,8 @@ desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
 desktop-3ds = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "wild-pin"
@@ -1028,8 +1028,8 @@ ios = { since = "1.7.0", systems = ["gba"] }
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "other-version"
@@ -1066,8 +1066,8 @@ ios = "1.7.0"
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "1.7.2"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "shiny-alert"
@@ -1089,8 +1089,8 @@ desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 desktop-3ds = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "uncaught-alert"
@@ -1133,8 +1133,8 @@ ios = "1.7.2"
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "easy-fishing"
@@ -1155,8 +1155,8 @@ ios = "1.7.2"
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "mirage-island"
@@ -1196,8 +1196,8 @@ desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 desktop-3ds = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "undo-turn"
@@ -1214,8 +1214,8 @@ needs = "companion"
 android = "1.7.1"
 ios = "1.7.1"
 desktop = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 [[feature]]
 id = "low-hp-beep"
@@ -1242,8 +1242,8 @@ ios = [
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "field-poison"
@@ -1271,8 +1271,8 @@ ios = [
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "game-clock"
@@ -1296,8 +1296,14 @@ desktop = [
 ]
 ds-melonds = "1.7.2"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = [
+    { since = "1.7.2", systems = ["gba"] },
+    { since = "1.7.2", state = "part", systems = ["gb"], note = "Gold, Silver and Crystal only." },
+]
+vita = [
+    { since = "1.7.2", systems = ["gba"] },
+    { since = "1.7.2", state = "part", systems = ["gb"], note = "Gold, Silver and Crystal only." },
+]
 
 # ==== Makeover ======================================================================================================
 
@@ -1502,8 +1508,8 @@ column = "EXPAND"
 android = "1.7.0"
 ios = "no"
 desktop = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 [[feature]]
 id = "hud"
@@ -2161,8 +2167,8 @@ ios = "1.7.1"
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "cheats"
@@ -2464,8 +2470,8 @@ ios = "yes"
 desktop = "1.7.1"
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 # ==== Not features =====================================================================================================
 # Settings rows and NewFeatures ids with nothing to say here, by why. A new one that no feature names goes here or the

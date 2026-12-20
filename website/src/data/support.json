@@ -669,18 +669,22 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -1802,18 +1806,26 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Not in Red, Blue and Yellow."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Not in Red, Blue and Yellow."
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Not in Red, Blue and Yellow."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Not in Red, Blue and Yellow."
      }
     }
    }
@@ -1880,12 +1892,14 @@
     },
     "3ds": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -2154,18 +2168,22 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -2300,18 +2318,22 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -3158,7 +3180,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -3166,7 +3189,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -3374,7 +3398,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -3382,7 +3407,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -4564,7 +4590,9 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Healing only."
      }
     },
     "vita": {
@@ -4572,7 +4600,9 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Healing only."
      }
     }
    }
@@ -5371,7 +5401,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -5379,7 +5410,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -5538,7 +5570,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -5546,7 +5579,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -5697,7 +5731,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -5705,7 +5740,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -5843,7 +5879,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -5851,7 +5888,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -6215,7 +6253,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -6223,7 +6262,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -6332,7 +6372,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -6340,7 +6381,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -6505,7 +6547,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -6513,7 +6556,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -6672,7 +6716,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -6680,7 +6725,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -6949,7 +6995,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -6957,7 +7004,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -7091,7 +7139,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -7099,7 +7148,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -7316,7 +7366,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -7324,7 +7375,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -7384,12 +7436,14 @@
     },
     "3ds": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -7530,7 +7584,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -7538,7 +7593,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -7677,7 +7733,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -7685,7 +7742,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -7824,18 +7882,24 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Gold, Silver and Crystal only."
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Gold, Silver and Crystal only."
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -8774,12 +8838,14 @@
     },
     "3ds": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -12448,7 +12514,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
@@ -12456,7 +12523,8 @@
       "state": "no"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -14278,18 +14346,22 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }

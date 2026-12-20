@@ -330,6 +330,7 @@ bool ui_bag_act(struct pd_ui* ui, int id, const struct pd_snapshot* s);
 void ui_item_grid(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s);
 void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
                      const struct pd_host_info* host);
+void ui_map_closed(void); // another tab is open: the area picture is let go where memory is short
 void ui_map_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
                 const struct pd_host_info* host);
 // HOME's map card: the game's region map around the player in x, y, w, h (no frame, label or hits).

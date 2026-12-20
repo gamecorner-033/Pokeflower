@@ -347,6 +347,8 @@ struct pd_host_info {
                          // AUTO-RUN / RUN INDOORS (N/A without fieldSupported), the game patches (N/A where tmsSupported /
                          // textSupported are 0), AUTO REFILL / LOW HP BEEP / FIELD POISON / SHINY ALERT (N/A unless their
                          // support flag is set), the battle rows, DARK MODE and RESET SETTINGS (the libretro cores)
+    bool hasHelperRows; // the 3DS's and the Vita's full list: the same helpers' rows (pd_helpers.h), an N/A one for what this
+                        // game's code doesn't have; what no build of theirs has stays out
     bool hasAppPrefs;   // Optional: RESUME GAMES and TIPS (the host keeps them: its own resume state and tips)
     bool hasLinks;      // Optional: DISCORD, SEND A BUG REPORT and HELP open in the host's browser
     int batteryPct;     // -1 = unknown

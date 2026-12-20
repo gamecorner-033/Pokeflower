@@ -810,8 +810,9 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             else muted_row(c, ix, &y, iw, "REUSABLE TMS", host->tmsSupported == 2 ? "ON" : "N/A");
             if (host->textSupported) setting(ui, c, ix, &y, iw, SETTING_INSTANT_TEXT, "INSTANT TEXT", st->instantText ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "INSTANT TEXT", "N/A");
-            // The desktop cores' extra GAMEPLAY rows. A host without the feature leaves them out (the 3DS page).
-            if (host->hasCoreRows) {
+            // The helpers' rows: the desktop cores', and the 3DS's and the Vita's own (pd_helpers.h). A host without them
+            // leaves them out; one without a single row's feature for any game, that row (the hidden battle menu, TURBO).
+            if (host->hasCoreRows || host->hasHelperRows) {
                 if (host->repelRefillSupported) setting(ui, c, ix, &y, iw, SETTING_AUTO_REFILL, "AUTO REFILL", st->autoRefill ? "ON" : "OFF");
                 else muted_row(c, ix, &y, iw, "AUTO REFILL", "N/A");
                 if (host->lowHpBeepSupported) setting(ui, c, ix, &y, iw, SETTING_LOW_HP_BEEP, "LOW HP BEEP", st->lowHpBeep ? "ON" : "OFF");
@@ -856,13 +857,13 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
                 if (host->healPartySupported) setting(ui, c, ix, &y, iw, SETTING_HEAL_PARTY, "HEAL THE PARTY", st->healParty ? "ON" : "OFF");
                 else muted_row(c, ix, &y, iw, "HEAL THE PARTY", "N/A");
                 if (host->runningShoesSupported) setting(ui, c, ix, &y, iw, SETTING_RUNNING_SHOES, "RUNNING SHOES", st->runningShoes ? "ON" : "OFF");
-                else muted_row(c, ix, &y, iw, "RUNNING SHOES", "N/A");
+                else if (host->hasCoreRows) muted_row(c, ix, &y, iw, "RUNNING SHOES", "N/A");
                 if (host->hideBattleMenuSupported) setting(ui, c, ix, &y, iw, SETTING_HIDE_BATTLE_MENU, "HIDE BATTLE MENU", st->hideBattleMenu ? "ON" : "OFF");
-                else muted_row(c, ix, &y, iw, "HIDE BATTLE MENU", "N/A");
+                else if (host->hasCoreRows) muted_row(c, ix, &y, iw, "HIDE BATTLE MENU", "N/A");
                 if (host->turboASupported) setting(ui, c, ix, &y, iw, SETTING_TURBO_A, "TURBO A", st->turboA ? "ON" : "OFF");
-                else muted_row(c, ix, &y, iw, "TURBO A", "N/A");
+                else if (host->hasCoreRows) muted_row(c, ix, &y, iw, "TURBO A", "N/A");
                 if (host->turboBSupported) setting(ui, c, ix, &y, iw, SETTING_TURBO_B, "TURBO B", st->turboB ? "ON" : "OFF");
-                else muted_row(c, ix, &y, iw, "TURBO B", "N/A");
+                else if (host->hasCoreRows) muted_row(c, ix, &y, iw, "TURBO B", "N/A");
             }
             if (host->tradeEvoSupported) setting(ui, c, ix, &y, iw, SETTING_TRADE_EVOS, "TRADE EVOS", st->tradeEvos ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "TRADE EVOS", "N/A");
@@ -963,7 +964,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             setting(ui, c, ix, &y, iw, SETTING_ONE_TAP, "ONE-TAP MOVES", st->oneTapMoves ? "ON" : "OFF");
             if (host->battleCoachSupported)
                 setting(ui, c, ix, &y, iw, SETTING_BATTLE_COACH, "BATTLE COACH", st->battleCoach ? "ON" : "OFF");
-            if (host->hasCoreRows) {
+            if (host->hasCoreRows || host->hasHelperRows) {
                 if (host->lastBallSupported) setting(ui, c, ix, &y, iw, SETTING_LAST_BALL, "LAST BALL", st->lastBall ? "ON" : "OFF");
                 else muted_row(c, ix, &y, iw, "LAST BALL", "N/A");
             }

@@ -35,6 +35,9 @@
 #include "../core/pd_canvas.h"
 #include "../core/pd_font.h"
 #include "../core/pd_map.h"
+#include "../core/pd_area_map.h"
+#include "../core/pd_settings.h"
+#include "../../linux/kit_files.h"
 #include "../core/pd_romart.h"
 #include "../core/pd_dex.h"
 #include "../core/pd_style.h"
@@ -325,19 +328,15 @@ static bool write_mgba_state(struct pd_session* s, const char* path) {
     return true;
 }
 
-static void write_state(struct pd_session* s, const char* vfPath, const char* path) {
+static bool write_state(struct pd_session* s, const char* vfPath, const char* path) {
     if (pd_armgba_is(s->core)) {
         pd_mixer_release(s->core);
-        pd_armgba_save_state(path);
-        return;
+        return pd_armgba_save_state(path);
     }
-    if (pd_gpsp_is(s->core)) {
-        pd_gpsp_save_state(path);
-        return;
-    }
+    if (pd_gpsp_is(s->core)) return pd_gpsp_save_state(path);
     (void) vfPath;
     pd_mixer_release(s->core);
-    write_mgba_state(s, path);
+    return write_mgba_state(s, path);
 }
 
 bool pd_session_undo_save(struct pd_session* s) {
@@ -388,25 +387,164 @@ bool pd_session_undo_load(struct pd_session* s) {
     if (ok) {
         pk_heal_rtc(s->core);
         pk_wide_reset();
+        s->snapshotRequested = true;
+        pd_helpers_jumped(&s->help);
     }
     s->host.undoLoad = false;
     return ok;
 }
 
-bool pd_session_load_state(struct pd_session* s, int slot) {
-    char vfPath[512], path[512];
-    state_paths(s, slot, vfPath, sizeof(vfPath), path, sizeof(path));
-    s->files.backupSave(s->files.ctx);
+// The state in [path], with where the game was kept for UNDO LOAD.
+static bool load_undoable(struct pd_session* s, const char* vfPath, const char* path) {
     char undoVf[512], undo[512];
     undo_path(s, "undoload", undoVf, sizeof(undoVf), undo, sizeof(undo));
+    s->files.backupSave(s->files.ctx);
     write_state(s, undoVf, undo);
     s->host.undoLoad = true;
     bool ok = load_state_file(s, vfPath, path);
     if (ok) {
         pk_heal_rtc(s->core);
         pk_wide_reset(); // its RAM history is from before the jump
+        s->snapshotRequested = true;
+        pd_helpers_jumped(&s->help);
     }
     return ok;
+}
+
+bool pd_session_load_state(struct pd_session* s, int slot) {
+    char vfPath[512], path[512];
+    state_paths(s, slot, vfPath, sizeof(vfPath), path, sizeof(path));
+    return load_undoable(s, vfPath, path);
+}
+
+// --- what the helpers (pd_helpers.h) have the session do ---
+
+static bool help_rom_write(void* ctx, uint32_t addr, const uint8_t* data, int len) { return rom_write(ctx, addr, data, len); }
+
+static void help_show(void* ctx, const char* text, int frames) {
+    struct pd_session* s = ctx;
+    pd_session_show(s, text);
+    s->noticeFrames = frames;
+}
+
+static void help_ff_off(void* ctx) {
+    struct pd_session* s = ctx;
+    s->ffToggled = false;
+}
+
+static bool help_path(void* ctx, const char* name, char* path, size_t len) {
+    struct pd_session* s = ctx;
+    s->files.gamePath(s->files.ctx, s->romCrc, name, path, len);
+    return true;
+}
+
+static bool help_save_state(void* ctx, const char* name) {
+    struct pd_session* s = ctx;
+    char vf[512], path[512];
+    undo_path(s, name, vf, sizeof(vf), path, sizeof(path));
+    return write_state(s, vf, path);
+}
+
+static bool help_load_state(void* ctx, const char* name) {
+    struct pd_session* s = ctx;
+    char vf[512], path[512];
+    undo_path(s, name, vf, sizeof(vf), path, sizeof(path));
+    return load_undoable(s, vf, path);
+}
+
+// GAME CLOCK: [offset] seconds from the device's time, as each core keeps it.
+static void help_clock(void* ctx, int64_t offset) {
+    struct pd_session* s = ctx;
+    if (pd_armgba_is(s->core)) pd_armgba_set_clock(offset);
+    else if (pd_gpsp_is(s->core)) pd_gpsp_set_clock(offset);
+    else {
+        s->core->rtc.override = offset ? RTC_WALLCLOCK_OFFSET : RTC_NO_OVERRIDE;
+        s->core->rtc.value = offset * 1000;
+    }
+}
+
+static struct pd_helper_now help_now(const struct pd_session* s) {
+    return (struct pd_helper_now) { .frame = s->frame, .fieldFlags = s->fieldFlags, .scene = s->wideKnown ? pk_wide_scene() : -1,
+                                    .menuOpen = s->quickOpen, .flying = s->flightState != PK_FLIGHT_IDLE || s->flyStage != 0 };
+}
+
+static void helpers_start(struct pd_session* s) {
+    const struct pd_helper_io io = { .ctx = s, .read = pd_session_read, .write = pd_session_write, .romWrite = help_rom_write,
+                                     .show = help_show, .ffOff = help_ff_off, .clock = help_clock,
+                                     .path = s->files.gamePath ? help_path : NULL,
+                                     .saveState = s->files.statePath ? help_save_state : NULL, .loadState = help_load_state };
+    pd_helpers_start(&s->help, s->core, &s->game, &s->ui, &s->input, &s->host, s->settings, &s->snap, s->ui.boxes, s->itemsOk, s->healOk, &io);
+}
+
+// GAME KITS: the player's kit for this ROM, before anything else says which game it is (the desktop core's kit_setup).
+static void kit_drop(struct pd_session* s) {
+    if (!s->kit) return;
+    if (s->game.cfg == &s->kit->cfg) s->game.cfg = NULL;
+    s->game.kitMap = NULL;
+    pd_kit_free(s->kit);
+    s->kit = NULL;
+}
+
+static void kit_setup(struct pd_session* s) {
+    kit_drop(s);
+    if (!s->files.kitsDir || !s->game.rom || s->game.kind == PD_GAME_GB || s->game.blocked) return;
+    const char* dirs[] = { s->files.kitsDir };
+    char why[600] = "";
+    bool ours = false;
+    const struct pd_kit_rom r = { s->game.rom, s->game.romSize, s->game.sha1, s->romCrc, s->game.code };
+    s->kit = pd_kit_files_find(dirs, 1, &r, why, &ours);
+    if (!s->kit) {
+        // A file that isn't a kit: said only where the game has nothing else.
+        if (why[0] && (ours || !s->game.cfg)) {
+            char text[sizeof(s->notice)];
+            snprintf(text, sizeof(text), "GAME KIT NOT USED: %.40s", why);
+            pd_session_show(s, text);
+            s->noticeFrames = 300;
+        }
+        return;
+    }
+    pd_game_use_kit(&s->game, s->kit);
+    char text[sizeof(s->notice)];
+    snprintf(text, sizeof(text), "GAME KIT: %.50s", s->kit->name);
+    pd_session_show(s, text);
+    if (s->kit->wideBase && !pk_wide_knows(s->romCrc)) { // its EXPAND: the base row with the kit's own addresses
+        int32_t row[PK_WIDE_ADDRS];
+        if (pk_wide_row(s->kit->wideBase, row, PK_WIDE_ADDRS)) {
+            for (int i = 0; i < PD_KIT_WIDE_FIELDS && i < PK_WIDE_ADDRS; i++)
+                if (s->kit->wideSet[i]) row[i] = (int32_t) s->kit->wide[i];
+            pk_wide_add_derived(s->romCrc, s->kit->wideBase, row, PK_WIDE_ADDRS);
+        }
+    }
+}
+
+void pd_session_settings_save(struct pd_session* s) {
+    if (!s->files.settingsPath) return;
+    // Nothing of its own and ALL GAMES picked: one small write, not the split's three.
+    if (!s->gameSettings[0] || (!s->host.settingsThisGame && !s->gameSettingsKeys[0])) {
+        pd_settings_save(s->settings, s->files.settingsPath);
+        return;
+    }
+    pd_settings_save_game(s->settings, s->files.settingsPath, s->gameSettings, s->host.settingsThisGame);
+    pd_settings_game_keys(s->gameSettings, s->gameSettingsKeys, sizeof(s->gameSettingsKeys));
+}
+
+// SETTINGS FOR: what this game has its own values of, over every game's.
+static void game_settings_load(struct pd_session* s) {
+    s->gameSettings[0] = s->gameSettingsKeys[0] = 0;
+    if (s->files.gamePath && s->files.settingsPath) s->files.gamePath(s->files.ctx, s->romCrc, "settings", s->gameSettings, sizeof(s->gameSettings));
+    s->host.perGameSettings = s->gameSettings[0] != 0;
+    s->host.settingsThisGame = s->host.perGameSettings && pd_settings_game_this(s->gameSettings);
+    s->host.gameKeys = s->gameSettingsKeys;
+    if (s->host.perGameSettings && pd_settings_game_keys(s->gameSettings, s->gameSettingsKeys, sizeof(s->gameSettingsKeys)))
+        pd_settings_load_game(s->settings, s->files.settingsPath, s->gameSettings);
+    s->lastAspect = s->settings->aspect;
+}
+
+void pd_session_end(struct pd_session* s) {
+    pd_helpers_end(&s->help);
+    kit_drop(s);
+    if (s->gameSettingsKeys[0]) pd_settings_load(s->settings, s->files.settingsPath); // every game's again
+    s->gameSettings[0] = s->gameSettingsKeys[0] = 0;
 }
 
 static void cheats_update(struct pd_session* s) {
@@ -675,9 +813,11 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     }
     core->checksum(core, &s->romCrc, mCHECKSUM_CRC32);
     START_MARK("crc");
+    game_settings_load(s);
     // Which game this is, by its SHA-1 (a hack gets its own config, gamedata's; the app's look for it, pd_games_gen.c).
     pd_game_identify(&s->game);
     START_MARK("identify");
+    kit_setup(s);
     if (gba) {
         // Its passes kept per ROM after the first (up to 8 MB into a hack; an Old 3DS's 64 MB mode reads those from the
         // SD card piece by piece).
@@ -812,6 +952,13 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     s->itemsOk = cfg && field_items_supported(cfg, s->rom, s->romSize);
     s->pcOk = s->itemsOk && pc_supported(cfg, s->rom, s->romSize);
     s->bikeOk = s->itemsOk && bike_supported(cfg);
+    s->host.turboASupported = s->host.turboBSupported = !plain;
+    // EXPAND MENUS: a menu screen's back layer carried out past its edges (off: plain black beside it).
+    s->host.expandMenusSupported = s->wideKnown;
+    pk_wide_menu_bars(!settings->expandMenus);
+    s->host.areaMapSupported = s->game.rom && !plain && (gba || pd_area_gb_tables(&s->game));
+    s->host.romCrc = s->romCrc;
+    s->healOk = s->pcOk && heal_supported(cfg, s->rom, s->romSize);
     if (s->itemsOk) pd_items_setup(cfg, s->rom, s->romSize);
     if (cfg && pd_boxes_supported(&s->game)) s->ui.boxes = &s->boxes;
     s->ui.boxMoves = s->ui.boxes && s->itemsOk && pd_box_moves_ok(cfg, s->game.entry ? s->game.entry->boxSwap : NULL, s->rom, s->romSize);
@@ -825,8 +972,11 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     s->host.itemCanGive = pd_items_can_give;
 
     START_MARK("items+boxes");
+    helpers_start(s);
+    START_MARK("helpers");
     // What the companion shows: read once now, then on its wall-time schedule.
     session_read(s, &s->shown);
+    s->snap = s->shown;
     START_MARK("snapshot");
 #undef START_MARK
     s->shown.frame = 0;
@@ -1130,6 +1280,8 @@ void pd_session_run_frame(struct pd_session* s, uint32_t playerKeys, bool last) 
     if ((displayRead || trackingRead) && (s->game.kind == PD_GAME_GB || (s->ewram && s->iwram))) {
         session_read(s, &s->snap);
         if (trackingRead || stateChanged || battleTransition || !s->nuzOn) nuz_feed(s);
+        const struct pd_helper_now now = help_now(s);
+        pd_helpers_sample(&s->help, &now);
         if (!displayRead) {
             if (s->files.clock) s->prof.snap += s->files.clock() - wideEnd;
             return;
@@ -1195,6 +1347,8 @@ static void quick_items(struct pd_session* s) {
     struct quick_item* q = s->quick;
     int n = 0;
     if (s->pcOk || s->gbField) q[n++] = (struct quick_item) { QUICK_PC, false, false, NULL, 0, 0, NULL };
+    if (s->healOk && s->settings->healParty)
+        q[n++] = (struct quick_item) { QUICK_HEAL, false, false, snap->inBattle ? "Not during a battle" : NULL, 0, 0, NULL };
     if (s->gbField) q[n++] = (struct quick_item) { QUICK_FLY, false, false, NULL, 0, 0, NULL };
     if (s->flyCfg) {
         int flyer = fly_flyer(snap);
@@ -1255,6 +1409,13 @@ static bool gb_busy(const struct pd_session* s) {
     return s->shown.inBattle || (s->wideKnown && pk_wide_scene() != PK_WIDE_SCENE_FIELD);
 }
 
+// SHINY HUNT: a shiny on screen holds LOAD STATE a moment, so a slip can't throw it away.
+static bool load_waits(struct pd_session* s) {
+    if (!pd_helpers_load_held(&s->help)) return false;
+    pd_session_show(s, "A shiny is out: LOAD STATE waits a moment");
+    return true;
+}
+
 static void quick_run(struct pd_session* s, const struct quick_item* item) {
     s->quickOpen = false;
     switch (item->action) {
@@ -1270,6 +1431,9 @@ static void quick_run(struct pd_session* s, const struct quick_item* item) {
         }
         start_job(s, PD_JOB_PC, 0);
         break;
+    case QUICK_HEAL:
+        start_job(s, PD_JOB_HEAL, 0);
+        break;
     case QUICK_REPEL:
         start_job(s, PD_JOB_REPEL, s->repelKinds[0]);
         break;
@@ -1278,6 +1442,7 @@ static void quick_run(struct pd_session* s, const struct quick_item* item) {
         break;
     case QUICK_WILD:
         s->settings->wildOff = !s->settings->wildOff;
+        pd_session_settings_save(s);
         if (s->files.settingsChanged) s->files.settingsChanged(s->files.ctx);
         pd_session_show(s, s->settings->wildOff ? "Wild encounters off" : "Wild encounters on");
         break;
@@ -1285,6 +1450,7 @@ static void quick_run(struct pd_session* s, const struct quick_item* item) {
         pd_session_show(s, pd_session_save_state(s, s->host.slotSelected) ? "State saved" : "State save failed");
         break;
     case QUICK_LOAD_STATE:
+        if (load_waits(s)) break;
         pd_session_show(s, pd_session_load_state(s, s->host.slotSelected) ? "State loaded" : "State load failed");
         break;
     case QUICK_FF:
@@ -1581,6 +1747,11 @@ static void field_jobs(struct pd_session* s) {
         s->job = PD_JOB_NONE;
         enum item_result r = pc_open(c, cfg, s->rom, s->romSize, busy, battle);
         if (r != ITEM_USED) pd_session_show(s, item_reason(r));
+    } else if (s->job == PD_JOB_HEAL && safe) {
+        s->job = PD_JOB_NONE; // the nurse's script, the game's own
+        enum item_result r = heal_party(c, cfg, s->rom, s->romSize, busy, battle);
+        if (r != ITEM_USED) pd_session_show(s, item_reason(r));
+        else s->snapshotRequested = true;
     } else if (s->job == PD_JOB_REPEL && safe) {
         s->job = PD_JOB_NONE;
         int steps = 0;
@@ -1621,7 +1792,7 @@ static void field_jobs(struct pd_session* s) {
     } else if (s->job == PD_JOB_BIKE_RESTORE && ++s->jobFrames >= 20) {
         s->job = PD_JOB_NONE;
         bike_restore(c, cfg, s->jobItem, s->bikeOld);
-    } else if ((s->job == PD_JOB_PC || s->job == PD_JOB_REPEL || s->job == PD_JOB_BIKE) && ++s->jobFrames > 120) {
+    } else if ((s->job == PD_JOB_PC || s->job == PD_JOB_HEAL || s->job == PD_JOB_REPEL || s->job == PD_JOB_BIKE) && ++s->jobFrames > 120) {
         s->job = PD_JOB_NONE;
         pd_session_show(s, item_reason(ITEM_FAILED));
     }
@@ -1928,6 +2099,7 @@ static void overlay_update(struct pd_session* s) {
         if (steps <= 0) s->hud.repelFull = 0;
         else if (!s->hud.repelFull || steps > s->hud.repelFull) s->hud.repelFull = hud_repel_full(steps);
         s->hud.repel = steps > 0 ? steps : 0;
+        pd_helpers_hud(&s->help, &s->hud);
     }
     // The game's picture: the HUD keeps to it (FieldHud(frame)), so a change of ASPECT or SCREEN moves the HUD.
     unsigned gw = 240, gh = 160;
@@ -2052,12 +2224,27 @@ void pd_session_tick(struct pd_session* s, const struct pd_input* in, unsigned m
         count += in->catchUp;
         s->catchUpFrames += (unsigned) in->catchUp;
     }
-    for (int i = 0; i < count; i++) pd_session_run_frame(s, keys, i == count - 1);
+    for (int i = 0; i < count; i++) {
+        // TURBO A / B: held down, the button is pressed every other frame (the desktop core's way), so a menu that wants a
+        // release between presses still goes on.
+        uint32_t frameKeys = keys;
+        s->turboFrames[0] = keys & PD_KEY_A ? s->turboFrames[0] + 1 : 0;
+        s->turboFrames[1] = keys & PD_KEY_B ? s->turboFrames[1] + 1 : 0;
+        if (s->settings->turboA && (s->turboFrames[0] & 2)) frameKeys &= ~(uint32_t) PD_KEY_A;
+        if (s->settings->turboB && (s->turboFrames[1] & 2)) frameKeys &= ~(uint32_t) PD_KEY_B;
+        pd_session_run_frame(s, frameKeys, i == count - 1);
+        const struct pd_helper_now now = help_now(s);
+        pd_helpers_frame(&s->help, &now);
+    }
     field_jobs(s);
     item_jobs(s);
     box_jobs(s);
     swap_jobs(s);
     trade_evo_jobs(s);
+    const struct pd_helper_now now = help_now(s);
+    pd_helpers_jobs(&s->help, &now);
+    s->redraw |= s->help.redraw;
+    s->help.redraw = false;
     if (s->noticeFrames > 0) s->noticeFrames--;
     // Off the field (a battle, the PC opened from the companion) the buttons are the game's again.
     if (s->ui.keyFocus && !pd_session_can_focus(s)) pd_session_set_focus(s, false);
@@ -2092,6 +2279,8 @@ bool pd_session_action(struct pd_session* s, enum pd_action action) {
             pd_session_show(s, "EXPAND 1x is experimental: it may not run smoothly");
         s->lastAspect = s->settings->aspect;
         options_sync(s);
+        pd_helpers_settings(&s->help);
+        pk_wide_menu_bars(!s->settings->expandMenus);
         pd_look_apply(&s->game, s->settings);
         pd_top_wings_stale(&s->wings);
         cheats_update(s);
@@ -2150,10 +2339,36 @@ bool pd_session_action(struct pd_session* s, enum pd_action action) {
         pd_session_show(s, pd_session_save_state(s, s->host.slotSelected) ? "State saved" : "State save failed");
         return true;
     case PD_ACTION_LOAD_STATE:
+        if (load_waits(s)) return true;
         pd_session_show(s, pd_session_load_state(s, s->host.slotSelected) ? "State loaded" : "State load failed");
         return true;
+    case PD_ACTION_SETTINGS_SCOPE: // SETTINGS FOR flipped: kept in the game's file, nothing else changes
+        s->host.settingsThisGame = !s->host.settingsThisGame;
+        pd_settings_set_game_this(s->gameSettings, s->host.settingsThisGame);
+        s->ui.settingsScroll = 0;
+        s->redraw = true;
+        return true;
+    case PD_ACTION_SETTINGS_RESET_GAME: // its own values gone, every game's read back and put in as a change of each
+        pd_settings_reset_game(s->gameSettings);
+        s->gameSettingsKeys[0] = 0;
+        {
+            const int clock = s->settings->gameClock; // kept by itself
+            pd_settings_load(s->settings, s->files.settingsPath);
+            s->settings->gameClock = clock;
+        }
+        pd_session_action(s, PD_ACTION_SETTINGS_CHANGED);
+        s->redraw = true;
+        return true;
+    case PD_ACTION_RESTART_GAME:
+        if (pd_helpers_load_held(&s->help)) {
+            pd_session_show(s, "A shiny is out: RESTART waits a moment");
+            return true;
+        }
+        pd_helpers_jumped(&s->help);
+        s->snapshotRequested = true;
+        return false; // the host restarts it
     default:
-        return false;
+        return pd_helpers_action(&s->help, action);
     }
 }
 

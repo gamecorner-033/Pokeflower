@@ -49,6 +49,7 @@
 #include "../../core/pd_style.h"
 #include "../../core/pd_gb.h"
 #include "../../host/pd_session.h"
+#include "../../host/pd_writer.h"
 #include "../pd_png.h"
 #include "../../ctr/rom_pager.h"
 #include <dlfcn.h>
@@ -119,6 +120,11 @@ static uint64_t sim_clock(void) {
 static void nuzlocke_path(void* ctx, uint32_t crc, char* path, size_t len) {
     (void) ctx;
     snprintf(path, len, "%s/nuzlocke-%08X.txt", outDir, crc);
+}
+
+static void game_path(void* ctx, uint32_t crc, const char* name, char* path, size_t len) {
+    (void) ctx;
+    snprintf(path, len, "%s/game-%08X-%s.txt", outDir, crc, name);
 }
 
 static void flight_area_path(void* ctx, uint32_t crc, uint32_t key, char* path, size_t len) {
@@ -280,7 +286,7 @@ static void run_script(const uint8_t* script, int len) {
 
 // teach SLOT INDEX MOVE: the party Pokémon's move INDEX set by the game's own SetMonData (MON_DATA_MOVE1 + INDEX), its
 // value from the field items' scratch RAM.
-static void teach(int slot, int index, int move) {
+static void set_mon(int slot, int field, int value) {
     const struct pd_config* cfg = session.game.cfg;
     const struct pd_party_fns* p = cfg ? cfg->partyFns : NULL;
     if (!p || !p->setMonData || !p->scratch) {
@@ -288,10 +294,10 @@ static void teach(int slot, int index, int move) {
         failures++;
         return;
     }
-    uint8_t v[2] = { (uint8_t) move, (uint8_t) (move >> 8) };
-    pd_session_write(&session, p->scratch, v, 2);
+    uint8_t v[4] = { (uint8_t) value, (uint8_t) (value >> 8), (uint8_t) (value >> 16), (uint8_t) (value >> 24) };
+    pd_session_write(&session, p->scratch, v, 4);
     for (int i = 0; i < 300 && !pk_call_safe(session.core); i++) frames(1, 0);
-    uint32_t args[4] = { p->party + (uint32_t) slot * 100, 13u + (uint32_t) (index + p->monFieldShift), p->scratch, 0 };
+    uint32_t args[4] = { p->party + (uint32_t) slot * 100, (uint32_t) (field + p->monFieldShift), p->scratch, 0 };
     if (!pk_call(session.core, p->setMonData, args, NULL)) {
         printf("FAIL: SetMonData didn't return\n");
         failures++;
@@ -520,8 +526,11 @@ static void command(char* line) {
             printf("state %s after %d frames\n", name, i);
             frames(2, heldKeys); // the session reads it on its next frame
         }
+    } else if (!strcmp(cmd, "setmon") && sscanf(args, "%d %d %d", &a, &b, &a3) == 3) {
+        // setmon SLOT FIELD VALUE: SetMonData (32 friendship, 45 egg, 55 status, 57 HP).
+        set_mon(a, b, a3);
     } else if (!strcmp(cmd, "teach") && sscanf(args, "%d %d %d", &a, &b, &a3) == 3) {
-        teach(a, b, a3);
+        set_mon(a, 13 + b, a3);
     } else if (!strcmp(cmd, "script")) {
         // script HEX: the game runs these script bytes (a warp, say) through its own ScriptContext, like `wild`.
         uint8_t bytes[64];
@@ -737,6 +746,63 @@ static void command(char* line) {
         int slot = atoi(args);
         bool ok = pd_session_load_state(&session, slot);
         printf("loadstate %d: %s%s%s\n", slot, ok ? "ok" : "refused", session.notice[0] ? " - " : "", session.notice);
+    } else if (!strcmp(cmd, "set")) {
+        // set KEY VALUE: one line of the settings file (pd_settings.c's keys), as a tap on its row would leave it.
+        char key[48] = "", value[64] = "", file[1100];
+        sscanf(args, "%47s %63[^\n]", key, value);
+        snprintf(file, sizeof(file), "%s/sim-settings.ini", outDir);
+        const int clock = settings.gameClock;
+        pd_settings_save(&settings, file);
+        FILE* f = fopen(file, "a");
+        if (f) {
+            fprintf(f, "%s=%s\n", key, value);
+            fclose(f);
+            pd_settings_load(&settings, file);
+        }
+        settings.gameClock = !strcmp(key, "clock") ? atoi(value) : clock; // kept per game, not in the file
+        pd_session_action(&session, PD_ACTION_SETTINGS_CHANGED);
+        pd_session_settings_save(&session);
+    } else if (!strcmp(cmd, "scope")) { // SETTINGS FOR flipped; scope reset = RESET THIS GAME
+        pd_session_action(&session, !strcmp(args, "reset") ? PD_ACTION_SETTINGS_RESET_GAME : PD_ACTION_SETTINGS_SCOPE);
+    } else if (!strcmp(cmd, "scroll")) {
+        session.ui.settingsScroll = atoi(args); // SETTINGS' list, in pixels
+        session.redraw = true;
+    } else if (!strcmp(cmd, "do")) {
+        // do NAME: an action the companion asks for (pd_helpers.h's).
+        static const struct { const char* name; enum pd_action action; } DO[] = {
+            { "ball", PD_ACTION_LAST_BALL }, { "undo-turn", PD_ACTION_UNDO_TURN }, { "retry", PD_ACTION_BOSS_RETRY },
+            { "hatch", PD_ACTION_QUICK_HATCH }, { "pin", PD_ACTION_WILD_PIN },
+        };
+        bool found = false;
+        char name[32] = "";
+        sscanf(args, "%31s %d %d", name, &a, &b);
+        if (!strcmp(name, "pin")) { // do pin SPECIES METHOD, 0 = UNPIN
+            session.ui.pinAskSpecies = a;
+            session.ui.pinAskMethod = b;
+        } else if (!strcmp(name, "hatch")) { // do hatch SLOT
+            session.ui.summarySlot = a;
+        }
+        for (size_t i = 0; i < sizeof(DO) / sizeof(*DO); i++)
+            if (!strcmp(name, DO[i].name)) found = pd_session_action(&session, DO[i].action);
+        if (!found) {
+            printf("FAIL: do %s\n", name);
+            failures++;
+        }
+    } else if (!strcmp(cmd, "job")) {
+        // job heal: the QUICK MENU's tile.
+        if (!strcmp(args, "heal") && session.healOk) session.job = PD_JOB_HEAL, session.jobFrames = 0;
+    } else if (!strcmp(cmd, "helpers")) {
+        // What pd_helpers.c found in this game, and how it stands.
+        const struct pd_helpers* h = &session.help;
+        const struct pd_host_info* o = &session.host;
+        printf("helpers: hm %d%s exp %d%s cap %d(%d) beep %d%s poison %d%s catch %d%s fish %d%s refill %d heal %d ball %d shiny %d alert %d hatch %d pin %d "
+               "coach %d undo %d retry %d clock %d spoil %d hunt %d missions %d | hunted %d turns %d last ball %d x%d pinned %d notice \"%s\"\n",
+               h->hmCount, h->hmIn ? "*" : "", h->expOk, h->expIn ? "*" : "", o->levelCapSupported, h->capNow, h->beepCount, h->beepIn ? "*" : "",
+               h->poisonCount, h->poisonIn ? "*" : "", h->ballCount, h->ballIn ? "*" : "", h->fishCount, h->fishIn ? "*" : "",
+               o->repelRefillSupported, o->healPartySupported, o->lastBallSupported, o->shinyOddsSupported, o->shinyAlertSupported,
+               o->quickHatchSupported, o->wildPinSupported, o->battleCoachSupported, o->undoTurnSupported, o->bossRetrySupported,
+               o->gameClockSupported, o->spoilersSupported, o->huntSupported, h->missionsOk, h->shinyHunt, session.ui.undoTurns,
+               session.ui.lastBallItem, session.ui.lastBallCount, session.ui.pinnedSpecies, session.noticeFrames > 0 ? session.notice : "");
     } else if (!strcmp(cmd, "state")) {
         print_state();
     } else if (!strcmp(cmd, "expect")) {
@@ -852,7 +918,10 @@ int main(int argc, char** argv) {
         core->reset(core);
     }
     pk_heal_rtc(core);
-    struct pd_session_host files = { .statePath = state_path, .backupSave = no_backup, .flightAreaPath = flight_area_path, .nuzlockePath = nuzlocke_path,
+    char settingsFile[1100];
+    snprintf(settingsFile, sizeof(settingsFile), "%s/settings.ini", outDir);
+    pd_settings_save(&settings, settingsFile);
+    struct pd_session_host files = { .statePath = state_path, .backupSave = no_backup, .flightAreaPath = flight_area_path, .nuzlockePath = nuzlocke_path, .gamePath = game_path, .settingsPath = settingsFile, .kitsDir = getenv("PD_SIM_KITS"),
                                      .clock = sim_clock, .romAhead = pager_active() ? pager_ahead : NULL };
     session.host.batteryPct = 76;
     // PD_ROMART_DIR: keep / read the ROM art's offsets there, as the 3DS does (pd_romart_cache_dir).
@@ -873,6 +942,8 @@ int main(int argc, char** argv) {
         fflush(stdout);
     }
     pk_finish_save(core, PK_FINISH_SAVE_FRAMES, NULL);
+    pd_session_end(&session);
+    pd_writer_drain();
     core->deinit(core);
     printf(failures ? "%d FAILED\n" : "ok\n", failures);
     return failures ? 1 : 0;

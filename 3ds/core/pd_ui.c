@@ -521,6 +521,7 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     view.h = BAR_Y(c) - 2;
     if (view.cy1 > view.h) view.cy1 = view.h;
     c = &view;
+    if (ui->tab != PD_TAB_MAP) ui_map_closed();
     if (ui->overlay == PD_OVERLAY_MORE) {
         ui_more_page(ui, c, g);
     } else if (g->blocked && ui->tab != PD_TAB_SETTINGS && !ui->content) {

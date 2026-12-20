@@ -375,6 +375,10 @@ struct kv {
     char val[KV_MAX][48];
 };
 
+// The buffers of the functions below (18 KB each: three for all of them, a 3DS has little to spare). None of them calls
+// another one that uses the same; cur is the caller's of split_game.
+static struct kv all, own, cur;
+
 static int kv_find(const struct kv* m, const char* key) {
     for (int i = 0; i < m->n; i++)
         if (!strcmp(m->key[i], key)) return i;
@@ -444,7 +448,6 @@ static bool kv_of(struct kv* m, const struct pd_settings* s, const char* nearPat
 }
 
 bool pd_settings_load_game(struct pd_settings* s, const char* path, const char* gamePath) {
-    static struct kv all, own;
     bool had = kv_read(&all, path);
     if (!gamePath || !kv_read(&own, gamePath) || own.n == 0) return pd_settings_load(s, path);
     for (int i = 0; i < own.n; i++)
@@ -458,7 +461,6 @@ bool pd_settings_load_game(struct pd_settings* s, const char* path, const char* 
 }
 
 bool pd_settings_merge_game(const char* path, const char* gamePath, const char* merged) {
-    static struct kv all, own;
     if (!gamePath || !*gamePath || !kv_read(&own, gamePath) || own.n == 0) return false;
     if (!kv_read(&all, path)) all.n = 0;
     for (int i = 0; i < own.n; i++)
@@ -466,7 +468,6 @@ bool pd_settings_merge_game(const char* path, const char* gamePath, const char* 
     return kv_write(&all, merged);
 }
 
-static struct kv cur;
 static bool split_game(const char* path, const char* gamePath, bool thisGame);
 
 bool pd_settings_store_game(const char* full, const char* path, const char* gamePath, bool thisGame) {
@@ -482,7 +483,6 @@ bool pd_settings_save_game(const struct pd_settings* s, const char* path, const 
 }
 
 static bool split_game(const char* path, const char* gamePath, bool thisGame) {
-    static struct kv all, own;
     if (!kv_read(&all, path)) { // no settings.ini yet: every game's values are the defaults
         struct pd_settings d;
         pd_settings_defaults(&d);
@@ -505,7 +505,6 @@ static bool split_game(const char* path, const char* gamePath, bool thisGame) {
 }
 
 int pd_settings_game_keys(const char* gamePath, char* out, int outSize) {
-    static struct kv own;
     if (outSize > 0) *out = 0;
     if (!gamePath || !kv_read(&own, gamePath)) return 0;
     int n = 0, used = 0;
@@ -523,28 +522,26 @@ int pd_settings_game_keys(const char* gamePath, char* out, int outSize) {
 }
 
 bool pd_settings_game_this(const char* gamePath) {
-    static struct kv own;
     if (!gamePath || !kv_read(&own, gamePath)) return false;
     const char* v = kv_get(&own, "thisgame");
     return v && !strcmp(v, "1");
 }
 
 // [own] written back, or the file removed when nothing's left in it.
-static bool kv_put_game(const struct kv* own, const char* gamePath) {
-    if (own->n > 0) return kv_write(own, gamePath);
+static bool kv_put_game(const struct kv* m, const char* gamePath) {
+    if (m->n > 0) return kv_write(m, gamePath);
     remove(gamePath);
     return true;
 }
 
 bool pd_settings_set_game_this(const char* gamePath, bool thisGame) {
-    static struct kv own, kept;
     if (!gamePath || !*gamePath) return false;
     kv_read(&own, gamePath);
-    kept.n = 0;
+    all.n = 0;
     for (int i = 0; i < own.n; i++)
-        if (strcmp(own.key[i], "thisgame")) kv_set(&kept, own.key[i], own.val[i]);
-    if (thisGame) kv_set(&kept, "thisgame", "1");
-    return kv_put_game(&kept, gamePath);
+        if (strcmp(own.key[i], "thisgame")) kv_set(&all, own.key[i], own.val[i]);
+    if (thisGame) kv_set(&all, "thisgame", "1");
+    return kv_put_game(&all, gamePath);
 }
 
 bool pd_settings_reset_game(const char* gamePath) {

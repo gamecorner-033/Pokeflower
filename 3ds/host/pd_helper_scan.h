@@ -1,0 +1,32 @@
+// GAMEPLAY's helpers that live in the game's code (NO HMS NEEDED, EXP SHARE and LEVEL CAP, LOW HP BEEP, FIELD POISON,
+// ALWAYS CATCH, EASY FISHING): where each one's code is in a ROM, all found in one pass over it, beside the first start's
+// other searches (pd_rom_scan.c), and kept per ROM after that.
+#ifndef PD_HELPER_SCAN_H
+#define PD_HELPER_SCAN_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#include "../core/pd_game.h"
+#include "../core/pd_qol.h"
+#include "pd_rom_options.h"
+
+// The places, as bus addresses (0 = this game's code has none): each one's *_at makes its writes.
+enum pd_helper_site {
+    PD_SITE_HM_CHECK, PD_SITE_HM_SURF, PD_SITE_GETEXP, PD_SITE_BEEP, PD_SITE_POISON, PD_SITE_CATCH, PD_SITE_BITE, PD_SITE_DOTS,
+    PD_HELPER_SITES
+};
+
+struct pd_helper_search;
+struct pd_helper_search* pd_helper_search_begin(void); // NULL = no memory
+// Stretches in order from 0 to the ROM's end, each in memory with PD_HELPER_AHEAD bytes past it.
+void pd_helper_search_step(struct pd_helper_search* t, const uint8_t* rom, size_t size, size_t from, size_t to);
+void pd_helper_search_end(struct pd_helper_search* t, const uint8_t* rom, size_t size, uint32_t sites[PD_HELPER_SITES]);
+
+// The places kept for g's ROM, else found now in a pass of its own (and kept).
+void pd_helper_sites(const struct pd_game* g, uint32_t sites[PD_HELPER_SITES]);
+bool pd_helper_sites_kept(const struct pd_game* g);
+void pd_helper_sites_keep(const struct pd_game* g, const uint32_t sites[PD_HELPER_SITES]);
+
+#endif
