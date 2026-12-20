@@ -172,7 +172,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Mercury | DE Beta 28 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Homestead | 1.0.1 ¹⁰⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Super Emerald | 1.8 ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | — | ✅ ¹²⁸ | — | ✅ ¹²³ | ◐ ¹²³ | — | ✅ ¹²⁸ | — | — | — | — | — | — | — |
-| Light and Shadow | 2.0.4 | ✅ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | — | ✅ ¹³⁰ | — | ✅ ¹³⁰ | ◐ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | ◐ ¹³⁰ | — | — | — | — | ✅ ³⁶ | — |
+| Light and Shadow | 2.0.4 | ✅ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | — | ✅ ¹³⁰ | — | ✅ ¹³⁰ | ◐ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | ✅ ¹³⁰ | — | — | — | — | ✅ ³⁶ | — |
 | Fire of Sky | 1.0.3 | ✅ ¹³¹ | ✅ ¹³¹ | ✅ ¹³¹ | ✅ ¹³¹ | — | — ¹³¹ | — | ✅ ¹³¹ | ◐ ¹³¹ | — | ✅ ¹³¹ | — | — | — | — | — | ✅ ³⁶ | — |
 | Wild Indigo | 1.0.2 | ✅ ¹³² | ✅ ¹³² | ✅ ¹³² | ✅ ¹³² | — | — ¹³² | — | ✅ ¹³² | ◐ ¹³² | ✅ ¹³² | ✅ ¹³² | — | — | — | — | — | ✅ ³⁶ | — |
 | RougeRogue | 1.0.2 ¹²⁹ | n/a ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | n/a ¹²⁹ | n/a ¹²⁹ | — | n/a ¹²⁹ | n/a | n/a ¹²⁹ | n/a ¹²⁹ | — | — | — | — | — | — | — |
@@ -2614,12 +2614,15 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     battle, a double and a three-Pokémon trainer), the switch on Emerald's list (DOWN, A, SHIFT sent slot 1 in). EXPAND by
     Wishes of Tomorrow's recipe (note 90): 440 of 440 map and 1079 of 1079 battle frames exact, from the house and from Route
     101, far-off people drawn. WILD ENCOUNTERS: the switch 0x02037818, about 3,800 frames of pacing in grass with none, a
-    battle at once without it. INSTANT TEXT, REUSABLE TMS, EXP SHARE and LOW HP BEEP find their code in the ROM (not played
+    battle at once without it. REUSABLE TMS: its 41 TMs are named after their moves ("Swift") and only the spare ones "TM42",
+    so note 15's search also takes every item on the TMs' routine; played headless with `rompatch`, its one Body Slam TM gone
+    from the bag without, still there with. INSTANT TEXT, EXP SHARE and LOW HP BEEP find their code in the ROM (not played
     through here); NO HMS NEEDED, FIELD POISON and ALWAYS CATCH don't. PC anywhere is special 63. FLY was checked to be the game's own before it was mapped: a script hands the HM
     out and sets flag 0x6E, the one its party menu asks (no badge; without it the menu has no FLY), all sixteen Hoenn towns
     have a landing spot on their own map and town scripts that mark them visited (its system flags sit 0x84 above Emerald's). Its
     Fly map opened and refused an unvisited town; the shortcut landed at Littleroot, Oldale, Rustboro, Ever Grande and the
-    Battle Frontier with the controls free. Its own places past Hoenn's (0xD1 to 0xDD) aren't on its map. Left out: NEXT BOSS
+    Battle Frontier with the controls free. Its own places past Hoenn's (0xD1 to 0xDD) aren't on its map: there HOME, the HUD and MAP show the place's own map
+    (AREA) alone, and elsewhere MAP opens on it first (`regionMapAt`, `areaMapFirst`). Left out: NEXT BOSS
     (its story's order isn't known), the card, bag USE / GIVE / TAKE, BIKE / ROD, FREE FLIGHT and AREA's forms.
 131. Fire of Sky v1.0.3 (`NATIVE_FIRE_OF_SKY`, `GameKind.FIRE_OF_SKY`, 2026-12-19; sha1 `b9a94b4d…`, CRC32 `989e7d4b`):
     pokeemerald-expansion 1.13.4 (32 MB BPEE, gcc with link-time optimization, so its EWRAM and code sit in an order of their

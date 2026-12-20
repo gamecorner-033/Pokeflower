@@ -155,6 +155,16 @@ class LightAndShadowDecodeTest {
         }
     }
 
+    @Test fun `MAP - its own places have no region map, Hoenn's keep theirs`() {
+        val village = decodeNative("light_and_shadow", cfg).regionMapSectionId
+        val route = decodeNative("light_and_shadow_route", cfg).regionMapSectionId
+        assertNull(regionMapAt(village))
+        assertNotNull(regionMapAt(route))
+        // Every place of its own (0xD1 to 0xDD, WAIKAI BAY with them).
+        for (sec in 0xD1..0xDD) assertNull(sec.toString(16), regionMapAt(sec))
+        assertTrue((0xD1..0xDD).any { emeraldHack?.mapSecs?.get(it)?.startsWith("WAIKAI") == true })
+    }
+
     @Test fun `the curve to the next level`() {
         val lead = decodeNative("light_and_shadow", cfg).party[0]
         assertNotNull(expProgress(lead.species, lead.level, lead.exp))

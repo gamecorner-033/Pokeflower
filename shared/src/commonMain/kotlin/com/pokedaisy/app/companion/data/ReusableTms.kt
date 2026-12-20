@@ -157,7 +157,9 @@ object ReusableTms {
      * TMs and HMs as the items named two capitals and a number ("TM01", "MT01", "HM01": the TMs are the large group, the
      * HMs the small one using the TMs' routine), and the byte as the place in a record where every HM holds one value
      * with importance 1 in its low bits, the Balls hold importance 0 and each TM holds the HMs' value or that value
-     * without the bit. Where some TM lacks the bit at exactly one such place, those TMs are the sites; where none does
+     * without the bit. A hack may name its TMs after their moves and leave only its spare ones as "TM42" (Light and
+     * Shadow: "Swift"), so once the routine and the byte are known every item on that routine is a TM too, whatever its
+     * name. Where some TM lacks the bit at exactly one such place, those TMs are the sites; where none does
      * anywhere, the hack was built with reusable TMs ([Newer.builtIn]); anything less clear finds nothing.
      */
     internal fun readNewer(rom: LittleEndianReader): Newer {
@@ -231,11 +233,13 @@ object ReusableTms {
                 u8(at(1, o)).let { b -> b and 3 == 0 && (2..4).all { u8(at(it, o)) == b } }
         }
         if (places.isEmpty()) return NOT_NEWER
-        val differing = places.filter { o -> tms.any { u8(at(it, o)) != u8(at(hms[0], o)) } }
+        val machines = (1 until count).filter { word(at(it, 8)) == use && it !in hms }
+        fun lacks(k: Int, o: Int) = u8(at(hms[0], o)).let { h -> u8(at(k, o)) != h && u8(at(k, o)) or 1 == h }
+        val differing = places.filter { o -> machines.any { lacks(it, o) } }
         if (differing.isEmpty()) return Newer(emptyList(), builtIn = true)
         val place = differing.singleOrNull() ?: return NOT_NEWER
         val hm = rom.get(at(hms[0], place))
-        val sites = tms.filter { rom.get(at(it, place)) != hm }.map { k ->
+        val sites = machines.filter { lacks(it, place) }.map { k ->
             val a = ROM_BASE + at(k, place)
             Site(a, byteArrayOf(rom.get(at(k, place))), patchAt = a, patchValue = byteArrayOf(hm))
         }

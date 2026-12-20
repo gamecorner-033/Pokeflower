@@ -44,6 +44,7 @@ import com.pokedaisy.app.companion.data.AreaMap
 import com.pokedaisy.app.companion.data.AreaMaps
 import com.pokedaisy.app.companion.data.AreaMarkers
 import com.pokedaisy.app.companion.data.SnapshotView
+import com.pokedaisy.app.companion.data.areaMapFirst
 import com.pokedaisy.app.companion.data.gameCase
 import com.pokedaisy.app.companion.data.itemName
 import com.pokedaisy.app.companion.i18n.tk
@@ -110,13 +111,14 @@ object AreaMapChoice {
     private fun key(area: AreaMap.Area) = area.floors.firstOrNull()?.id
 
     /** [itemsLeft]: an item ball or hidden item on [here]'s floor is still there, which opens an indoor room on its AREA map
-     * under [MapOpensOn.AUTO]. The caller passes it false while [items] (SETTINGS > MAP ITEMS) is OFF ([rememberShowsArea]). */
-    fun showsArea(area: AreaMap.Area?, here: AreaMap.MapId, itemsLeft: Boolean = false): Boolean {
+     * under [MapOpensOn.AUTO]. The caller passes it false while [items] (SETTINGS > MAP ITEMS) is OFF ([rememberShowsArea]).
+     * [areaFirst]: a game whose AREA maps come first under AUTO everywhere. */
+    fun showsArea(area: AreaMap.Area?, here: AreaMap.MapId, itemsLeft: Boolean = false, areaFirst: Boolean = false): Boolean {
         if (area == null) return false
         val p = picked
         if (p != null && p.first == key(area)) return p.second
         return when (mode) {
-            MapOpensOn.AUTO -> area.opensOn(here) || (itemsLeft && !area.outdoor && area.indexOf(here) >= 0)
+            MapOpensOn.AUTO -> areaFirst || area.opensOn(here) || (itemsLeft && !area.outdoor && area.indexOf(here) >= 0)
             MapOpensOn.AREA -> true
             MapOpensOn.REGION -> false
         }
@@ -147,13 +149,14 @@ fun rememberPlayerArea(snapshot: SnapshotView): AreaMap.Area? {
  */
 @Composable
 fun rememberShowsArea(area: AreaMap.Area?, snapshot: SnapshotView, hasRegionMap: Boolean = true): Boolean {
-    // No region map to open on (a hack that never drew its own world's): the place's own map, whatever MAP OPENS ON says.
+    // No region map to open on (a hack that never drew its own world's, or a place off it): the place's own map, whatever
+    // MAP OPENS ON says.
     if (!hasRegionMap) return area != null
     val here = AreaMap.MapId(snapshot.mapGroup, snapshot.mapNum)
     val left = if (area != null && !area.outdoor) AreaMarkers.anyLeft(rememberAreaMarkers(here), snapshot.progress) else false
     var held by remember(here) { mutableStateOf(false) }
     LaunchedEffect(here, left) { if (left) held = true }
-    return AreaMapChoice.showsArea(area, here, AreaMapChoice.items && (left || held))
+    return AreaMapChoice.showsArea(area, here, AreaMapChoice.items && (left || held), areaFirst = snapshot.game.areaMapFirst)
 }
 
 @Composable

@@ -219,6 +219,18 @@ fun activeRegionMap(): RegionMapModel? {
 }
 
 /**
+ * [activeRegionMap] for a player standing in section [mapsec]: none in Light and Shadow's own places, which stand on no
+ * map of the game's (its one region map is Hoenn's, of no use there).
+ */
+fun regionMapAt(mapsec: Int): RegionMapModel? = activeRegionMap()?.takeIf {
+    activeGame != GameKind.LIGHT_AND_SHADOW || it.sections[mapsec]?.region in it.images.indices
+}
+
+/** Its AREA maps come first everywhere under MAP OPENS ON's AUTO, towns and routes too: Light and Shadow's world is mostly
+ * its own, so its Hoenn map is the second choice even where it has the place. */
+val GameKind?.areaMapFirst: Boolean get() = this == GameKind.LIGHT_AND_SHADOW
+
+/**
  * Platinum's Town Map (NdsArt rebuilds its pictures from the cart): its 30 x 30 blocks, 7 pixels each, start at screen
  * (22, -37) - the game centres a block's sprites on 7 * x + 25, 7 * z - 34 - which is (2, -37) in the picture, cropped
  * 20 pixels in from the left ([NdsArt.PLATINUM_MAP_CROP]). Its sections are the places (location names), named by the

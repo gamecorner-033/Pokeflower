@@ -104,7 +104,8 @@ import com.pokedaisy.app.companion.data.PokedexState
 import com.pokedaisy.app.companion.data.SlotVerdict
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.activeGame
-import com.pokedaisy.app.companion.data.activeRegionMap
+import com.pokedaisy.app.companion.data.areaMapFirst
+import com.pokedaisy.app.companion.data.regionMapAt
 import com.pokedaisy.app.companion.data.gameCase
 import com.pokedaisy.app.companion.data.speciesName
 import com.pokedaisy.app.companion.data.spriteAsset
@@ -1823,7 +1824,7 @@ internal fun rememberMiniMap(snapshot: SnapshotView): MiniMap {
     val gen = rememberArtGeneration()
     // A PC fan game's Town Map follows the region its player is in (PcTownMap.version).
     val pcVersion = if (snapshot.game.isPcGame) com.pokedaisy.app.companion.data.PcTownMap.version else 0
-    val model = remember(snapshot.game, gen, pcVersion) { activeRegionMap() }
+    val model = remember(snapshot.game, gen, pcVersion, snapshot.regionMapSectionId.takeIf { snapshot.game.areaMapFirst }) { regionMapAt(snapshot.regionMapSectionId) }
     val region = model?.sections?.get(snapshot.regionMapSectionId)?.region?.takeIf { it in model.images.indices }
     val bitmap = regionMapBitmap(region?.let { model.images[it] })
     val labelStyle = MapLabelStyle.of(snapshot.game)
@@ -2028,7 +2029,7 @@ private fun HudMapPanel(snapshot: SnapshotView, m: GbaTextMetrics, fly: FlyActio
     val titleM = rememberGbaTextMetrics()
     // The map's own shape (its screen without the border), so the title above it lines up with it.
     val gen = rememberArtGeneration()
-    val model = remember(snapshot.game, gen) { activeRegionMap() }
+    val model = remember(snapshot.game, gen, snapshot.regionMapSectionId) { regionMapAt(snapshot.regionMapSectionId) }
     val region = model?.sections?.get(snapshot.regionMapSectionId)?.region?.takeIf { it in model.images.indices } ?: 0
     val bitmap = regionMapBitmap(model?.images?.getOrNull(region))
     val aspect = remember(bitmap) { bitmap?.let { regionMapContentBounds(it) }?.let { it.width.toFloat() / it.height } ?: 1.5f }

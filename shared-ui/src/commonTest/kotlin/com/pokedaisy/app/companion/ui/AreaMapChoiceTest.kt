@@ -2,6 +2,7 @@ package com.pokedaisy.app.companion.ui
 
 import com.pokedaisy.app.companion.data.AreaMap
 import com.pokedaisy.app.companion.data.GameKind
+import com.pokedaisy.app.companion.data.areaMapFirst
 import kotlin.test.*
 
 /** SETTINGS > MAP OPENS ON and REGION MAP / AREA MAP's picks ([AreaMapChoice]). */
@@ -30,6 +31,18 @@ class AreaMapChoiceTest {
         assertEquals(listOf(false), kept)
         AreaMapChoice.pickItems(true)
         assertEquals(listOf(false, true), kept)
+    }
+
+    /** Light and Shadow: towns and routes open on the AREA map under AUTO too; the player's pick and REGION still win. */
+    @Test fun areaFirstOpensOutdoorsUnderAuto() {
+        assertFalse(AreaMapChoice.showsArea(town, id(5)))
+        assertTrue(AreaMapChoice.showsArea(town, id(5), areaFirst = true))
+        assertTrue(GameKind.LIGHT_AND_SHADOW.areaMapFirst && !GameKind.EMERALD.areaMapFirst)
+        AreaMapChoice.showRegion(town)
+        assertFalse(AreaMapChoice.showsArea(town, id(5), areaFirst = true))
+        AreaMapChoice.reset()
+        AreaMapChoice.load(MapOpensOn.REGION)
+        assertFalse(AreaMapChoice.showsArea(town, id(5), areaFirst = true))
     }
 
     /** Their heroes are their own: no Red or Brendan on the map, whichever retail ROM's heads were scanned. */

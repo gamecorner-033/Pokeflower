@@ -1596,9 +1596,11 @@ open class CompanionScreenshotTest {
     // Light and Shadow v2.0.4 (expansion 1.15.2, its own types): the headless new game and its scripted battle.
     private fun lightAndShadow(fixture: String, tab: String, controls: Boolean = false) = retail(fixture,
         com.pokedaisy.app.companion.data.NATIVE_LIGHT_AND_SHADOW, "Pokemon Light and Shadow (v2.0.4).gba",
-        GameKind.LIGHT_AND_SHADOW, tab, art = true, controls = controls, romText = "LIGHT_AND_SHADOW_ROM_TEXT")
+        GameKind.LIGHT_AND_SHADOW, tab, art = true, controls = controls, romText = "LIGHT_AND_SHADOW_ROM_TEXT", areaMap = tab == "MAP" || tab == "HOME")
     @Test fun lightAndShadowParty() = lightAndShadow("light_and_shadow", "PARTY")
     @Test fun lightAndShadowItems() = lightAndShadow("light_and_shadow", "ITEMS")
+    @Test fun lightAndShadowHome() = withHomeTab { lightAndShadow("light_and_shadow", "HOME") }
+    @Test fun lightAndShadowMapVillage() = lightAndShadow("light_and_shadow", "MAP")
     @Test fun lightAndShadowMap() = lightAndShadow("light_and_shadow_route", "MAP")
     @Test fun lightAndShadowDex() = lightAndShadow("light_and_shadow", "DEX")
     @Test fun lightAndShadowBattle() = lightAndShadow("light_and_shadow_battle", "BATTLE")
@@ -2264,6 +2266,7 @@ open class CompanionScreenshotTest {
         if (areaMap) com.pokedaisy.app.companion.data.AreaMap.MapId(v.mapGroup, v.mapNum).let { id ->
             com.pokedaisy.app.companion.data.AreaMaps.area(id)
             com.pokedaisy.app.companion.data.AreaMaps.image(id)
+            com.pokedaisy.app.companion.data.AreaMaps.miniImage(id)
         }
         DecompIconSource.reader = rom
         DecompIconSource.tables = cfg.iconTables

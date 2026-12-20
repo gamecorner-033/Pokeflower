@@ -85,7 +85,8 @@ import com.pokedaisy.app.companion.data.PlayerMapTile
 import com.pokedaisy.app.companion.data.RegionMapModel
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.activeGame
-import com.pokedaisy.app.companion.data.activeRegionMap
+import com.pokedaisy.app.companion.data.areaMapFirst
+import com.pokedaisy.app.companion.data.regionMapAt
 import com.pokedaisy.app.companion.data.flySpotName
 import com.pokedaisy.app.companion.data.gameCase
 import com.pokedaisy.app.companion.data.isDsGame
@@ -118,7 +119,9 @@ fun MapScreen(
     val gen = rememberArtGeneration()
     // RomRegionMap lands a hack's own map in the background and announces it as new art.
     // A PC fan game's map follows the region its player is in (PcTownMap.version).
-    val model = remember(snapshot.game, gen, com.pokedaisy.app.companion.data.PcTownMap.version) { activeRegionMap() }
+    val model = remember(snapshot.game, gen, com.pokedaisy.app.companion.data.PcTownMap.version, snapshot.regionMapSectionId.takeIf { snapshot.game.areaMapFirst }) {
+        regionMapAt(snapshot.regionMapSectionId)
+    }
     // A town, a route, a cave or a building (AreaMap.kt): the map SETTINGS > MAP OPENS ON picks first (under AUTO a
     // small indoor room with an item still on it opens on its AREA map), the other a button away.
     val area = rememberPlayerArea(snapshot)
