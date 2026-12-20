@@ -119,6 +119,8 @@ class FireOfSkyDecodeTest {
         val here = decodeNative("fire_of_sky_route", cfg)
         assertEquals(35 to 6, here.mapGroup to here.mapNum)
         assertEquals("MOUNTAIN PATH", emeraldHack?.mapSecs?.get(here.regionMapSectionId))
+        // The DEX's AREA names it too (it has no region map to take the name from).
+        assertEquals("MOUNTAIN PATH", sectionName(here.regionMapSectionId))
         val path = GuideRomSource.encounters(t, 35, 6)!!
         assertEquals(100, path.grass.sumOf { it.percent })
         assertTrue(path.grass.all { it.minLevel in 20..21 && it.maxLevel in 23..24 })

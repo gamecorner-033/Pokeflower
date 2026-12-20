@@ -104,6 +104,8 @@ class WildIndigoDecodeTest {
         val here = decodeNative("wild_indigo_route", cfg)
         assertEquals(76 to 0, here.mapGroup to here.mapNum)
         assertEquals("TWILIGHT PLATEAU", emeraldHack?.mapSecs?.get(here.regionMapSectionId))
+        // The DEX's AREA names it too (it has no region map to take the name from).
+        assertEquals("TWILIGHT PLATEAU", sectionName(here.regionMapSectionId))
         // Its FOREST (76.1): one Pokémon in the grass, one under the rocks, both level 50.
         val forest = GuideRomSource.encounters(t, 76, 1)!!
         assertEquals(listOf(Triple("Ursamajor", 50, 100)), forest.grass.map { Triple(speciesName(it.species), it.minLevel, it.percent) })

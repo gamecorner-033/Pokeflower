@@ -431,6 +431,11 @@ fun lookupLocation(regionMapSectionId: Int): LocationView {
     )
 }
 
+/** Section [mapsec]'s name, for a list of places rather than where the player stands: [lookupLocation]'s, else (a game
+ * with no region map) the one its ROM gives it. Blank = none known. */
+fun sectionName(mapsec: Int): String =
+    lookupLocation(mapsec).mapSecName.ifBlank { mappedExpansionText?.mapSecs?.get(mapsec).orEmpty() }
+
 /** An item's picture for a game that numbers its pictures apart from its items (a 3DS cart: the session sets it while
  * its game runs, and takes it away after); null = by item id under [activeItemSpriteDir]. */
 @kotlin.concurrent.Volatile var itemIconLookup: ((Int) -> String?)? = null
