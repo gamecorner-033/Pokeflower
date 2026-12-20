@@ -1,7 +1,7 @@
 # scripts/check_vita_copies.py --synced: the originals as vita/'s copies last followed them
 a48c40574a6b90a233731848ed6fb25ff846d1ab4a079e9b1e93ac5544f51e1d  3ds/core/pd_library.c
 ccef7b08cd3f26915af3cafb73b95e0d17b467a2c264c73f2105e55bc3b781ba  3ds/core/pd_library_draw.c
-33b70e2179503c7b00856aa582d8d765cd4d23a982d219d917575dd0e3f0065b  3ds/core/pd_library_saves.c
+d9a2c5463f1b393559d2aba32031a311a36fec3865e2c949b6c087b5005c33c3  3ds/core/pd_library_saves.c
 029feff3db6aec32ba37b91805a6154a6d44c1d970d20d4d225d31b243603cff  3ds/core/pd_library_top.c
 369be3e74d9550db24b6287d75c2fdd313bfa80a79fabccd8fdc1916de9691e9  3ds/host/pd_session.c
 59856970206c501ea41192ea73390baf14137c9f3771b369fb4a7d2d2b284609  3ds/host/pd_session.h

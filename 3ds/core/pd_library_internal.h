@@ -41,6 +41,8 @@ enum {
     // The save editor's tabs, pockets, its buttons, the rows of its lists (+ index) and their ◀ / ▶.
     HIT_TAB = 5100, HIT_POCKET = 5200, HIT_BUTTON = 5300, HIT_EDIT_ROW = 6000, HIT_EDIT_DEC = 6700, HIT_EDIT_INC = 7200,
     HIT_CHOICE = 7700,
+    // SAVE EDITOR's COLLECTION: its button on the game pick, its order and SHINY ONLY, its rows (+ row, up to 4800).
+    HIT_COLLECTION = 9000, HIT_COL_ORDER, HIT_COL_SHINY, HIT_COL_ROW = 10000,
 };
 
 // A list's scroll bar (the one on the page now): its track, drawn and dragged. [scroll] is the list's.

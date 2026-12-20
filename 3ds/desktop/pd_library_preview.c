@@ -706,6 +706,23 @@ int main(int argc, char** argv) {
     // pick-lists, BAG, TRAINER, the box menu, SAVE.
     tap_at(20, 3 + 45 + 20);
     shot("editor-pick");
+    // COLLECTION (Y): every save's Pokémon, by game then by level, then back to the game pick.
+    keys(PD_LIB_Y);
+    keys(0);
+    keys(0);
+    shot("collection");
+    keys(PD_LIB_X);
+    keys(PD_LIB_DOWN);
+    shot("collection-level");
+    keys(PD_LIB_A); // that save in the editor, on that Pokémon
+    shot("collection-open");
+    keys(PD_LIB_B); // back to the list
+    keys(0);
+    keys(0);
+    shot("collection-back");
+    keys(PD_LIB_X);
+    keys(PD_LIB_X);
+    keys(PD_LIB_B);
     int currentBox = current_box_of(0);
     keys(PD_LIB_A);
     shot("editor");
