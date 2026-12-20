@@ -219,6 +219,20 @@ static uint32_t topPx[TOP_W * TOP_H], bottomPx[320 * 240], all[TOP_W * TOP_H * 2
 static struct pd_library lib;
 static struct pd_settings lib_settings;
 
+// SETTINGS FILE: two files to IMPORT, nothing written.
+static bool preview_sf_export(void* ctx) { (void) ctx; return true; }
+static int preview_sf_files(void* ctx, char names[][96], char labels[][32], int max) {
+    (void) ctx;
+    static const char* const LABELS[] = { "2026-12-20", "BEFORE THE LAST IMPORT" };
+    int n = max < 2 ? max : 2;
+    for (int i = 0; i < n; i++) {
+        snprintf(names[i], 96, "pokedaisy-settings-%d.txt", i);
+        snprintf(labels[i], 32, "%s", LABELS[i]);
+    }
+    return n;
+}
+static bool preview_sf_import(void* ctx, const char* name) { (void) ctx; (void) name; return false; }
+
 static void shot(const char* name) {
     struct pd_canvas b, t;
     pd_canvas_init(&b, 320, 240, bottomPx);
@@ -374,7 +388,7 @@ static void dsed_trade_shots(void) {
     dsMode = 0;
     dsedMode = true;
     static const struct pd_library_host host = {
-        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "desktop", NULL, edit_text, NULL, true, NULL, NULL,
+        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "desktop", NULL, edit_text, NULL, true, NULL, NULL, NULL, NULL, NULL,
     };
     pd_settings_defaults(&lib_settings);
     pd_library_init(&lib, &lib_settings, &host);
@@ -437,7 +451,7 @@ static void dsed_shots(void) {
     dsMode = 0;
     dsedMode = true;
     static const struct pd_library_host host = {
-        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "desktop", NULL, edit_text, NULL, true, NULL, NULL,
+        NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "desktop", NULL, edit_text, NULL, true, NULL, NULL, NULL, NULL, NULL,
     };
     pd_settings_defaults(&lib_settings);
     pd_library_init(&lib, &lib_settings, &host);
@@ -580,6 +594,7 @@ int main(int argc, char** argv) {
     pd_settings_defaults(&settings);
     static struct pd_library_host host = {
         NULL, read_rom, read_save, write_saves, load_rom, read_card, settings_changed, cache_changed, "1.6.0 (3DS)", NULL, edit_text, read_ds_save, false, NULL, NULL,
+        preview_sf_export, preview_sf_files, preview_sf_import,
     };
     host.patchDir = getenv("PD_PATCH_DIR"); // PATCH A ROM's .bps files (none without it)
     pd_library_init(&lib, &settings, &host);
@@ -652,6 +667,18 @@ int main(int argc, char** argv) {
     keys(PD_LIB_A);
     shot("settings-pick");
     keys(PD_LIB_B);
+    // SETTINGS FILE (APP): EXPORT and the files to IMPORT, then back up to THEME.
+    int steps = 0;
+    for (const char* v; steps < 60; steps++) {
+        bool g;
+        int c;
+        if (!strcmp(lib_settings_label(&lib, lib.settingsSelected, &v, &g, &c), "SETTINGS FILE")) break;
+        keys(PD_LIB_DOWN);
+    }
+    keys(PD_LIB_A);
+    shot("settings-file");
+    keys(PD_LIB_B);
+    for (; steps > 0; steps--) keys(PD_LIB_UP);
     settings.darkMode = true;
     keys(PD_LIB_SELECT); // GAMES, dark
     shot("games-dark");

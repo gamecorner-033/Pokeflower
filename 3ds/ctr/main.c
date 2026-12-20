@@ -54,6 +54,7 @@
 #include "../../shared/src/commonMain/cpp/pk_call.h"
 #include "gpu.h"
 #include "../../shared/src/commonMain/cpp/pk_wide.h"
+#include "../host/pd_settings_layout.h"
 
 // The dev build keeps to a folder of its own: a test never touches the player's games and saves.
 #ifdef PD_DEV
@@ -1811,6 +1812,32 @@ static void lib_settings_changed(void* ctx) {
     pd_settings_save(&settings, SETTINGS_FILE);
     apply_volume();
 }
+#define SF_DIR "sdmc:" BASE_DIR
+
+// SETTINGS FILE (the library's SETTINGS > APP): pd_settings_layout.h's files.
+static bool lib_settings_export(void* ctx) {
+    (void) ctx;
+    pd_settings_file_use(&PD_SF_3DS);
+    char name[96];
+    return pd_settings_file_export(SF_DIR, SF_DIR, time(NULL), NULL, name, sizeof name) > 0;
+}
+
+static int lib_settings_files(void* ctx, char names[][96], char labels[][32], int max) {
+    (void) ctx;
+    int n = pd_settings_file_list(SF_DIR, names, max);
+    for (int i = 0; i < n; i++) pd_settings_file_label(names[i], labels[i], 32);
+    return n;
+}
+
+static bool lib_settings_import(void* ctx, const char* name) {
+    (void) ctx;
+    pd_settings_file_use(&PD_SF_3DS);
+    if (pd_settings_file_import(SF_DIR, SF_DIR, name) <= 0) return false;
+    pd_settings_load(&settings, SETTINGS_FILE);
+    if (!settings.statusBarSet) settings.statusBar = false;
+    apply_volume();
+    return true;
+}
 
 static struct pd_library library;
 static bool cacheDirty;
@@ -1905,6 +1932,7 @@ static bool pick_rom(char* out, size_t outLen) {
         .read_card = lib_read_card, .settings_changed = lib_settings_changed, .cache_changed = lib_cache_changed,
         .version = PD_VERSION " (3DS)", .edit_text = lib_edit_text, .read_ds_save = lib_read_ds_save,
         .patchDir = "sdmc:" ROM_DIR, // PATCH A ROM: its .bps files, and the patched game
+        .settings_export = lib_settings_export, .settings_files = lib_settings_files, .settings_import = lib_settings_import,
     };
     int n = list_roms(names);
     pd_library_init(&library, &settings, &host);

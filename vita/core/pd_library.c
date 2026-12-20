@@ -381,7 +381,7 @@ enum row {
     R_SOUND, R_VOLUME, R_MUTE, R_CLICK,
     R_BATTLE, R_STYLE, R_HINTS, R_INFO,
     R_FIELD, R_HUD, R_FLY,
-    R_APP, R_LANGUAGE, R_VERSION, R_DEV,
+    R_APP, R_LANGUAGE, R_SETTINGS_FILE, R_VERSION, R_DEV,
     R_ROWS,
     R_CORE, // not a SETTINGS row: the GAMES page's pick-list for the game under the cursor (X)
 };
@@ -407,6 +407,7 @@ static bool row_shown(const struct pd_library* l, int row) {
     if (row == R_COMPANION_VIEW || row == R_BACKGROUND || row == R_FRAME || row == R_CLICK) return lib_one_screen;
     if (row == R_DEV) return l->host && l->host->devLine;
     if (row == R_PATCH) return l->host && l->host->patchDir;
+    if (row == R_SETTINGS_FILE) return l->host && l->host->settings_export;
     return true;
 }
 
@@ -442,6 +443,7 @@ const char* lib_settings_choice(const struct pd_library* l, int row, int choice)
     case R_CORE: return pd_core_name(choice);
     case R_PATCH: return choice >= 0 && choice < l->patchCount ? l->patchNames[choice] : "";
     case R_LANGUAGE: return choice == 0 ? "AUTO" : pd_lang_name(choice - 1);
+    case R_SETTINGS_FILE: return lib_sf_choice(l, choice);
     default: return "";
     }
 }
@@ -493,6 +495,11 @@ const char* lib_settings_label(const struct pd_library* l, int row, const char**
         *value = pd_lang_label(s->language, text, sizeof text);
         *choices = 1 + PD_LANGS;
         return "LANGUAGE";
+    // SETTINGS FILE: EXPORT, then the files to IMPORT (pd_library_patch.c); after one, how it went.
+    case R_SETTINGS_FILE:
+        *value = l->sfStatus ? l->sfStatus : "";
+        *choices = lib_sf_choices(l);
+        return "SETTINGS FILE";
     case R_VERSION: *value = l->host && l->host->version ? l->host->version : ""; return "VERSION";
     case R_DEV:
         snprintf(text, sizeof text, "%s", l->host && l->host->devLine ? l->host->devLine : "");
@@ -519,6 +526,7 @@ void lib_settings_act(struct pd_library* l, int row) {
     const char* value;
     bool group;
     int choices;
+    if (real_row(l, row) == R_SETTINGS_FILE) lib_sf_scan(l); // IMPORT's list as it is now
     lib_settings_label(l, row, &value, &group, &choices);
     l->settingsSelected = row;
     int real = real_row(l, row);
@@ -568,6 +576,12 @@ void lib_settings_pick(struct pd_library* l, int choice) {
     case R_VOLUME: s->gameVolume = (choice + 1) * 20; break;
     case R_LANGUAGE: s->language = choice == 0 ? PD_LANG_AUTO : choice - 1; break;
     case R_PATCH: lib_patch_start(l, choice); return;
+    case R_SETTINGS_FILE:
+        if (lib_sf_pick(l, choice)) {
+            relist(l);
+            pd_look_apply(NULL, l->settings);
+        }
+        return;
     case R_CORE: {
         // The game's own pick, kept in the library's file (not the settings).
         struct pd_library_game* g = selected_game(l);

@@ -105,6 +105,8 @@ Your settings can go into one file to keep: handy before removing the app, or to
 
 The file holds your options, game buttons, hotkeys, cheats, the names you gave your games, your favorites and your folders. A folder the new device doesn't have is left at its default. Sign-ins and keys (RetroAchievements, cover art keys) are never put in it, so sign in again after an import. Your games, saves and save states aren't in it either: copy them over yourself, or keep your saves and save states in folders of your own (see [Saves, backups and save states](saves.md)).
 
+On the 3DS and the PS Vita it's in the library's `SETTINGS`, in the `APP` group: `EXPORT` writes the file into the PokeDaisy folder (`pokedaisy-settings-` and the day's date, `.txt`), and the files there are listed under it, newest first, with `BEFORE THE LAST IMPORT` last to go back. Copy one into another console's PokeDaisy folder and pick it there. It holds the settings, each game's own settings, the built-in cheats and your cheat files; never your games, saves or save states. The Android app reads only its own kind of file.
+
 ### Run setup again
 
 Open Settings (`SETTINGS` in the library, down the left or along the bottom) and tap `RUN SETUP` at the bottom, in the `APP` group. Setup opens over the library; `BACK` on the first step takes you back to Settings.

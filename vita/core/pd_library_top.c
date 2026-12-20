@@ -371,6 +371,7 @@ static void settings_top(struct pd_library* l, struct pd_canvas* c) {
         { "HUD", "The party and minimap over the overworld." },
         { "FLY STYLE", "SCENIC flies over the map, CLASSIC is the game's." },
         { "LANGUAGE", "The menus' language. AUTO follows the game, else the console's." },
+        { "SETTINGS FILE", "EXPORT keeps every setting, each game's own and your cheats in one file in the PokeDaisy folder. Pick one to put it back." },
         { "VERSION", "This build of PokeDaisy." },
         { "DEV LINK", "Where the dev tools reach this 3DS." },
     };

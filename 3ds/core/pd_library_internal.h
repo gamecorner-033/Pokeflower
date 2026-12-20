@@ -104,6 +104,11 @@ void lib_patch_start(struct pd_library* l, int which);
 void lib_patch_tick(struct pd_library* l);
 bool lib_patch_busy(const struct pd_library* l);
 const char* lib_patch_value(const struct pd_library* l);
+// SETTINGS FILE (pd_library_patch.c): the list read again, the row's pick-list, a pick (true = the settings changed).
+void lib_sf_scan(struct pd_library* l);
+int lib_sf_choices(const struct pd_library* l);
+const char* lib_sf_choice(const struct pd_library* l, int choice);
+bool lib_sf_pick(struct pd_library* l, int choice);
 void lib_saves_keys(struct pd_library* l, unsigned down);
 void lib_saves_tap(struct pd_library* l, int hit);
 void lib_saves_draw(struct pd_library* l, struct pd_canvas* c);

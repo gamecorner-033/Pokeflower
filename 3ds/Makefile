@@ -134,6 +134,15 @@ $(BUILD)/pd_library_patch_test: $(CORE_SRC) $(wildcard core/*.h) test/library_pa
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/library_patch_test.c -lm
 
+$(BUILD)/pd_settings_file_test: ../linux/settings_file.c ../linux/settings_file.h host/pd_settings_layout.h test/settings_file_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ ../linux/settings_file.c test/settings_file_test.c
+
+# make test-settings-file: SETTINGS FILE's files on the 3DS / Vita: what goes in, what an import changes and keeps.
+.PHONY: test-settings-file
+test-settings-file: $(BUILD)/pd_settings_file_test
+	$(BUILD)/pd_settings_file_test
+
 # make test-library-patch: PATCH A ROM in the library, the game found and the patched one written and listed.
 .PHONY: test-library-patch
 test-library-patch: $(BUILD)/pd_library_patch_test

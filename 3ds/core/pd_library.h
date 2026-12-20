@@ -95,6 +95,12 @@ struct pd_library_host {
     // PATCH A ROM (SETTINGS): the folder its .bps files are listed from, where the patched game is written too (the
     // library's key for a file there is its bare name). NULL = no PATCH A ROM.
     const char* patchDir;
+    // SETTINGS FILE (SETTINGS > APP): EXPORT writes every setting into one file (false = not written); the list is the
+    // ones there, newest first, with each one's row (its date, BEFORE THE LAST IMPORT); IMPORT puts one back and reloads
+    // the settings (false = not a settings file). NULL = no SETTINGS FILE.
+    bool (*settings_export)(void* ctx);
+    int (*settings_files)(void* ctx, char names[][96], char labels[][32], int max);
+    bool (*settings_import)(void* ctx, const char* name);
 };
 
 enum pd_library_page { PD_PAGE_GAMES, PD_PAGE_EDITOR, PD_PAGE_TRADE, PD_PAGE_SETTINGS, PD_PAGE_COUNT };
@@ -144,6 +150,10 @@ struct pd_library {
     const char* patchStatus;            // the row's value once one has ended ("DONE", why it failed), NULL = none
     char patchOut[96];                  // the patched game's file name
     struct pd_bps_stream* patchStream;  // while one is applied
+    // SETTINGS FILE: the files IMPORT lists (the host's names and their rows' labels), the row's value after one.
+    char sfNames[8][96], sfLabels[8][32];
+    int sfCount;
+    const char* sfStatus;
 };
 
 void pd_library_init(struct pd_library* l, struct pd_settings* settings, const struct pd_library_host* host);

@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1433] = {
+const struct pd_tr_entry pd_tr_table[1435] = {
     { "  HACK", { "  HACK", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL, NULL } },
     { "  SHINY", { "  SHINY", "  CHROMATIQUE", "  SCHILLERND", "  CROMATICO", "  VARIOCOLOR", "  BRILHANTE", "  BRILHANTE", NULL, NULL, NULL } },
@@ -331,6 +331,7 @@ const struct pd_tr_entry pd_tr_table[1433] = {
     { "EXPAND 1x (EXPERIMENTAL)", { "EXPAND 1x (EXPERIMENTAL)", "EXPAND 1x (EXPÉRIMENTAL)", "EXPAND 1x (EXPERIMENTELL)", "EXPAND 1x (SPERIMENTALE)", NULL, NULL, NULL, NULL, NULL, NULL } },
     { "EXPAND MENUS", { "EXPAND MENUS", "MENUS ÉTENDUS", "MENÜS ERWEITERN", "MENU ESPANSI", "AMPLIAR MENÚS", "EXPANDIR MENUS", "EXPANDIR MENUS", "メニューも ひろげる", "메뉴도 확장", "扩展菜单" } },
     { "EXPORT", { "EXPORT", "EXPORTER", "EXPORTIEREN", "ESPORTA", "EXPORTAR", "EXPORTAR", "EXPORTAR", "かきだす", "내보내기", "导出" } },
+    { "EXPORT keeps every setting, each game's own and your cheats in one file in the PokeDaisy folder. Pick one to put it back.", { "EXPORT keeps every setting, each game's own and your cheats in one file in the PokeDaisy folder. Pick one to put it back.", "EXPORTER garde tous les réglages, ceux de chaque jeu et vos codes dans un fichier du dossier PokeDaisy. Choisissez-en un pour le remettre.", "EXPORTIEREN legt alle Einstellungen, die jedes Spiels und deine Cheats in eine Datei im PokeDaisy-Ordner. Wähle eine, um sie zurückzuholen.", "ESPORTA mette tutte le impostazioni, quelle di ogni gioco e i tuoi trucchi in un file nella cartella PokeDaisy. Scegline uno per rimetterlo.", "EXPORTAR guarda todos los ajustes, los de cada juego y tus trucos en un archivo de la carpeta PokeDaisy. Elige uno para volver a ponerlo.", "EXPORTAR guarda todas as configurações, as de cada jogo e suas trapaças num arquivo da pasta PokeDaisy. Escolha um para trazê-lo de volta.", "EXPORTAR guarda todas as definições, as de cada jogo e as suas batotas num ficheiro da pasta PokeDaisy. Escolha um para o repor.", NULL, NULL, NULL } },
     { "Eggs and Bad Eggs aren't edited", { "Eggs and Bad Eggs aren't edited", "Les Œufs et les Œufs ratés ne se modifient pas", "Eier und Fehler-Eier werden nicht geändert", "Le Uova e le Uova Guaste non si modificano", "Los Huevos y los Huevos Malos no se editan", "Ovos e Ovos Ruins não são editados", "Ovos e Ovos Ruins não são editados", "タマゴと ダメタマゴは かえられません", "알과 불량 알은 바꿀 수 없어요", "蛋和坏蛋不能修改" } },
     { "Ends this hunt at %s, its shiny found.", { "Ends this hunt at %s, its shiny found.", "Termine cette chasse à %s, son chromatique trouvé.", "Beendet diese Jagd bei %s, das Schillernde gefunden.", "Chiude questa caccia a %s, con il cromatico trovato.", "Termina esta caza en %s, con su variocolor encontrado.", "Encerra esta caça em %s, com o brilhante encontrado.", "Termina esta caça em %s, com o brilhante encontrado.", "%sで この さがしを おえます。 いろちがいを みつけた きろくに なります。", "이 사냥을 %s에서 끝내요. 이로치를 찾은 걸로 남아요.", "在 %s 结束这次刷闪，记为已找到闪光。" } },
     { "Every Pokémon this Pokédex lists is caught.", { "Every Pokémon this Pokédex lists is caught.", "Tous les Pokémon de ce Pokédex sont attrapés.", "Alle Pokémon dieses Pokédex sind gefangen.", "Tutti i Pokémon di questo Pokédex sono catturati.", "Todos los Pokémon de esta Pokédex están atrapados.", "Todos os Pokémon desta Pokédex foram capturados.", "Todos os Pokémon desta Pokédex foram capturados.", "この ずかんの ポケモンは みんな つかまえました。", "이 도감의 포켓몬을 모두 잡았어요.", "这本图鉴列出的宝可梦都已捕获。" } },
@@ -695,6 +696,7 @@ const struct pd_tr_entry pd_tr_table[1433] = {
     { "NONE", { "NONE", "AUCUN", "KEINE", "NESSUNO", "NINGUNO", "NENHUM", "NENHUM", "なし", "없음", "无" } },
     { "NONE OF THESE", { "NONE OF THESE", "AUCUN DE CEUX-CI", "KEINES DAVON", "NESSUNO DI QUESTI", "NINGUNO DE ESTOS", "NENHUM DESTES", "NENHUM DESTES", "どれでもない", "해당 없음", "都不是" } },
     { "NORMAL", { "NORMAL", NULL, NULL, "NORMALE", NULL, NULL, NULL, "ふつう", "보통", "普通" } },
+    { "NOT A SETTINGS FILE", { "NOT A SETTINGS FILE", "PAS UN FICHIER DE RÉGLAGES", "KEINE EINSTELLUNGSDATEI", "NON È UN FILE DI IMPOSTAZIONI", "NO ES UN ARCHIVO DE AJUSTES", "NÃO É UM ARQUIVO DE CONFIGURAÇÕES", "NÃO É UM FICHEIRO DE DEFINIÇÕES", "せっていファイルでは ない", "설정 파일이 아니에요", NULL } },
     { "NOT AVAILABLE", { "NOT AVAILABLE", "INDISPONIBLE", "NICHT VERFÜGBAR", "NON DISPONIBILE", "NO DISPONIBLE", "INDISPONÍVEL", "INDISPONÍVEL", "りよう できません", "사용할 수 없음", "不可用" } },
     { "NOT CAUGHT", { "NOT CAUGHT", "NON CAPTURÉS", "UNGEFANGEN", "NON CATTURATI", "SIN CAPTURAR", "NÃO CAPTURADOS", "NÃO CAPTURADOS", "つかまえてない", "미포획", "未捕获" } },
     { "NOT IN A BATTLE", { "NOT IN A BATTLE", "PAS EN COMBAT", "NICHT IM KAMPF", "NON IN LOTTA", "NO EN COMBATE", "NÃO EM BATALHA", "NÃO EM BATALHA", "バトルちゅうは できない", "배틀 중에는 불가", "战斗中不可用" } },
@@ -1437,4 +1439,4 @@ const struct pd_tr_entry pd_tr_table[1433] = {
     { "{0} knows only one move.", { "{0} knows only one move.", "{0} ne connaît qu'une capacité.", "{0} kennt nur eine Attacke.", "{0} conosce una sola mossa.", "{0} solo conoce un movimiento.", "{0} só conhece um golpe.", "{0} só conhece um golpe.", "{0}は わざを 1つしか おぼえていない。", "기술이 하나뿐이에요: {0}", "{0} 只学会了一个招式。" } },
     { "{0}% BY NOW", { "{0}% BY NOW", "{0}% À CE STADE", "BISHER {0}%", "{0}% FINORA", "{0}% HASTA AHORA", "{0}% ATÉ AGORA", "{0}% ATÉ AGORA", "いままでに {0}%", "지금까지 {0}%", "至今 {0}%" } },
 };
-const int pd_tr_table_count = 1433;
+const int pd_tr_table_count = 1435;

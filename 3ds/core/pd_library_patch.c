@@ -197,3 +197,33 @@ void lib_patch_tick(struct pd_library* l) {
         l->dirty = true;
     }
 }
+
+// --- SETTINGS FILE: EXPORT, then the files to IMPORT, all done by the host (linux/settings_file.c with its own list). ---
+
+void lib_sf_scan(struct pd_library* l) {
+    l->sfCount = l->host && l->host->settings_files ? l->host->settings_files(l->host->ctx, l->sfNames, l->sfLabels, 8) : 0;
+    if (l->sfCount < 0) l->sfCount = 0;
+}
+
+int lib_sf_choices(const struct pd_library* l) {
+    return l->host && l->host->settings_export ? 1 + l->sfCount : 0;
+}
+
+const char* lib_sf_choice(const struct pd_library* l, int choice) {
+    if (choice == 0) return "EXPORT";
+    return choice > 0 && choice <= l->sfCount ? l->sfLabels[choice - 1] : "";
+}
+
+bool lib_sf_pick(struct pd_library* l, int choice) {
+    if (!l->host || !l->host->settings_export) return false;
+    if (choice == 0) {
+        l->sfStatus = l->host->settings_export(l->host->ctx) ? "SAVED" : "NOT SAVED";
+        lib_sf_scan(l);
+        return false;
+    }
+    if (choice < 1 || choice > l->sfCount) return false;
+    bool done = l->host->settings_import(l->host->ctx, l->sfNames[choice - 1]);
+    l->sfStatus = done ? "DONE" : "NOT A SETTINGS FILE";
+    lib_sf_scan(l);
+    return done;
+}
