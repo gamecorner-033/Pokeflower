@@ -1000,6 +1000,7 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_STATUS_BAR) {
         ui->settings->statusBar = !ui->settings->statusBar;
+        ui->settings->statusBarSet = true;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_PERF) {
         ui->settings->showPerf = !ui->settings->showPerf;

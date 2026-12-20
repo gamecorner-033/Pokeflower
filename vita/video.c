@@ -481,19 +481,26 @@ void video_draw_page(void) {
     end();
 }
 
-// The game's picture this frame, in the 400x240 (EXPAND's window, or the game in its view).
+static int topInset; // STATUS BAR's rows along the 400x240's top: the game is drawn in the rest
+
+void video_set_top_inset(int rows) {
+    topInset = rows;
+}
+
+// The game's picture this frame, in the 400x240 (EXPAND's window, or the game in its view), under STATUS BAR.
 static void picture_rect(int screenMode, float* u, float* v, float* w, float* h, float* s) {
+    const int room = TOP_H - topInset;
     if (widePx) {
         bool full = wideW >= TOP_W;
-        *s = full ? 1.0f : (float) TOP_H / wideH;
+        *s = full ? 1.0f : (float) room / wideH;
         *w = wideW * *s, *h = wideH * *s;
-        *u = (TOP_W - *w) / 2, *v = full ? (TOP_H - wideH) / 2.0f : 0;
+        *u = (TOP_W - *w) / 2, *v = topInset + (full ? (room - wideH) / 2.0f : 0);
     } else if (screenMode == PD_SCREEN_STRETCH) {
-        *s = 1, *u = *v = 0, *w = TOP_W, *h = TOP_H;
+        *s = 1, *u = 0, *v = (float) topInset, *w = TOP_W, *h = (float) room;
     } else {
-        *s = screenMode == PD_SCREEN_PIXEL ? 1.0f : screenMode == PD_SCREEN_SHARP_125 ? 1.25f : (float) TOP_H / gameH;
+        *s = screenMode == PD_SCREEN_PIXEL ? 1.0f : screenMode == PD_SCREEN_SHARP_125 ? 1.25f : (float) room / gameH;
         *w = gameW * *s, *h = gameH * *s;
-        *u = (TOP_W - *w) / 2, *v = (TOP_H - *h) / 2;
+        *u = (TOP_W - *w) / 2, *v = topInset + (room - *h) / 2;
     }
 }
 
@@ -596,8 +603,8 @@ static void draw_game(int screenMode) {
         // Fills the 400x240: two scales, drawn linearly from the 2x copy.
         float k = topRect.k;
         if (upload) put2x(game2xTex, gameBuf, gameW, gameH, VIDEO_GAME_STRIDE);
-        vita2d_draw_texture_part_scale(game2xTex, topRect.x, topRect.y, 0, 0, (float) (2 * gameW), (float) (2 * gameH),
-                                       TOP_W * k / (2 * gameW), TOP_H * k / (2 * gameH));
+        vita2d_draw_texture_part_scale(game2xTex, topRect.x, topRect.y + topInset * k, 0, 0, (float) (2 * gameW), (float) (2 * gameH),
+                                       TOP_W * k / (2 * gameW), (TOP_H - topInset) * k / (2 * gameH));
     } else {
         draw_picture(gameTex, game2xTex, gameBuf, VIDEO_GAME_STRIDE, gameW, gameH, u, v, s, upload);
     }

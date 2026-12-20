@@ -221,7 +221,8 @@ static void shot(const char* name) {
     unsigned coreW = GBA_W, coreH = GBA_H;
     session.core->desiredVideoDimensions(session.core, &coreW, &coreH);
     int sw = wide ? session.wideW : (int) coreW, sh = wide ? session.wideH : (int) coreH, stride = wide ? session.wideW : STRIDE;
-    int outH = wings ? sh : 240, outW = sw * outH / sh, x0 = (400 - outW) / 2, y0 = (240 - outH) / 2;
+    const int room = 240 - session.topInset; // STATUS BAR's rows at the top
+    int outH = wings ? sh : room, outW = sw * outH / sh, x0 = (400 - outW) / 2, y0 = session.topInset + (room - outH) / 2;
     for (int y = 0; y < outH; y++) {
         for (int x = 0; x < outW; x++) {
             if (x0 + x < 0 || x0 + x >= 400) continue; // EXPAND at 1.5x is a pixel wider at each side
@@ -767,6 +768,8 @@ static void command(char* line) {
             pd_settings_load(&settings, file);
         }
         settings.gameClock = !strcmp(key, "clock") ? atoi(value) : clock; // kept per game, not in the file
+        if (!strcmp(key, "statusbar")) settings.statusBarSet = true; // the row flipped
+        if (!settings.statusBarSet) settings.statusBar = false;
         pd_session_action(&session, PD_ACTION_SETTINGS_CHANGED);
         pd_session_settings_save(&session);
     } else if (!strcmp(cmd, "scope")) { // SETTINGS FOR flipped; scope reset = RESET THIS GAME
@@ -846,6 +849,7 @@ int main(int argc, char** argv) {
     mLogSetDefaultLogger(&silentLogger);
     outDir = argv[3];
     pd_settings_defaults(&settings);
+    settings.statusBar = false; // as the 3DS starts it (statusbarset)
     char savePath[1024];
     snprintf(savePath, sizeof(savePath), "%s/sim.sav", outDir);
     unlink(savePath);

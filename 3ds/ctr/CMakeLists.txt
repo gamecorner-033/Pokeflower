@@ -93,7 +93,7 @@ add_executable(pokedaisy.elf main.c gpu.c devlink.c rom_pager.c host.c twl.c dsb
     ../../shared/src/commonMain/cpp/pk_host.c ../../shared/src/commonMain/cpp/pk_call.c ../../shared/src/commonMain/cpp/pk_wide.c
     ${PD_GB_GLUE} ../../shared/src/commonMain/cpp/pk_cheats.c ../../shared/src/commonMain/cpp/pk_gb_field.c
     ../../shared/src/commonMain/cpp/pk_wide_gb.c ../../linux/fly.c ../../linux/flash.c ../../linux/flight.c ../../shared/src/commonMain/cpp/pk_flight.c ../../linux/tm_teach.c ../../linux/field_items.c ../../linux/gb_field.c ../../linux/wild.c ../../linux/hud.c
-    ../../linux/quick_menu.c ../../linux/kit_files.c ../../third_party/mgba/src/third-party/zlib/contrib/puff/puff.c)
+    ../../linux/quick_menu.c ../../linux/status_bar.c ../../linux/kit_files.c ../../third_party/mgba/src/third-party/zlib/contrib/puff/puff.c)
 target_include_directories(pokedaisy.elf PRIVATE
     "${MGBA_DIR}/include"
     "${MGBA_DIR}/src"

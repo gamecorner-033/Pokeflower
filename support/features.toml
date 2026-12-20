@@ -1661,8 +1661,8 @@ desktop = "yes"
 ds-melonds = "1.7.1"
 ds-dsperate = "no"
 desktop-3ds = "1.7.2"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 [[feature]]
 id = "performance"

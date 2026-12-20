@@ -176,6 +176,9 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         } else if (!strcmp(key, "statusbar")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->statusBar = on;
+        } else if (!strcmp(key, "statusbarset")) {
+            int on;
+            if (int_in(value, 0, 1, &on)) s->statusBarSet = on;
         } else if (!strcmp(key, "lcd")) {
             int on;
             if (int_in(value, 0, 1, &on)) s->lcdFilter = on;
@@ -297,6 +300,7 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->screenMode, s->ffSpeed, s->guideNotice, s->aspect, s->zoom, s->autoZoom ? 1 : 0,
             s->autoZoomText, s->autoZoomMenu, s->autoZoomBattle, s->autoZoomOther, s->wildOff ? 1 : 0, s->tabBar,
             s->hud ? 1 : 0, s->statusBar ? 1 : 0, s->hudHidden & ~(1 << PD_HUD_HEAL), s->quickGrid ? 1 : 0, s->lcdFilter ? 1 : 0);
+    fprintf(f, "statusbarset=%d\n", s->statusBarSet ? 1 : 0);
     fprintf(f, "hudheal=%d\nnoguidehints=%d\nwilduncaught=%d\n", s->hudHidden >> PD_HUD_HEAL & 1 ? 0 : 1, s->noGuideHints ? 1 : 0,
             s->wildUncaught ? 1 : 0);
     fprintf(f, "hudlayout=%d\nhudlook=%d\nhudsize=%d\n", s->hudLayout, s->hudLook, s->hudSize);

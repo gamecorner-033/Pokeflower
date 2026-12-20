@@ -1525,7 +1525,8 @@ static void run_game(const char* file) {
             video_set_companion(companionPx, compW, compH);
             drawUs += host_us() - drawStart;
         }
-        video_set_perf(perfPicture, session.perfRight - perfWidth, 3, settings.showPerf ? perfWidth : 0);
+        video_set_top_inset(session.topInset);
+        video_set_perf(perfPicture, session.perfRight - perfWidth, 3 + session.topInset, settings.showPerf ? perfWidth : 0);
         perfPicture = NULL;
         video_hold_game(pd_session_holds_frame(&session));
         if (session.wideReady) wide_join(); // its margins drawn
@@ -2048,6 +2049,8 @@ int main(void) {
     if (sceDisplayGetRefreshRate(&hz) >= 0 && hz > 50 && hz < 70) refreshHz = hz;
     mLogSetDefaultLogger(&silentLogger);
     pd_settings_load(&settings, SETTINGS_FILE);
+    // STATUS BAR takes rows from the game here: off until the player turns it on (the shared default is the desktop's).
+    if (!settings.statusBarSet) settings.statusBar = false;
     vita_settings_load();
     if (vitaSettings.oldBackground == 0 && !vitaSettings.hasPrefs) pd_one_screen.backgroundOff = true; // v0.7's switch
     video_set_backdrop(!pd_one_screen.backgroundOff);

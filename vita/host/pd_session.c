@@ -36,6 +36,7 @@
 #include "../../linux/flash.h"
 #include "../../linux/tm_teach.h"
 #include "../../linux/wild.h"
+#include "../../linux/status_bar.h"
 #include "../../3ds/core/pd_canvas.h"
 #include "../../3ds/core/pd_font.h"
 #include "../../3ds/core/pd_map.h"
@@ -961,6 +962,7 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     s->ui.barStyles = true;
     pd_font_size_set(1);
     s->host.hasPerf = true;
+    s->host.hasStatusBar = true; // STATUS BAR: a strip along the top screen's top, the game under it
     s->host.fullSettings = true;
     s->gbField = !gba && s->game.cfg ? gb_field_find(s->rom, s->romSize) : NULL;
     s->host.wildSupported = s->wildSwitch != 0 || s->gbField;
@@ -1102,6 +1104,12 @@ const uint32_t* pd_session_perf(unsigned fpsTenths, unsigned cpuPercent, int* w)
     return px;
 }
 
+// The rows STATUS BAR takes at the top screen's top: its setting on, a game up, and not with WINGS (whose panels carry the
+// place and the time already).
+static int status_inset(const struct pd_session* s) {
+    return s->host.hasStatusBar && s->settings && s->settings->statusBar && s->core && !pd_session_wings(s) ? PD_STATUS_H : 0;
+}
+
 // EXPAND's window (Linux's wide_window): SCREEN's scale makes EXPAND's size, ZOOM OUT one whole scale less: the 3DS's
 // 1.5x fills 400 x 240 with 266 x 160 of the game, 1x with all of it.
 static void wide_window(const struct pd_session* s, int aspect, int* w, int* h) {
@@ -1110,6 +1118,15 @@ static void wide_window(const struct pd_session* s, int aspect, int* w, int* h) 
     int fw = pk_wide_frame_w(), fh = pk_wide_frame_h();
     bool mid = mode == PD_SCREEN_SHARP_125;
     int x = whole ? PD_TOP_W : mid ? PD_TOP_W * 4 / 5 : PD_TOP_W * 2 / 3, y = whole ? PD_TOP_H : mid ? PD_TOP_H * 4 / 5 : PD_TOP_H * 2 / 3;
+    // STATUS BAR takes rows off the top: the window keeps the scale's height share of what's left, and the width that fills
+    // the screen at the scale it's then drawn at (a pixel past each side).
+    int inset = status_inset(s);
+    if (inset) {
+        int room = PD_TOP_H - inset;
+        y = whole ? room : mid ? room * 4 / 5 : room * 2 / 3;
+        if (y < fh) y = fh;
+        x = whole ? PD_TOP_W : PD_TOP_W * y / room + 2;
+    }
     if (x < fw) x = fw;
     if (y < fh) y = fh;
     *w = x - ((x - fw) & 1);
@@ -2141,6 +2158,29 @@ static void box_jobs(struct pd_session* s) {
     s->redraw = true;
 }
 
+// STATUS BAR (the app's GameStatusBar, linux/status_bar.c): the game's name and place, the money, the time and the battery,
+// a strip as wide as the game's picture along the top screen's top edge. A blocked game shows its name alone.
+static void status_strip(struct pd_session* s, int x, int w, time_t now) {
+    static uint32_t px[PD_TOP_W * PD_STATUS_H];
+    if (w < 40) return;
+    if (w > PD_TOP_W) w = PD_TOP_W;
+    for (int i = 0; i < w * PD_STATUS_H; i++) px[i] = QUICK_CLEAR;
+    struct pd_canvas c;
+    pd_canvas_init(&c, w, PD_STATUS_H, px);
+    char clock[8] = "";
+    const struct tm* t = localtime(&now);
+    if (t) strftime(clock, sizeof clock, "%H:%M", t);
+    bool read = !s->game.blocked && s->game.cfg && s->shown.valid;
+    const char* place = read ? pd_mapsec_name(&s->game, s->shown.mapsec) : NULL;
+    long money = read ? s->shown.money : -1;
+    struct status_bar_info info = { s->game.title, place, money >= 0 && money <= 9999999 ? (int) money : -1, clock,
+                                    s->host.batteryPct, s->host.charging };
+    pd_font_set(NULL, 0);
+    pd_font_size_set(1);
+    status_bar_draw(&c, &info);
+    for (int y = 0; y < PD_STATUS_H; y++) memcpy(overlayPx + y * PD_TOP_W + x, px + y * w, (size_t) w * 4);
+}
+
 static void overlay_clear(void) {
     for (int i = 0; i < PD_TOP_W * PD_TOP_H; i++) overlayPx[i] = QUICK_CLEAR;
 }
@@ -2184,6 +2224,7 @@ static int hud_wild_uncaught(const struct pd_game* g, const struct pd_snapshot* 
 }
 
 static int hud_hit(const struct pd_session* s, int x, int y) {
+    y -= s->topInset; // the HUD is drawn under STATUS BAR
     for (int i = s->hudHits.n - 1; i >= 0; i--) {
         const struct hud_hits* h = &s->hudHits;
         if (x >= h->at[i].x && x < h->at[i].x + h->at[i].w && y >= h->at[i].y && y < h->at[i].y + h->at[i].h) return h->at[i].id;
@@ -2314,8 +2355,16 @@ static void overlay_update(struct pd_session* s) {
     int mode = pd_session_screen(s);
     bool wide = s->wideKnown && aspect_now(s) != PD_ASPECT_ORIGINAL, pixel = mode == PD_SCREEN_PIXEL;
     bool mid = mode == PD_SCREEN_SHARP_125;
-    int picture = mode == PD_SCREEN_STRETCH || wide ? PD_TOP_W : pixel ? (int) gw : mid ? (int) gw * 5 / 4 : (int) gw * PD_TOP_H / (int) gh;
-    int pictureH = wide ? PD_TOP_H : pixel ? (int) gh : mid ? (int) gh * 5 / 4 : PD_TOP_H;
+    // STATUS BAR along the top: the game drawn in the rows under it (the host's picture goes by topInset too).
+    int inset = s->topInset = status_inset(s), room = PD_TOP_H - inset;
+    int picture = mode == PD_SCREEN_STRETCH ? PD_TOP_W : pixel ? (int) gw : mid ? (int) gw * 5 / 4 : (int) gw * room / (int) gh;
+    int pictureH = mode == PD_SCREEN_STRETCH ? room : pixel ? (int) gh : mid ? (int) gh * 5 / 4 : room;
+    if (wide) {
+        bool full = s->wideW >= PD_TOP_W;
+        picture = full ? s->wideW : s->wideW * room / (s->wideH ? s->wideH : 1);
+        pictureH = full ? s->wideH : room;
+        if (picture > PD_TOP_W) picture = PD_TOP_W;
+    }
     int gameRows = wide ? (pixel ? PD_TOP_H : mid ? PD_TOP_H * 4 / 5 : 160) : (int) gh;
     s->perfRight = (PD_TOP_W + picture) / 2 - 3;
     if (hud && !(s->settings->hudHidden & 1 << PD_HUD_MAP)) s->perfRight -= hud_compact_map_width() + 3;
@@ -2345,6 +2394,13 @@ static void overlay_update(struct pd_session* s) {
         key ^= hud_key(&s->game, &s->shown, &s->hud, hudSettings) ^ (flying ? 0x5A5Au : 0);
     }
     key = key * 31 + (uint32_t) picture;
+    // STATUS BAR's facts: its minute, the battery, the money and the place.
+    time_t now = inset ? time(NULL) : 0;
+    if (inset) {
+        key = key * 31 + (uint32_t) (now / 60) + 0x51u;
+        key = key * 31 + (uint32_t) (s->host.batteryPct + 1) * 2 + (uint32_t) s->host.charging;
+        key = key * 31 + (uint32_t) s->shown.money * 7 + (uint32_t) s->shown.mapsec;
+    }
     if (wings) key = key * 31 + s->wings.serial + 1;
     if (s->ui.keyFocus) key = key * 31 + 0x9E37u + (uint32_t) (s->oneScreen ? 0 : bob * 16 + s->stripeIn);
     for (const char* p = s->noticeFrames > 0 ? s->notice : ""; *p; p++) key = key * 33 + (uint8_t) *p;
@@ -2376,7 +2432,10 @@ static void overlay_update(struct pd_session* s) {
         s->hud.left = (PD_TOP_W - picture) / 2;
         s->hud.right = s->hud.left + picture;
         s->hudHits.n = 0;
-        s->overlayShown = hud_draw(&c, &s->game, &s->shown, &s->hud, hudSettings, s->oneScreen ? &s->hudHits : NULL);
+        // Under STATUS BAR: the HUD's canvas starts at its last row.
+        struct pd_canvas hc;
+        pd_canvas_init(&hc, PD_TOP_W, room, overlayPx + inset * PD_TOP_W);
+        s->overlayShown = hud_draw(&hc, &s->game, &s->shown, &s->hud, hudSettings, s->oneScreen ? &s->hudHits : NULL);
         // The buttons on the companion: the HUD fades back (hudAlpha 0.25).
         for (int i = 0; s->ui.keyFocus && i < PD_TOP_W * PD_TOP_H; i++) {
             uint32_t p = overlayPx[i], a = p >> 24 ? p >> 24 : 0xFF;
@@ -2386,16 +2445,21 @@ static void overlay_update(struct pd_session* s) {
     pd_font_set(gameFont, gameFontCount);
     if (!hud || s->quickOpen) s->hudHits.n = 0;
     if (s->ui.keyFocus && !s->oneScreen) {
-        int left = (PD_TOP_W - picture) / 2, bottom = (PD_TOP_H + pictureH) / 2;
+        int left = (PD_TOP_W - picture) / 2, bottom = inset + (room + pictureH) / 2;
         focus_stripe(&c, left, left + picture, bottom, pictureH, gameRows, bob, s->stripeIn);
         s->overlayShown = true;
     }
     if (s->noticeFrames > 0) {
         int w = pd_text_width(s->notice) + 12;
         int x = PD_TOP_W - w - 4;
-        pd_round_rect(&c, x, 4, w, 18, 2, 0xB8121620u);
-        pd_text(&c, x + 6, 4, s->notice, 0xF8F8F8, 0x303840);
+        pd_round_rect(&c, x, inset + 4, w, 18, 2, 0xB8121620u);
+        pd_text(&c, x + 6, inset + 4, s->notice, 0xF8F8F8, 0x303840);
         s->overlayShown = true;
+    }
+    if (inset) {
+        status_strip(s, (PD_TOP_W - picture) / 2, picture, now);
+        s->overlayShown = true;
+        pd_font_set(gameFont, gameFontCount);
     }
     quick_finish(&c);
 }

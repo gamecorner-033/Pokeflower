@@ -168,6 +168,8 @@ It starts off. On the companion, the row only shows while a DS or 3DS game is ru
 | `GAME` | Across the top of the game, exactly as wide as it. The game shrinks a little to make room. |
 | `COMPANION` | Over the companion's tabs on the bottom screen, so the game keeps its full size. |
 
+On the 3DS and the PS Vita it's `ON` or `OFF` (off to begin with): the strip runs along the top of the top screen, as wide as the game, and the game moves down under it. At 1x and 1.25x the game keeps its size; the bigger views shrink it a little. It stays off while the HUD's layout is `WINGS`, whose side panels already show the place and the time.
+
 The clock follows your device's 12 or 24 hour setting. Money shows for the games where PokeDaisy can read it.
 
 ![The status bar above the game, showing the game's name, the current town, money, the time and battery](shots/status-bar.png)

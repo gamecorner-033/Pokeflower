@@ -101,6 +101,7 @@ struct pd_settings {
     bool showPerf;   // FPS / CPU in the corner of the game (hosts with hasPerf)
     bool hud;        // HUD over the overworld (hosts with hasHud) ...
     bool statusBar;  // STATUS BAR over the game: its name / place / money, the time and the battery (hosts that draw it)
+    bool statusBarSet; // STATUS BAR was picked by the player: the 3DS and the Vita keep it off until then (statusbarset)
     int hudHidden;   // ... less these parts: a bit per enum pd_hud_part
     int hudLayout;   // enum pd_hud_layout (the app's FieldHudLayout)
     int hudLook;     // enum pd_hud_look (FieldHudLook)

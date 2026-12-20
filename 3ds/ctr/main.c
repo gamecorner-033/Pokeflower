@@ -1499,7 +1499,8 @@ static bool run_game_now(const char* file) {
 #endif
         }
         DEV_MARK(drawStart);
-        gpu_set_perf(perfPicture, session.perfRight - perfWidth, 3, settings.showPerf ? perfWidth : 0);
+        gpu_set_top_inset(session.topInset);
+        gpu_set_perf(perfPicture, session.perfRight - perfWidth, 3 + session.topInset, settings.showPerf ? perfWidth : 0);
         perfPicture = NULL;
         gpu_hold_game(pd_session_holds_frame(&session) || pd_draw_plan_holds(session.drawPlan));
         gpu_set_wide(session.wideReady ? pd_session_wide(&session) : NULL, session.wideW, session.wideH);
@@ -2116,6 +2117,8 @@ int main(void) {
     // Games start at SHARP 1.5x (pd_settings_defaults). 1.6.0 put EXPAND on as the default: everyone's moved to SHARP 1.5x
     // once (the user's call, 2026-11-17), and EXPAND stays one pick away in VIEW for whoever wants it back.
     pd_settings_load(&settings, SETTINGS_FILE);
+    // STATUS BAR takes rows from the game here: off until the player turns it on (the shared default is the desktop's).
+    if (!settings.statusBarSet) settings.statusBar = false;
     if (!settings.expandOff) {
         if (settings.aspect != PD_ASPECT_ORIGINAL) {
             host_log("VIEW moved from %s to SHARP 1.5x (once)", pd_aspect_name(settings.aspect));

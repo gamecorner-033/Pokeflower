@@ -35,6 +35,8 @@ struct mCore;
 // The top screen, where the overlay (QUICK MENU, HUD, notices) and EXPAND's window go.
 #define PD_TOP_W 400
 #define PD_TOP_H 240
+// STATUS BAR along the top screen's top edge: the game is drawn in the rows under it.
+#define PD_STATUS_H 20
 #define PD_GAME_STRIDE 240 // a GBA frame's own width, so EXPAND reads it without a copy
 
 // A player's buttons this loop: the GBA's (PD_KEY_*) and what the host maps to the app's own.
@@ -152,6 +154,7 @@ struct pd_session {
     bool lookWalking;
     const uint32_t* nextVideo;
     int perfRight;        // FPS / CPU's right edge: the picture's, left of the HUD's minimap
+    int topInset;         // the rows STATUS BAR takes at the top screen's top (0 = none): the game, FPS / CPU under it
     bool framePending;    // the core's run but the frame hasn't been waited for
     int wideW, wideH;     // ... this big, in game pixels
     int hudFieldFrames;
