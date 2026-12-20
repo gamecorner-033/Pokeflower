@@ -35,7 +35,6 @@ import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.MoveNumbers
 import com.pokedaisy.app.companion.data.MoveStats
 import com.pokedaisy.app.companion.data.MoveTexts
-import com.pokedaisy.app.companion.data.isN3ds
 import com.pokedaisy.app.companion.data.MoveView
 import com.pokedaisy.app.companion.data.TYPE_NONE
 import com.pokedaisy.app.companion.data.TypeMatchup
