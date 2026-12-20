@@ -2916,6 +2916,7 @@ static struct {
     uint32_t saveBlock1, sb1Pos;   // co-op presence: the SaveBlock1 pointer (the block itself where saveStatic) and pos's offset
     uint32_t avatarAlt;   // a game's own gPlayerAvatar where playerAvatar's usual places don't hold it (Dreamstone Mysteries, Journey)
     bool bannerSign;      // the map-name sign is expansion's Black / White banner ([textUp]; Dreamstone Mysteries)
+    bool oxygenGauge;     // a gauge of the game's own stays on BG0 while the player walks ([bg0Tiles]; Wild Indigo)
     bool saveStatic;
     int family;
     // The map's tiles, for the follower's reflection (followReflection): VMap, a cell's metatile bits, the primary
@@ -2975,6 +2976,7 @@ int pk_field_configure(uint32_t crc) {
     if (crc == 0x10dc853au) F.avatarAlt = 0x02004928;
     if (crc == 0x989e7d4bu) F.avatarAlt = F.objects + 0x260;   // Fire of Sky (its build orders EWRAM its own way)
     F.bannerSign = crc == 0xdc343b57u;   // seen on a Thor; no other game is checked for it (textUp)
+    F.oxygenGauge = crc == WILD_INDIGO_CRC;
     return F.locked != 0;
 }
 
@@ -4657,8 +4659,17 @@ static inline uint32_t lerp(uint32_t a, uint32_t b, int t) {
     return (a & 0xFF000000) | rb | g;
 }
 
+/** Wild Indigo's Oxygen gauge, up all the time away from its ship: a window of 8 x 2 tiles of its own at the top right,
+ * palette 13, its tiles numbered in a row. Told by its looks as well as its place: the START menu covers the same cells. */
+static bool oxygenTile(const uint8_t* map, int tx, int ty, int entry) {
+    const int x0 = 21, y0 = 2, w = 8, h = 2;
+    if (!F.oxygenGauge || tx < x0 || tx >= x0 + w || ty < y0 || ty >= y0 + h) return false;
+    return entry >> 12 == 13 && entry == le16(map + 2 * (y0 * 32 + x0)) + (ty - y0) * w + (tx - x0);
+}
+
 /** BG0's tiles outside the map-name popup's corner ([textUp]'s count), and [*middle] those between the top and bottom
- * [BANNER_ROWS]. */
+ * [BANNER_ROWS]. Wild Indigo's gauge ([oxygenTile]) isn't counted: read as a window, it stopped AUTO-RUN and kept the
+ * HUD off everywhere but on its ship (a player's report). */
 static int bg0Tiles(int* middle) {
     *middle = 0;
     if (!(io(0) & 0x100)) return 0;
@@ -4670,7 +4681,8 @@ static int bg0Tiles(int* middle) {
         for (int tx = 0; tx < 30; tx++) {
             if (ty < POPUP_ROWS && tx < POPUP_COLS) continue;
             int rx = ((hofs >> 3) + tx) & 31, ry = ((vofs >> 3) + ty) & 31;
-            if (le16(vram + scr + 2 * (uint32_t) (ry * 32 + rx)) & 0x3FF) row++;
+            int entry = le16(vram + scr + 2 * (uint32_t) (ry * 32 + rx));
+            if ((entry & 0x3FF) && !oxygenTile(vram + scr, rx, ry, entry)) row++;
         }
         n += row;
         if (ty >= BANNER_ROWS && ty < 20 - BANNER_ROWS) *middle += row;

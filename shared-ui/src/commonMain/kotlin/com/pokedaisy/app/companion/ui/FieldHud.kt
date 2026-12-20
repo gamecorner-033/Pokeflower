@@ -615,6 +615,8 @@ fun FieldHud(
     /** The touch controls' buttons (px, this box's): CORNERS' party, minimap and balls / buttons each move off them, the
      * least way that's clear, and stay in their corners where nothing's there (GitHub #493). */
     avoid: List<Rect> = emptyList(),
+    /** EXPAND's ZOOM step (1 = 1x): where the game's own gauge is, if it has one ([fieldGaugeRect]). */
+    zoom: Float = 1f,
     wild: List<HudWild>? = null,
     initialPanel: FieldHudPanel? = null,
     /** Bumped to close whatever panel is open (the QUICK MENU opening over it). */
@@ -773,7 +775,8 @@ fun FieldHud(
                             ) {
                                 // The buttons in the layout's own space: from the padded box's corner, before the scale.
                                 val oy = inT + padT
-                                val obstacles = avoid.map { Rect((it.left - inL) / scale, (it.top - oy) / scale, (it.right - inL) / scale, (it.bottom - oy) / scale) }
+                                val inTheWay = avoid + listOfNotNull(fieldGaugeRect(snapshot.game, boxW, boxH, frame, zoom))
+                                val obstacles = inTheWay.map { Rect((it.left - inL) / scale, (it.top - oy) / scale, (it.right - inL) / scale, (it.bottom - oy) / scale) }
                                 Box(Modifier.fillMaxSize().hudScale(scale)) {
                                     when (style.layout) {
                                         // (WINGS whose wings have no room between the touch controls' rows: CORNERS, clear of them.)

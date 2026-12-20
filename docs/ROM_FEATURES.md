@@ -2656,7 +2656,11 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     usual shape), and the far-off ones aren't drawn (most are roaming Pokémon, whose graphics ids aren't in the graphics table).
     WILD ENCOUNTERS: the switch 0x02037648, 3,900 frames of pacing in grass with none from it, a battle in the first steps without
     it; **the Pokémon you see walking about still start a battle when they touch you** (the engine's overworld encounters, not its
-    grass roll). PC anywhere is special 63. **FLY isn't the game's own, so there's no button**: no script of its world (groups 75 to
+    grass roll). Its Oxygen gauge (8 x 2 tiles on BG0 at the top right, up all the time away from the SHIP) read as an open window and
+    stopped AUTO-RUN and the HUD outdoors: `pk_wide.c`'s `oxygenTile` leaves it out (253 of 253 frames walked on the TWILIGHT PLATEAU
+    read as the free field, START and text boxes still as themselves), and the HUD's corners keep off it (`fieldGaugeRect`). PC
+    anywhere is special 63: its world has one PC tile group, in the MYSTERIOUS CAVE (map 77.11, opened there headless), and a catch
+    with a full party sends a Pokémon to it from the first battle on. **FLY isn't the game's own, so there's no button**: no script of its world (groups 75 to
     77) hands out the HM or marks a place visited, and with Fly taught by hand its party menu says it can't be used here. INSTANT
     TEXT, NO HMS NEEDED, EXP SHARE and LOW HP BEEP find their code in the ROM (not played through here); REUSABLE TMS doesn't. Its
     PokéNav still shows Emerald's Hoenn map, the SHIP in the middle of it (opened headless), which isn't its world: left out, so
