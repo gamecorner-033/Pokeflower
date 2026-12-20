@@ -140,6 +140,42 @@ class GbSaveRealTest {
         }
     }
 
+    /** GB_TRADE_OUT=<folder>: Red, Yellow, Gold and Crystal's saves after trades with each other, to boot as [editedSavesForTheGames]'. */
+    @Test
+    fun tradedSavesForTheGames() {
+        val out = System.getenv("GB_TRADE_OUT")?.let(::File) ?: return
+        out.mkdirs()
+        val sides = listOf(GbCart.RED, GbCart.YELLOW, GbCart.GOLD, GbCart.CRYSTAL).associateWith { cart ->
+            val sav = File(saves, roms.first { it.second == cart && (cart != GbCart.CRYSTAL || it.first.name.contains("(USA).gbc")) }.first.nameWithoutExtension + ".sav")
+            val ed = open(cart, sav.readBytes())
+            // A save too early in the story to trade: its flags as the story leaves them.
+            val d = ed.file.data
+            val l = cart.layout
+            fun flag(off: Int, n: Int, on: Boolean) { val o = off + n / 8; d[o] = (if (on) d[o].toInt() or (1 shl (n % 8)) else d[o].toInt() and (1 shl (n % 8)).inv()).toByte() }
+            if (l.gen == 1) flag(l.events, 0x25, true) else { flag(l.events, 0x1F, true); flag(l.events, 0x712, false); flag(l.dailyFlags, 3, false) }
+            TradeSide(cart.name, open(cart, ed.file.withData(d)), cart.code)
+        }
+        fun ed(c: GbCart) = sides.getValue(c).editor as GbSaveEditor
+        fun new(c: GbCart, species: Int, level: Int, moves: IntArray, item: Int = 0, nick: String? = null) =
+            GbTestSave.mon(ed(c).game, species, level, moves = moves, item = item, nick = nick, ot = "ASH", id = 4242)
+        fun give(c: GbCart, m: GbBoxMon): MonRef = MonRef.Pc(BoxSlot(0, ed(c).data.boxCountOf(0))).also { ed(c).putIncoming(it, m) }
+        // Into the party while it has room, else the first box.
+        fun send(a: GbCart, at: MonRef, b: GbCart) = GbTrade.send(sides.getValue(a), at, sides.getValue(b),
+            if (ed(b).data.partyCount < 6) MonRef.Party(5) else MonRef.Pc(BoxSlot(0, ed(b).data.boxCountOf(0))))
+        send(GbCart.RED, give(GbCart.RED, new(GbCart.RED, 64, 31, intArrayOf(93, 50))), GbCart.CRYSTAL)          // through the Time Capsule, evolving
+        send(GbCart.RED, give(GbCart.RED, new(GbCart.RED, 95, 22, intArrayOf(33), nick = "ROCKY")), GbCart.GOLD)
+        send(GbCart.CRYSTAL, give(GbCart.CRYSTAL, new(GbCart.CRYSTAL, 81, 27, intArrayOf(33, 84), item = 0x52)), GbCart.RED)   // STEEL back to ELECTRIC
+        send(GbCart.CRYSTAL, give(GbCart.CRYSTAL, new(GbCart.CRYSTAL, 95, 30, intArrayOf(33), item = 0x8F)), GbCart.GOLD)      // with a METAL COAT
+        send(GbCart.GOLD, give(GbCart.GOLD, new(GbCart.GOLD, 93, 28, intArrayOf(122))), GbCart.YELLOW)            // evolves in Gen 1
+        send(GbCart.YELLOW, give(GbCart.YELLOW, new(GbCart.YELLOW, 131, 40, intArrayOf(55, 45))), GbCart.RED)
+        for ((cart, side) in sides) {
+            val e = side.editor as GbSaveEditor
+            File(out, "${cart.name}.sav").writeBytes(e.build())
+            File(out, "${cart.name}.txt").writeText(describe(e).joinToString("\n"))
+            println("$cart ${e.data.partyMons.map { "${it.mon.nickname} L${it.level}" }}")
+        }
+    }
+
     /** GB_READBACK=<folder>: each `<CART>.after.sav` the game saved, read again and compared with what the edit left. */
     @Test
     fun theGamesSavedWhatTheEditsLeft() {
@@ -156,5 +192,64 @@ class GbSaveRealTest {
             if (off.isNotEmpty() || before.contentEquals(after)) wrong += name
         }
         assertEquals(emptyList<String>(), wrong)
+    }
+
+    /**
+     * The Time Capsule both ways against Crystal's own conversion (Link_PrepPartyData_Gen1, Link_ConvertPartyStruct1to2): all 151
+     * species with DVs, stat experience, items and PP of every kind. GB_LINK=<dir>: writes `link.txt`, mgba_dump's commands for a
+     * Crystal standing on the field; with that run's output there as `link.log`, compares every byte.
+     */
+    @Test
+    fun theTimeCapsuleAsCrystalDoesIt() {
+        val dir = System.getenv("GB_LINK")?.let(::File)
+        assumeTrue(dir != null && roms.isNotEmpty())
+        fun game(c: GbCart) = roms.first { it.second == c }.let { GbGameData.read(c, it.third)!! }
+        val red = game(GbCart.RED)
+        val crystal = game(GbCart.CRYSTAL)
+        val r = java.util.Random(151)
+        val name = ByteArray(11) { 0x50 }
+        fun bytes(size: Int) = ByteArray(size).also(r::nextBytes)
+        fun hex(b: ByteArray) = b.joinToString(" ") { "%02x".format(it) }
+        val gen2 = (1..151).map { s ->
+            val d = bytes(48).also { it[0] = s.toByte(); it[31] = (1 + r.nextInt(100)).toByte() }
+            for (i in 2..5) d[i] = (r.nextInt(166)).toByte()
+            GbBoxMon(crystal, d, name, name, s)
+        }
+        val gen1 = (1..151).map { s ->
+            val id = GbGameData.internalOf(s)
+            val d = bytes(44).also { it[0] = id.toByte(); it[33] = (1 + r.nextInt(100)).toByte() }
+            if (s % 2 == 0) d[7] = listOf(0x19, 0x2D, 0x32, 0x5A, 0x64, 0x78, 0x87, 0xBE, 0xC3, 0xDC, 0xFA, 0xFF, 0).random(kotlin.random.Random(s)).toByte()
+            GbBoxMon(red, d, name, name, id)
+        }
+        val log = File(dir, "link.log")
+        if (!log.isFile) {
+            File(dir, "link.txt").writeText(buildString {
+                gen2.chunked(6).forEach { six ->
+                    appendLine("gbpoke 1 dcd7 ${"%02x".format(six.size)} ${hex(ByteArray(six.size) { six[it].struct[0] })} ff")
+                    six.forEachIndexed { i, m -> appendLine("gbpoke 1 ${"%04x".format(0xDCDF + 48 * i)} ${hex(m.struct)}") }
+                    appendLine("gbfar 0a 4499 0 0 0 0")
+                    six.indices.forEach { appendLine("gbpeek 0 ${"%04x".format(0xC819 + 44 * it)} 2c") }
+                }
+                gen1.chunked(6).forEach { six ->
+                    six.forEachIndexed { i, m -> appendLine("gbpoke 0 ${"%04x".format(0xC813 + 44 * i)} ${hex(m.struct)}") }
+                    appendLine("gbfar 0a 468a 0 0 0 c813")
+                    six.indices.forEach { appendLine("gbpeek 1 ${"%04x".format(0xD288 + 48 * it)} 30") }
+                }
+            })
+            return
+        }
+        val out = log.readLines().filter { it.startsWith("gbpeek") }.map { l -> l.substringAfterLast(":").trim() }
+        assertEquals(302, out.size)
+        var wrong = 0
+        fun compare(what: String, ours: ByteArray, theirs: String, skip: Set<Int>) {
+            val b = theirs.split(' ').map { it.toInt(16).toByte() }
+            val at = ours.indices.filter { it !in skip && ours[it] != b[it] }
+            if (at.isNotEmpty()) { wrong++; println("$what: ${at.map { "$it: %02x game %02x".format(ours[it], b[it]) }}") }
+        }
+        // Gen 1's box level: the game leaves 0 there until the PC takes the Pokémon; ours is the level.
+        gen2.forEachIndexed { i, m -> compare("2 to 1, ${m.species}", GbTrade.toGen1(m, red).struct, out[i], setOf(3)) }
+        gen1.forEachIndexed { i, m -> compare("1 to 2, ${m.species}", GbTrade.toGen2(m, crystal).struct, out[151 + i], emptySet()) }
+        println("compared ${gen2.size + gen1.size} records, $wrong differ")
+        assertEquals(0, wrong)
     }
 }

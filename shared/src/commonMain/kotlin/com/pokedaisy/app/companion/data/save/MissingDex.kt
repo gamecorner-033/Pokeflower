@@ -68,6 +68,7 @@ object MissingDex {
             val regional = !editor.nationalDex && editor.game.regional.isNotEmpty()
             editor.dexSpecies().map { if (regional) editor.game.regional[it] to it else it to it }.sortedBy { it.first }
         }
+        is GbSaveEditor -> (1..editor.game.speciesCount).map { it to it }
         else -> emptyList()
     }
 
@@ -84,6 +85,7 @@ object MissingDex {
             ?.let { editor.caught(it) } == true
         is Gen4SaveEditor -> editor.caughtInDex(national)
         is Gen5SaveEditor -> editor.caughtInDex(national)
+        is GbSaveEditor -> editor.caughtInDex(national)
         else -> true
     }
 
@@ -148,6 +150,8 @@ object MissingDex {
                 (Gen4Trade.blocker(mon, src, to) ?: Gen4Trade.partyBlocker(src, at)) to Way.TRADE
             a is Gen5SaveEditor && b is Gen5SaveEditor ->
                 (Gen5Trade.blocker(mon, src, to) ?: Gen5Trade.partyBlocker(src, at)) to Way.TRADE
+            a is GbSaveEditor && b is GbSaveEditor ->
+                (GbTrade.blocker(mon, src, to) ?: GbTrade.partyBlocker(src, at)) to Way.TRADE
             a is Gen4SaveEditor && b is Gen5SaveEditor -> {
                 val why = if (at is MonRef.Party) tr("Poké Transfer takes Pokémon from the PC: put it in a box first")
                     else PokeTransfer.blocker(mon as Gen4BoxMon, a.game) ?: PokeTransfer.linkBlocker(a, src.label, b, to.label)

@@ -1631,8 +1631,8 @@ fun collection(setup: com.pokedaisy.app.companion.ui.CollectionState.() -> Unit 
     content
 }
 
-fun trade(setup: com.pokedaisy.app.companion.ui.TradeState.() -> Unit = {}): () -> (@Composable () -> Unit) = {
-    val state = tradeDemo().apply(setup)
+fun trade(gb: Boolean = false, setup: com.pokedaisy.app.companion.ui.TradeState.() -> Unit = {}): () -> (@Composable () -> Unit) = {
+    val state = (if (gb) gbTradeDemo(YELLOW, CRYSTAL) else tradeDemo()).apply(setup)
     val content: @Composable () -> Unit = { com.pokedaisy.app.companion.ui.SaveEditorText {
         com.pokedaisy.app.companion.ui.TradeScreen(
             state, com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(), onBack = {}, onSave = {}, iconsA = demoIcons, iconsB = demoIcons,
@@ -4348,6 +4348,10 @@ fun main(args: Array<String>) {
         Shot("trade-evolved", tw, th, td, trade { selA = pc(0, 21); selB = pc(0, 3) }) {
             onNodeWithText("SEND").performClick(); onNodeWithText("EVOLVE").performClick()
         },
+        // Two Game Boy saves: the Time Capsule takes a Kanto Pokémon, not an egg.
+        Shot("trade-gb", tw, th, td, trade(gb = true) { selA = pc(0, 8); selB = com.pokedaisy.app.companion.data.save.MonRef.Party(5) }),
+        Shot("trade-gb-refused", tw, th, td, trade(gb = true) { selA = pc(0, 19); selB = com.pokedaisy.app.companion.data.save.MonRef.Party(3) }),
+        Shot("trade-gb-phone", 1080, 2400, 2.625f, trade(gb = true) { selA = pc(0, 0); selB = pc(0, 0) }),
         Shot("trade-refused", tw, th, td, trade { selA = pc(0, 21); selB = pc(0, 5) }),
         Shot("trade-swap", tw, th, td, trade { selA = pc(0, 0); selB = pc(0, 0) }),
         // From FireRed's party to the end of Emerald's.

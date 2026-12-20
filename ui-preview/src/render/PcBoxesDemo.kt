@@ -115,6 +115,20 @@ fun tradeDemo(): TradeState {
     return TradeState(TradeSide("Pokémon FireRed", Gen3SaveEditor(fr), "BPRE"), TradeSide("Pokémon Emerald", Gen3SaveEditor(emerald), "BPEE"))
 }
 
+/** TRADE between two made-up Game Boy saves (Yellow and Crystal: the Time Capsule), both far enough in to trade. */
+fun gbTradeDemo(a: com.pokedaisy.app.companion.data.save.GbCart, b: com.pokedaisy.app.companion.data.save.GbCart): TradeState {
+    fun side(cart: com.pokedaisy.app.companion.data.save.GbCart): TradeSide {
+        val ed = gbDemoEditor(cart)
+        val d = ed.file.data
+        val l = ed.game.layout
+        val flag = if (ed.game.gen == 1) 0x25 else 0x1F
+        d[l.events + flag / 8] = (d[l.events + flag / 8].toInt() or (1 shl (flag % 8))).toByte()
+        val file = (com.pokedaisy.app.companion.data.save.GbSaveFile.parse(ed.file.withData(d), l) as com.pokedaisy.app.companion.data.save.GbSaveFile.Parsed.Ok).save
+        return TradeSide("Pokémon " + cart.name.lowercase().replaceFirstChar { it.uppercase() }, com.pokedaisy.app.companion.data.save.GbSaveEditor(file, ed.game), cart.code)
+    }
+    return TradeState(side(a), side(b))
+}
+
 /** PAL PARK's shots: the made-up FireRed save's PC beside the made-up HeartGold one (with its National Pokédex). */
 fun palParkDemo(): com.pokedaisy.app.companion.ui.PalParkState {
     val hg = com.pokedaisy.app.companion.data.save.Gen4SaveEditor(
