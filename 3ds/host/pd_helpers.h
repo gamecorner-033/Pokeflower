@@ -77,6 +77,7 @@ struct pd_helpers {
     // A Game Boy game's patches: found once (gbHave: which of them it has), in or out by a bit each.
     struct pd_gb_patches* gb;
     unsigned gbHave, gbIn;
+    bool gbGame; // a Game Boy game the companion reads, not a blocked one: its alerts and BOSS RETRY
 
     // The patches: their writes, and whether they're in.
     struct pd_rom_write beep[PD_QUIET_WRITES_MAX], poison[PD_QUIET_WRITES_MAX], ball[1], fish[PD_FISHING_WRITES],

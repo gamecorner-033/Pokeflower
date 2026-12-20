@@ -491,6 +491,10 @@ static void decode_battle(const struct pd_gb_config* g, const uint8_t* raw, stru
         b->moves[i] = raw[moves + i];
         b->pp[i] = raw[pp + i] & 0x3F;
     }
+    // Gen 2's shiny: DEF, SPEED and SPECIAL DVs 10, ATTACK's with its 2 bit (the battle struct's DVs at +6). Polished
+    // Crystal keeps its own shiny bit, Gen 1 has none.
+    if (g->gen == 2 && !g->polished)
+        b->shiny = (raw[6] & 0x0F) == 10 && raw[7] == 0xAA && (raw[6] >> 4 & 2);
 }
 
 static void add_item(struct pd_snapshot* s, int pocket, int id, int qty) {

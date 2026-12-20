@@ -5105,7 +5105,7 @@
     "3ds": {
      "gb": {
       "state": "yes",
-      "since": "1.6.0"
+      "since": "1.7.2"
      },
      "gba": {
       "state": "yes",
@@ -5232,7 +5232,7 @@
     "3ds": {
      "gb": {
       "state": "yes",
-      "since": "1.6.0"
+      "since": "1.7.2"
      },
      "gba": {
       "state": "yes",
@@ -6722,7 +6722,8 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
       "state": "yes",
@@ -6731,7 +6732,8 @@
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
       "state": "yes",
@@ -6852,7 +6854,8 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
       "state": "yes",
@@ -6861,7 +6864,8 @@
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
       "state": "yes",
@@ -7378,7 +7382,8 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
       "state": "yes",
@@ -7387,7 +7392,8 @@
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
       "state": "yes",

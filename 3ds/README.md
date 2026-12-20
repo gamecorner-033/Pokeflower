@@ -266,7 +266,8 @@ Target the **New 3DS / New 3DS XL / New 2DS XL** first; the original 3DS / 3DS X
   EASY FISHING and NO HMS NEEDED, each found in the cart's code and put in through mGBA's `GBPatch8` (`pk_cheats_patch`),
   all taken out and the wanted ones put back when one changes. The English carts' NO HMS NEEDED is the app's generated
   table (`core/pd_hm_free_gb_gen.c`, `tools/gen_hm_free_gb.py`); `make test-gb-patches` checks the places on the carts.
-  Not yet: EXP SHARE's MODERN and LEVEL CAP.
+  Not yet: EXP SHARE's MODERN and LEVEL CAP. SHINY ALERT (Gen 2: the battle read's DVs), UNCAUGHT ALERT and BOSS RETRY
+  run on the Game Boy games too.
 - **LOOK AROUND** on a New 3DS: the C-stick moves EXPAND's view (`core/pd_wide_look.c`, WideCamera.kt's rules), the sim's
   `cstick X Y` stands in for it.
 

@@ -342,9 +342,6 @@ In part:
 - [QUICK HATCH](party.md#quick-hatch): only in GBA games.
 - [WILD PIN](guide.md#pin-your-next-wild-encounter): only in GBA games.
 - [SHINY ODDS](controls.md#shiny-odds): only in GBA games.
-- [SHINY ALERT](controls.md#shiny-alert): only in GBA games.
-- [UNCAUGHT ALERT](controls.md#uncaught-alert): only in GBA games.
-- [BOSS RETRY](controls.md#boss-retry): only in GBA games.
 - [GAME CLOCK](controls.md#game-clock): Gold, Silver and Crystal only.
 - [GAME KITS](game-kits.md): only in GBA games.
 
@@ -375,8 +372,5 @@ In part:
 - [QUICK HATCH](party.md#quick-hatch): only in GBA games.
 - [WILD PIN](guide.md#pin-your-next-wild-encounter): only in GBA games.
 - [SHINY ODDS](controls.md#shiny-odds): only in GBA games.
-- [SHINY ALERT](controls.md#shiny-alert): only in GBA games.
-- [UNCAUGHT ALERT](controls.md#uncaught-alert): only in GBA games.
-- [BOSS RETRY](controls.md#boss-retry): only in GBA games.
 - [GAME CLOCK](controls.md#game-clock): Gold, Silver and Crystal only.
 - [GAME KITS](game-kits.md): only in GBA games.

@@ -830,7 +830,7 @@ ios = "1.6.2"
 desktop = { since = "1.7.0", systems = ["gba"] }
 ds-melonds = { since = "yes", state = "part", note = "Not in Black, White and their sequels." }
 ds-dsperate = { since = "yes", state = "part", note = "Not in Black, White and their sequels." }
-homebrew = { since = "1.6.0", systems = ["gb", "gba"] }
+homebrew = [{ since = "1.6.0", systems = ["gba"] }, { since = "1.7.2", systems = ["gb"] }]
 vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
@@ -850,7 +850,7 @@ ios = "1.6.2"
 desktop = { since = "1.7.0", systems = ["gba"] }
 ds-melonds = { since = "yes", note = "Black, White and their sequels keep their TMs by themselves." }
 ds-dsperate = { since = "yes", note = "Black, White and their sequels keep their TMs by themselves." }
-homebrew = { since = "1.6.0", systems = ["gb", "gba"] }
+homebrew = [{ since = "1.6.0", systems = ["gba"] }, { since = "1.7.2", systems = ["gb"] }]
 vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
@@ -1089,8 +1089,8 @@ desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 desktop-3ds = "1.7.2"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.7.2", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "uncaught-alert"
@@ -1110,8 +1110,8 @@ desktop = "no"
 ds-melonds = "no"
 ds-dsperate = "no"
 desktop-3ds = "no"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.7.2", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "always-catch"
@@ -1196,8 +1196,8 @@ desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 desktop-3ds = "1.7.2"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.7.2", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "undo-turn"

@@ -806,6 +806,16 @@ static void gb_exp_tick(struct pd_helpers* h) {
 
 static void gb_start(struct pd_helpers* h) {
     struct pd_game* g = h->game;
+    struct pd_host_info* host = h->host;
+    h->gbGame = g->kind == PD_GAME_GB && g->cfg && g->cfg->gb && !g->blocked;
+    if (h->gbGame) {
+        const struct pd_gb_config* gc = g->cfg->gb;
+        host->hasHelperRows = true;
+        // SHINY ALERT where the battle read knows shinies (Gen 2 by its DVs), UNCAUGHT ALERT where the Pokédex is read.
+        host->shinyAlertSupported = gc->gen == 2 && !gc->polished;
+        host->uncaughtAlertSupported = gc->dexCaught != 0;
+        host->bossRetrySupported = h->io.saveState != NULL;
+    }
     if (g->blocked || !h->rom || !h->io.gbPatch || g->kind != PD_GAME_GB) return;
     h->gb = malloc(sizeof *h->gb);
     if (!h->gb) return;
@@ -817,8 +827,6 @@ static void gb_start(struct pd_helpers* h) {
     for (int i = 0; i < GB_PATCHES; i++)
         if (gb_patch(h->gb, i)->count) h->gbHave |= 1u << i;
     if (!h->gb->expFlags) h->gbHave &= ~(1u << GB_EXP);
-    struct pd_host_info* host = h->host;
-    host->hasHelperRows = h->gbHave != 0;
     host->textSupported = (h->gbHave >> GB_TEXT) & 1;
     host->tmsSupported = (h->gbHave >> GB_TMS) & 1;
     host->lowHpBeepSupported = (h->gbHave >> GB_BEEP) & 1;
@@ -956,6 +964,12 @@ void pd_helpers_sample(struct pd_helpers* h, const struct pd_helper_now* now) {
     if (!h->host || h->game->blocked) return;
     spoil_tick(h, now);
     hunt_tick(h, now);
+    if (h->gbGame) {
+        alert_tick(h);
+        uncaught_tick(h);
+        boss_sample(h);
+        return;
+    }
     if (!h->on) return;
     alert_tick(h);
     uncaught_tick(h);
@@ -979,6 +993,7 @@ void pd_helpers_jobs(struct pd_helpers* h, const struct pd_helper_now* now) {
         hunts_write(h);
     }
     gb_sync(h); // a NUZLOCKE run started or ended
+    if (h->gbGame) boss_job(h);
     if (!h->on) return;
     patches_sync(h);
     cap_tick(h, now);
