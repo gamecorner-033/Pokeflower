@@ -855,6 +855,82 @@ static void find_patches(struct pd_helpers* h) {
                  pd_qol_ball_find(h->rom, h->romSize, cfg->completeWhenChoseItem, cfg->battlerControllerFuncs, &h->ballFns);
 }
 
+// --- CHEATS' BUILT IN (the app's BuiltInCheats, a GBA game's way): no code to find, the game's own memory as the companion
+// maps it, each this game's own (the "builtin" file) and only while CHEATS is ON. INFINITE HP: gBattleMons[0] / [2]'s HP
+// back to full each frame while above 0 (a hit bigger than its whole HP still knocks it out); INFINITE PP: a move's PP back
+// to what it had as the Pokémon came out; MAX MONEY: SaveBlock1's money held at the most the game allows, stored as the
+// game stores it (XOR the save's key), which its save keeps once the game saves. ---
+
+static void builtin_start(struct pd_helpers* h) {
+    const struct pd_config* cfg = h->game->cfg;
+    uint8_t can = 0;
+    if (h->on && cfg->battleMons) can |= PD_CHEAT_HP | PD_CHEAT_PP;
+    if (h->on && !cfg->moneyUnknown && cfg->saveBlock1Ptr && cfg->saveBlock2Ptr) can |= PD_CHEAT_MONEY;
+    h->host->builtInCheats = can;
+    h->builtIn = can ? (uint8_t) number_read(h, "builtin") & can : 0;
+    h->host->builtInOn = h->builtIn;
+    h->builtInKept[0] = h->builtInKept[1] = false;
+}
+
+static void builtin_flip(struct pd_helpers* h, int bit) {
+    if (!(h->host->builtInCheats & bit)) return;
+    h->builtIn ^= (uint8_t) bit;
+    h->host->builtInOn = h->builtIn;
+    number_write(h, "builtin", h->builtIn);
+    h->redraw = true;
+}
+
+static bool block(const struct pd_helpers* h, uint32_t at, uint32_t* out) {
+    const struct pd_config* cfg = h->game->cfg;
+    if (cfg->staticSaveBlocks) *out = at;
+    else if (!h->io.read(h->io.ctx, at, out, 4)) return false;
+    return *out >= 0x02000000u && *out < 0x04000000u;
+}
+
+static void builtin_tick(struct pd_helpers* h) {
+    if (!h->builtIn || !h->settings->cheats) return;
+    const struct pd_config* cfg = h->game->cfg;
+    const struct pd_snapshot* s = h->snap;
+    if (!s->valid || !s->inBattle) h->builtInKept[0] = h->builtInKept[1] = false;
+    if ((h->builtIn & (PD_CHEAT_HP | PD_CHEAT_PP)) && s->valid && s->inBattle) {
+        const struct pd_battle_layout* l = cfg->battleLayout ? cfg->battleLayout : &pd_battle_layout_vanilla;
+        uint8_t mon[256];
+        for (int k = 0; k < 2 && l->size <= (int) sizeof mon; k++) {
+            const uint32_t base = cfg->battleMons + (uint32_t) (k * 2) * (uint32_t) l->size;
+            if (!h->io.read(h->io.ctx, base, mon, (size_t) l->size)) continue;
+            if (!((mon[l->species] | mon[l->species + 1] << 8) & l->speciesMask)) continue;
+            if (h->builtIn & PD_CHEAT_HP) {
+                unsigned hp = mon[l->hp] | mon[l->hp + 1] << 8, max = mon[l->maxHp] | mon[l->maxHp + 1] << 8;
+                if (hp > 0 && hp < max) h->io.write(h->io.ctx, base + (uint32_t) l->hp, mon + l->maxHp, 2);
+            }
+            // A Pokémon switched in is another one: its PP as it came out is what's kept.
+            uint8_t who[10];
+            memcpy(who, mon + l->species, 2);
+            memcpy(who + 2, mon + l->moves, 8);
+            if (!h->builtInKept[k] || memcmp(who, h->builtInWho[k], sizeof who)) {
+                memcpy(h->builtInWho[k], who, sizeof who);
+                memcpy(h->builtInPp[k], mon + l->pp, 4);
+                h->builtInKept[k] = true;
+            }
+            if (!(h->builtIn & PD_CHEAT_PP)) continue;
+            uint8_t fixed[4];
+            bool low = false;
+            for (int m = 0; m < 4; m++) {
+                fixed[m] = mon[l->pp + m] > h->builtInPp[k][m] ? mon[l->pp + m] : h->builtInPp[k][m];
+                low |= fixed[m] != mon[l->pp + m];
+            }
+            if (low) h->io.write(h->io.ctx, base + (uint32_t) l->pp, fixed, 4);
+        }
+    }
+    uint32_t sb1, sb2, key = 0, money;
+    if ((h->builtIn & PD_CHEAT_MONEY) && block(h, cfg->saveBlock1Ptr, &sb1) && block(h, cfg->saveBlock2Ptr, &sb2) &&
+        (cfg->encryptionKeyOff < 0 || h->io.read(h->io.ctx, sb2 + (uint32_t) cfg->encryptionKeyOff, &key, 4)) &&
+        h->io.read(h->io.ctx, sb1 + cfg->moneyOff, &money, 4)) {
+        uint32_t want = (cfg->maxMoney ? cfg->maxMoney : 999999u) ^ key;
+        if (money != want) h->io.write(h->io.ctx, sb1 + cfg->moneyOff, &want, 4);
+    }
+}
+
 void pd_helpers_start(struct pd_helpers* h, struct mCore* core, struct pd_game* g, struct pd_ui* ui, struct pd_binput* in,
                       struct pd_host_info* host, struct pd_settings* settings, const struct pd_snapshot* snap,
                       const struct pd_boxes* boxes, bool itemsOk, bool healOk, const struct pd_helper_io* io) {
@@ -903,6 +979,7 @@ void pd_helpers_start(struct pd_helpers* h, struct mCore* core, struct pd_game* 
     host->battleCoachSupported = h->on && pd_move_effect_name(g, 1) != NULL;
     host->undoTurnSupported = host->bossRetrySupported = h->on && h->io.saveState;
     host->runningShoesSupported = false;
+    builtin_start(h);
     gb_start(h);
     const struct pd_makeover_io mio = { .ctx = h->io.ctx, .romWrite = h->io.romWrite, .repalette = h->io.repalette };
     pd_makeover_start(&h->makeover, core, g, h->io.lookDir, &mio, host);
@@ -959,6 +1036,7 @@ void pd_helpers_frame(struct pd_helpers* h, const struct pd_helper_now* now) {
     if (h->gb) gb_exp_tick(h);
     if (!h->on) return;
     exp_tick(h);
+    builtin_tick(h);
     shiny_tick(h, now);
     undo_tick(h);
 }
@@ -1028,6 +1106,7 @@ bool pd_helpers_action(struct pd_helpers* h, enum pd_action action) {
     case PD_ACTION_LAST_BALL: ball_throw(h); return true;
     case PD_ACTION_UNDO_TURN: h->undoAsk = true; return true;
     case PD_ACTION_BOSS_RETRY: h->retryAsk = true; return true;
+    case PD_ACTION_BUILTIN_CHEAT: builtin_flip(h, h->ui->actionSlot); return true;
     default: return false;
     }
 }

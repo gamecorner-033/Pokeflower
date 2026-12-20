@@ -251,6 +251,9 @@ static inline int pd_hud_pct(int size) {
     return size == PD_HUD_SMALL ? 50 : size == PD_HUD_NORMAL ? 70 : 60;
 }
 
+// CHEATS' BUILT IN cheats (pd_host_info.builtInCheats / builtInOn).
+enum { PD_CHEAT_HP = 1, PD_CHEAT_PP = 2, PD_CHEAT_MONEY = 4 };
+
 enum pd_action {
     PD_ACTION_NONE,
     PD_ACTION_TOGGLE_FF,
@@ -288,6 +291,7 @@ enum pd_action {
     PD_ACTION_RA_POPUPS,       // ACHIEVEMENT POPUPS / PROGRESS POPUPS: ui.actionSlot 0 / 1
     PD_ACTION_FRONT_ROW,       // one of the frontend's own rows (pd_host_info.front*) was pressed: ui.frontRow
     PD_ACTION_BOSS_RETRY,      // BOSS RETRY's RETRY: the lost trainer battle back at its start
+    PD_ACTION_BUILTIN_CHEAT,   // one of CHEATS' BUILT IN rows flipped: ui.actionSlot, its PD_CHEAT_* bit
     PD_ACTION_LAST_BALL,       // LAST BALL: ui.lastBallItem thrown, without the bag
     PD_ACTION_GAME_PICK,       // WHICH GAME IS THIS?: ui.gamePick, an index into pd_host_info.gameOptions (-1 = NONE OF THESE)
     PD_ACTION_GAME_KEEP,       // WRONG GAME?'s KEEP (or BACK): the pick stays, no longer doubted
@@ -372,6 +376,8 @@ struct pd_host_info {
     struct pd_state_slot slots[PD_STATE_SLOTS];
     bool undoSave, undoLoad; // STATES' UNDO has something to put back
     bool hasCheats;          // the game has a .cheats file
+    // CHEATS' BUILT IN rows (the app's BuiltInCheats): which this game can run and which are on (PD_CHEAT_* bits), kept per game.
+    uint8_t builtInCheats, builtInOn;
     bool hasRaPopups;        // the host's RetroAchievements client answers the popup switches
     int raPopups, raProgress; // ACHIEVEMENT POPUPS / PROGRESS POPUPS as the host has them
     // GAMEPLAY's game patches and the trade evolutions, for this game: 0 = N/A, 1 = offered, 2 = the game's own already (ON, greyed).

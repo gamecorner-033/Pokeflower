@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1430] = {
+const struct pd_tr_entry pd_tr_table[1433] = {
     { "  HACK", { "  HACK", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL, NULL } },
     { "  SHINY", { "  SHINY", "  CHROMATIQUE", "  SCHILLERND", "  CROMATICO", "  VARIOCOLOR", "  BRILHANTE", "  BRILHANTE", NULL, NULL, NULL } },
@@ -493,6 +493,8 @@ const struct pd_tr_entry pd_tr_table[1430] = {
     { "IMPORT SETTINGS FILE", { "IMPORT SETTINGS FILE", "IMPORTER UN FICHIER", "DATEI IMPORTIEREN", "IMPORTA UN FILE", "IMPORTAR ARCHIVO", "IMPORTAR ARQUIVO", "IMPORTAR FICHEIRO", "せってい ファイルを よみこむ", "설정 파일 가져오기", "导入设置文件" } },
     { "IN THE BAG", { "IN THE BAG", "DANS LE SAC", "IM BEUTEL", "NELLA BORSA", "EN LA MOCHILA", "NA MOCHILA", "NA MOCHILA", NULL, NULL, NULL } },
     { "INACTIVE", { "INACTIVE", "INACTIFS", "INAKTIV", "INATTIVE", "INACTIVAS", "INATIVOS", "INATIVAS", "ちょうせん していない", "비활성", "未进行" } },
+    { "INFINITE HP", { "INFINITE HP", "PV INFINIS", "UNENDLICH KP", "PS INFINITI", "PS INFINITOS", "PS INFINITO", "PS INFINITOS", "HP むげん", "HP 무한", "HP 无限" } },
+    { "INFINITE PP", { "INFINITE PP", "PP INFINIS", "UNENDLICH AP", "PP INFINITI", "PP INFINITOS", "PP INFINITO", "PP INFINITOS", "PP むげん", "PP 무한", "PP 无限" } },
     { "INFO", { "INFO", "INFOS", NULL, NULL, NULL, NULL, NULL, "じょうほう", "정보", "信息" } },
     { "INFO and SUGGESTIONS beside the buttons.", { "INFO and SUGGESTIONS beside the buttons.", "INFO et SUGGESTIONS à côté des boutons.", "INFO und VORSCHLÄGE neben den Tasten.", "INFO e SUGGERIMENTI accanto ai pulsanti.", "INFO y SUGERENCIAS junto a los botones.", "INFO e SUGESTÕES ao lado dos botões.", "INFO e SUGESTÕES ao lado dos botões.", NULL, NULL, NULL } },
     { "INSTANT TEXT", { "INSTANT TEXT", "TEXTE INSTANTANÉ", "SOFORTTEXT", "TESTO ISTANTANEO", "TEXTO INSTANTÁNEO", "TEXTO INSTANTÂNEO", "TEXTO INSTANTÂNEO", "もじ いっしゅん", "텍스트 즉시 표시", "瞬间文字" } },
@@ -611,6 +613,7 @@ const struct pd_tr_entry pd_tr_table[1430] = {
     { "MAP ITEMS", { "MAP ITEMS", "OBJETS SUR LA CARTE", "ITEMS AUF DER KARTE", "STRUMENTI SULLA MAPPA", "OBJETOS EN EL MAPA", "ITENS NO MAPA", "ITENS NO MAPA", "マップの どうぐ", "지도 도구", "地图道具" } },
     { "MAP OPENS ON", { "MAP OPENS ON", "CARTE AU DÉPART", "KARTE ZUERST", "MAPPA INIZIALE", "MAPA INICIAL", "MAPA INICIAL", "MAPA INICIAL", "さいしょの マップ", "처음 지도", "地图默认显示" } },
     { "MAX", { "MAX", NULL, NULL, NULL, "MÁX", "MÁX.", "MÁX.", NULL, "최대", "最大" } },
+    { "MAX MONEY", { "MAX MONEY", "ARGENT MAX", "MAX. GELD", "SOLDI AL MASSIMO", "DINERO MÁXIMO", "DINHEIRO MÁXIMO", "DINHEIRO MÁXIMO", "おかね さいだい", "돈 최대", "金钱最大" } },
     { "MAY FAINT", { "MAY FAINT", "K.O. POSSIBLE", "EVTL. K.O.", "FORSE K.O.", "PUEDE CAER", "PODE DESMAIAR", "PODE DESMAIAR", "たおれるかも", "쓰러질 수도", "可能倒下" } },
     { "ME", { "ME", "MOI", "ICH", "IO", "YO", "EU", "EU", "じぶん", "나", "我" } },
     { "MEDICINE", { "MEDICINE", "SOINS", "MEDIZIN", NULL, "MEDICINAS", "REMÉDIOS", "REMÉDIOS", "くすり", "회복약", "药品" } },
@@ -1434,4 +1437,4 @@ const struct pd_tr_entry pd_tr_table[1430] = {
     { "{0} knows only one move.", { "{0} knows only one move.", "{0} ne connaît qu'une capacité.", "{0} kennt nur eine Attacke.", "{0} conosce una sola mossa.", "{0} solo conoce un movimiento.", "{0} só conhece um golpe.", "{0} só conhece um golpe.", "{0}は わざを 1つしか おぼえていない。", "기술이 하나뿐이에요: {0}", "{0} 只学会了一个招式。" } },
     { "{0}% BY NOW", { "{0}% BY NOW", "{0}% À CE STADE", "BISHER {0}%", "{0}% FINORA", "{0}% HASTA AHORA", "{0}% ATÉ AGORA", "{0}% ATÉ AGORA", "いままでに {0}%", "지금까지 {0}%", "至今 {0}%" } },
 };
-const int pd_tr_table_count = 1430;
+const int pd_tr_table_count = 1433;

@@ -413,6 +413,9 @@ static void command(char* line) {
             if ((int) session.quick[i].action == atoi(args)) session.quickSel = i;
     } else if (!strcmp(cmd, "quick")) {
         quick_button();
+    } else if (!strcmp(cmd, "builtin") && sscanf(args, "%d", &a) == 1) { // a BUILT IN cheat's row flipped (PD_CHEAT_* bit)
+        session.ui.actionSlot = a;
+        pd_session_action(&session, PD_ACTION_BUILTIN_CHEAT);
     } else if (!strcmp(cmd, "ff") && sscanf(args, "%d", &a) == 1) {
         simFf = a != 0;
     } else if (!strcmp(cmd, "cstick") && sscanf(args, "%d %d", &a, &b) == 2) {

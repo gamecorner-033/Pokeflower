@@ -189,6 +189,7 @@ enum setting_row {
     SETTING_HUD_BTN,    // also NONE
     SETTING_PERF,      // hosts with hasPerf: flips in place
     SETTING_SPEED_CHIP, // hosts with hasSpeedChip: SPEED ON SCREEN, flips in place
+    SETTING_CHEAT_HP, SETTING_CHEAT_PP, SETTING_CHEAT_MONEY, // CHEATS' BUILT IN rows (pd_host_info.builtInCheats)
     SETTING_FF_TOGGLE,
     SETTING_GAME_SPEED,
     SETTING_VOLUME,

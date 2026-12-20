@@ -880,8 +880,16 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             else muted_row(c, ix, &y, iw, "WILD PIN", "N/A");
             if (host->nuzlockeSupported) setting(ui, c, ix, &y, iw, SETTING_NUZLOCKE, "NUZLOCKE", host->nuzlockeOn ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "NUZLOCKE", "N/A");
-            if (host->hasCheats) setting(ui, c, ix, &y, iw, SETTING_CHEATS, "CHEATS", st->cheats ? "ON" : "OFF");
+            if (host->hasCheats || host->builtInCheats) setting(ui, c, ix, &y, iw, SETTING_CHEATS, "CHEATS", st->cheats ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "CHEATS", "N/A");
+            // BUILT IN: cheats with no code, each this game's own, working while CHEATS is ON.
+            static const struct { int bit, row; const char* label; } BUILT_IN[] = {
+                { PD_CHEAT_HP, SETTING_CHEAT_HP, "INFINITE HP" }, { PD_CHEAT_PP, SETTING_CHEAT_PP, "INFINITE PP" },
+                { PD_CHEAT_MONEY, SETTING_CHEAT_MONEY, "MAX MONEY" },
+            };
+            for (int i = 0; i < 3; i++)
+                if (host->builtInCheats & BUILT_IN[i].bit)
+                    setting(ui, c, ix, &y, iw, BUILT_IN[i].row, BUILT_IN[i].label, host->builtInOn & BUILT_IN[i].bit ? "ON" : "OFF");
             // A host with FREE FLIGHT of its own has FLIGHT AREA above with FLY STYLE; one with TAKE OFF alone, here.
             if (host->hasFlightArea && !host->flightSupported) flight_area_row(ui, c, ix, &y, iw, st);
             group(c, ix, &y, "SCREEN");

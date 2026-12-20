@@ -12770,12 +12770,14 @@
     },
     "3ds": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "vita": {
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }

@@ -82,6 +82,10 @@ struct pd_helpers {
     struct pd_gb_patches* gb;
     unsigned gbHave, gbIn;
     bool gbGame; // a Game Boy game the companion reads, not a blocked one: its alerts and BOSS RETRY
+    // CHEATS' BUILT IN (PD_CHEAT_* bits): this game's, and each battler's PP as it came out (by species + moves).
+    uint8_t builtIn;
+    uint8_t builtInWho[2][10], builtInPp[2][4];
+    bool builtInKept[2];
     struct pd_makeover makeover;
 
     // The patches: their writes, and whether they're in.

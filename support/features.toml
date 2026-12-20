@@ -2210,8 +2210,8 @@ ios = "no"
 desktop = "no"
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = "no"
-vita = "no"
+homebrew = { since = "1.7.2", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "settings-file"

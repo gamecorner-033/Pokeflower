@@ -27,7 +27,7 @@ Some cheats need no code at all. In a GBA game whose battles and money the compa
 - `INFINITE PP`: your moves never run out of PP in battle.
 - `MAX MONEY`: your money stays at the most the game allows. Your save keeps it once you save in the game.
 
-Each one is off until you turn it on, works only while `CHEATS` is on, and belongs to the game you turned it on in. Like any cheat, it pauses [achievements](achievements.md) while it's on.
+Each one is off until you turn it on, works only while `CHEATS` is on, and belongs to the game you turned it on in. On the 3DS and the PS Vita the three rows sit under `CHEATS` in the companion's `SETTINGS`, for GBA games. Like any cheat, it pauses [achievements](achievements.md) while it's on.
 
 ## Add a code
 

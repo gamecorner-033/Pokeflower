@@ -1005,6 +1005,9 @@ static void act(struct pd_ui* ui, int id) {
     } else if (id == HIT_SETTING + SETTING_PERF) {
         ui->settings->showPerf = !ui->settings->showPerf;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id >= HIT_SETTING + SETTING_CHEAT_HP && id <= HIT_SETTING + SETTING_CHEAT_MONEY) {
+        ui->actionSlot = 1 << (id - HIT_SETTING - SETTING_CHEAT_HP);
+        ui->action = PD_ACTION_BUILTIN_CHEAT;
     } else if (id == HIT_SETTING + SETTING_SPEED_CHIP) {
         ui->settings->speedChip = !ui->settings->speedChip;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
