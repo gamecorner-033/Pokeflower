@@ -810,6 +810,8 @@ static void command(char* line) {
                o->quickHatchSupported, o->wildPinSupported, o->battleCoachSupported, o->undoTurnSupported, o->bossRetrySupported,
                o->gameClockSupported, o->spoilersSupported, o->huntSupported, h->missionsOk, h->shinyHunt, session.ui.undoTurns,
                session.ui.lastBallItem, session.ui.lastBallCount, session.ui.pinnedSpecies, session.noticeFrames > 0 ? session.notice : "");
+        if (h->gb) printf("helpers: game boy patches have %03X in %03X (text tms beep poison exp run catch fish hm, a bit each from the right)\n",
+                          h->gbHave, h->gbIn);
     } else if (!strcmp(cmd, "state")) {
         print_state();
     } else if (!strcmp(cmd, "expect")) {

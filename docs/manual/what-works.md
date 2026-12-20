@@ -318,7 +318,6 @@ In part:
 
 - **The companion:** [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [HINTS ON GAME](battle.md#hints-on-game), [BATTLE FOCUS](battle.md#battle-focus).
-- **Getting around:** [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [MIRAGE ISLAND](controls.md#mirage-island).
 - **Makeover:** [PLAYER LOOK](companion.md#player-look), [RIVAL LOOK](companion.md#rival-look), [TEXT LOOK](companion.md#text-look), [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game), [STATUS BAR](screen.md#status-bar), [FPS / CPU](screen.md#fps--cpu), [SPEED ON SCREEN](screen.md#speed-on-screen).
@@ -337,11 +336,7 @@ In part:
 - [ITEMS IN ONE PRESS](bag.md#using-an-item-from-the-companion): only in GBA games.
 - [MOVE POKéMON TO THE PC](boxes.md): only in GBA games.
 - [POKéMON CENTER](party.md#center-heal-relearn-forget-rename): only in GBA games.
-- [INSTANT TEXT](fast-forward.md#instant-text): only in GBA games.
-- [REUSABLE TMS](bag.md#reusable-tms): only in GBA games.
 - [AUTO REFILL](bag.md#auto-refill): only in GBA games.
-- [NO HMS NEEDED](controls.md#no-hms-needed): only in GBA games.
-- [EXP SHARE](controls.md#exp-share): only in GBA games.
 - [LEVEL CAP](controls.md#level-cap): only in GBA games.
 - [TRADE EVOS](party.md#trade-evolutions): only in GBA games.
 - [QUICK HATCH](party.md#quick-hatch): only in GBA games.
@@ -349,11 +344,7 @@ In part:
 - [SHINY ODDS](controls.md#shiny-odds): only in GBA games.
 - [SHINY ALERT](controls.md#shiny-alert): only in GBA games.
 - [UNCAUGHT ALERT](controls.md#uncaught-alert): only in GBA games.
-- [ALWAYS CATCH](controls.md#always-catch): only in GBA games.
-- [EASY FISHING](controls.md#easy-fishing): only in GBA games.
 - [BOSS RETRY](controls.md#boss-retry): only in GBA games.
-- [LOW HP BEEP](controls.md#low-hp-beep-and-field-poison): only in GBA games.
-- [FIELD POISON](controls.md#low-hp-beep-and-field-poison): only in GBA games.
 - [GAME CLOCK](controls.md#game-clock): Gold, Silver and Crystal only.
 - [GAME KITS](game-kits.md): only in GBA games.
 
@@ -361,7 +352,6 @@ In part:
 
 - **The companion:** [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [HINTS ON GAME](battle.md#hints-on-game), [BATTLE FOCUS](battle.md#battle-focus).
-- **Getting around:** [RUNNING SHOES](controls.md#running-auto-run-and-run-indoors).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [MIRAGE ISLAND](controls.md#mirage-island).
 - **Makeover:** [PLAYER LOOK](companion.md#player-look), [RIVAL LOOK](companion.md#rival-look), [TEXT LOOK](companion.md#text-look), [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [LOOK AROUND](screen.md#zoom-and-looking-around), [WINGS](hud.md#wings), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game), [STATUS BAR](screen.md#status-bar), [FPS / CPU](screen.md#fps--cpu), [SPEED ON SCREEN](screen.md#speed-on-screen).
@@ -379,11 +369,7 @@ In part:
 - [ITEMS IN ONE PRESS](bag.md#using-an-item-from-the-companion): only in GBA games.
 - [MOVE POKéMON TO THE PC](boxes.md): only in GBA games.
 - [POKéMON CENTER](party.md#center-heal-relearn-forget-rename): only in GBA games.
-- [INSTANT TEXT](fast-forward.md#instant-text): only in GBA games.
-- [REUSABLE TMS](bag.md#reusable-tms): only in GBA games.
 - [AUTO REFILL](bag.md#auto-refill): only in GBA games.
-- [NO HMS NEEDED](controls.md#no-hms-needed): only in GBA games.
-- [EXP SHARE](controls.md#exp-share): only in GBA games.
 - [LEVEL CAP](controls.md#level-cap): only in GBA games.
 - [TRADE EVOS](party.md#trade-evolutions): only in GBA games.
 - [QUICK HATCH](party.md#quick-hatch): only in GBA games.
@@ -391,10 +377,6 @@ In part:
 - [SHINY ODDS](controls.md#shiny-odds): only in GBA games.
 - [SHINY ALERT](controls.md#shiny-alert): only in GBA games.
 - [UNCAUGHT ALERT](controls.md#uncaught-alert): only in GBA games.
-- [ALWAYS CATCH](controls.md#always-catch): only in GBA games.
-- [EASY FISHING](controls.md#easy-fishing): only in GBA games.
 - [BOSS RETRY](controls.md#boss-retry): only in GBA games.
-- [LOW HP BEEP](controls.md#low-hp-beep-and-field-poison): only in GBA games.
-- [FIELD POISON](controls.md#low-hp-beep-and-field-poison): only in GBA games.
 - [GAME CLOCK](controls.md#game-clock): Gold, Silver and Crystal only.
 - [GAME KITS](game-kits.md): only in GBA games.

@@ -91,6 +91,7 @@ gen-check: ## The generators' --check, all but gen_gamedata.py (fast; test-quick
 	python3 3ds/tools/gen_experience.py --check
 	python3 3ds/tools/gen_save_tables.py --check
 	python3 3ds/tools/gen_engine_sites.py --check
+	python3 3ds/tools/gen_hm_free_gb.py --check
 	python3 libretro/gen_flight.py --check
 	python3 linux/dsperate/gen_data.py --check
 	python3 linux/n3ds/gen_icon_tables.py --check

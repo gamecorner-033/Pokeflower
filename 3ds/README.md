@@ -261,6 +261,12 @@ Target the **New 3DS / New 3DS XL / New 2DS XL** first; the original 3DS / 3DS X
   game's own file in `sdmc:/pokedaisy/games/`. SETTINGS FOR ALL GAMES / THIS GAME, EXPAND MENUS, TURBO A / B,
   the AREA map (its pictures only while the heap has room: `pd_area_set_budget`) and GAME KITS from
   `sdmc:/pokedaisy/kits/` (`linux/kit_files.c`). The PS Vita build gets the same (its session is a copy).
+- **The Game Boy games' helpers** (`core/pd_gb_patches.c`, the app's GbGamePatches.kt in C): INSTANT TEXT, REUSABLE TMS,
+  LOW HP BEEP, FIELD POISON, EXP SHARE (its FULL way, every party Pokémon marked in a battle), RUNNING SHOES, ALWAYS CATCH,
+  EASY FISHING and NO HMS NEEDED, each found in the cart's code and put in through mGBA's `GBPatch8` (`pk_cheats_patch`),
+  all taken out and the wanted ones put back when one changes. The English carts' NO HMS NEEDED is the app's generated
+  table (`core/pd_hm_free_gb_gen.c`, `tools/gen_hm_free_gb.py`); `make test-gb-patches` checks the places on the carts.
+  Not yet: EXP SHARE's MODERN and LEVEL CAP.
 - **LOOK AROUND** on a New 3DS: the C-stick moves EXPAND's view (`core/pd_wide_look.c`, WideCamera.kt's rules), the sim's
   `cstick X Y` stands in for it.
 

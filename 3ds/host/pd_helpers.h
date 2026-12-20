@@ -1,5 +1,6 @@
 // The companion's game helpers on a host of our own (pd_session.c: the 3DS, the Vita): GAMEPLAY's patches of the game's code
-// (NO HMS NEEDED, EXP SHARE, LEVEL CAP, LOW HP BEEP, FIELD POISON, ALWAYS CATCH, EASY FISHING), SHINY ODDS, WILD PIN, AUTO
+// (NO HMS NEEDED, EXP SHARE, LEVEL CAP, LOW HP BEEP, FIELD POISON, ALWAYS CATCH, EASY FISHING; a Game Boy game's own set,
+// pd_gb_patches.h, with INSTANT TEXT, REUSABLE TMS and RUNNING SHOES), SHINY ODDS, WILD PIN, AUTO
 // REFILL, SHINY ALERT, QUICK HATCH, POKéMON CENTER, LAST BALL, GAME CLOCK, UNDO TURN and BOSS RETRY, and what the companion keeps per game
 // (SPOILERS, SHINY HUNT, MISSIONS). The desktop core has the same in libretro/pd_libretro.c: keep the rules in step.
 //
@@ -14,6 +15,7 @@
 #include "../core/pd_binput.h"
 #include "../core/pd_boxes.h"
 #include "../core/pd_game.h"
+#include "../core/pd_gb_patches.h"
 #include "../core/pd_hunt.h"
 #include "../core/pd_missions.h"
 #include "../core/pd_qol.h"
@@ -43,6 +45,9 @@ struct pd_helper_io {
     // A state beside the game's own called [name]; the load can be taken back (UNDO LOAD). Never the save data.
     bool (*saveState)(void* ctx, const char* name);
     bool (*loadState)(void* ctx, const char* name);
+    // A Game Boy cart's patches (pk_cheats_patch at PD_GB_TAG + its offsets), and all of them taken out at once.
+    bool (*gbPatch)(void* ctx, const struct pd_gb_write* w);
+    void (*gbUnpatch)(void* ctx);
 };
 
 // How the game stands this frame.
@@ -69,6 +74,9 @@ struct pd_helpers {
     const uint8_t* rom;
     size_t romSize;
     bool gba, on; // on: a GBA game the companion reads, not a blocked one
+    // A Game Boy game's patches: found once (gbHave: which of them it has), in or out by a bit each.
+    struct pd_gb_patches* gb;
+    unsigned gbHave, gbIn;
 
     // The patches: their writes, and whether they're in.
     struct pd_rom_write beep[PD_QUIET_WRITES_MAX], poison[PD_QUIET_WRITES_MAX], ball[1], fish[PD_FISHING_WRITES],

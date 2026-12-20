@@ -113,7 +113,17 @@ bool pd_session_read(void* ctx, uint32_t addr, void* out, size_t len) {
 bool pd_session_write(void* ctx, uint32_t addr, const void* data, size_t len) {
     struct pd_session* s = ctx;
     if (s->game.kind == PD_GAME_GB) {
-        for (size_t i = 0; i < len; i++) s->core->busWrite8(s->core, addr + (uint32_t) i, ((const uint8_t*) data)[i]);
+        struct GB* gb = s->core->board;
+        for (size_t i = 0; i < len; i++) {
+            uint32_t a = addr + (uint32_t) i, bank = a >> 16, off = a & 0xFFFF;
+            uint8_t v = ((const uint8_t*) data)[i];
+            // A bank of WRAM's D000-DFFF (0x10000 * bank + the address), as gb_read takes it.
+            if (a >= 0x10000) {
+                if (!gb->memory.wram || bank > 7 || off < 0xD000 || off >= 0xE000) return false;
+                gb->memory.wram[bank * GB_SIZE_WORKING_RAM_BANK0 + off - 0xD000] = v;
+            } else
+                s->core->busWrite8(s->core, a, v);
+        }
         return true;
     }
     // armGBA and gpSP throw out code they compiled from RAM that changes.
@@ -424,6 +434,17 @@ bool pd_session_load_state(struct pd_session* s, int slot) {
 
 static bool help_rom_write(void* ctx, uint32_t addr, const uint8_t* data, int len) { return rom_write(ctx, addr, data, len); }
 
+// A Game Boy cart's patches go through mGBA's GBPatch8 (pk_cheats.c), the cart's own bytes kept for the hashes.
+static bool help_gb_patch(void* ctx, const struct pd_gb_write* w) {
+    struct pd_session* s = ctx;
+    return pk_cheats_patch(s->core, PK_GB_ROM_TAG + w->expectOff, w->expect, w->expectLen, PK_GB_ROM_TAG + w->off, w->value, w->len);
+}
+
+static void help_gb_unpatch(void* ctx) {
+    struct pd_session* s = ctx;
+    pk_cheats_unpatch(s->core);
+}
+
 static void help_show(void* ctx, const char* text, int frames) {
     struct pd_session* s = ctx;
     pd_session_show(s, text);
@@ -475,7 +496,8 @@ static void helpers_start(struct pd_session* s) {
     const struct pd_helper_io io = { .ctx = s, .read = pd_session_read, .write = pd_session_write, .romWrite = help_rom_write,
                                      .show = help_show, .ffOff = help_ff_off, .clock = help_clock,
                                      .path = s->files.gamePath ? help_path : NULL,
-                                     .saveState = s->files.statePath ? help_save_state : NULL, .loadState = help_load_state };
+                                     .saveState = s->files.statePath ? help_save_state : NULL, .loadState = help_load_state,
+                                     .gbPatch = help_gb_patch, .gbUnpatch = help_gb_unpatch };
     pd_helpers_start(&s->help, s->core, &s->game, &s->ui, &s->input, &s->host, s->settings, &s->snap, s->ui.boxes, s->itemsOk, s->healOk, &io);
 }
 

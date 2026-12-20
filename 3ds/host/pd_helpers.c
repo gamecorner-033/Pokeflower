@@ -738,9 +738,96 @@ void pd_helpers_end(struct pd_helpers* h) {
         spoil_write(h);
         hunts_write(h);
     }
+    if (h->gbIn && h->io.gbUnpatch) h->io.gbUnpatch(h->io.ctx); // the cart's own bytes back before its core goes
+    free(h->gb);
     free(h->shinyRoller);
     free(h->missions);
     memset(h, 0, sizeof *h);
+}
+
+// --- A Game Boy game's patches (pd_gb_patches.h): taken out all at once and the wanted ones put back in, as the app does ---
+
+enum { GB_TEXT, GB_TMS, GB_BEEP, GB_POISON, GB_EXP, GB_RUN, GB_CATCH, GB_FISH, GB_HM, GB_PATCHES };
+
+static const struct pd_gb_patch* gb_patch(const struct pd_gb_patches* p, int i) {
+    const struct pd_gb_patch* all[GB_PATCHES] = { &p->text, &p->tms, &p->beep, &p->poison, &p->exp, &p->run, &p->catchAll,
+                                                   &p->fish, &p->hm };
+    return all[i];
+}
+
+static unsigned gb_wanted(const struct pd_helpers* h) {
+    const struct pd_settings* st = h->settings;
+    unsigned w = 0;
+    if (st->instantText) w |= 1u << GB_TEXT;
+    if (st->reusableTms) w |= 1u << GB_TMS;
+    if (!st->lowHpBeep) w |= 1u << GB_BEEP;
+    if (!st->fieldPoison) w |= 1u << GB_POISON;
+    if (st->expShare) w |= 1u << GB_EXP;
+    if (st->runningShoes) w |= 1u << GB_RUN;
+    if (st->alwaysCatch && !h->host->nuzlockeOn) w |= 1u << GB_CATCH; // never in a NUZLOCKE run
+    if (st->easyFishing) w |= 1u << GB_FISH;
+    if (st->noHms) w |= 1u << GB_HM;
+    return w & h->gbHave;
+}
+
+static void gb_sync(struct pd_helpers* h) {
+    if (!h->gb || !h->io.gbPatch || !h->io.gbUnpatch) return;
+    unsigned want = gb_wanted(h);
+    if (want == h->gbIn) return;
+    if (h->gbIn) h->io.gbUnpatch(h->io.ctx);
+    h->gbIn = 0;
+    for (int i = 0; i < GB_PATCHES; i++) {
+        if (!(want & 1u << i)) continue;
+        const struct pd_gb_patch* p = gb_patch(h->gb, i);
+        bool all = true;
+        for (int k = 0; k < p->count && all; k++) all = h->io.gbPatch(h->io.ctx, &p->w[k]);
+        if (all) {
+            h->gbIn |= 1u << i;
+            continue;
+        }
+        // The cart's bytes weren't what the patch expects (another's there): this one is left out from now on.
+        h->gbHave &= ~(1u << i);
+        h->io.gbUnpatch(h->io.ctx);
+        h->gbIn = 0;
+        gb_sync(h);
+        return;
+    }
+}
+
+// EXP SHARE on the Game Boy: the participants byte marks every party Pokémon that can fight, each frame of a battle.
+static void gb_exp_tick(struct pd_helpers* h) {
+    const struct pd_snapshot* s = h->snap;
+    if (!(h->gbIn & 1u << GB_EXP) || !h->gb->expFlags || !s->valid || !s->inBattle) return;
+    uint8_t mask = 0, now;
+    for (int i = 0; i < s->partyCount && i < PD_PARTY_SIZE; i++)
+        if (!s->party[i].egg && s->party[i].species > 0 && s->party[i].hp > 0) mask |= (uint8_t) (1u << i);
+    if (mask && h->io.read(h->io.ctx, h->gb->expFlags, &now, 1) && now != mask) h->io.write(h->io.ctx, h->gb->expFlags, &mask, 1);
+}
+
+static void gb_start(struct pd_helpers* h) {
+    struct pd_game* g = h->game;
+    if (g->blocked || !h->rom || !h->io.gbPatch || g->kind != PD_GAME_GB) return;
+    h->gb = malloc(sizeof *h->gb);
+    if (!h->gb) return;
+    if (!pd_gb_patches_find(h->rom, h->romSize, g->sha1, h->gb)) {
+        free(h->gb);
+        h->gb = NULL;
+        return;
+    }
+    for (int i = 0; i < GB_PATCHES; i++)
+        if (gb_patch(h->gb, i)->count) h->gbHave |= 1u << i;
+    if (!h->gb->expFlags) h->gbHave &= ~(1u << GB_EXP);
+    struct pd_host_info* host = h->host;
+    host->hasHelperRows = h->gbHave != 0;
+    host->textSupported = (h->gbHave >> GB_TEXT) & 1;
+    host->tmsSupported = (h->gbHave >> GB_TMS) & 1;
+    host->lowHpBeepSupported = (h->gbHave >> GB_BEEP) & 1;
+    host->fieldPoisonSupported = (h->gbHave >> GB_POISON) & 1;
+    host->expShareSupported = (h->gbHave >> GB_EXP) & 1;
+    host->runningShoesSupported = (h->gbHave >> GB_RUN) & 1;
+    host->alwaysCatchSupported = (h->gbHave >> GB_CATCH) & 1;
+    host->easyFishingSupported = (h->gbHave >> GB_FISH) & 1;
+    host->noHmsSupported = (h->gbHave >> GB_HM) & 1;
 }
 
 static void find_patches(struct pd_helpers* h) {
@@ -806,6 +893,8 @@ void pd_helpers_start(struct pd_helpers* h, struct mCore* core, struct pd_game* 
     host->wildPinSupported = h->on && pd_wild_pin_game(g);
     host->battleCoachSupported = h->on && pd_move_effect_name(g, 1) != NULL;
     host->undoTurnSupported = host->bossRetrySupported = h->on && h->io.saveState;
+    host->runningShoesSupported = false;
+    gb_start(h);
 
     h->shinyHunt = host->shinyHuntCount = host->shinyAlertSupported ? number_read(h, "shiny") : 0;
     h->shinyAlertWas = settings->shinyAlert;
@@ -840,12 +929,14 @@ void pd_helpers_start(struct pd_helpers* h, struct mCore* core, struct pd_game* 
     ui->lastBallItem = ui->lastBallCount = 0;
     pin_clear(h);
     if (h->on) patches_sync(h);
+    gb_sync(h);
     h->redraw = false;
 }
 
 void pd_helpers_settings(struct pd_helpers* h) {
     if (!h->host) return;
     if (h->on) patches_sync(h);
+    gb_sync(h);
     if (h->settings->gameClock != h->clockSaved) {
         h->clockSaved = h->settings->gameClock;
         number_write(h, "clock", h->clockSaved);
@@ -854,6 +945,7 @@ void pd_helpers_settings(struct pd_helpers* h) {
 }
 
 void pd_helpers_frame(struct pd_helpers* h, const struct pd_helper_now* now) {
+    if (h->gb) gb_exp_tick(h);
     if (!h->on) return;
     exp_tick(h);
     shiny_tick(h, now);
@@ -886,8 +978,9 @@ void pd_helpers_jobs(struct pd_helpers* h, const struct pd_helper_now* now) {
         spoil_write(h);
         hunts_write(h);
     }
+    gb_sync(h); // a NUZLOCKE run started or ended
     if (!h->on) return;
-    patches_sync(h); // a NUZLOCKE run started or ended
+    patches_sync(h);
     cap_tick(h, now);
     if (now->frame % 30 == 0) refill_tick(h, now);
     hatch_job(h, now);

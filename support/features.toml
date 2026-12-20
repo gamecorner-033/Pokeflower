@@ -777,8 +777,8 @@ others = "varies"
 android = "1.6.2"
 ios = "1.7.0"
 desktop = "no"
-homebrew = "no"
-vita = "no"
+homebrew = "1.7.2"
+vita = "1.7.2"
 
 # ==== Quality of life ===============================================================================================
 
@@ -830,8 +830,8 @@ ios = "1.6.2"
 desktop = { since = "1.7.0", systems = ["gba"] }
 ds-melonds = { since = "yes", state = "part", note = "Not in Black, White and their sequels." }
 ds-dsperate = { since = "yes", state = "part", note = "Not in Black, White and their sequels." }
-homebrew = { since = "1.6.0", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.6.0", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "reusable-tms"
@@ -850,8 +850,8 @@ ios = "1.6.2"
 desktop = { since = "1.7.0", systems = ["gba"] }
 ds-melonds = { since = "yes", note = "Black, White and their sequels keep their TMs by themselves." }
 ds-dsperate = { since = "yes", note = "Black, White and their sequels keep their TMs by themselves." }
-homebrew = { since = "1.6.0", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.6.0", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "auto-refill"
@@ -896,8 +896,8 @@ ios = "1.6.2"
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.2"
 ds-dsperate = "no"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.7.2", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "exp-share"
@@ -918,8 +918,8 @@ ios = "1.6.2"
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "no"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.7.2", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "level-cap"
@@ -1133,8 +1133,8 @@ ios = "1.7.2"
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.7.2", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "easy-fishing"
@@ -1155,8 +1155,8 @@ ios = "1.7.2"
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.7.2", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "mirage-island"
@@ -1242,8 +1242,8 @@ ios = [
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.7.2", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "field-poison"
@@ -1271,8 +1271,8 @@ ios = [
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "no"
 ds-dsperate = "no"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = { since = "1.7.2", systems = ["gb", "gba"] }
+vita = { since = "1.7.2", systems = ["gb", "gba"] }
 
 [[feature]]
 id = "game-clock"
