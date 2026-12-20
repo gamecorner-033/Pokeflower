@@ -1085,9 +1085,11 @@ private fun FlyList(model: RegionMapModel?, targets: com.pokedaisy.app.companion
                         val mapsec = targets.destinations[i]
                         // A DS game's destinations are its fly spots (spawn ids), named by their town.
                         val ds = if (activeGame.isDsGame) com.pokedaisy.app.companion.data.gen4ConfigFor(activeGame)?.flySpotName(mapsec) else null
-                        val s = if (ds != null) null else model?.sections?.get(mapsec)
+                        // A town's second landing spot (Ever Grande's POKéMON LEAGUE) goes by the game's own name for it.
+                        val part = if (ds != null) null else targets.partNames[mapsec]
+                        val s = if (ds != null) null else model?.sections?.get(com.pokedaisy.app.companion.data.flyMapsecOf(mapsec))
                         OptionLine(
-                            gameCase(placeText(ds ?: s?.name ?: "#$mapsec")), s?.takeIf { it.region > 0 && model != null }?.let { regionName(model!!.images, it.region) },
+                            gameCase(placeText(ds ?: part ?: s?.name ?: "#$mapsec")), s?.takeIf { it.region > 0 && model != null }?.let { regionName(model!!.images, it.region) },
                             selected = false, m, labelWeight = 0.62f, divider = true, stripe = i % 2 == 1,
                         ) { onPick(mapsec) }
                     }
