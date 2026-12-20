@@ -32,6 +32,7 @@ REGION = {
     "recharged_emerald": ("RE_REGION_GFX", "RE_REGION_PAL", "RE_REGION_MAP", 112, 0), "imperium": ("IMP_REGION_GFX", "EM_REGION_PAL", "IMP_REGION_MAP", 112, 0),
     "mariomon": ("MM_REGION_GFX", "MM_REGION_PAL", "MM_REGION_MAP", 112, 0), "wishes": ("WSH_REGION_GFX", "WSH_REGION_PAL", "WSH_REGION_MAP", 112, 0),
     "quetzal_kanto": ("QTZ_KANTO_GFX", "QTZ_REGION_PAL", "QTZ_KANTO_MAP", 112, 0), "quetzal_sevii123": ("QTZ_SEVII123_GFX", "QTZ_REGION_PAL", "QTZ_SEVII123_MAP", 112, 0),
+    "hoenn": ("EM_REGION_GFX", "EM_REGION_PAL", "EM_REGION_MAP", 112, 0), "quetzal_johto": ("QTZ_JOHTO_GFX", "EM_REGION_PAL", "QTZ_JOHTO_MAP", 112, 0),
     "quetzal_sevii45": ("QTZ_SEVII45_GFX", "QTZ_REGION_PAL", "QTZ_SEVII45_MAP", 112, 0), "quetzal_sevii67": ("QTZ_SEVII67_GFX", "QTZ_REGION_PAL", "QTZ_SEVII67_MAP", 112, 0),
     "tr3_kanto": ("TR3_KANTO_GFX", "TR3_KANTO_PAL", "TR3_KANTO_MAP", 112, 0), "tr3_hoenn": ("TR3_HOENN_GFX", "TR3_HOENN_PAL", "TR3_HOENN_MAP", 112, 0),
     "tr3_sinnoh": ("TR3_SINNOH_GFX", "TR3_SINNOH_PAL", "TR3_SINNOH_MAP", 112, 0), "tr3_johto": ("TR3_JOHTO_GFX", "TR3_JOHTO_PAL", "TR3_JOHTO_MAP", 0, 0),
@@ -451,9 +452,17 @@ def main():
             # gamedata's empty fields (its FLY / PC / Repel, USE / GIVE / TAKE, a bag of its own).
             items = g.get("fieldItems")
             lines = []
-            for part in (["fly"] if items and items.get("fly") else []) + (["field"] if items else []):
+            fly = (items or {}).get("fly") or {}
+            # The C side reads FlagGet and the move the way retail does, and gItems' records as itemNameLen + 30 bytes:
+            # a FLY read from the save block or by a bit (Monomyth's) and a bag of other records (Epsilon Emerald's
+            # 36 bytes) stay the app's alone.
+            own_fly = fly.get("flagsPtr") or (fly.get("moveBitField", -1) >= 0)
+            own_items = items and items.get("itemStride") is not None
+            for part in (["fly"] if fly and not own_fly else []) + (["field"] if items else []):
                 for field, spec in parts[part].items():
                     path, none = (spec["path"], spec.get("none")) if isinstance(spec, dict) else (spec, None)
+                    if own_items and field in ("gItems", "repelItems"):
+                        continue
                     v = walk(cfg, items, path)
                     if isinstance(v, dict):
                         continue
