@@ -1991,76 +1991,88 @@ id = "save-editor"
 group = "saves"
 label = "SAVE EDITOR"
 says = "Edit a save within the game's own rules, backed up first."
-systems = ["gba", "ds"]
+systems = ["gb", "gba", "ds"]
 manual = "save-trade.md#save-editor"
-games = ["gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
+games = ["gen1", "gen2", "gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
 some = ["SoulGold", "Wishes of Tomorrow"]
 others = "no"
-new = ["SAVE_EDITOR_PLUS", "SAVE_EDITOR_GEN5", "SAVE_EDITOR_DP", "IOS_SAVE_EDITOR", "IOS_DS_SAVE_TOOLS"]
+new = ["SAVE_EDITOR_GB", "SAVE_EDITOR_PLUS", "SAVE_EDITOR_GEN5", "SAVE_EDITOR_DP", "IOS_SAVE_EDITOR", "IOS_DS_SAVE_TOOLS"]
 [feature.on]
-android = "yes"
-ios = "1.7.0"
-desktop = "1.6.2"
+android = [
+    { since = "yes", systems = ["gba", "ds"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
+ios = { since = "1.7.0", systems = ["gba", "ds"] }
+desktop = { since = "1.6.2", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
-homebrew = "yes"
-vita = "1.7.2"
+homebrew = { since = "yes", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "trade-saves"
 group = "saves"
 label = "TRADE SAVES"
 says = "Trade between two of your own saves."
-systems = ["gba", "ds"]
+systems = ["gb", "gba", "ds"]
 manual = "save-trade.md#trade-between-saves"
-games = ["gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
+games = ["gen1", "gen2", "gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
 some = ["SoulGold", "Wishes of Tomorrow"]
 others = "no"
 new = ["SAVE_TRADE", "TRADE_BACK", "IOS_SAVE_TRADE"]
 [feature.on]
-android = "yes"
-ios = "1.7.0"
-desktop = "1.6.2"
+android = [
+    { since = "yes", systems = ["gba", "ds"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
+ios = { since = "1.7.0", systems = ["gba", "ds"] }
+desktop = { since = "1.6.2", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
-homebrew = "yes"
-vita = "1.7.2"
+homebrew = { since = "yes", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "missing"
 group = "saves"
 label = "MISSING"
 says = "What your Pokédex still lacks, and which of your saves has it."
-systems = ["gba", "ds"]
+systems = ["gb", "gba", "ds"]
 manual = "save-trade.md#trainer-pokédex-and-event-tickets"
-games = ["gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
+games = ["gen1", "gen2", "gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
 some = ["SoulGold", "Wishes of Tomorrow"]
 others = "no"
 new = ["SAVE_MISSING"]
 [feature.on]
-android = "1.6.0"
-ios = "1.7.0"
-desktop = "1.6.2"
+android = [
+    { since = "1.6.0", systems = ["gba", "ds"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
+ios = { since = "1.7.0", systems = ["gba", "ds"] }
+desktop = { since = "1.6.2", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
-homebrew = "yes"
-vita = "1.7.2"
+homebrew = { since = "yes", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "collection"
 group = "saves"
 label = "COLLECTION"
 says = "Every Pokémon in every save, in one list."
-systems = ["gba", "ds"]
+systems = ["gb", "gba", "ds"]
 manual = "save-trade.md#collection"
-games = ["gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
+games = ["gen1", "gen2", "gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
 some = ["SoulGold", "Wishes of Tomorrow"]
 others = "no"
 new = ["SAVE_COLLECTION", "IOS_SAVE_COLLECTION"]
 [feature.on]
-android = "1.6.0"
-ios = "1.7.0"
-desktop = "1.7.1"
+android = [
+    { since = "1.6.0", systems = ["gba", "ds"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
+ios = { since = "1.7.0", systems = ["gba", "ds"] }
+desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 homebrew = { since = "1.7.2", systems = ["gba"] }

@@ -11419,12 +11419,17 @@
    "label": "SAVE EDITOR",
    "says": "Edit a save within the game's own rules, backed up first.",
    "systems": [
+    "gb",
     "gba",
     "ds"
    ],
    "manual": "save-trade.md#save-editor",
    "others": "no",
    "games": [
+    "Red / Blue",
+    "Yellow",
+    "Gold / Silver",
+    "Crystal",
     "FireRed",
     "LeafGreen",
     "Emerald",
@@ -11478,6 +11483,10 @@
    ],
    "on": {
     "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
      "gba": {
       "state": "yes"
      },
@@ -11486,6 +11495,9 @@
      }
     },
     "ios": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.0"
@@ -11496,6 +11508,9 @@
      }
     },
     "linux-pc": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.2"
@@ -11506,6 +11521,9 @@
      }
     },
     "linux-handheld": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.2"
@@ -11516,6 +11534,9 @@
      }
     },
     "windows": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.2"
@@ -11526,6 +11547,9 @@
      }
     },
     "mac": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -11536,6 +11560,9 @@
      }
     },
     "switch": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.1"
@@ -11546,11 +11573,17 @@
      }
     },
     "3ds": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes"
      }
     },
     "vita": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -11564,12 +11597,17 @@
    "label": "TRADE SAVES",
    "says": "Trade between two of your own saves.",
    "systems": [
+    "gb",
     "gba",
     "ds"
    ],
    "manual": "save-trade.md#trade-between-saves",
    "others": "no",
    "games": [
+    "Red / Blue",
+    "Yellow",
+    "Gold / Silver",
+    "Crystal",
     "FireRed",
     "LeafGreen",
     "Emerald",
@@ -11623,6 +11661,10 @@
    ],
    "on": {
     "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
      "gba": {
       "state": "yes"
      },
@@ -11631,6 +11673,9 @@
      }
     },
     "ios": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.0"
@@ -11641,6 +11686,9 @@
      }
     },
     "linux-pc": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.2"
@@ -11651,6 +11699,9 @@
      }
     },
     "linux-handheld": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.2"
@@ -11661,6 +11712,9 @@
      }
     },
     "windows": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.2"
@@ -11671,6 +11725,9 @@
      }
     },
     "mac": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -11681,6 +11738,9 @@
      }
     },
     "switch": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.1"
@@ -11691,11 +11751,17 @@
      }
     },
     "3ds": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes"
      }
     },
     "vita": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -11709,12 +11775,17 @@
    "label": "MISSING",
    "says": "What your Pokédex still lacks, and which of your saves has it.",
    "systems": [
+    "gb",
     "gba",
     "ds"
    ],
    "manual": "save-trade.md#trainer-pokédex-and-event-tickets",
    "others": "no",
    "games": [
+    "Red / Blue",
+    "Yellow",
+    "Gold / Silver",
+    "Crystal",
     "FireRed",
     "LeafGreen",
     "Emerald",
@@ -11768,6 +11839,10 @@
    ],
    "on": {
     "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.0"
@@ -11778,6 +11853,9 @@
      }
     },
     "ios": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.0"
@@ -11788,6 +11866,9 @@
      }
     },
     "linux-pc": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.2"
@@ -11798,6 +11879,9 @@
      }
     },
     "linux-handheld": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.2"
@@ -11808,6 +11892,9 @@
      }
     },
     "windows": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.2"
@@ -11818,6 +11905,9 @@
      }
     },
     "mac": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -11828,6 +11918,9 @@
      }
     },
     "switch": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.1"
@@ -11838,11 +11931,17 @@
      }
     },
     "3ds": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes"
      }
     },
     "vita": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -11856,12 +11955,17 @@
    "label": "COLLECTION",
    "says": "Every Pokémon in every save, in one list.",
    "systems": [
+    "gb",
     "gba",
     "ds"
    ],
    "manual": "save-trade.md#collection",
    "others": "no",
    "games": [
+    "Red / Blue",
+    "Yellow",
+    "Gold / Silver",
+    "Crystal",
     "FireRed",
     "LeafGreen",
     "Emerald",
@@ -11915,6 +12019,10 @@
    ],
    "on": {
     "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
      "gba": {
       "state": "yes",
       "since": "1.6.0"
@@ -11925,6 +12033,9 @@
      }
     },
     "ios": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.0"
@@ -11935,6 +12046,9 @@
      }
     },
     "linux-pc": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.1"
@@ -11945,6 +12059,9 @@
      }
     },
     "linux-handheld": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.1"
@@ -11955,6 +12072,9 @@
      }
     },
     "windows": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.1"
@@ -11965,6 +12085,9 @@
      }
     },
     "mac": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -11975,6 +12098,9 @@
      }
     },
     "switch": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.1"
@@ -11985,12 +12111,18 @@
      }
     },
     "3ds": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
      }
     },
     "vita": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"

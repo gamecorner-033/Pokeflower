@@ -357,7 +357,7 @@ class SaveEditorActivity : ComponentActivity() {
         Thread {
             val list = readableGames(gen5 = true)
             runOnUiThread {
-                if (list.isEmpty()) page = Page.Message(tr("SAVE EDITOR needs a game with a save it can read: FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, HeartGold, SoulSilver, Platinum, Black, White, Black 2 or White 2, saved once in the game."))
+                if (list.isEmpty()) page = Page.Message(tr("SAVE EDITOR needs one of the main Game Boy, GBA or DS games, Red to Black 2 and White 2, saved once in the game."))
                 else editPick = list
             }
         }.start()
@@ -437,7 +437,7 @@ class SaveEditorActivity : ComponentActivity() {
         Thread {
             val list = readableGames(gen5 = true)
             runOnUiThread {
-                if (list.size < 2) page = Page.Message(tr("TRADE SAVES needs two games with a save it can read, each saved once in the game: FireRed, LeafGreen, Emerald, Ruby and Sapphire trade with each other, Diamond, Pearl, Platinum, HeartGold and SoulSilver with each other, Black, White, Black 2 and White 2 with each other."))
+                if (list.size < 2) page = Page.Message(tr("TRADE SAVES needs two games with a save it can read, each saved once in the game: two Game Boy games (Red to Crystal), two GBA games, or two DS games of one generation."))
                 else firstPick = list
             }
         }.start()
@@ -584,7 +584,7 @@ class SaveEditorActivity : ComponentActivity() {
         if (SaveFileEdits.isGen5(rom)) return openGen5Editor(rom)
         SaveFileEdits.gameBoyCart(rom)?.let { return openGameBoy(rom, it) }
         val format = SaveFileEdits.formatFor(rom)
-            ?: return tr("The save editor reads FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, HeartGold, SoulSilver and Platinum saves (and builds that keep their save layout). This game's isn't one yet.")
+            ?: return tr("The save editor reads the main Game Boy, GBA and DS games' saves (and builds that keep their save layout). This game's isn't one yet.")
         val save = SavesLocation.saveFor(this, prefs, rom)
         return when (val result = Gen3SaveReader.open(save.toOkioPath(), format, SaveFileEdits.rulesFor(rom, format))) {
             is Gen3SaveReader.Result.Failed -> result.message
@@ -613,7 +613,7 @@ class SaveEditorActivity : ComponentActivity() {
         val bytes = runCatching { save.readBytes() }.getOrNull() ?: return tr("Can't read the save {0}", save.path)
         val cart = RomArchive.playable(rom, cacheDir) ?: rom
         val game = runCatching { com.pokedaisy.app.companion.data.NdsArt.readSaveTables(cart.toOkioPath()) }.getOrNull()
-            ?: return tr("The save editor reads FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, HeartGold, SoulSilver and Platinum saves (and builds that keep their save layout). This game's isn't one yet.")
+            ?: return tr("The save editor reads the main Game Boy, GBA and DS games' saves (and builds that keep their save layout). This game's isn't one yet.")
         return when (val parsed = com.pokedaisy.app.companion.data.save.Gen4SaveFile.parse(bytes)) {
             is com.pokedaisy.app.companion.data.save.Gen4SaveFile.Parsed.Failed -> parsed.reason
             is com.pokedaisy.app.companion.data.save.Gen4SaveFile.Parsed.Ok -> {

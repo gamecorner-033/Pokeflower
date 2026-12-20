@@ -1,12 +1,12 @@
 ---
 title: Save editor and save trades
-summary: Change a game's Pokémon, party, boxes, bag and Pokédex (HeartGold, SoulSilver, Platinum, Black and White too), see what your Pokédex is missing, trade Pokémon between two of your games' saves, bring GBA Pokémon to a DS game through Pal Park, send DS Pokémon on to Black and White through Poké Transfer, or see every save's Pokémon in one list, straight in the save files.
+summary: Change a game's Pokémon, party, boxes, bag and Pokédex (from Red and Blue on the Game Boy to Black 2 and White 2 on the DS), see what your Pokédex is missing, trade Pokémon between two of your games' saves, bring GBA Pokémon to a DS game through Pal Park, send DS Pokémon on to Black and White through Poké Transfer, or see every save's Pokémon in one list, straight in the save files.
 section: player
 order: 8
-keywords: [3ds, nintendo 3ds, heartgold, soulsilver, platinum, diamond, pearl, ds save, nds save, save editor, edit save, editor, pc boxes, boxes, trade saves, trade, trading, transfer, move pokemon between games, bag, money, coins, held item, moves, save file, ivs, evs, nature, ability, shiny, gender, level, nickname, rename, friendship, pokedex, event, ticket, mystery gift, release, sort, search, party, pal park, migrate, migration, gba to ds, missing, what am i missing, complete pokedex, living dex, pokedex helper, trade back, trade and back, trade evolution, evolve by trade, collection, all my pokemon, every save, find a pokemon, poke transfer, poketransfer, black, white, black 2, white 2, gen 5, transfer lab]
+keywords: [game boy, gameboy, game boy color, gbc, red, blue, yellow, gold, silver, crystal, time capsule, dvs, stat experience, gen 1, gen 2, 3ds, nintendo 3ds, heartgold, soulsilver, platinum, diamond, pearl, ds save, nds save, save editor, edit save, editor, pc boxes, boxes, trade saves, trade, trading, transfer, move pokemon between games, bag, money, coins, held item, moves, save file, ivs, evs, nature, ability, shiny, gender, level, nickname, rename, friendship, pokedex, event, ticket, mystery gift, release, sort, search, party, pal park, migrate, migration, gba to ds, missing, what am i missing, complete pokedex, living dex, pokedex helper, trade back, trade and back, trade evolution, evolve by trade, collection, all my pokemon, every save, find a pokemon, poke transfer, poketransfer, black, white, black 2, white 2, gen 5, transfer lab]
 ---
 
-PokeDaisy can open a game's save file while the game is closed: you can tidy its PC, change your Pokémon, or move Pokémon between two of your games, the way a trade would. It works with FireRed, LeafGreen, Emerald, Ruby and Sapphire saves (and some ROM hacks, see [ROM hacks](#rom-hacks)), in English and the other Western languages, and with HeartGold, SoulSilver, Platinum, Black, White, Black 2 and White 2 saves on the DS (see [On the DS](#on-the-ds)). The 3DS app has it too (see [On the 3DS](#on-the-3ds)).
+PokeDaisy can open a game's save file while the game is closed: you can tidy its PC, change your Pokémon, or move Pokémon between two of your games, the way a trade would. It works with FireRed, LeafGreen, Emerald, Ruby and Sapphire saves (and some ROM hacks, see [ROM hacks](#rom-hacks)), in English and the other Western languages, with HeartGold, SoulSilver, Platinum, Black, White, Black 2 and White 2 saves on the DS (see [On the DS](#on-the-ds)), and on Android with Red, Blue, Yellow, Gold, Silver and Crystal saves (see [On the Game Boy](#on-the-game-boy)). The 3DS app has it too (see [On the 3DS](#on-the-3ds)).
 
 Everything the editor offers is something the game itself could have: a nature, a level or a move your Pokémon could really have, never a value the game would never make.
 
@@ -58,6 +58,25 @@ On iPhone and iPad, `MISSING` scans your supported GBA, Gen 4 and Gen 5 saves an
 
 `EVENT TICKETS` lists the tickets Nintendo once handed out at events, the ones that open a ferry to a faraway island. `GET` puts one in your key items pocket, the way the event did. The game's port only takes you there after the Hall of Fame (in FireRed and LeafGreen, once you have the pass for all the Sevii Islands). A ticket you already have, or have already used, isn't offered again.
 
+## On the Game Boy
+
+On Android the editor opens Red, Blue, Yellow, Gold, Silver and Crystal saves too, in English, French, German, Italian and Spanish. It has the same three pages. Names and pictures come from your own cart, and the save has to be one the game wrote at least once.
+
+`POKéMON` shows your party and the PC's boxes (12 in Red, Blue and Yellow, 14 in Gold, Silver and Crystal) with their 20 places each. These games keep a box packed, so a Pokémon you put in lands at the end and the ones behind one you take out move up. `RENAME` is there for Gold, Silver and Crystal, whose boxes have names.
+
+A Pokémon's page shows what its game has:
+
+- `STATS` has DVs, from 0 to 15, in place of IVs, and stat experience (`EXP`, up to 65535 in each stat) in place of EVs. The HP DV comes from the other four, so it changes with them and can't be set by itself. Red, Blue and Yellow have a single Special stat.
+- There's no nature or ability in these games. In Gold, Silver and Crystal a Pokémon's gender and whether it's shiny come from its DVs, so changing one picks the closest DVs that give it.
+- Red, Blue and Yellow have no held items, friendship, genders or shiny Pokémon.
+- `MOVES` offers what it could have learned by its level or from a TM or HM, as your cart has it.
+
+`BAG` follows each game: one list of 20 items in Red, Blue and Yellow, and four pockets in Gold, Silver and Crystal. `TRAINER` has your money, coins and the Pokédex, `MISSING` included.
+
+In Yellow, the Pokémon that walks behind you stays yours: it can't go to a box, be released or be traded.
+
+ROM hacks of these games and the Japanese and Korean carts don't open in the editor.
+
 ## On the DS
 
 A Diamond, Pearl, Platinum, HeartGold or SoulSilver save (the US carts of Diamond, Pearl and Platinum, and the hacks Renegade Platinum, Sacred Gold and Storm Silver) opens the same way, with the same three pages. On `POKéMON` you get your party and all 18 boxes: move Pokémon between them, search, sort, rename boxes and release, and open a Pokémon's page to change its nickname, nature, ability, gender, shininess, IVs, EVs, level, friendship, moves and held item, with the same rules as above. The moves offered are the ones it could learn by level, TM or HM in your copy of the game (PokeDaisy reads them from it).
@@ -95,6 +114,14 @@ PokeDaisy backs up both saves and recovers an interrupted write before opening a
 Tap `TOOLS` in the library, then `TRADE SAVES`, and pick the game to trade from and then the one to trade with. `BACK` on the second pick lets you choose the first game again, and `BACK` from the trade takes you back to `TOOLS`. (In a game's `SAVE EDITOR`, `TRADE` starts a trade from that game, and `BACK` returns to its boxes.)
 
 Each game shows its party over its boxes. Pick a Pokémon on one side, then a Pokémon or an empty slot on the other, in the party or the PC: a Pokémon for a Pokémon (`TRADE`), or one sent over (`SEND`). An empty party slot puts the Pokémon at the end of that party. `SAVE` writes both saves together.
+
+Red, Blue and Yellow trade with each other, and so do Gold, Silver and Crystal. Between the two groups, a trade goes through the Time Capsule, with its rules:
+
+- Only the first 151 Pokémon can go back to Red, Blue and Yellow, and only with moves those games have. An egg can't go, and neither can a Pokémon holding mail.
+- The Time Capsule has to be open in the Gold, Silver or Crystal save. The game opens it the day after you meet its maker in Ecruteak City. Until then, `TRADE` says so.
+- Red, Blue and Yellow have no held items, but a Pokémon keeps the one it holds out of sight and has it again when it goes back. One caught there may arrive holding an item, as in the real games.
+
+Game Boy games don't trade with GBA or DS games.
 
 Diamond, Pearl, Platinum, HeartGold and SoulSilver trade with each other (not with the GBA games). Any Pokémon can go, eggs too, except the Spiky-eared Pichu, and one holding mail can only go to the other game's party. A Pokémon holding an item Platinum doesn't have (some of HeartGold and SoulSilver's newer items) can't go to Platinum, and one holding an item Diamond and Pearl don't have, or in a form only Platinum has (Rotom's appliance forms, Shaymin's Sky Forme), can't go to Diamond or Pearl. What arrives is registered in the Pokédex, as in a real trade.
 

@@ -52,7 +52,7 @@ internal fun IosSaveEditorPicker(paths: List<String>, label: (String) -> String,
     val games = choices
     if (games.isNullOrEmpty()) {
         val message = if (games == null) tr("LOADING…")
-            else tr("SAVE EDITOR needs a game with a save it can read: FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, HeartGold, SoulSilver, Platinum, Black, White, Black 2 or White 2, saved once in the game.")
+            else tr("SAVE EDITOR needs one of the main Game Boy, GBA or DS games, Red to Black 2 and White 2, saved once in the game.")
         OptionConfirm(tr("SAVE EDITOR"), message, tr("CLOSE"), m, onConfirm = onClose, onDismiss = onClose, cancelLabel = null)
     } else {
         OptionSelector(tr("SAVE EDITOR"), games, games.first(), label, m, onPick = onPick, onDismiss = onClose)
