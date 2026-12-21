@@ -61,7 +61,7 @@ fun ModernBackdrop(modifier: Modifier = Modifier.fillMaxSize()) {
     val calm = if (hue in 35f..175f) 0.7f else 1f
     val top = if (dark) Color(0xFF151B2B) else hslColor(hue, 0.55f * calm, 0.91f)
     val low = if (dark) Color(0xFF0E1320) else hslColor(hue, 0.5f * calm, 0.85f)
-    Canvas(modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
+    Canvas(modifier) {
         drawRect(Brush.verticalGradient(listOf(top, low)))
         val big = maxOf(size.width, size.height)
         drawCircle(
