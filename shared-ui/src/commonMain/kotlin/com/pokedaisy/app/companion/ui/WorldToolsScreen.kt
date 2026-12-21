@@ -245,44 +245,47 @@ fun WorldToolsScreen(
                 scanning = scanning,
                 onSelectSpecies = { dexNavSpeciesId = it.coerceIn(1, 1025) },
                 onScanNow = {
-                    val use = itemUse ?: return@DexNavOfflinePane
-                    if (scanning) return@DexNavOfflinePane
-                    scope.launch {
-                        scanning = true
-                        val beforeSeq = dexNavStatus?.scanSeq ?: -1
-                        val ok = OnlineDexNavBridge.startHuntAndScan(use, dexNavSpeciesId)
-                        if (!ok) {
-                            notice = "DexNav unavailable — launch HeartGold Reloaded Experimental."
-                            scanning = false
-                            return@launch
-                        }
-                        // Poll up to 1.5s for the ROM to complete the scan and publish scanResult
-                        var latest = dexNavStatus
-                        repeat(10) {
-                            delay(150)
-                            val st = OnlineDexNavBridge.readStatus(use)
-                            if (st != null) {
-                                latest = st
-                                dexNavStatus = st
-                                if (st.scanSeq != beforeSeq) return@repeat
+                    val use = itemUse
+                    if (use != null && !scanning) {
+                        scope.launch {
+                            scanning = true
+                            val beforeSeq = dexNavStatus?.scanSeq ?: -1
+                            val ok = OnlineDexNavBridge.startHuntAndScan(use, dexNavSpeciesId)
+                            if (!ok) {
+                                notice = "DexNav unavailable — launch HeartGold Reloaded Experimental."
+                                scanning = false
+                                return@launch
                             }
+                            // Poll up to 1.5s for the ROM to complete the scan and publish scanResult
+                            var latest = dexNavStatus
+                            for (attempt in 0 until 10) {
+                                delay(150)
+                                val st = OnlineDexNavBridge.readStatus(use)
+                                if (st != null) {
+                                    latest = st
+                                    dexNavStatus = st
+                                    if (st.scanSeq != beforeSeq) break
+                                }
+                            }
+                            val spLabel = speciesName(dexNavSpeciesId)
+                            notice = when (latest?.scanResult) {
+                                1 -> "DexNav spotted a wild $spLabel nearby!"
+                                2 -> "No matching grass/cave/water tile nearby — step closer!"
+                                3 -> "$spLabel isn't in this area's current encounter pool."
+                                else -> "DexNav scanned for $spLabel."
+                            }
+                            scanning = false
                         }
-                        val spLabel = speciesName(dexNavSpeciesId)
-                        notice = when (latest?.scanResult) {
-                            1 -> "DexNav spotted a wild $spLabel nearby!"
-                            2 -> "No matching grass/cave/water tile nearby — step closer!"
-                            3 -> "$spLabel isn't in this area's current encounter pool."
-                            else -> "DexNav scanned for $spLabel."
-                        }
-                        scanning = false
                     }
                 },
                 onStopHunt = {
-                    val use = itemUse ?: return@DexNavOfflinePane
-                    scope.launch {
-                        OnlineDexNavBridge.stopHunt(use)
-                        dexNavStatus = OnlineDexNavBridge.readStatus(use)
-                        notice = "DexNav hunt stopped."
+                    val use = itemUse
+                    if (use != null) {
+                        scope.launch {
+                            OnlineDexNavBridge.stopHunt(use)
+                            dexNavStatus = OnlineDexNavBridge.readStatus(use)
+                            notice = "DexNav hunt stopped."
+                        }
                     }
                 },
                 m = m,

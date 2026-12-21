@@ -549,7 +549,6 @@ fun OnlineScreen(
                             activeRoom = OnlineHubClient.tradeState(r.code, playerId) ?: r
                         }
                         OnlineSubTab.BANK -> bankMons = OnlineHubClient.bankList(playerId)
-                        OnlineSubTab.WORLD -> Unit
                     }
                 }
             }
