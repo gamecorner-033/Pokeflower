@@ -252,7 +252,9 @@ window, and `ONE SCREEN` is the default: the top screen fills the window, the to
 game opens the X menu, and a screen of the game's own (the party, the bag) shows both side by side. `SIDE BY SIDE`,
 `LARGE + SMALL`, `PICTURE IN PICTURE` and `STACKED` keep both on show. The mouse, or a finger on a touch screen, is the
 stylus. `EXPAND` fills a wide window with more of the game's world, and `3DS RESOLUTION` (under `DISPLAY OPTIONS`)
-draws it finer. It starts on `2x`.
+draws it finer. It starts on `2x`. With a second screen in use (a handheld with two screens, or `SINGLE SCREEN` off on a
+computer with two monitors), the top screen has the window to itself and the touch screen goes to the other screen,
+with the companion a tap away under it: see [Two screens](linux.md#two-screens).
 
 | Controller | Keyboard | What it does |
 | --- | --- | --- |

@@ -621,6 +621,7 @@ static struct pd_second_screen secMsg;
 static uint32_t *secPixels;
 static int secPixelsCap, secPixelsW, secPixelsH;
 static bool secPixelsDirty;
+static struct pd_second_frame secFrame; // PD_ENV_SET_SECOND_FROM_FRAME: the second screen's picture cut from the frame
 static SDL_Texture *secTexture;
 static int secTexW, secTexH;
 static SDL_Texture *secBarTexture;
@@ -3346,6 +3347,13 @@ static bool environment(unsigned cmd, void *data) {
   case PD_ENV_RESTARTED:
     coreRestarted = true;
     return true;
+  case PD_ENV_SET_SECOND_FROM_FRAME:
+    if (data) {
+      secFrame = *(const struct pd_second_frame *)data;
+      if (!secFrame.active)
+        secPixelsW = secPixelsH = 0; // until the core's own picture comes
+    }
+    return true;
   case PD_ENV_SET_FAST_FORWARD:
     ffQuick = data && *(const bool *)data;
     return true;
@@ -3599,10 +3607,10 @@ static bool environment(unsigned cmd, void *data) {
       frontMap[frontMapCount++] = base[i];
     if (windowedHost && !handheldFullscreen && frontMapCount < PD_FRONT_ROWS_MAX)
       frontMap[frontMapCount++] = FRONT_FULLSCREEN;
-    // DS cores already have native SINGLE SCREEN / SWAP SCREENS rows synced via PD_ENV_DUAL_SCREEN; GBA / GB / GBC
-    // cores take them here when there's a second screen. A desktop's FULLSCREEN leaves no room
+    // DS and 3DS cores already have native SINGLE SCREEN / SWAP SCREENS rows synced via PD_ENV_DUAL_SCREEN; GBA / GB /
+    // GBC cores take them here when there's a second screen. A desktop's FULLSCREEN leaves no room
     // for SWAP SCREENS (the struct's 8): its windows are moved by hand, and the game list's SETTINGS has the row.
-    if (hasDualScreen && !coreIsDs) {
+    if (hasDualScreen && !coreIsDs && !coreIsN3ds) {
       if (frontMapCount < PD_FRONT_ROWS_MAX)
         frontMap[frontMapCount++] = FRONT_SINGLE_SCREEN;
       if (!hostSet.singleScreen && frontMapCount < PD_FRONT_ROWS_MAX)
@@ -3737,6 +3745,43 @@ static bool environment(unsigned cmd, void *data) {
 }
 
 /* ---- video ---- */
+/* PD_ENV_SET_SECOND_FROM_FRAME: the part of this frame the core put on the second screen, as its picture (drawn again only
+ * when it changed, as PD_ENV_SET_SECOND_SCREEN's). */
+static void second_from_frame(void) {
+  if (!secFrame.active || !dual_active() || !frameCopy || frameCopyW <= 0 || frameCopyH <= 0)
+    return;
+  int x = (int)(secFrame.sx * frameCopyW + 0.5f), y = (int)(secFrame.sy * frameCopyH + 0.5f);
+  int w = (int)(secFrame.sw * frameCopyW + 0.5f), h = (int)(secFrame.sh * frameCopyH + 0.5f);
+  x = x < 0 ? 0 : x, y = y < 0 ? 0 : y;
+  if (x + w > frameCopyW)
+    w = frameCopyW - x;
+  if (y + h > frameCopyH)
+    h = frameCopyH - y;
+  if (w <= 0 || h <= 0)
+    return;
+  const int need = w * h;
+  if (secPixelsCap < need) {
+    uint32_t *np = realloc(secPixels, (size_t)need * 4);
+    if (!np)
+      return;
+    secPixels = np;
+    secPixelsCap = need;
+  }
+  const bool sized = secPixelsW == w && secPixelsH == h;
+  uint32_t diff = 0;
+  for (int row = 0; row < h; row++) {
+    const uint32_t *from = frameCopy + (size_t)(y + row) * frameCopyW + x;
+    uint32_t *to = secPixels + (size_t)row * w;
+    for (int i = 0; i < w; i++) {
+      const uint32_t px = from[i] | 0xFF000000u;
+      diff |= px ^ to[i];
+      to[i] = px;
+    }
+  }
+  secPixelsDirty |= diff != 0 || !sized;
+  secPixelsW = w;
+  secPixelsH = h;
+}
 static void video_refresh(const void *data, unsigned w, unsigned h, size_t pitch) {
   panelActive = panelPending;
   panelPending = false;
@@ -3795,6 +3840,7 @@ static void video_refresh(const void *data, unsigned w, unsigned h, size_t pitch
       frameCopyW = frameCopyH = 0;
   } else
     frameCopyW = frameCopyH = 0;
+  second_from_frame();
   if ((int)w != frameW || (int)h != frameH) // the core's canvas: it follows the aspect and the panel
     fprintf(stderr, "Frame: %ux%u\n", w, h);
   frameW = (int)w;
@@ -4160,7 +4206,7 @@ static void present_focus_strip(int ow, int oh) {
  * bar or right-edge stretch tab (matching Android's dual-screen UX). */
 static void present_second_library(void);
 static int second_bar(int oh) { // a DS game's COMPANION / GAME SCREEN bar (DS TOUCH SCREEN on STRETCH has a tab instead)
-  return coreIsDs && !(secMsg.active && (secMsg.touch_stretch || !secMsg.show_comp_btn)) ? 18 * pd_status_bar_scale(oh) : 0;
+  return (coreIsDs || coreIsN3ds) && !(secMsg.active && (secMsg.touch_stretch || !secMsg.show_comp_btn)) ? 18 * pd_status_bar_scale(oh) : 0;
 }
 /* A picture at a part step (the DS's 256x192 over 592x444): first at the next whole step, pixel for pixel, then smoothed
  * down to size, so every pixel comes out as wide as the next. */
@@ -4222,7 +4268,7 @@ static void present_second(void) {
   const int s = pd_status_bar_scale(oh);
   const int barH = second_bar(oh);
   const bool dsBar = barH > 0;
-  const bool dsTab = coreIsDs && secMsg.show_comp_btn && secMsg.touch_stretch;
+  const bool dsTab = (coreIsDs || coreIsN3ds) && secMsg.show_comp_btn && secMsg.touch_stretch;
   const int availH = oh - barH > 1 ? oh - barH : oh;
 
   // Place the second-screen picture: fill when STRETCH in DS touch mode, else keep aspect (integer scale when close).
@@ -7357,6 +7403,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
 #endif
   web_clear_frame(); // no companion of this game's stays on the page after it closes
   memset(&secMsg, 0, sizeof secMsg);
+  memset(&secFrame, 0, sizeof secFrame);
   secPixelsW = secPixelsH = 0;
   secPixelsDirty = false;
   secPtrHeld = secPtrDown = secBtnHeld = secToggleRequested = false;

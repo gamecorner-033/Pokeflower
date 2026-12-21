@@ -141,6 +141,10 @@ when it finds two screens built into the device, so there's nothing to set up.
   companion, and `GAME SCREEN` to go back. Pull a list up or down with your finger to scroll it, in `SETTINGS`, the
   `BAG`, the `DEX` and the rest. `CLOSE GAME`, the last row of the companion's `SETTINGS`, leaves the game: tap it
   twice.
+- **3DS games:** the 3DS's top screen fills the upper screen and its touch screen the lower one, with the same
+  `COMPANION` / `GAME SCREEN` bar under it as a DS game. L2 opens the companion there and hands it your buttons, R2
+  switches between the companion and the touch screen, and a battle's own menu comes back on the touch screen until
+  you ask for the companion again.
 - **The game list:** the list is on the upper screen, and the lower one shows the game you're on.
 
 On a computer with a second monitor, PokeDaisy stays on one screen until you ask. Turn `SINGLE SCREEN` off, in the
@@ -152,7 +156,7 @@ Two rows in the menu and in the game list's `SETTINGS` change how the screens ar
 | Row | What it does |
 | --- | --- |
 | `SINGLE SCREEN` | `ON`: everything on one screen, with the companion opening over the game. |
-| `SWAP SCREENS` | `ON`: the game and the companion trade screens, and so do a DS game's two screens. |
+| `SWAP SCREENS` | `ON`: the game and the companion trade screens, and so do a DS or 3DS game's two screens. |
 
 What to know for each firmware:
 
