@@ -22,6 +22,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.data.save.Gen3SaveReader
 import com.pokedaisy.app.companion.data.save.Gen3SaveEditor
+import com.pokedaisy.app.companion.data.save.GbCart
+import com.pokedaisy.app.companion.data.save.GbMonArt
+import com.pokedaisy.app.companion.data.save.GbSaveEditor
+import com.pokedaisy.app.companion.data.save.GbSaves
 import com.pokedaisy.app.companion.data.save.Gen3SaveFile
 import com.pokedaisy.app.companion.data.save.MissingDex
 import com.pokedaisy.app.companion.data.save.MissingTradeRoute
@@ -65,10 +69,13 @@ class SaveEditorActivity : ComponentActivity() {
         val file: Gen3SaveFile?,
         val ds: Pair<com.pokedaisy.app.companion.data.save.Gen4SaveFile, com.pokedaisy.app.companion.data.save.Gen4GameData>? = null,
         val gen5: Pair<com.pokedaisy.app.companion.data.save.Gen5SaveFile, com.pokedaisy.app.companion.data.save.Gen5GameData>? = null,
+        /** Red / Blue / Yellow's or Gold / Silver / Crystal's. */
+        val gb: GbSaveEditor? = null,
     ) {
         fun tradeSide() = TradeSide(name, editor(), gameCode)
 
         fun editor(): com.pokedaisy.app.companion.data.save.MonSaveEditor = file?.let { Gen3SaveEditor(it) }
+            ?: gb?.fresh()
             ?: ds?.let { (f, g) -> com.pokedaisy.app.companion.data.save.Gen4SaveEditor(f, g) }
             ?: gen5!!.let { (f, g) -> com.pokedaisy.app.companion.data.save.Gen5SaveEditor(f, g) }
     }
@@ -350,7 +357,7 @@ class SaveEditorActivity : ComponentActivity() {
         Thread {
             val list = readableGames(gen5 = true)
             runOnUiThread {
-                if (list.isEmpty()) page = Page.Message(tr("SAVE EDITOR needs a game with a save it can read: FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, HeartGold, SoulSilver, Platinum, Black, White, Black 2 or White 2, saved once in the game."))
+                if (list.isEmpty()) page = Page.Message(tr("SAVE EDITOR needs one of the main Game Boy, GBA or DS games, Red to Black 2 and White 2, saved once in the game."))
                 else editPick = list
             }
         }.start()
@@ -400,7 +407,7 @@ class SaveEditorActivity : ComponentActivity() {
     /** The library's games with a save the editor can read; a trade's partner ([with]): one of the same generation. Blocking. */
     private fun readableGames(
         except: File? = null, with: File? = null, onlyDs: Boolean? = null,
-        /** Black / White and their sequels too (the editor and COLLECTION; they don't trade here yet). */
+        /** Black / White and their sequels too, and the Game Boy games (the editor, COLLECTION, TRADE). */
         gen5: Boolean = false,
     ): List<Pair<File, String>> {
         // A Black / White save trades with the others of its generation alone.
@@ -414,7 +421,8 @@ class SaveEditorActivity : ComponentActivity() {
             .filter {
                 it.absolutePath != except?.absolutePath &&
                     when (ds) {
-                        null -> SaveFileEdits.formatFor(it) != null || SaveFileEdits.isDsEditable(it) || (gen5 && SaveFileEdits.isGen5(it))
+                        null -> SaveFileEdits.formatFor(it) != null || SaveFileEdits.isDsEditable(it) ||
+                            (gen5 && (SaveFileEdits.isGen5(it) || SaveFileEdits.gameBoyCart(it) != null))
                         true -> SaveFileEdits.isDsEditable(it)
                         false -> SaveFileEdits.formatFor(it) != null
                     } &&
@@ -429,7 +437,7 @@ class SaveEditorActivity : ComponentActivity() {
         Thread {
             val list = readableGames(gen5 = true)
             runOnUiThread {
-                if (list.size < 2) page = Page.Message(tr("TRADE SAVES needs two games with a save it can read, each saved once in the game: FireRed, LeafGreen, Emerald, Ruby and Sapphire trade with each other, Diamond, Pearl, Platinum, HeartGold and SoulSilver with each other, Black, White, Black 2 and White 2 with each other."))
+                if (list.size < 2) page = Page.Message(tr("TRADE SAVES needs two games with a save it can read, each saved once in the game: two Game Boy games (Red to Crystal), two GBA games, or two DS games of one generation."))
                 else firstPick = list
             }
         }.start()
@@ -518,10 +526,12 @@ class SaveEditorActivity : ComponentActivity() {
         val target = TradeSide(ready.opened.name, s.editor, ready.opened.gameCode)
         val ds = ready.opened.ds != null
         val gen5 = ready.opened.gen5 != null
+        val gb = ready.opened.gb != null
         Thread {
             // A Black / White save: the HeartGold / SoulSilver / Platinum saves (Poké Transfer) and the other Gen 5 ones (trades).
-            val candidates = readableGames(except = ready.opened.rom, gen5 = gen5).map { it.first }
-                .filter { if (gen5) SaveFileEdits.isDsEditable(it) || SaveFileEdits.isGen5(it) else if (ds) true else !SaveFileEdits.isDsEditable(it) }
+            // A Game Boy one: the other Game Boy games.
+            val candidates = readableGames(except = ready.opened.rom, gen5 = gen5 || gb).map { it.first }
+                .filter { if (gb) SaveFileEdits.gameBoyCart(it) != null else if (SaveFileEdits.gameBoyCart(it) != null) false else if (gen5) SaveFileEdits.isDsEditable(it) || SaveFileEdits.isGen5(it) else if (ds) true else !SaveFileEdits.isDsEditable(it) }
             val missing = SaveLibrary.missing(target, candidates, { open(it) as? Opened }, Opened::tradeSide)
             runOnUiThread {
                 if (page === ready && s.missing === loading) {
@@ -572,13 +582,27 @@ class SaveEditorActivity : ComponentActivity() {
         if (!SaveFileEdits.recover(this)) return ClosedSaveEdits.recoveryError()
         if (SaveFileEdits.isDsEditable(rom)) return openDs(rom)
         if (SaveFileEdits.isGen5(rom)) return openGen5Editor(rom)
+        SaveFileEdits.gameBoyCart(rom)?.let { return openGameBoy(rom, it) }
         val format = SaveFileEdits.formatFor(rom)
-            ?: return tr("The save editor reads FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, HeartGold, SoulSilver and Platinum saves (and builds that keep their save layout). This game's isn't one yet.")
+            ?: return tr("The save editor reads the main Game Boy, GBA and DS games' saves (and builds that keep their save layout). This game's isn't one yet.")
         val save = SavesLocation.saveFor(this, prefs, rom)
         return when (val result = Gen3SaveReader.open(save.toOkioPath(), format, SaveFileEdits.rulesFor(rom, format))) {
             is Gen3SaveReader.Result.Failed -> result.message
             is Gen3SaveReader.Result.Ready ->
                 Opened(rom, GameTitles.label(this, prefs, rom), RomIdentity.gameCode(rom).orEmpty(), result.bytes, result.save)
+        }
+    }
+
+    /** A Game Boy save as an [Opened] (its cart's own tables read for it), or why there's none. Blocking. */
+    private fun openGameBoy(rom: File, cart: GbCart): Any {
+        val save = SavesLocation.saveFor(this, prefs, rom)
+        if (!save.isFile) return tr("No save yet - save once in the game first.")
+        val bytes = runCatching { save.readBytes() }.getOrNull() ?: return tr("Can't read the save {0}", save.path)
+        val file = RomArchive.playable(rom, cacheDir) ?: rom
+        val cartBytes = runCatching { file.readBytes() }.getOrNull() ?: return tr("Can't read the game {0}", rom.path)
+        return when (val o = GbSaves.open(cart, cartBytes, bytes)) {
+            is GbSaves.Result.Failed -> o.reason
+            is GbSaves.Result.Ready -> Opened(rom, GameTitles.label(this, prefs, rom), cart.code, bytes, null, gb = o.editor)
         }
     }
 
@@ -589,7 +613,7 @@ class SaveEditorActivity : ComponentActivity() {
         val bytes = runCatching { save.readBytes() }.getOrNull() ?: return tr("Can't read the save {0}", save.path)
         val cart = RomArchive.playable(rom, cacheDir) ?: rom
         val game = runCatching { com.pokedaisy.app.companion.data.NdsArt.readSaveTables(cart.toOkioPath()) }.getOrNull()
-            ?: return tr("The save editor reads FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, HeartGold, SoulSilver and Platinum saves (and builds that keep their save layout). This game's isn't one yet.")
+            ?: return tr("The save editor reads the main Game Boy, GBA and DS games' saves (and builds that keep their save layout). This game's isn't one yet.")
         return when (val parsed = com.pokedaisy.app.companion.data.save.Gen4SaveFile.parse(bytes)) {
             is com.pokedaisy.app.companion.data.save.Gen4SaveFile.Parsed.Failed -> parsed.reason
             is com.pokedaisy.app.companion.data.save.Gen4SaveFile.Parsed.Ok -> {
@@ -618,6 +642,16 @@ class SaveEditorActivity : ComponentActivity() {
         // ROM reads the whole file (an archive unpacked), and COLLECTION / MISSING call this for every save.
         val gba = !RomIdentity.isNds(rom)
         val sha1 by lazy { RomIdentity.sha1(rom) }
+        SaveFileEdits.gameBoyCart(rom)?.let { cart ->
+            if (rom.absolutePath in icons) return
+            val bytes = runCatching { (RomArchive.playable(rom, cacheDir) ?: rom).readBytes() }.getOrNull() ?: return
+            val art = GbMonArt(cart, sha1.orEmpty(), bytes)
+            runOnUiThread {
+                icons[rom.absolutePath] = MonIconLoader { species, egg -> art.icon(species, egg)?.imageBitmap() }
+                sprites[rom.absolutePath] = MonSpriteLoader { art.front(it)?.imageBitmap() }
+            }
+            return
+        }
         if (gba && spritesTried.add(rom.absolutePath)) {
             val tables = RomMonSprites.tablesFor(sha1, RomIdentity.gameCode(rom), RomIdentity.revision(rom))
             if (tables != null) {
@@ -709,11 +743,14 @@ class SaveEditorActivity : ComponentActivity() {
         fun gen(f: File) = when {
             SaveFileEdits.isGen5(f) -> 5
             SaveFileEdits.isDsEditable(f) -> 4
+            // Red to Crystal trade with each other: Gold, Silver and Crystal's Time Capsule reaches Red, Blue and Yellow.
+            SaveFileEdits.gameBoyCart(f) != null -> 2
             else -> 3
         }
         val ga = a?.let(::gen) ?: return null
         val gb = gen(b)
         if (ga == gb) return null
+        if (ga == 2 || gb == 2) return tr("Another generation: Game Boy games trade only with each other")
         return when (setOf(ga, gb)) {
             setOf(3, 4) -> tr("Another generation: PAL PARK moves Pokémon from GBA to DS")
             setOf(4, 5) -> tr("Another generation: POKé TRANSFER moves Pokémon on")

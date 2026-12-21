@@ -124,6 +124,8 @@ android {
         buildConfigField("boolean", "FEATURE_MYSTERY_DUNGEON", featureFlag("mysteryDungeon", default = true).toString())
         // ROM hacks' saves in the save editor, its trades and the cloud: on for 1.7.0 (FeatureFlags.saveEditorHacks).
         buildConfigField("boolean", "FEATURE_SAVE_EDITOR_HACKS", featureFlag("saveEditorHacks", default = true).toString())
+        // Game Boy and Game Boy Color saves in the save editor and its trades (FeatureFlags.gbSaves).
+        buildConfigField("boolean", "FEATURE_GB_SAVES", featureFlag("gbSaves", default = true).toString())
         // 3DS games (Azahar, the n3ds module): on since 1.7.0, Android only; `-Ppokedaisy.n3ds=false` builds without the
         // module (settings.gradle.kts) and the games (FeatureFlags.n3ds).
         buildConfigField("boolean", "FEATURE_N3DS", featureFlag("n3ds", default = true).toString())

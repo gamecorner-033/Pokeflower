@@ -36,7 +36,7 @@ Everything below works as the rest of this manual describes, in the same games:
 - **Makeover**: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK`, `FOLLOWER`, `RIDE ON` and `DAY AND NIGHT`. Their pictures come
   from the games in your library, as on Android, so add the game a look comes from first.
 - **The library's tools**: `PATCH A ROM`, `CHEATS` for GBA and DS games (typed in, or a RetroArch `.cht` or mGBA `.cheats` file
-  from Files), `SAVE EDITOR`, `TRADE SAVES`, `COLLECTION` and `MISSING` for your GBA and DS saves, `PAL PARK`,
+  from Files), `SAVE EDITOR`, `TRADE SAVES`, `COLLECTION` and `MISSING` for your Game Boy, GBA and DS saves, `PAL PARK`,
   `POKé TRANSFER`, `LINK PLAY`, a game's `INFO`, and RetroAchievements (in the library's `SETTINGS`).
 - **DS games**: both screens in every `DS LAYOUT`, the touch screen floating in when the game wants it, the stylus by
   touch, and the DS's `BATTLE BUTTONS`.

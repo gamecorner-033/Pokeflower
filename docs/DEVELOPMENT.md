@@ -2822,6 +2822,22 @@ game (TRADE FROM) and then the partner (TRADE WITH), the same list PC BOXES > TR
   what it evolved from - learns by its level, by TM / HM or from the game's tutors (FR/LG add Cape Brink's three starter
   moves; Smeargle gets every move but Struggle). Egg / event moves stay if known but aren't offered. A kept move keeps its
   PP and PP Ups; a new one gets full base PP (`gBattleMoves`, `MoveStatsGen.kt`) and none. `Gen3SaveEditTest` covers them.
+- **Game Boy saves** (2026-12-21, `GbSaves`, `GbSaveFile`, `GbSave.kt`, `GbGameData`, `GbTrade`; NEW tag `SAVE_EDITOR_GB`, `FeatureFlags.gbSaves`, on;
+  docs/plans/gameboy-saves.md): Red to Crystal, the Western retail carts by SHA-1 (`GbCart`); a hack or a Japanese cart is refused. The file is
+  battery RAM with checksums over parts of it (Gen 1: the main data and each box bank; Gen 2: two whole copies) plus the open
+  box kept twice, all rewritten by `GbSaveFile`. The cart's tables are found by shape (`GbGameData.read`), never at an
+  address, so one reader serves every language. `SaveTraits` tells the shared screens what a game's Pokémon have (DVs,
+  no nature, 20 packed places a box). Trades between the generations are Crystal's own `time_capsule.asm`
+  (`GbTrade.toGen1` / `toGen2`). `GbSaveRealTest` (needs the carts and saves, each part by an environment variable) writes edited and
+  traded copies to boot in `mgba_dump` and reads them back after an in-game save; `GB_LINK` compares the Time Capsule's
+  records with the ones Crystal's code makes (151 species both ways). iPhone / iPad read them through `IosSaveFile.Ready.GameBoy`
+  (`IosGameBoySaveTest`, the carts by `PK_GB_DIR`).
+  The 3DS, Vita, computer and Switch apps have the same rules in C: `3ds/core/pd_save_gb.c` (its edited and traded files are the app's
+  byte for byte, `make -C 3ds test-save-gb`), shown by the DS saves' pages (`pd_library_saves_gb.c` answers `lib_dsed_*` for a Game Boy
+  save, `lib_dsed_traits` says which rows it has). They know the carts tried here: English, Yellow in five languages, German Gold /
+  Silver / Crystal (`pd_gbs_known`). The preview's `gb_shots` draws every page (`PD_GB_DIR` / `PD_GB_OUT`). A change to a rule goes in
+  `GbSave.kt` / `GbTrade.kt` and `pd_save_gb.c` together. Only English Red, Blue, Gold, Silver, Crystal and
+  Yellow in five languages were on hand for that.
 - **Round two (2026-11-15; players' asks: natures / abilities / IVs, trading from the party, a FireRed save refused for
   a party slot it had emptied)**. The editor has three pages (`PcBoxesState.Page`: POKéMON, BAG, TRAINER) and a
   Pokémon's own page (`SaveMonPage.kt`: INFO / STATS / MOVES). The rule stays *only what the game could hold*:

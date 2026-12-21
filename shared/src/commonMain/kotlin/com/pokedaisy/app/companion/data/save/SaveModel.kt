@@ -87,6 +87,8 @@ interface MonSaveEditor {
 
     fun monAt(at: MonRef): SaveMon?
     fun move(from: MonRef, to: MonRef)
+    /** Where a Pokémon put at [to] will be once it's there: [to] itself, but at the end of the list in a box or party without gaps. */
+    fun landing(from: MonRef, to: MonRef): MonRef = to
     fun release(at: BoxSlot)
     fun sortBox(box: Int, by: BoxSort, name: (SaveMon) -> String)
 
@@ -97,6 +99,8 @@ interface MonSaveEditor {
     val boxNameMax: Int
     /** Whether every character of [text] can be written in this game's names. */
     fun canWrite(text: String): Boolean
+    /** The same for a box's name (Gen 2's naming screen offers more characters for one). */
+    fun canWriteBoxName(text: String): Boolean = canWrite(text)
     fun renameBox(box: Int, name: String)
     fun isOwn(mon: SaveMon): Boolean
     fun setNickname(at: MonRef, name: String)
@@ -115,8 +119,43 @@ interface MonSaveEditor {
     fun setHeldItem(at: MonRef, item: Int)
 }
 
+/**
+ * What a generation's Pokémon and saves have, for the screens: the defaults are Gen 3 to 5's. The Game Boy games
+ * ([GbGameData]) have DVs of 0 to 15 and stat experience instead of IVs and EVs, one Special stat in Gen 1, and no
+ * natures, abilities or records of where a Pokémon was met.
+ */
+class SaveTraits(
+    val nature: Boolean = true,
+    val ability: Boolean = true,
+    val gender: Boolean = true,
+    val shiny: Boolean = true,
+    val friendship: Boolean = true,
+    val pokerus: Boolean = true,
+    val heldItem: Boolean = true,
+    /** The record says where it was met. */
+    val met: Boolean = true,
+    val ivMax: Int = Gen3StatLimits.IV_MAX,
+    val evMax: Int = Gen3StatLimits.EV_MAX,
+    /** The most all six may add up to; 0 = no such cap. */
+    val evTotal: Int = Gen3StatLimits.EV_TOTAL,
+    /** DVs and stat experience (the Game Boy games') where the others have IVs and EVs. */
+    val dvs: Boolean = false,
+    /** Sp. Atk and Sp. Def are one stat (Gen 1). */
+    val oneSpecial: Boolean = false,
+    /** Places in a box. */
+    val boxSlots: Int = 30,
+    /** A box keeps no gaps: its Pokémon close up, a new one goes last. */
+    val packedBoxes: Boolean = false,
+    val boxNames: Boolean = true,
+    /** The file keeps the save before the last one, which the game falls back to. */
+    val fallbackSave: Boolean = true,
+) {
+    companion object { val MODERN = SaveTraits() }
+}
+
 /** A game's data that a save doesn't carry: its names and the numbers its rules use. */
 interface SaveGameData {
+    val traits: SaveTraits get() = SaveTraits.MODERN
     /** The species' name, or null for an id this game hasn't. */
     fun speciesName(species: Int): String?
     fun moveName(move: Int): String?

@@ -2,6 +2,8 @@
 
 package render
 
+import com.pokedaisy.app.companion.data.save.GbCart.CRYSTAL
+import com.pokedaisy.app.companion.data.save.GbCart.YELLOW
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.swipeUp
 import com.pokedaisy.app.companion.data.isN3ds
@@ -1580,13 +1582,14 @@ val pcBoxesStarts = com.pokedaisy.app.companion.ui.FocusStarts()
 
 fun pcBoxes(
     icons: Boolean = false, sprites: Boolean = false, ds: Boolean = false, missing: Boolean = false, black: Boolean = false,
+    gb: com.pokedaisy.app.companion.data.save.GbCart? = null,
     setup: com.pokedaisy.app.companion.ui.PcBoxesState.() -> Unit = {},
 ): () -> (@Composable () -> Unit) = {
-    val state = (if (black) pcBoxesBlackDemo() else if (ds) pcBoxesDsDemo() else if (missing) missingTargetDemo() else pcBoxesDemo()).apply(setup)
+    val state = (if (gb != null) com.pokedaisy.app.companion.ui.PcBoxesState(gbDemoEditor(gb)) else if (black) pcBoxesBlackDemo() else if (ds) pcBoxesDsDemo() else if (missing) missingTargetDemo() else pcBoxesDemo()).apply(setup)
     val content: @Composable () -> Unit = { com.pokedaisy.app.companion.ui.SaveEditorText {
         androidx.compose.runtime.CompositionLocalProvider(com.pokedaisy.app.companion.ui.LocalFocusStarts provides pcBoxesStarts) {
             com.pokedaisy.app.companion.ui.PcBoxesScreen(
-                state, if (black) "Pokémon Black" else if (ds) "Pokémon HeartGold" else "Pokémon FireRed", com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(), onBack = {}, onSave = {},
+                state, if (gb != null) "Pokémon ${gb.name.lowercase().replaceFirstChar { it.uppercase() }}" else if (black) "Pokémon Black" else if (ds) "Pokémon HeartGold" else "Pokémon FireRed", com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(), onBack = {}, onSave = {},
                 icons = if (icons) demoIcons else null, sprites = if (sprites) demoSprites else null, onTrade = if (black) null else ({}),
                 onMissing = { state.missing = if (black) missingBlackDemo(state) else missingDemo(state) },
             )
@@ -1628,8 +1631,8 @@ fun collection(setup: com.pokedaisy.app.companion.ui.CollectionState.() -> Unit 
     content
 }
 
-fun trade(setup: com.pokedaisy.app.companion.ui.TradeState.() -> Unit = {}): () -> (@Composable () -> Unit) = {
-    val state = tradeDemo().apply(setup)
+fun trade(gb: Boolean = false, setup: com.pokedaisy.app.companion.ui.TradeState.() -> Unit = {}): () -> (@Composable () -> Unit) = {
+    val state = (if (gb) gbTradeDemo(YELLOW, CRYSTAL) else tradeDemo()).apply(setup)
     val content: @Composable () -> Unit = { com.pokedaisy.app.companion.ui.SaveEditorText {
         com.pokedaisy.app.companion.ui.TradeScreen(
             state, com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(), onBack = {}, onSave = {}, iconsA = demoIcons, iconsB = demoIcons,
@@ -4275,6 +4278,18 @@ fun main(args: Array<String>) {
         Shot("pc-boxes-black-missing", tw, th, td, pcBoxes(black = true)) {
             onNodeWithText("TRAINER").performClick(); onNodeWithText("MISSING").performClick()
         },
+        // A Game Boy save: 20 places a box, DVs and stat experience, no nature or ability; Yellow without items or box names.
+        Shot("pc-boxes-gb", tw, th, td, pcBoxes(gb = CRYSTAL, icons = true)) { onAllNodesWithText("Lv31")[0].performClick() },
+        Shot("pc-boxes-gb-info", tw, th, td, pcBoxes(gb = CRYSTAL, icons = true, sprites = true)) { onAllNodesWithText("Lv31")[0].performClick(); onNodeWithText("CHANGE").performClick() },
+        Shot("pc-boxes-gb-stats", tw, th, td, pcBoxes(gb = CRYSTAL)) { onAllNodesWithText("Lv31")[0].performClick(); onNodeWithText("CHANGE").performClick(); onNodeWithText("STATS").performClick() },
+        Shot("pc-boxes-gb-bag", tw, th, td, pcBoxes(gb = CRYSTAL)) { onNodeWithText("BAG").performClick() },
+        Shot("pc-boxes-gb-trainer", tw, th, td, pcBoxes(gb = CRYSTAL)) { onNodeWithText("TRAINER").performClick() },
+        Shot("pc-boxes-gb-yellow", tw, th, td, pcBoxes(gb = YELLOW, icons = true)) { onAllNodesWithText("Lv31")[0].performClick() },
+        Shot("pc-boxes-gb-yellow-stats", tw, th, td, pcBoxes(gb = YELLOW)) { onAllNodesWithText("Lv31")[0].performClick(); onNodeWithText("CHANGE").performClick(); onNodeWithText("STATS").performClick() },
+        Shot("pc-boxes-gb-yellow-phone", 1080, 2400, 2.625f, pcBoxes(gb = YELLOW, icons = true)) { onAllNodesWithText("Lv31")[0].performClick() },
+        Shot("pc-boxes-gb-yellow-save", tw, th, td, pcBoxes(gb = YELLOW, icons = true)) {
+            onAllNodesWithText("Lv31")[0].performClick(); onNodeWithText("MOVE").performClick(); onAllNodesWithText("Lv42")[0].performClick(); onNodeWithText("SAVE").performClick()
+        },
         Shot("pc-boxes-ds-page", tw, th, td, pcBoxes(ds = true)) {
             onAllNodesWithText("MEGANIUM")[0].performClick(); onNodeWithText("CHANGE").performClick(); onNodeWithText("STATS").performClick()
         },
@@ -4333,6 +4348,10 @@ fun main(args: Array<String>) {
         Shot("trade-evolved", tw, th, td, trade { selA = pc(0, 21); selB = pc(0, 3) }) {
             onNodeWithText("SEND").performClick(); onNodeWithText("EVOLVE").performClick()
         },
+        // Two Game Boy saves: the Time Capsule takes a Kanto Pokémon, not an egg.
+        Shot("trade-gb", tw, th, td, trade(gb = true) { selA = pc(0, 8); selB = com.pokedaisy.app.companion.data.save.MonRef.Party(5) }),
+        Shot("trade-gb-refused", tw, th, td, trade(gb = true) { selA = pc(0, 19); selB = com.pokedaisy.app.companion.data.save.MonRef.Party(3) }),
+        Shot("trade-gb-phone", 1080, 2400, 2.625f, trade(gb = true) { selA = pc(0, 0); selB = pc(0, 0) }),
         Shot("trade-refused", tw, th, td, trade { selA = pc(0, 21); selB = pc(0, 5) }),
         Shot("trade-swap", tw, th, td, trade { selA = pc(0, 0); selB = pc(0, 0) }),
         // From FireRed's party to the end of Emerald's.
