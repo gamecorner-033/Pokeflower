@@ -87,4 +87,10 @@ void video_before_frame(void (*fn)(void));
 void video_draw_page(void);
 void video_draw_game(int screenMode);
 
+bool video_async_start(void);
+void video_async_stop(void);
+void video_frame_lock(void);
+unsigned video_frames_drawn(void);
+int video_thread_id(void);
+
 #endif

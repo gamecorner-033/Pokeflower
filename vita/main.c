@@ -127,6 +127,7 @@ static struct {
     bool threadedVideo; // mGBA's renderer on a core of its own
     bool nativeMixer;   // the shared pd_mixer: the game's m4a sound mixer run natively (else mGBA emulates it)
     bool soundCapture;  // the first 20 s of a game's sound into two WAVs (finding the crackle)
+    bool threadedScreen;
     int oldBackground;  // v0.7's background=0/1 (-1 = none): moved into the app's BACKGROUND once
     bool hasPrefs;      // vita.ini has pd_one_screen's keys (before v0.13 they were in settings.ini)
 } vitaSettings;
@@ -150,6 +151,7 @@ static void vita_settings_load(void) {
     vitaSettings.threadedVideo = true;
     vitaSettings.nativeMixer = true;
     vitaSettings.soundCapture = false;
+    vitaSettings.threadedScreen = true;
     vitaSettings.oldBackground = -1;
     vitaSettings.hasPrefs = false;
     FILE* f = fopen(VITA_FILE, "r");
@@ -167,6 +169,7 @@ static void vita_settings_load(void) {
         if (sscanf(line, "threaded_video=%d", &v) == 1) vitaSettings.threadedVideo = v != 0;
         if (sscanf(line, "native_mixer=%d", &v) == 1) vitaSettings.nativeMixer = v != 0;
         if (sscanf(line, "sound_capture=%d", &v) == 1) vitaSettings.soundCapture = v != 0;
+        if (sscanf(line, "threaded_screen=%d", &v) == 1) vitaSettings.threadedScreen = v != 0;
         if (sscanf(line, "background=%d", &v) == 1) vitaSettings.oldBackground = v != 0;
     }
     fclose(f);
@@ -192,6 +195,8 @@ static void vita_settings_save(void) {
     fprintf(f, "native_mixer=%d\n", vitaSettings.nativeMixer ? 1 : 0);
     fprintf(f, "# sound_capture: 1 = the first 20 seconds of a game's sound saved as sound-*.wav (for finding sound problems)\n");
     fprintf(f, "sound_capture=%d\n", vitaSettings.soundCapture ? 1 : 0);
+    fprintf(f, "# threaded_screen: 1 = the screen is drawn on a core of its own while a game runs (smoother), 0 = on the game's core\n");
+    fprintf(f, "threaded_screen=%d\n", vitaSettings.threadedScreen ? 1 : 0);
     fprintf(f, "# These three are the app's SETTINGS > SCREEN rows (changed there):\n");
     fprintf(f, "# companion_view: 0 = WINDOW (over the game), 1 = SIDE PANEL (beside it)\n");
     fprintf(f, "companion_view=%d\n", pd_one_screen.companionPanel ? 1 : 0);
@@ -266,11 +271,12 @@ static uint64_t thread_us(SceUID id) {
 
 // Each core's share of the last stretch, in percent: [0] the game, [1] the sound and EXPAND's worker, [2] mGBA's renderer.
 static void core_load(unsigned out[3], uint64_t elapsedUs) {
-    static uint64_t was[4];
-    uint64_t now[4] = { thread_us(gameThreadId), thread_us(audio_thread_id()), thread_us(wideThreadId), thread_us(rendererThreadId) };
-    uint64_t d[4];
-    for (int i = 0; i < 4; i++) d[i] = now[i] >= was[i] ? now[i] - was[i] : 0, was[i] = now[i];
-    uint64_t per[3] = { d[0], d[1] + d[2], d[3] };
+    static uint64_t was[5];
+    uint64_t now[5] = { thread_us(gameThreadId), thread_us(audio_thread_id()), thread_us(wideThreadId), thread_us(rendererThreadId),
+                        thread_us(video_thread_id()) };
+    uint64_t d[5];
+    for (int i = 0; i < 5; i++) d[i] = now[i] >= was[i] ? now[i] - was[i] : 0, was[i] = now[i];
+    uint64_t per[3] = { d[0], d[1] + d[2] + d[4], d[3] };
     for (int i = 0; i < 3; i++) out[i] = elapsedUs ? (unsigned) (per[i] * 100 / elapsedUs) : 0;
     for (int i = 0; i < 3; i++) if (out[i] > 100) out[i] = 100;
 }
@@ -1217,7 +1223,7 @@ static void run_game(const char* file) {
     bool compShown = false;
     int compTab = -1, compSub = 0, compOver = 0, compShownW = 0, compShownH = 0;
     uint64_t compSwitchAt = 0;
-    unsigned fpsFrames = 0;
+    unsigned fpsFrames = 0, drawnAt = video_frames_drawn(), drawnSum = 0;
     uint64_t busyUs = 0, drawUs = 0, drawUsSum = 0;
     unsigned loadSum[3] = { 0, 0, 0 };
     gameThreadId = sceKernelGetThreadId();
@@ -1241,9 +1247,20 @@ static void run_game(const char* file) {
     uint64_t videoUs = 0, videoUsSum = 0, loopUs = 0, loopUsSum = 0;
     // No memory card writes for the log while the game runs (host_log_hold).
     host_log_hold(true);
+    bool asyncVideo = vitaSettings.threadedScreen && video_async_start();
+    host_log("game: screen drawn %s", asyncVideo ? "on its own core" : "on the game's core");
+    int lastVcount = -1;
 
     for (;;) {
         int catchUp = 0;
+        if (asyncVideo) {
+            int vc = sceDisplayGetVcount();
+            if (vc == lastVcount) {
+                sceDisplayWaitVblankStart();
+                vc = sceDisplayGetVcount();
+            }
+            lastVcount = vc;
+        }
         {
             uint64_t t = host_us();
             if (loopAt) {
@@ -1414,7 +1431,10 @@ static void run_game(const char* file) {
             unsigned cpu = (unsigned) (busyUs / 10 / (now - fpsStart));
             unsigned load[3];
             core_load(load, (now - fpsStart) * 1000);
-            perfPicture = settings.showPerf ? perf_picture((unsigned) ((uint64_t) fpsFrames * 10000 / (now - fpsStart)), load, &perfWidth)
+            unsigned drawnNow = video_frames_drawn(), drawn = drawnNow - drawnAt;
+            drawnAt = drawnNow;
+            drawnSum += drawn;
+            perfPicture = settings.showPerf ? perf_picture((unsigned) ((uint64_t) drawn * 10000 / (now - fpsStart)), load, &perfWidth)
                                             : NULL;
             for (int i = 0; i < 3; i++) loadSum[i] += load[i];
             gapsSum += audio_take_gaps();
@@ -1428,10 +1448,10 @@ static void run_game(const char* file) {
                 skippedSum = session.catchUpFrames;
                 // Where a second went, in ms (averaged over the 10): the core's frames, the session's reads, EXPAND, the
                 // companion's drawing, the screen (its textures, its quads and the wait for the refresh), the whole loop.
-                host_log("%us: speed %u%% (lowest %u%%), skipped %u frames, sound gaps %u, queued %u, heap %u KiB | ms a second: "
+                host_log("%us: speed %u%% (lowest %u%%), shown %u frames, skipped %u frames, sound gaps %u, queued %u, heap %u KiB | ms a second: "
                          "core %u, reads %u, expand %u, companion %u, screen+vsync %u, session total %u, loop %u | "
                          "cores %u%% (game) %u%% (sound+expand) %u%% (renderer)",
-                         secondsRun, pct, pctMin, skipped, gapsSum, (unsigned) audio_queued(), (unsigned) (host_heap_used() >> 10),
+                         secondsRun, pct, pctMin, drawnSum, skipped, gapsSum, (unsigned) audio_queued(), (unsigned) (host_heap_used() >> 10),
                          (unsigned) (session.prof.run / 10000), (unsigned) (session.prof.snap / 10000),
                          (unsigned) (session.prof.wide / 10000), (unsigned) (drawUsSum / 10000), (unsigned) (videoUsSum / 10000),
                          (unsigned) (cpuSum / 10), (unsigned) (loopUsSum / 10000), loadSum[0] / 10, loadSum[1] / 10, loadSum[2] / 10);
@@ -1442,6 +1462,7 @@ static void run_game(const char* file) {
                 cpuSum = 0;
                 host_log_flush();
                 gapsLogged = secondsRun;
+                drawnSum = 0;
                 gapsSum = 0, pctMin = 999, cpuMax = 0, drawUsSum = 0;
             }
             drawUsSum += drawUs;
@@ -1521,6 +1542,7 @@ static void run_game(const char* file) {
         perfPicture = NULL;
         video_hold_game(pd_session_holds_frame(&session));
         if (session.wideReady) wide_join(); // its margins drawn
+        video_frame_lock();
         video_set_wide(session.wideReady ? pd_session_wide(&session) : NULL, session.wideW, session.wideH);
         const struct pd_wide_hole* hole = &session.wideHole;
         video_set_wide_hole(hole->x, hole->y, hole->w, hole->h, hole->gameX, hole->gameY);
@@ -1539,6 +1561,7 @@ static void run_game(const char* file) {
         videoUs += host_us() - videoStart;
     }
 
+    video_async_stop();
     host_log_hold(false);
     video_set_companion_view(VIDEO_COMPANION_CLOSED);
     if (capturing) audio_capture_free();
