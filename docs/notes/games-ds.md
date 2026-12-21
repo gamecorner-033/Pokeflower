@@ -137,10 +137,15 @@ form as its species (in Black / White a form's record can be 650, the egg icon's
 **Boundless Black 2 on the computers and handhelds (2026-12-21, 1.7.2)**: `DsGame::Boundless` in the shared C DS code (`linux/dsperate/boundless.cpp`,
 read from the cart once per load by `ds_companion_cart`, null for every other game). The builds are one table for both: `gamedata/nds/boundless.toml`
 -> `BoundlessBuildsGen.kt` and `pk_nds_boundless_gen.h` (`scripts/gen_boundless.py`), so a new build is a row there, plus its SHA-1 in `BoundlessBlack2`.
-On: HUD, HOME, PARTY, BAG, BATTLE (the hack's names, types, Fairy at portable type 18, chart, icons), NUZLOCKE, HUNT, WILD. **Off on purpose**: MAP, DEX,
-BOXES (`ds_read_boxes` / `ds_box_move*` refuse it: they write the live save and were never tried on it), GUIDE, EXP SHARE (its own code does that), FLY
-(its towns come from the map), and PC on the DSperate core, which doesn't put the hack's ITCM code back after a job as the melonDS core does. Not there yet:
-forms (its C code shows one as its species; the Kotlin way is above), a build with no row (the app's `BoundlessFinder`). Test: `ds-boundless-test`; the captures are in the main checkout's `test-fixtures`, not the private one.
+On: HUD, HOME, PARTY, BAG, BATTLE (the hack's names, types, Fairy at portable type 18, chart, icons), NUZLOCKE, HUNT, WILD; since 1.7.3 DEX, MAP, the
+machines past TM95 and, on the melonDS core, FLY. `dexSeen` / `dexCaught` go by species id (as every game's do), its lists by `ds_national_order`; the DEX
+has no AREA (its wild tables were never read). The Town Map is 512 wide, so a canvas under 528 draws the half its cursor is in (`DsMapViewport::half`,
+`left`) and a tap goes through `ds_map_cell_at`, never the bare viewport. Its places, zones and arrival bits come from the cart: ask `ds_map_points` /
+`ds_map_mark_bit`, not `sequelMapPoints`. FLY was flown to New Bark Town in v1.0.9 and v1.1.0 in the melonDS core (someone has to know Fly: NO HMS NEEDED
+isn't offered, the cart is IMWE). **Off on purpose**: BOXES (`ds_read_boxes` / `ds_box_move*` refuse it: they write the live save and were never tried on
+it), GUIDE, EXP SHARE (its own code does that), PC and FLY on the DSperate core, which doesn't put the hack's ITCM code back after a job as the melonDS core
+does. Not there yet: forms (its C code shows one as its species; the Kotlin way is above), a build with no row (the app's `BoundlessFinder`).
+Test: `ds-boundless-test`; the captures are in the main checkout's `test-fixtures`, not the private one.
 
 **DS LAYOUT (one screen held sideways, 2026-11-01; SETTINGS > SCREEN on both screens, `Prefs.dsLayout`, NEW tag)**: ONE SCREEN
 (default) / SIDE BY SIDE / LARGE + SMALL / PICTURE IN PICTURE / STACKED, picked from drawn miniatures (`DsLayoutPicker`); the

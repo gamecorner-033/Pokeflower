@@ -283,7 +283,7 @@ private:
   std::vector<ds_touch_hit> hits; // what the last draw laid out, for the pointer
   size_t overlayHits=0;           // where the choice windows' own targets start in it
   int tapX=0, tapY=0, tapId=-1, tapFrameId=-1, placeFirst=0;
-  pd_map_viewport mapView{};   // where the MAP tab drew the map last, for a click on it
+  DsMapViewport mapView{};   // where the MAP tab drew the map last, for a click on it
   // A pull of one of those lists.
   int bagAtKey=-1; // the pocket and order that scroll belongs to
   enum Pull { PullNone, PullRows, PullBag, PullBagBar };

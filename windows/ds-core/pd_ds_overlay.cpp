@@ -571,8 +571,7 @@ bool has_flyer()
 bool fly_supported()
 {
     // Gen 4 flies to its spawn ids; Gen 5 to the towns the save has arrived in (the map points and their flags).
-    // Boundless Black 2's are on a map nothing here reads yet, so there would be no town to pick.
-    return pk_nds_call_supported(fieldGame) && companionGame != DsGame::Boundless &&
+    return pk_nds_call_supported(fieldGame) &&
            ((fieldGame && fieldGame->gen == 5) || !ds_fly_spots(companionGame).empty());
 }
 
@@ -915,18 +914,13 @@ uint32_t hm_owned_mask(const DsCompanion& current)
 // Gen 5's destinations: every town whose arrival flag the save has set, as the app lists them (Gen5Field).
 void gen5_destinations(const DsCompanion& current)
 {
-    const bool sequel = ds_unova_sequel(companionGame);
-    const int first = sequel ? 2469 : 2480;
-    auto add = [&](const auto& point) {
-        const int kind = point[4], bit = point[5] - first;
-        if ((kind != 0 && kind != 3 && kind != 5) || bit < 0 || bit >= 62) return;
-        if (!shell.flightAnywhere && !(current.arrivals >> bit & 1)) return;
+    const DsMapPoints points = ds_map_points(companionGame);
+    for (size_t i = 0; i < points.count; ++i) {
+        const int* point = points.row(i);
+        const int bit = point[4] == 4 ? -1 : ds_map_mark_bit(companionGame, point);
+        if (bit < 0 || (!shell.flightAnywhere && !(current.arrivals >> bit & 1))) continue;
         flyDestinations.push_back(FlyDestination {point[2], point[3], point[0], ds_place(point[0], companionGame)});
-    };
-    if (sequel)
-        for (const auto& point : pd_ds_data::sequelMapPoints) add(point);
-    else
-        for (const auto& point : pd_ds_data::unovaMapPoints) add(point);
+    }
 }
 
 // PC: the storage menu, as a Pokémon Center's PC opens it.

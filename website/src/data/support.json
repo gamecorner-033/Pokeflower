@@ -14604,9 +14604,19 @@
      "zoom",
      "look-around"
     ],
+    "later": {
+     "1.7.3": [
+      "dex",
+      "map",
+      "fly",
+      "flight-area"
+     ]
+    },
     "without": {
      "linux-handheld": [
-      "pc"
+      "pc",
+      "fly",
+      "flight-area"
      ]
     }
    }
