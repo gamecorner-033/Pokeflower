@@ -128,6 +128,19 @@ object Gen4Dex {
     /** What the cart says of species id [species], a form's own numbers where it's a form's id. */
     fun ofSpecies(t: Gen4DexTables, species: Int): DexEntry? = load(t)?.let { it.forms[species] ?: it.entries[t.national(species)] }
 
+    /** No.[national]'s forms that get a page in the DEX: the cart's form rows of that number with a front picture, by id
+     * (NdsArt draws one for each form with a record of its own). Empty before the cart's pages are in. */
+    fun formsOf(t: Gen4DexTables, national: Int): List<Int> {
+        val dir = NdsArt.dir ?: return emptyList()
+        return load(t)?.forms?.keys.orEmpty().filter { t.national(it) == national && (dir / "${t.fronts}/$it.png").isFile }.sorted()
+    }
+
+    /** Form [species]' own row: its types, stats and abilities under its species' text. Null for an id that isn't a form's. */
+    fun formEntry(t: Gen4DexTables, species: Int): DexEntry? = load(t)?.forms?.get(species)
+
+    /** [formEntry] from the pages already read, no file read: null before. */
+    fun cachedFormEntry(t: Gen4DexTables, species: Int): DexEntry? = pages?.takeIf { pagesFor?.first == pathOf(t) }?.forms?.get(species)
+
     /** The regional Dex's order (national numbers), once loaded; [regionalOrder] loads it. */
     fun cachedRegionalOrder(t: Gen4DexTables): IntArray? = pages?.takeIf { pagesFor?.first == pathOf(t) }?.regional
 
