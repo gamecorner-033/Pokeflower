@@ -1788,6 +1788,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
     } else if (draw) {
         wide.edgeRowsHave = 0;
     }
+    bool planUniform3D = false;
     if (draw) {
         u32 mb = unitA.MasterBrightness;
         if (!(unitA.DispCnt & 0x30000)) mb = 0;   // display off / VRAM modes: the 2D engine's call
@@ -1893,7 +1894,14 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
         bool anyFullOverlay = false;
         for (int i = 0; i < compose.count; i++) anyFullOverlay |= compose.layers[i].full;
         constexpr u32 kPlan3D = PK_NDS_PLAN_3D << 24;
-        for (int y = wide.cy0; y < wide.cy1; y++) {
+        if (wide.gpu && threeDOnTop && planning && !battleBg && !anyOverlay) {
+            bool anyBlack = false;
+            for (int y = 0; y < H3D; y++) {
+                if (blackL[y] || blackR[y]) { anyBlack = true; break; }
+            }
+            planUniform3D = !anyBlack;
+        }
+        for (int y = wide.cy0; y < wide.cy1 && !planUniform3D; y++) {
             u32* row = &wide.out[(size_t) (y + MY) * OW + MX];   // row[x], x from -MX
             const bool inY = y >= 0 && y < H3D;
             if (inY && !planning) {
@@ -2073,6 +2081,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
     if (draw && planning) {
         PkNdsWidePlan& p = wide.plan;
         p.valid = true;
+        p.uniform3D = planUniform3D;
         p.px = &wide.out[(size_t) MY * OW + MX];
         p.stride = OW;
         p.x0 = wide.cx0;

@@ -79,6 +79,7 @@ uniform ivec4 u3DView;        // the screen's (0, 0) at (x, y) in it, w x h DS p
 uniform int u3DScale;
 uniform sampler2D uPlan;      // EXPAND's margins: colour, and what to do there in alpha (PK_NDS_PLAN_*)
 uniform ivec4 uPlanRect;      // what it covers: x, y, w, h in DS pixels (w 0: no margins)
+uniform int uPlanUniform;     // 1: every margin pixel is PK_NDS_PLAN_3D (skip uPlan texelFetch & upload)
 uniform int uBoth;            // 1: both screens, rows 0-383 (the 1x copy); 0: the top screen and its margins
 uniform ivec3 uBackdrop;      // the margins' compose: the backdrop (6 bits a channel), BLDCNT, EVA, EVB, brightness
 uniform ivec4 uBlend;
@@ -171,7 +172,7 @@ vec4 Margin(ivec2 ip, vec2 p)
 {
     ivec2 q = ip - uPlanRect.xy;
     if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, uPlanRect.zw))) return vec4(0.0, 0.0, 0.0, 1.0);
-    ivec4 plan = ivec4(texelFetch(uPlan, q, 0) * 255.0 + 0.5);
+    ivec4 plan = uPlanUniform != 0 ? ivec4(0, 0, 0, 1) : ivec4(texelFetch(uPlan, q, 0) * 255.0 + 0.5);
     if (plan.a == 0) return vec4(vec3(plan.rgb) / 255.0, 1.0);
     if (plan.a == 3)
     {
@@ -268,7 +269,7 @@ struct Gl {
     bool pboFull[2] = {};
     bool pboHasBottom[2] = {};
     int pboNext = 0;
-    GLint uWin = -1, uFlip = -1, u3DView = -1, u3DScale = -1, uPlanRect = -1, uBoth = -1, uBackdrop = -1, uBlend = -1, uFx = -1;
+    GLint uWin = -1, uFlip = -1, u3DView = -1, u3DScale = -1, uPlanRect = -1, uPlanUniform = -1, uBoth = -1, uBackdrop = -1, uBlend = -1, uFx = -1;
 
     std::mutex winLock;
     bool winPending = false;
@@ -499,6 +500,7 @@ bool ensureCompositor()
     gl.u3DView = glGetUniformLocation(gl.prog, "u3DView");
     gl.u3DScale = glGetUniformLocation(gl.prog, "u3DScale");
     gl.uPlanRect = glGetUniformLocation(gl.prog, "uPlanRect");
+    gl.uPlanUniform = glGetUniformLocation(gl.prog, "uPlanUniform");
     gl.uBoth = glGetUniformLocation(gl.prog, "uBoth");
     gl.uBackdrop = glGetUniformLocation(gl.prog, "uBackdrop");
     gl.uBlend = glGetUniformLocation(gl.prog, "uBlend");
@@ -933,39 +935,52 @@ bool pk_nds_gl_frame(NDS* nds, int x, int y, int w, int h, uint32_t* top, uint32
     int px1 = std::min(plan.x1, x + w), py1 = std::min(plan.y1, y + h);
     if (plan.valid && px1 > px0 && py1 > py0) {
         int pw = px1 - px0, ph = py1 - py0;
-        if (pw > gl.planW || ph > gl.planH) {
-            gl.planW = std::max(pw, gl.planW);
-            gl.planH = std::max(ph, gl.planH);
-            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, gl.planW, gl.planH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-            gl.planShadowValid = false;
-        }
-        const size_t rowBytes = (size_t) pw * sizeof(uint32_t);
-        const size_t totalWords = (size_t) pw * ph;
-        bool same = gl.planShadowValid && gl.planShadowW == pw && gl.planShadowH == ph &&
-            gl.planShadowX0 == px0 && gl.planShadowY0 == py0 && gl.planShadow.size() == totalWords;
-        if (same) {
-            const uint32_t* shadow = gl.planShadow.data();
-            for (int r = 0; r < ph; r++) {
-                const uint32_t* src = plan.px + (ptrdiff_t) (py0 + r) * plan.stride + px0;
-                if (memcmp(shadow + (size_t) r * pw, src, rowBytes) != 0) {
-                    same = false;
-                    break;
+        if (plan.uniform3D) {
+            glUniform1i(gl.uPlanUniform, 1);
+        } else {
+            glUniform1i(gl.uPlanUniform, 0);
+            if (pw > gl.planW || ph > gl.planH) {
+                gl.planW = std::max(pw, gl.planW);
+                gl.planH = std::max(ph, gl.planH);
+                glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, gl.planW, gl.planH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+                gl.planShadowValid = false;
+            }
+            const size_t totalWords = (size_t) pw * ph;
+            bool same = gl.planShadowValid && gl.planShadowW == pw && gl.planShadowH == ph &&
+                gl.planShadowX0 == px0 && gl.planShadowY0 == py0 && gl.planShadow.size() == totalWords;
+            if (same) {
+                const uint32_t* shadow = gl.planShadow.data();
+                const int leftW = px0 < 0 ? std::min(pw, -px0) : 0;
+                const int rightStart = W - px0;
+                const int rightW = px1 > W ? std::min(pw, px1 - W) : 0;
+                for (int r = 0; r < ph; r++) {
+                    const int gy = py0 + r;
+                    const uint32_t* src = plan.px + (ptrdiff_t) gy * plan.stride + px0;
+                    const uint32_t* sh = shadow + (size_t) r * pw;
+                    if (gy >= 0 && gy < H) {
+                        if (leftW > 0 && memcmp(sh, src, (size_t) leftW * sizeof(uint32_t)) != 0) { same = false; break; }
+                        if (rightW > 0 && rightStart >= 0 && memcmp(sh + rightStart, src + rightStart, (size_t) rightW * sizeof(uint32_t)) != 0) { same = false; break; }
+                    } else if (memcmp(sh, src, (size_t) pw * sizeof(uint32_t)) != 0) {
+                        same = false;
+                        break;
+                    }
                 }
             }
-        }
-        if (!same) {
-            gl.planShadow.resize(totalWords);
-            uint32_t* shadow = gl.planShadow.data();
-            for (int r = 0; r < ph; r++) {
-                const uint32_t* src = plan.px + (ptrdiff_t) (py0 + r) * plan.stride + px0;
-                memcpy(shadow + (size_t) r * pw, src, rowBytes);
+            if (!same) {
+                const size_t rowBytes = (size_t) pw * sizeof(uint32_t);
+                gl.planShadow.resize(totalWords);
+                uint32_t* shadow = gl.planShadow.data();
+                for (int r = 0; r < ph; r++) {
+                    const uint32_t* src = plan.px + (ptrdiff_t) (py0 + r) * plan.stride + px0;
+                    memcpy(shadow + (size_t) r * pw, src, rowBytes);
+                }
+                gl.planShadowX0 = px0;
+                gl.planShadowY0 = py0;
+                gl.planShadowW = pw;
+                gl.planShadowH = ph;
+                gl.planShadowValid = true;
+                glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, shadow);
             }
-            gl.planShadowX0 = px0;
-            gl.planShadowY0 = py0;
-            gl.planShadowW = pw;
-            gl.planShadowH = ph;
-            gl.planShadowValid = true;
-            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, shadow);
         }
         glUniform4i(gl.uPlanRect, px0, py0, pw, ph);
         glUniform3i(gl.uBackdrop, (GLint) (plan.backdrop & 0x3F), (GLint) ((plan.backdrop >> 8) & 0x3F),
@@ -973,6 +988,7 @@ bool pk_nds_gl_frame(NDS* nds, int x, int y, int w, int h, uint32_t* top, uint32
         glUniform4i(gl.uBlend, (GLint) plan.blendCnt, (GLint) plan.eva, (GLint) plan.evb, (GLint) plan.brightness);
         glUniform2i(gl.uFx, (GLint) plan.fx, (GLint) plan.fxTargets);
     } else {
+        glUniform1i(gl.uPlanUniform, 0);
         glUniform4i(gl.uPlanRect, 0, 0, 0, 0);
     }
 
