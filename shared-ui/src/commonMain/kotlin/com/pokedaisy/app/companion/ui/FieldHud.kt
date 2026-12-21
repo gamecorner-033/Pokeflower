@@ -196,7 +196,7 @@ fun hudWild(enc: MapEncounters?, dex: PokedexState?, other: MapEncounters? = nul
     if (enc == null) return emptyList()
     fun national(species: Int) = dex?.let { PokedexSource.nationalOf(it.tables, species) } ?: 0
     fun methods(e: MapEncounters) = listOf(
-        tk("GRASS / CAVE") to e.grass, tk("SAND") to e.sand, tk("SURFING") to e.water, tk("DIVING") to e.dive, tk("ROCK SMASH") to e.rockSmash,
+        tk("GRASS / CAVE") to e.grass, tk("SAND") to e.sand, tk("SURFING") to e.water, tk("DIVING") to e.dive, tk(e.rockSmashHeading) to e.rockSmash,
         tk("OLD ROD") to e.oldRod, tk("GOOD ROD") to e.goodRod, tk("SUPER ROD") to e.superRod,
     )
     fun rows(method: String, slots: List<com.pokedaisy.app.companion.data.EncounterSlot>, clock: String? = null) =

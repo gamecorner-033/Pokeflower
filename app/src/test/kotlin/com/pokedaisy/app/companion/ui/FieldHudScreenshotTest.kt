@@ -309,6 +309,15 @@ class FieldHudScreenshotTest {
 
     @Test fun wildOpen() = shot(FieldHudStyle(), panel = FieldHudPanel.WILD)
 
+    /** WILD in a game whose rock smash table is HEADBUTT's too (Heart and Soul): the longest heading, its rows pinned as
+     * ROCK SMASH. FireRed's slots stand in for the hack's. */
+    @Test fun wildOpenHeadbutt() {
+        val enc = GuideRomSource.encounters(GUIDE_TABLES_FIRERED_REV1, 3, 43) ?: return
+        val saved = wild
+        wild = hudWild(enc.copy(rockSmash = enc.grass.take(3), rockSmashHeadbutt = true), snapshot.pokedex)
+        try { shot(FieldHudStyle(), panel = FieldHudPanel.WILD) } finally { wild = saved }
+    }
+
     /** A party icon tapped: the first Pokémon's summary over the game. */
     @Test fun summaryOpen() = shot(FieldHudStyle(), panel = FieldHudPanel.SUMMARY)
 

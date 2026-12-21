@@ -33,7 +33,7 @@ object WildPin {
     enum class Method(val index: Int, val slots: Int, val sections: List<String>) {
         LAND(0, 12, listOf("GRASS / CAVE")),
         WATER(1, 5, listOf("SURFING")),
-        ROCK_SMASH(2, 5, listOf("ROCK SMASH")),
+        ROCK_SMASH(2, 5, listOf("ROCK SMASH", MapEncounters.HEADBUTT_ROCK_SMASH)),
         FISHING(3, 10, listOf("OLD ROD", "GOOD ROD", "SUPER ROD"));
 
         val blockBytes: Int get() = slots * SLOT_BYTES

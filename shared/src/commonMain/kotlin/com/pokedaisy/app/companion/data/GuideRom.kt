@@ -1,5 +1,6 @@
 package com.pokedaisy.app.companion.data
 
+import com.pokedaisy.app.companion.i18n.tk
 import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -101,6 +102,9 @@ data class GuideTables(
     /** The save's progress also carries SaveBlock2's trainer ID ([GBA_VAR_TRAINER_ID]): Wishes of Tomorrow's randomizer
      * swaps the wild Pokémon by it ([WishesRandomizer]). */
     val trainerIdVar: Boolean = false,
+    /** The rock smash table is also the one HEADBUTT on trees reads (Heart and Soul: most maps' hold Pineco, Aipom,
+     * Heracross, a few Geodude): HERE and the HUD call it HEADBUTT / ROCK SMASH ([MapEncounters.rockSmashHeadbutt]). */
+    val rockSmashHeadbutt: Boolean = false,
 )
 
 /** GetCurrentMapWildMonHeaderId's `i++` at night: the next header when it's the same map, while gLocalTime's hour
@@ -375,7 +379,16 @@ data class MapEncounters(
     val sand: List<EncounterSlot> = emptyList(),
     /** DIVE from here: the water table of the map the header's dive connection leads to ([MapSections.diveTarget]). */
     val dive: List<EncounterSlot> = emptyList(),
+    /** [rockSmash] is also HEADBUTT's ([GuideTables.rockSmashHeadbutt]). */
+    val rockSmashHeadbutt: Boolean = false,
 ) {
+    /** [rockSmash]'s heading (an English key): HEADBUTT / ROCK SMASH where trees read it too. */
+    val rockSmashHeading: String get() = if (rockSmashHeadbutt) HEADBUTT_ROCK_SMASH else "ROCK SMASH"
+
+    companion object {
+        val HEADBUTT_ROCK_SMASH = tk("HEADBUTT / ROCK SMASH")
+    }
+
     val isEmpty get() = listOf(grass, water, rockSmash, oldRod, goodRod, superRod, headbutt, headbuttRare, sand, dive).all { it.isEmpty() }
 }
 
@@ -699,6 +712,7 @@ object GuideRomSource {
             goodRod = merge(fishing.drop(2).take(3), odds.goodRod),
             superRod = merge(fishing.drop(5), odds.superRod),
             sand = if (l != null && l.sand >= 0) merge(slots(u32le(h, 4 + 4 * l.sand), odds.sand.size), odds.sand) else emptyList(),
+            rockSmashHeadbutt = t.rockSmashHeadbutt,
         )
     }
 
@@ -772,6 +786,7 @@ val GUIDE_TABLES_HEART_AND_SOUL = GuideTables(
     wildSet = 1,
     mapGroups = 0x092DF5A4L,
     timeOfDayWild = TimeOfDayWild.HEART_AND_SOUL,
+    rockSmashHeadbutt = true,
 )
 
 /**

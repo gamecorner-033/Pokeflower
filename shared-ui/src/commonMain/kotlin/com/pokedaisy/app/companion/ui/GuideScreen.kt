@@ -514,7 +514,7 @@ private fun herePage(
     }
     val methods = if (!hasWild) emptyList() else enc?.let {
         listOf(
-            tk("GRASS / CAVE") to it.grass, tk("SAND") to it.sand, tk("SURFING") to it.water, tk("DIVING") to it.dive, tk("ROCK SMASH") to it.rockSmash,
+            tk("GRASS / CAVE") to it.grass, tk("SAND") to it.sand, tk("SURFING") to it.water, tk("DIVING") to it.dive, tk(it.rockSmashHeading) to it.rockSmash,
             tk("OLD ROD") to it.oldRod, tk("GOOD ROD") to it.goodRod, tk("SUPER ROD") to it.superRod,
             tk("HEADBUTT") to it.headbutt, tk("HEADBUTT (RARE TREES)") to it.headbuttRare,
         ).filter { (_, l) -> l.isNotEmpty() }
