@@ -70,7 +70,7 @@ static uint64_t slideAt;
 
 // Where a picture sits on the Vita's screen and at what scale.
 struct rect {
-    float x, y, w, h, k;
+    float x, y, w, h, k, kx;
 };
 static struct rect topRect, compRect, closeRect;
 static float dimAlpha;
@@ -310,32 +310,38 @@ static bool framed(void) {
     return frameStyle != PD_FRAME_NONE && shownView != VIDEO_COMPANION_PANEL;
 }
 
+static bool fills_width(void) {
+    return (widePx && wideW >= TOP_W) || (!widePx && screenNow == PD_SCREEN_STRETCH);
+}
+
 static void place(void) {
     float e = ease(slide);
     // The game alone: the screen's height, centred; with a frame, its whole size (centred on whole pixels).
     float k0 = frameStyle != PD_FRAME_NONE ? frame_k() : (float) VIDEO_H / TOP_H;
-    struct rect alone = { roundf((VIDEO_W - TOP_W * k0) / 2), roundf((VIDEO_H - TOP_H * k0) / 2), TOP_W * k0, TOP_H * k0, k0 };
+    float kx0 = frameStyle == PD_FRAME_NONE && fills_width() ? (float) VIDEO_W / TOP_W : k0;
+    struct rect alone = { roundf((VIDEO_W - TOP_W * kx0) / 2), roundf((VIDEO_H - TOP_H * k0) / 2), TOP_W * kx0, TOP_H * k0, k0, kx0 };
     topRect = alone;
     compRect = closeRect = (struct rect) { 0 };
     dimAlpha = 0;
     if (shownView == VIDEO_COMPANION_PANEL) {
         // The left half at 4/3 (a GBA game at SHARP 1.5x: 480 px, exactly 2x), the panel sliding in from the right.
         float k1 = 4.0f / 3.0f;
-        struct rect beside = { (VIDEO_W / 2 - TOP_W * k1) / 2, (VIDEO_H - TOP_H * k1) / 2, TOP_W * k1, TOP_H * k1, k1 };
+        struct rect beside = { (VIDEO_W / 2 - TOP_W * k1) / 2, (VIDEO_H - TOP_H * k1) / 2, TOP_W * k1, TOP_H * k1, k1, k1 };
         topRect.k = k0 + (k1 - k0) * e;
+        topRect.kx = kx0 + (k1 - kx0) * e;
         topRect.x = alone.x + (beside.x - alone.x) * e;
         topRect.y = alone.y + (beside.y - alone.y) * e;
-        topRect.w = TOP_W * topRect.k;
+        topRect.w = TOP_W * topRect.kx;
         topRect.h = TOP_H * topRect.k;
         float k = (float) VIDEO_H / companionH;
-        compRect = (struct rect) { VIDEO_W - VIDEO_W / 2 * e, (VIDEO_H - companionH * k) / 2, companionW * k, companionH * k, k };
+        compRect = (struct rect) { VIDEO_W - VIDEO_W / 2 * e, (VIDEO_H - companionH * k) / 2, companionW * k, companionH * k, k, k };
         // The close tab: outside the panel's bottom-left corner (the app's SidePanelCloseTab).
-        closeRect = (struct rect) { compRect.x - 2 * X_SIZE - 6, VIDEO_H - 2 * X_SIZE - 10, 2 * X_SIZE, 2 * X_SIZE, 2 };
+        closeRect = (struct rect) { compRect.x - 2 * X_SIZE - 6, VIDEO_H - 2 * X_SIZE - 10, 2 * X_SIZE, 2 * X_SIZE, 2, 2 };
     } else if (shownView == VIDEO_COMPANION_WINDOW) {
         // At 2x in the middle, rising a little as it fades in over the dim.
         float k = 2, w = companionW * k, h = companionH * k;
-        compRect = (struct rect) { (VIDEO_W - w) / 2, (VIDEO_H - h) / 2 + 24 * (1 - e), w, h, k };
-        closeRect = (struct rect) { compRect.x + w - X_SIZE - 4, compRect.y - X_SIZE + 4, 2 * X_SIZE, 2 * X_SIZE, 2 };
+        compRect = (struct rect) { (VIDEO_W - w) / 2, (VIDEO_H - h) / 2 + 24 * (1 - e), w, h, k, k };
+        closeRect = (struct rect) { compRect.x + w - X_SIZE - 4, compRect.y - X_SIZE + 4, 2 * X_SIZE, 2 * X_SIZE, 2, 2 };
         dimAlpha = 0.6f * e;
     }
 }
@@ -366,7 +372,7 @@ bool video_to_companion(int sx, int sy, int* cx, int* cy) {
 bool video_to_top(int sx, int sy, int* tx, int* ty) {
     place();
     if (!inside(&topRect, sx, sy)) return false;
-    *tx = (int) ((sx - topRect.x) / topRect.k);
+    *tx = (int) ((sx - topRect.x) / topRect.kx);
     *ty = (int) ((sy - topRect.y) / topRect.k);
     if (*tx >= TOP_W) *tx = TOP_W - 1;
     if (*ty >= TOP_H) *ty = TOP_H - 1;
@@ -381,14 +387,14 @@ static bool whole(float scale) {
 // Vita pixels, else the 2x copy sampled linearly.
 static void draw_picture(vita2d_texture* t1, vita2d_texture* t2, const uint32_t* px, int stride, int w, int h, float u, float v,
                          float s, bool upload) {
-    float k = topRect.k, eff = s * k;
-    float x = topRect.x + u * k, y = topRect.y + v * k;
-    if (whole(eff)) {
+    float k = topRect.k, eff = s * k, effX = s * topRect.kx;
+    float x = topRect.x + u * topRect.kx, y = topRect.y + v * k;
+    if (whole(eff) && whole(effX)) {
         if (upload) put(t1, px, w, h, stride);
-        vita2d_draw_texture_part_scale(t1, x, y, 0, 0, (float) w, (float) h, eff, eff);
+        vita2d_draw_texture_part_scale(t1, x, y, 0, 0, (float) w, (float) h, effX, eff);
     } else {
         if (upload) put2x(t2, px, w, h, stride);
-        vita2d_draw_texture_part_scale(t2, x, y, 0, 0, (float) (2 * w), (float) (2 * h), eff / 2, eff / 2);
+        vita2d_draw_texture_part_scale(t2, x, y, 0, 0, (float) (2 * w), (float) (2 * h), effX / 2, eff / 2);
     }
 }
 
@@ -597,7 +603,7 @@ static void draw_game(int screenMode) {
         float k = topRect.k;
         if (upload) put2x(game2xTex, gameBuf, gameW, gameH, VIDEO_GAME_STRIDE);
         vita2d_draw_texture_part_scale(game2xTex, topRect.x, topRect.y, 0, 0, (float) (2 * gameW), (float) (2 * gameH),
-                                       TOP_W * k / (2 * gameW), TOP_H * k / (2 * gameH));
+                                       TOP_W * topRect.kx / (2 * gameW), TOP_H * k / (2 * gameH));
     } else {
         draw_picture(gameTex, game2xTex, gameBuf, VIDEO_GAME_STRIDE, gameW, gameH, u, v, s, upload);
     }
@@ -605,7 +611,7 @@ static void draw_game(int screenMode) {
         float k = topRect.k, eff = s * k;
         int f = (int) floorf(eff + 0.01f);
         if (f < 2) f = 2;
-        make_frame(topRect.x + u * k, topRect.y + v * k, w * k, h * k, f);
+        make_frame(topRect.x + u * topRect.kx, topRect.y + v * k, w * topRect.kx, h * k, f);
         vita2d_draw_texture_part_scale(frameTex, frameMade.x, frameMade.y, 0, 0, (float) frameMade.w, (float) frameMade.h, (float) f,
                                        (float) f);
     }
@@ -614,7 +620,7 @@ static void draw_game(int screenMode) {
     float t = fadeAt ? (float) (host_us() - fadeAt) / FADE_US : 1;
     if (t >= 1) t = 1, fadeAt = 0;
     t = ease(t);
-    SceGxmTextureFilter of = whole(topRect.k) ? SCE_GXM_TEXTURE_FILTER_POINT : SCE_GXM_TEXTURE_FILTER_LINEAR;
+    SceGxmTextureFilter of = whole(topRect.k) && whole(topRect.kx) ? SCE_GXM_TEXTURE_FILTER_POINT : SCE_GXM_TEXTURE_FILTER_LINEAR;
     for (int layer = 0; layer < 2; layer++) {
         int i = layer ? overlayCur : overlayCur ^ 1;
         float a = layer ? t : 1 - t;
@@ -626,13 +632,13 @@ static void draw_game(int screenMode) {
             else vita2d_draw_rectangle(0, 0, VIDEO_W, VIDEO_H, RGBA8(0, 0, 0, dim));
         }
         vita2d_texture_set_filters(overlayTex[i], of, of);
-        vita2d_draw_texture_tint_part_scale(overlayTex[i], topRect.x, topRect.y, 0, 0, TOP_W, TOP_H, topRect.k, topRect.k,
+        vita2d_draw_texture_tint_part_scale(overlayTex[i], topRect.x, topRect.y, 0, 0, TOP_W, TOP_H, topRect.kx, topRect.k,
                                             RGBA8(0xFF, 0xFF, 0xFF, (unsigned) (255 * a)));
     }
     if (perfW) {
         vita2d_texture_set_filters(perfTex, of, of);
-        vita2d_draw_texture_part_scale(perfTex, topRect.x + perfX * topRect.k, topRect.y + perfY * topRect.k, 0, 0, (float) perfW, 16,
-                                       topRect.k, topRect.k);
+        vita2d_draw_texture_part_scale(perfTex, topRect.x + perfX * topRect.kx, topRect.y + perfY * topRect.k, 0, 0, (float) perfW, 16,
+                                       topRect.kx, topRect.k);
     }
 }
 
@@ -647,7 +653,7 @@ void video_draw_game(int screenMode) {
     // The backdrop's floating pictures go beside the game's picture (a column down each side).
     float u, v, w, h, sc;
     picture_rect(screenMode, &u, &v, &w, &h, &sc);
-    float px = topRect.x + u * topRect.k, pw = w * topRect.k;
+    float px = topRect.x + u * topRect.kx, pw = w * topRect.kx;
     if (shownView == VIDEO_COMPANION_PANEL) begin(topRect.x, topRect.y, topRect.w, topRect.h);
     else begin(px - 16, 0, pw + 32, VIDEO_H);
     backdropOn = on;
