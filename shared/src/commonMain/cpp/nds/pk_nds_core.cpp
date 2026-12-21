@@ -176,3 +176,38 @@ extern "C" uint32_t pk_nds_bottom_changes(void)
     }
     return bottomChanges;
 }
+
+extern "C" bool pk_nds_set_top_out(uint32_t* dst, size_t capBytes)
+{
+#ifdef PK_NDS_MULTI_CORE
+    if (up.load(std::memory_order_relaxed) == PK_NDS_CORE_DSPERATE) return pk_ndsd_set_top_out(dst, capBytes);
+#else
+    (void) dst;
+    (void) capBytes;
+#endif
+    return false;
+}
+
+extern "C" bool pk_nds_used_top_out(void)
+{
+#ifdef PK_NDS_MULTI_CORE
+    if (up.load(std::memory_order_relaxed) == PK_NDS_CORE_DSPERATE) return pk_ndsd_used_top_out();
+#endif
+    return false;
+}
+
+extern "C" void pk_nds_sync_top(void)
+{
+#ifdef PK_NDS_MULTI_CORE
+    if (up.load(std::memory_order_relaxed) == PK_NDS_CORE_DSPERATE) pk_ndsd_sync_top();
+#endif
+}
+
+extern "C" void pk_nds_set_bottom_needed(bool needed)
+{
+#ifdef PK_NDS_MULTI_CORE
+    if (up.load(std::memory_order_relaxed) == PK_NDS_CORE_DSPERATE) pk_ndsd_set_bottom_needed(needed);
+#else
+    (void) needed;
+#endif
+}

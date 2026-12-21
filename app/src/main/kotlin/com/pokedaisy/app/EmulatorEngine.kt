@@ -174,7 +174,17 @@ class EmulatorEngine(
     /** AUTO-RUN: B held for the player while walking on the field (holding B walks); never on a bike or in a menu. */
     private val autoRun get() = gameOptions.autoRun
     /** The running game runs by itself ([com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN]): flipping B there walks. */
-    private val ownAutoRun get() = com.pokedaisy.app.companion.data.activeGame in com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN
+    private var cachedAutoRunGame: com.pokedaisy.app.companion.data.GameKind? = null
+    private var cachedOwnAutoRun = false
+    private val ownAutoRun: Boolean
+        get() {
+            val g = com.pokedaisy.app.companion.data.activeGame
+            if (g !== cachedAutoRunGame) {
+                cachedAutoRunGame = g
+                cachedOwnAutoRun = g in com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN
+            }
+            return cachedOwnAutoRun
+        }
 
     /** The game's own region map (a Town Map, the Fly map) is up: [RegionMapWatch], GBA only. */
     @Volatile var regionMapOpen = false
@@ -416,6 +426,14 @@ class EmulatorEngine(
     /** The battle input state read on the emu thread (every few frames), fresher than the companion's snapshot. */
     val battleInputState: Int get() = battleInput.gameState
     val battleInputBusy: Boolean get() = if (nds) ndsTaps.busy else battleInput.isBusy
+    private val _battleInputBusy = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val battleInputBusyFlow: kotlinx.coroutines.flow.StateFlow<Boolean> = _battleInputBusy
+
+    private fun syncBattleInputBusy() {
+        val now = battleInputBusy
+        if (_battleInputBusy.value != now) _battleInputBusy.value = now
+    }
+
     /** The game's cursor in the open battle menu ([BattleInputController.menuCursor]). */
     val battleMenuCursor: Int get() = if (nds) -1 else battleInput.menuCursor
 
@@ -423,15 +441,24 @@ class EmulatorEngine(
     val holdFrame: Boolean get() = battleInput.holdFrame || dsHeld
 
     /** actionIndex: 0=FIGHT, 1=BAG, 2=POKEMON, 3=RUN. Call from the UI thread. */
-    fun battleSelectAction(actionIndex: Int) = if (nds) ndsTaps.selectAction(actionIndex) else battleInput.selectAction(actionIndex)
+    fun battleSelectAction(actionIndex: Int) {
+        if (nds) ndsTaps.selectAction(actionIndex) else battleInput.selectAction(actionIndex)
+        syncBattleInputBusy()
+    }
 
     /** moveIndex 0-3. Call from the UI thread; opens FIGHT first if needed. */
-    fun battleSelectMove(moveIndex: Int) = if (nds) ndsTaps.selectMove(moveIndex) else battleInput.selectMove(moveIndex)
+    fun battleSelectMove(moveIndex: Int) {
+        if (nds) ndsTaps.selectMove(moveIndex) else battleInput.selectMove(moveIndex)
+        syncBattleInputBusy()
+    }
 
     /** Backs out of move-select to action-select (a single B press). */
-    fun battleBack() = if (nds) ndsTaps.back() else battleInput.back()
+    fun battleBack() {
+        if (nds) ndsTaps.back() else battleInput.back()
+        syncBattleInputBusy()
+    }
 
-    fun battleCancelInput() { battleInput.cancel(); ndsTaps.cancel() }
+    fun battleCancelInput() { battleInput.cancel(); ndsTaps.cancel(); syncBattleInputBusy() }
 
     val battleCursorAddrs: BattleInputController.CursorAddrs? get() = battleInput.cursorAddrs
 
@@ -440,13 +467,16 @@ class EmulatorEngine(
         get() = battleInput.switchAddrs
 
     /** Switch to the party mon with this personality. Call from the UI thread. */
-    fun battleSwitchTo(personality: Long) = battleInput.switchTo(personality)
+    fun battleSwitchTo(personality: Long) { battleInput.switchTo(personality); syncBattleInputBusy() }
 
     /** A DS game's POKéMON: the party screen's panel at [place] and its SHIFT ([NdsBattleTaps.switchTo]). */
-    fun battleDsSwitchTo(place: Int) = ndsTaps.switchTo(place)
+    fun battleDsSwitchTo(place: Int) { ndsTaps.switchTo(place); syncBattleInputBusy() }
+
+    /** LAST BALL on a GBA / DS game: throws the remembered ball and immediately reflects busy state. */
+    fun battleThrowBall() { playback.lastBall?.throwBall(); syncBattleInputBusy() }
 
     /** LAST BALL on a DS game: its battle bag's buttons ([NdsBattleTaps.throwBall]). */
-    fun battleDsThrowBall(how: com.pokedaisy.app.companion.data.DsBallThrow) = ndsTaps.throwBall(how)
+    fun battleDsThrowBall(how: com.pokedaisy.app.companion.data.DsBallThrow) { ndsTaps.throwBall(how); syncBattleInputBusy() }
 
     /** The running DS game's battle bag is mapped ([NdsBattleTaps.Layout.bag]). */
     val dsBagTapsMapped: Boolean get() = ndsTaps.layout.bag != null
@@ -1516,6 +1546,7 @@ class EmulatorEngine(
         var speed = 1f
         var wantPaused = false
         var perFrame = 0
+        var dsBattleExitPollPending = false
 
         /** Before the core runs: holds, rewind, EXPAND's camera, the keys, DS drawing. False = no frame this time round. */
         fun beforeFrame(): Boolean {
@@ -1548,6 +1579,7 @@ class EmulatorEngine(
             }
             battleInput.tick()
             if (nds && !dsHeld) ndsTaps.tick()
+            syncBattleInputBusy()
             // No ring while a co-op battle runs: it would fill with the other game's frames.
             val rewindWanted = if (coopStatesBlocked) 0 else rewindEntries
             if (rewindWanted != rewindApplied) {
@@ -1697,6 +1729,7 @@ class EmulatorEngine(
 
         /** The core's frame and what reads its state right after it. */
         fun runCore() {
+            if (nds) NdsBottomFrame.syncBeforeFrame()
             val coreStart = System.nanoTime()
             MgbaCore.pkRunFrame()
             val coreEnd = System.nanoTime()
@@ -1704,8 +1737,8 @@ class EmulatorEngine(
             if (nds) stepDsHold()
             onFrame?.invoke()
             // DS RESOLUTION's GPU path waiting on the GPU every frame: full GPU clocks meanwhile (GpuClocks). After the
-            // publish, so a change of the driver's power control never holds up the frame.
-            if (nds) GpuClocks.want(MgbaCore.pkNdsGpuWaits())
+            // publish, so a change of the driver's power control never holds up the frame. Only melonDS uses the GPU path.
+            if (nds && ndsCore == com.pokedaisy.app.companion.DsCore.CORE_MELONDS) GpuClocks.want(MgbaCore.pkNdsGpuWaits())
             frameCoop?.afterFrame()
             framesRun++
             ticksSinceFrame = 0
@@ -1773,10 +1806,22 @@ class EmulatorEngine(
             }
             // The player's tile between samples, for the AREA maps to follow (LivePosition: a few bytes every 50 ms).
             runCatching { com.pokedaisy.app.companion.LivePosition.poll(nowMs, com.pokedaisy.app.companion.data.InProcessReader) }
+            val fieldBattle = nds && (fieldState and MgbaCore.FIELD_BATTLE) != 0
+            if (fieldBattle) dsBattleExitPollPending = true
             if (cadence.shouldPollBattle(nowMs, battleInput.holdFrame)) {
-                runCatching { battle.poll() }
-                // UNDO TURN: a turn's state as its action menu opens (between frames, never in a co-op battle).
-                if (!rewinding) runCatching { playback.battleUndo.service { !CoopGuards.battleActive() && slots.captureTurn(it) } }
+                // On DS games where the native field read already knows we are outside battle (and any battle-exit
+                // poll has already flushed) and no battle input is active, skip the 15 Hz JNI RAM read in battle.poll().
+                val skipDsOverworldPoll = nds &&
+                    (fieldState and MgbaCore.FIELD_KNOWN) != 0 &&
+                    !fieldBattle && !dsBattleExitPollPending &&
+                    battleInput.gameState == com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE &&
+                    !battleInput.holdFrame && !battleInput.isBusy && !ndsTaps.busy
+                if (!skipDsOverworldPoll) {
+                    runCatching { battle.poll() }
+                    if (!fieldBattle) dsBattleExitPollPending = false
+                    // UNDO TURN: a turn's state as its action menu opens (between frames, never in a co-op battle).
+                    if (!rewinding) runCatching { playback.battleUndo.service { !CoopGuards.battleActive() && slots.captureTurn(it) } }
+                }
             }
         }
 
@@ -1843,7 +1888,7 @@ class EmulatorEngine(
                 wildApplied = wildFlag
                 playback.resetFieldMoves()
             }
-            if (!rewinding) playback.gameBoyFields?.keepEncounters(gameCalls, wildEncounters == 0, gbOnField)
+            if (!gba && !nds && !rewinding) playback.gameBoyFields?.keepEncounters(gameCalls, wildEncounters == 0, gbOnField)
             if (!gba && !nds && !rewinding) gbPinFrame()
             // A DS game holds its own switch in its field read (pk_nds_field.cpp: the map's rates at 0).
             val wildKeep = if (wildFlag != 0L || nds) wildEncounters else 100
@@ -2315,6 +2360,7 @@ class EmulatorEngine(
             if (watchCrash()) return
             val shown = framePathSource?.invoke()?.getOrNull(0) ?: return
             val buf = videoBuf
+            if (nds && buf != null) MgbaCore.pkNdsSyncTop()
             // (A DS menu page may leave its top screen one colour while its touch screen waits: HeartGold's phrase picker,
             // Black 2's party. Nothing is stuck there, yet eight players got the notice and sent a report.)
             val flat = if (buf != null && vw > 0 && vh > 0 && buf.capacity() >= vw * vh * 4 &&
@@ -2735,6 +2781,7 @@ class EmulatorEngine(
 
     private fun stateThumbnail(): ByteArray? {
         val buf = videoBuf ?: return null
+        if (nds) MgbaCore.pkNdsSyncTop()
         return try {
             // Build the pixels by hand from the raw RGBX bytes (the same byte
             // order EmulatorView uploads as GL_RGBA) instead of

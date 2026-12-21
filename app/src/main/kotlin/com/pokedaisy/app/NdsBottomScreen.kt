@@ -64,6 +64,10 @@ object NdsBottomFrame {
      * before (the next game's first frame replaces it). */
     private var fresh = false
     private var changes = 0
+    private var bottomNeededSent: Boolean? = null
+    private var bottomRenderedThisFrame = false
+    @Volatile private var hasFrame = false
+    @Volatile private var anyVisible = false
     private val views = CopyOnWriteArrayList<NdsTouchScreenView>()
 
     /** Emu thread, once the DS core is up. */
@@ -71,21 +75,50 @@ object NdsBottomFrame {
         source = buffer
         fresh = false
         held = false
+        bottomNeededSent = null
+        bottomRenderedThisFrame = false
+        hasFrame = false
     }
 
     /** Emu thread, before the core frees its buffer. */
-    fun unbind() = synchronized(lock) { source = null; fresh = false; held = false }
+    fun unbind() = synchronized(lock) {
+        source = null
+        fresh = false
+        held = false
+        bottomNeededSent = null
+        bottomRenderedThisFrame = false
+        hasFrame = false
+    }
 
     /** DS LAYOUT's transition hold (EmulatorEngine.dsHold): the last frame stays, new ones aren't taken, and taps don't
      * reach the game (it's behind the held picture). Emu thread. */
     @Volatile var held = false
 
-    /** Emu thread, after each frame the screen shows. A frame like the last one changes nothing: no copy, no redraw (the
-     * touch screen is still most of the time, and redrawing it every frame kept the UI thread and the RenderThread busy, a
-     * quarter of a core on a Galaxy S9). */
+    /** Emu thread, right before [MgbaCore.pkRunFrame]: tells the DS core whether any bottom view is currently visible
+     * so hidden bottom rendering/conversion can be skipped and newly shown views get fresh pixels on the same frame. */
+    fun syncBeforeFrame() {
+        val visible = anyVisible
+        if (visible != bottomNeededSent) {
+            MgbaCore.pkNdsSetBottomNeeded(visible)
+            bottomNeededSent = visible
+        }
+        bottomRenderedThisFrame = visible
+        if (!visible) {
+            fresh = false
+            hasFrame = false
+        }
+    }
+
+    /** Emu thread, after each frame the screen shows. When no view is showing the bottom screen (or the frame was
+     * skipped), skips the change compare and pixel copy altogether. */
     fun publish() {
         if (held) return
         val src = source ?: return
+        if (!bottomRenderedThisFrame || !anyVisible) {
+            fresh = false
+            return
+        }
+        if (MgbaCore.pkWideSkipped()) return
         val now = MgbaCore.pkNdsBottomChanges()
         if (fresh && now == changes) return
         changes = now
@@ -100,6 +133,7 @@ object NdsBottomFrame {
             writePixels = readyPixels
             readyPixels = dst
             readyDirty = true
+            hasFrame = true
         }
         fresh = true
         blank = isBlank
@@ -124,8 +158,9 @@ object NdsBottomFrame {
     /** A copy of the frame shown now (the held one while [held]). */
     fun snapshot(): Bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888).also { copyInto(it) }
 
-    internal fun copyInto(bitmap: Bitmap) = synchronized(uiLock) {
+    internal fun copyInto(bitmap: Bitmap): Boolean = synchronized(uiLock) {
         val buf = synchronized(lock) {
+            if (!hasFrame) return false
             if (readyDirty) {
                 val tmp = uiPixels
                 uiPixels = readyPixels
@@ -136,10 +171,12 @@ object NdsBottomFrame {
         }
         buf.rewind()
         bitmap.copyPixelsFromBuffer(buf)
+        true
     }
 
-    internal fun attach(v: NdsTouchScreenView) = views.add(v)
-    internal fun detach(v: NdsTouchScreenView) = views.remove(v)
+    internal fun attach(v: NdsTouchScreenView) { views.add(v); refreshVisibility() }
+    internal fun detach(v: NdsTouchScreenView) { views.remove(v); refreshVisibility() }
+    internal fun refreshVisibility() { anyVisible = views.any { it.viewVisible } }
 
     /** The bottom display's content for a DS game: its touch screen, on black. */
     fun content(context: Context): View = FrameLayout(context).apply {
@@ -332,12 +369,22 @@ class NdsTouchScreenView(context: Context) : View(context) {
 
     init { CompanionColors.trackGame(this) }
 
+    @Volatile internal var viewVisible = false
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        viewVisible = isShown && windowVisibility == VISIBLE
         NdsBottomFrame.attach(this)
     }
 
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        viewVisible = isVisible
+        NdsBottomFrame.refreshVisibility()
+    }
+
     override fun onDetachedFromWindow() {
+        viewVisible = false
         NdsBottomFrame.detach(this)
         MgbaCore.pkNdsTouch(false, 0, 0)
         super.onDetachedFromWindow()
@@ -355,8 +402,8 @@ class NdsTouchScreenView(context: Context) : View(context) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        NdsBottomFrame.copyInto(bitmap)
-        canvas.drawBitmap(bitmap, null, dst, paint)
+        if (NdsBottomFrame.copyInto(bitmap)) canvas.drawBitmap(bitmap, null, dst, paint)
+        else canvas.drawColor(Color.BLACK)
     }
 
     @SuppressLint("ClickableViewAccessibility")

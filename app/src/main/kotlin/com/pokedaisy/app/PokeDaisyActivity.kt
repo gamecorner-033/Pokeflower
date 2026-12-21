@@ -642,6 +642,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         override val menuCursor get() = if (::engine.isInitialized) engine.battleMenuCursor else -1
         override val menuOnCompanion get() = ::engine.isInitialized && engine.battleMenuHide != 0
         override val busy get() = n3ds?.battleTaps?.busy ?: if (::engine.isInitialized) engine.battleInputBusy else false
+        override val busyFlow get() = if (n3ds == null && ::engine.isInitialized) engine.battleInputBusyFlow else null
         override val gameSilent get() = ::engine.isInitialized && engine.gameAudioPaused
         // A 3DS game: its own touch-screen buttons pressed (N3dsBattleTaps).
         override fun selectAction(actionIndex: Int) {
@@ -660,7 +661,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         }
         override val canSwitch get() = n3ds?.canSwitch ?: (::engine.isInitialized && (engine.battleSwitchAddrs != null || dsSwitchWorks()))
         override val lastBall get() = if (::engine.isInitialized) engine.playback.lastBall?.current else null
-        override fun throwBall() { if (::engine.isInitialized) engine.playback.lastBall?.throwBall() }
+        override fun throwBall() { if (::engine.isInitialized) engine.battleThrowBall() }
         override fun switchTo(personality: Long) = switchTo(personality, -1)
         override fun switchTo(personality: Long, slot: Int) {
             closeCompanionWindow()
@@ -2829,9 +2830,9 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private val hideHud = Runnable { hudMessage.value = null }
 
     private val displayListener = object : DisplayManager.DisplayListener {
-        override fun onDisplayAdded(displayId: Int) = syncPresentation()
-        override fun onDisplayRemoved(displayId: Int) = syncPresentation()
-        override fun onDisplayChanged(displayId: Int) = syncPresentation()
+        override fun onDisplayAdded(displayId: Int) { invalidateSecondScreen(); syncPresentation() }
+        override fun onDisplayRemoved(displayId: Int) { invalidateSecondScreen(); syncPresentation() }
+        override fun onDisplayChanged(displayId: Int) { invalidateSecondScreen(); syncPresentation() }
     }
     /** FeatureFlags.coop, read at create (the settings screen asks for it often). */
     private var coopOn = false
@@ -3279,8 +3280,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         // A DS cart's EXPAND: the overworld past the top screen's edges, for a cart its field read knows.
         pickDsCore()
         view.camera.ndsMode(nds)
-        // DS RESOLUTION's frames come through a SurfaceTexture the view hands the core (EmulatorView.gpuFrames).
-        view.gpuFrames = nds
+        // DS RESOLUTION's frames come through a SurfaceTexture the view hands the core (EmulatorView.gpuFrames);
+        // only melonDS has a GPU renderer, so leave gpuFrames off on DSperate / BananaDS and keep dsFrameSkip for skipped frames.
+        view.gpuFrames = nds && dsCoreId == DsCore.CORE_MELONDS
+        view.dsFrameSkip = nds
         // The ZOOM picked last time on this game: the camera holds 1x until the field has been up a moment, then eases
         // out to it (WideCamera.reset), so it comes back once the game has loaded rather than over its title screen.
         view.camera.level = Prefs(this).zoomLevelFor(romKey)
@@ -3376,6 +3379,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             // so it's safe from this thread and returns only once no upload is reading it.
             onCoreStopping = {
                 NdsBottomFrame.unbind()
+                if (romIsNds) MgbaCore.pkNdsSetTopOut(null, 0)
                 view.unbindCoreBlocking()
             }
             // CLOUD SYNC: the save is finished (the game closed, or put to sleep, or a copy while it's played): send it.
@@ -3730,6 +3734,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             applyFieldPrefs(engine)
         }
         if (!startGame()) return
+        invalidateSecondScreen()
+        displayListenerRegistered = true
         displayManager.registerDisplayListener(displayListener, null)
         syncPresentation()
         // SETTINGS > COMPANION may have changed in the top-screen Settings.
@@ -4480,6 +4486,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         ffMusicRenderer?.hold(true)
         AudioEffectsTrack.close(this)
         keyCapture.cancel()
+        displayListenerRegistered = false
+        invalidateSecondScreen()
         runCatching { displayManager.unregisterDisplayListener(displayListener) }
         runCatching { inputManager.unregisterInputDeviceListener(inputDeviceListener) }
         runCatching { unregisterReceiver(batteryReceiver) }
@@ -4578,14 +4586,25 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
      * tap on COMPANION and a screen the game needed later looked like no change to it. */
     private val dsCompanionPicks = androidx.compose.runtime.mutableIntStateOf(0)
 
+    private var dsCompanionPickedForPmd: Boolean? = null
+    private var dsCompanionPickedCached: Boolean = false
+
     /** Which of the two the player left up, in the running DS game: the companion, else the touch screen. */
     private var dsCompanionPicked: Boolean
         get() {
             dsCompanionPicks.intValue
-            return if (romPmdExplorers) Prefs(this).dsBottomCompanionPmd else Prefs(this).dsBottomCompanion
+            val pmd = romPmdExplorers
+            if (dsCompanionPickedForPmd != pmd) {
+                dsCompanionPickedCached = if (pmd) Prefs(this).dsBottomCompanionPmd else Prefs(this).dsBottomCompanion
+                dsCompanionPickedForPmd = pmd
+            }
+            return dsCompanionPickedCached
         }
         set(on) {
-            if (romPmdExplorers) Prefs(this).dsBottomCompanionPmd = on else Prefs(this).dsBottomCompanion = on
+            val pmd = romPmdExplorers
+            if (pmd) Prefs(this).dsBottomCompanionPmd = on else Prefs(this).dsBottomCompanion = on
+            dsCompanionPickedCached = on
+            dsCompanionPickedForPmd = pmd
             dsCompanionPicks.intValue++
         }
 
@@ -4689,11 +4708,28 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
 
     /** The second display the companion goes on, or null: none, or SINGLE SCREEN keeps the game to this one. */
     private fun secondScreen(): Display? {
-        // The display service's answer, kept half a second: SETTINGS' getters ask it row by row while the page composes.
-        val now = android.os.SystemClock.uptimeMillis()
-        val second = secondScreenAsked.takeIf { now - it.first < 500 }?.second ?: Screens.second(this).also { secondScreenAsked = now to it }
+        val second = if (displayListenerRegistered) {
+            val cached = secondScreenDisplay
+            if (secondScreenCached && (cached == null || cached.isValid)) cached
+            else Screens.second(this).also {
+                secondScreenDisplay = it
+                secondScreenCached = true
+            }
+        } else {
+            // While DisplayListener is unregistered (paused/creating), keep a short TTL cache for Settings getters.
+            val now = android.os.SystemClock.uptimeMillis()
+            secondScreenAsked.takeIf { now - it.first < 500 }?.second ?: Screens.second(this).also { secondScreenAsked = now to it }
+        }
         return second?.takeIf { !Prefs(this).singleScreen }
     }
+    private fun invalidateSecondScreen() {
+        secondScreenCached = false
+        secondScreenDisplay = null
+        secondScreenAsked = 0L to null
+    }
+    private var displayListenerRegistered = false
+    private var secondScreenCached = false
+    private var secondScreenDisplay: Display? = null
     private var secondScreenAsked: Pair<Long, Display?> = 0L to null
 
     /** The companion on the game's screen: beside the game held sideways, under it upright - and on a foldable half
@@ -5888,38 +5924,40 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             setContent {
                 val engine by hudEngine.collectAsState()
                 val idle = remember { kotlinx.coroutines.flow.MutableStateFlow(false) }
-                val menuApp by (engine?.dsMenuApp ?: idle).collectAsState()
-                val menuScreen by (engine?.dsMenuScreen ?: idle).collectAsState()
-                val field by dsShots.field
-                val current by dsShots.latest
                 // A menu screen: the overworld it came from, its two screens framed over it like a modal. Anything else
                 // with room round the game (the title, a layout beside it): the game itself, blurred.
                 // SIDE BARS other than the app's own: black or the player's pictures, never the game blurred.
                 val bars = com.pokedaisy.app.companion.ui.theme.CustomLook.bars
                 if (bars != null) com.pokedaisy.app.companion.ui.SideBarsFill(bars, barsRect.value)
-                else androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize()) {
-                    val w = constraints.maxWidth
-                    val h = constraints.maxHeight
-                    val modal = if (menuScreen) com.pokedaisy.app.companion.DsLayouts.arrange(
-                        com.pokedaisy.app.companion.DsLayout.SIDE_BY_SIDE, w, h, false,
-                    ).let { a ->
-                        val t = a.top
-                        val b = a.touch ?: t
-                        androidx.compose.ui.geometry.Rect(t.left.toFloat(), minOf(t.top, b.top).toFloat(), b.right.toFloat(), maxOf(t.bottom, b.bottom).toFloat())
-                    } else null
-                    if (romIs3ds) {
-                        val a = com.pokedaisy.app.companion.DsLayouts.arrange(
+                else {
+                    val menuApp by (engine?.dsMenuApp ?: idle).collectAsState()
+                    val menuScreen by (engine?.dsMenuScreen ?: idle).collectAsState()
+                    val field by dsShots.field
+                    val current by dsShots.latest
+                    androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize()) {
+                        val w = constraints.maxWidth
+                        val h = constraints.maxHeight
+                        val modal = if (menuScreen) com.pokedaisy.app.companion.DsLayouts.arrange(
                             com.pokedaisy.app.companion.DsLayout.SIDE_BY_SIDE, w, h, false,
-                            com.pokedaisy.app.companion.DsLayouts.N3DS_TOP_ASPECT, com.pokedaisy.app.companion.DsLayouts.ASPECT,
-                        )
-                        val t = a.top
-                        val b = a.touch ?: t
-                        com.pokedaisy.app.companion.ui.DsShotBackdrop(
-                            n3dsFieldShot.value, blurred = false,
-                            modal = androidx.compose.ui.geometry.Rect(t.left.toFloat(), minOf(t.top, b.top).toFloat(), b.right.toFloat(), maxOf(t.bottom, b.bottom).toFloat()),
-                        )
-                    } else if (menuApp && field != null) com.pokedaisy.app.companion.ui.DsShotBackdrop(field, blurred = false, modal = modal)
-                    else com.pokedaisy.app.companion.ui.DsShotBackdrop(current, blurred = true, modal = modal)
+                        ).let { a ->
+                            val t = a.top
+                            val b = a.touch ?: t
+                            androidx.compose.ui.geometry.Rect(t.left.toFloat(), minOf(t.top, b.top).toFloat(), b.right.toFloat(), maxOf(t.bottom, b.bottom).toFloat())
+                        } else null
+                        if (romIs3ds) {
+                            val a = com.pokedaisy.app.companion.DsLayouts.arrange(
+                                com.pokedaisy.app.companion.DsLayout.SIDE_BY_SIDE, w, h, false,
+                                com.pokedaisy.app.companion.DsLayouts.N3DS_TOP_ASPECT, com.pokedaisy.app.companion.DsLayouts.ASPECT,
+                            )
+                            val t = a.top
+                            val b = a.touch ?: t
+                            com.pokedaisy.app.companion.ui.DsShotBackdrop(
+                                n3dsFieldShot.value, blurred = false,
+                                modal = androidx.compose.ui.geometry.Rect(t.left.toFloat(), minOf(t.top, b.top).toFloat(), b.right.toFloat(), maxOf(t.bottom, b.bottom).toFloat()),
+                            )
+                        } else if (menuApp && field != null) com.pokedaisy.app.companion.ui.DsShotBackdrop(field, blurred = false, modal = modal)
+                        else com.pokedaisy.app.companion.ui.DsShotBackdrop(current, blurred = true, modal = modal)
+                    }
                 }
                 // About once a second: the overworld while it's up and widened, else the game as it is (only while
                 // something shows it).
@@ -5928,9 +5966,11 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                         kotlinx.coroutines.delay(DS_SHOT_MS)
                         val e = engine ?: continue
                         if (!dsStageOn || !e.running) continue
-                        val overworld = dsWide && e.onField.value && !e.dsTouchWanted.value && !dsWindowManual.value
+                        val overworld = dsWide && dsFill.value && e.onField.value && !e.dsTouchWanted.value && !dsWindowManual.value
                         if (overworld) dsShots.capture(intoField = true)
-                        else if (!dsWide || !Prefs(this@PokeDaisyActivity).dsLayout.floats) dsShots.capture(intoField = false)
+                        else if (com.pokedaisy.app.companion.ui.theme.CustomLook.bars == null &&
+                            (!dsFill.value || dsMenuUp || !Prefs(this@PokeDaisyActivity).dsLayout.floats)
+                        ) dsShots.capture(intoField = false)
                     }
                 }
             }
@@ -5969,11 +6009,6 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         androidx.compose.runtime.LaunchedEffect(menu, wideScene) {
             if (dsMenuUp != menu || dsWide != wideScene) { dsMenuUp = menu; dsWide = wideScene; syncGameScreen() }
         }
-        // The held touch screen's picture: drawn over the live one as the hold ends, fading out (a crossfade).
-        val frozen = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
-        androidx.compose.runtime.LaunchedEffect(holding) {
-            if (holding) frozen.value = runCatching { NdsBottomFrame.snapshot().asImageBitmap() }.getOrNull()
-        }
         // (A page for both screens goes side by side, not in the window: at once, before the layout follows.)
         val wantedNow = floats && (wanted || manual) && !menu
         // A window already up when its touch screen goes black (the X menu into the party, the party back out) stays
@@ -5988,6 +6023,12 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         }
         val loading = wantedNow && blank && wasOpen[0] && (dark || !blankLong)
         val open = wantedNow && !blank || loading
+        // The held touch screen's picture: drawn over the live one as the hold ends, fading out (a crossfade).
+        // Only captured when the window is already open (while hidden, NdsBottomFrame skips refreshing its pixels).
+        val frozen = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+        androidx.compose.runtime.LaunchedEffect(holding) {
+            if (holding) frozen.value = if (open) runCatching { NdsBottomFrame.snapshot().asImageBitmap() }.getOrNull() else null
+        }
         androidx.compose.runtime.SideEffect { wasOpen[0] = open }
         // PICTURE IN PICTURE: its inset goes while the touch screen is up large (the same screen twice otherwise).
         androidx.compose.runtime.SideEffect { dsTouchView.alpha = if (open) 0f else 1f }
@@ -6028,8 +6069,9 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         // The black between a menu and the overworld (or back to the X menu): the overworld's picture over it all,
         // as the modal's backdrop draws it, going once the game shows something again - never empty frames. Under
         // a window kept up through it (its loader is in the window then).
-        val field = dsShots.field.value
-        val cover = dark && field != null && (menu || menuApp || wanted || manual)
+        val coverActive = dark && (menu || menuApp || wanted || manual)
+        val field = if (coverActive) dsShots.field.value else null
+        val cover = coverActive && field != null
         val coverAlpha by androidx.compose.animation.core.animateFloatAsState(
             if (cover) 1f else 0f,
             if (cover) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(DS_COVER_FADE_MS),
@@ -6056,7 +6098,14 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         val sessionShot = remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
         val inSession = (open || wanted || menu || menuApp) && !inBattle
         val freezeBehind = open && (wanted || menuApp) && !inBattle
-        androidx.compose.runtime.LaunchedEffect(inSession) { if (!inSession) sessionShot.value = null }
+        androidx.compose.runtime.LaunchedEffect(inSession) {
+            if (!inSession) {
+                sessionShot.value = null
+                // On 4:3 DS layouts where the 1 Hz overworld PixelCopy is skipped, drop the menu-entry field snapshot
+                // when returning to the overworld so a later dark transition or direct menu never flashes a stale area.
+                if (!dsFill.value) dsShots.field.value = null
+            }
+        }
         androidx.compose.runtime.LaunchedEffect(freezeBehind) {
             if (!freezeBehind || sessionShot.value != null) return@LaunchedEffect
             // (The companion's battle flag can be a sample behind: the field read's is this frame's.)
@@ -6207,6 +6256,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             var late = view.lateFrames
             initial?.takeMaxWorkNanos()
             withContext(Dispatchers.IO) { cpu.sample() }
+            var thermalTick = 0
+            var cachedThermal = if (android.os.Build.VERSION.SDK_INT >= 29) power.currentThermalStatus else -1
             while (true) {
                 delay(500)
                 if (!::engine.isInitialized) continue
@@ -6216,6 +6267,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 val seconds = ((current.atNanos - previous.atNanos) / 1e9).coerceAtLeast(0.001)
                 val frameReading = current.since(previous, e.takeMaxWorkNanos())
                 val cpuPct = withContext(Dispatchers.IO) { cpu.sample() }
+                if (++thermalTick >= 4) {
+                    thermalTick = 0
+                    if (android.os.Build.VERSION.SDK_INT >= 29) cachedThermal = power.currentThermalStatus
+                }
                 val rt = Runtime.getRuntime()
                 value = frameReading.copy(
                     latePerSecond = ((currentLate - late).coerceAtLeast(0) / seconds).toFloat(),
@@ -6224,7 +6279,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                     speed = e.currentSpeed,
                     audioDropouts = e.audioUnderruns,
                     batteryTempC = batteryTempC,
-                    thermal = if (android.os.Build.VERSION.SDK_INT >= 29) power.currentThermalStatus else -1,
+                    thermal = cachedThermal,
                     memoryMb = ((rt.totalMemory() - rt.freeMemory() + android.os.Debug.getNativeHeapAllocatedSize()) shr 20).toInt(),
                 )
                 previous = current
@@ -7775,6 +7830,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         syncDsHmFree()   // NO HMS NEEDED on a DS cart, handed to the core just picked
         if (!romIsNds) return
         wideGame = if (DsCore.hasExpand(dsCoreId) && (WideScreen.ndsKnows(romCode, romRev) || romOrigin)) WideScreen.NDS else WideScreen.OFF
+        if (::view.isInitialized) view.gpuFrames = romIsNds && dsCoreId == DsCore.CORE_MELONDS
         if (::engine.isInitialized) engine.ndsCore = dsCoreId
     }
 

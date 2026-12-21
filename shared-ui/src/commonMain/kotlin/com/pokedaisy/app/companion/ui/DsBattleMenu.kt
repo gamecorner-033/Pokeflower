@@ -235,13 +235,13 @@ fun DsBattleMenu(
     val reportArea by androidx.compose.runtime.rememberUpdatedState(onTapArea)
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { reportArea(null) } }
     val input = snapshot.battleInputState
-    val busy = rememberBattleInputBusy(battleInput)
     val mode = when {
         !shown || !active || picture == null || battleInput == null -> 0
         input == BATTLE_INPUT_ACTION_SELECT -> 1
         input == BATTLE_INPUT_MOVE_SELECT -> 2
         else -> 0
     }
+    val busy = if (mode != 0) rememberBattleInputBusy(battleInput) else false
     // The battler the game is asking: in a double battle the second once the first has picked (battlePlayer is left, right).
     val asking = snapshot.battlePlayer.getOrNull(if (snapshot.battleActiveBattler == BATTLE_POS_PLAYER_RIGHT) 1 else 0)
         ?: snapshot.battlePlayer.getOrNull(0)

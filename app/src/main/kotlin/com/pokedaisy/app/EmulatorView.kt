@@ -127,6 +127,17 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         camera.viewH = h
         refreshOverlay()
         reportGamePixel()
+        // Android 12+ BLAST SurfaceView can keep its initial SurfaceControl window crop clamped to the
+        // surface's created dimensions when grown larger in-place (e.g. live DSperate 4:3 -> melonDS EXPAND
+        // or ORIGINAL -> EXPAND), clipping the right/bottom edge even though the view and buffer resized.
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+            surfaceCreatedW > 0 && surfaceCreatedH > 0 &&
+            (w > surfaceCreatedW || h > surfaceCreatedH)
+        ) {
+            surfaceCreatedW = 0
+            surfaceCreatedH = 0
+            post { if (isAttachedToWindow) renewSurface() }
+        }
     }
 
     /** What SCREEN > OVERLAY draws around the game ([com.pokedaisy.app.Prefs.overlay]). */
@@ -253,14 +264,33 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         renderMode = RENDERMODE_CONTINUOUSLY
     }
 
+    private var surfaceCreatedW = 0
+    private var surfaceCreatedH = 0
+
     override fun surfaceCreated(holder: android.view.SurfaceHolder) {
         super.surfaceCreated(holder)
+        surfaceCreatedW = width
+        surfaceCreatedH = height
         // The game makes 60 frames a second: ask for a 60 Hz (or a multiple) refresh for this surface. A
         // 120 Hz screen then can drop to 60 while the game is up - half the draws and composition (heat) -
         // and every refresh shows a new frame. A hint: the system may keep its rate.
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             runCatching { holder.surface.setFrameRate(60f, android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE) }
         }
+    }
+
+    override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, w: Int, h: Int) {
+        super.surfaceChanged(holder, format, w, h)
+        if (surfaceCreatedW == 0 && w > 0 && h > 0) {
+            surfaceCreatedW = w
+            surfaceCreatedH = h
+        }
+    }
+
+    override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {
+        surfaceCreatedW = 0
+        surfaceCreatedH = 0
+        super.surfaceDestroyed(holder)
     }
 
     // The window reports its first draw (and drops Android 12's splash screen) only once every
@@ -320,27 +350,30 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
     @Volatile var publishedGpu = 0L
     @Volatile var publishSkipped = 0L
 
+    /** True for DS games whose cores can frameskip via [MgbaCore.pkWideSkipped] even without [gpuFrames]. */
+    var dsFrameSkip: Boolean = false
+
     /** Emu thread, right after a frame has run: hands the finished frame to the GL thread - the
      * wide one when the core drew it ([MgbaCore.pkWideWidth]), with the window it shows. */
     fun publishFrame() {
         try {
             // A fast-forward frame the window wasn't drawn for: the screen keeps the last one (never a plain frame between).
             // A DS game's undrawn frames too, EXPAND or not (pokedaisy_jni.c's pkRunFrame flags them).
-            if ((wide || gpuFrames) && MgbaCore.pkWideSkipped()) { publishSkipped++; return }
+            if ((wide || gpuFrames || dsFrameSkip) && MgbaCore.pkWideSkipped()) { publishSkipped++; return }
             if (gpuFrames && MgbaCore.pkNdsGlPresented()) {
                 // The core put it into the SurfaceTexture: the window it shows (EXPAND's), or the plain screen.
                 renderer.publishGpu(if (wide) camera.current else null)
                 publishedGpu++
                 return
             }
-            val w = MgbaCore.pkWideWidth()
-            val win = camera.current
-            if (w > 0 && win != null) { renderer.publish(w, MgbaCore.pkWideHeight(), win); publishedWide++ }
-            else { renderer.publish(0, 0, null); publishedPlain++ }
+            val w = if (wide) MgbaCore.pkWideWidth() else 0
+            val win = if (w > 0) camera.current else null
+            if (w > 0 && win != null) { renderer.publish(w, MgbaCore.pkWideHeight(), win, true); publishedWide++ }
+            else { renderer.publish(0, 0, null, wide); publishedPlain++ }
         } catch (t: Exception) {
             // Whatever went wrong with the window, the game's own frame still goes up.
             Log.e("pokedaisy", "WIDE frame not published", t)
-            runCatching { renderer.publish(0, 0, null) }
+            runCatching { renderer.publish(0, 0, null, false) }
         }
     }
 
@@ -573,10 +606,18 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         /** Guards [ready] / [fresh] only, so a copy never waits on a whole draw (taken after [lock]). */
         private val frameLock = Any()
 
+        /** True when the active DS core converts its top screen directly into [writeBuf] (zero-copy publish). Emu thread. */
+        private var ndsDirect = false
+        /** True when [MgbaCore.pkWideSetOut] currently holds one of our [writeBuf]s. Emu thread. */
+        private var wideOutActive = false
+
         fun bind(buf: ByteBuffer, wide: ByteBuffer?, w: Int, h: Int) = synchronized(lock) {
             // Emu thread, between frames: the core must stop drawing into the write buffer it was handed before
             // that buffer is replaced below (and left to the GC); [publish] hands it the new one.
             MgbaCore.pkWideSetOut(null)
+            wideOutActive = false
+            MgbaCore.pkNdsSetTopOut(null, 0)
+            var initialWrite: ByteBuffer? = null
             synchronized(frameLock) {
                 buffer = buf.also { it.order(ByteOrder.nativeOrder()) }
                 wideBuffer = wide?.also { it.order(ByteOrder.nativeOrder()) }
@@ -586,6 +627,7 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 writeBuf = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
                 uploadBuf = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
                 spareBuf = ByteBuffer.allocateDirect(cap).order(ByteOrder.nativeOrder())
+                initialWrite = writeBuf
                 queued = null
                 queuedWin = null
                 fresh = false
@@ -595,6 +637,7 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 readyH = h
                 readyWin = null
             }
+            ndsDirect = initialWrite?.let { MgbaCore.pkNdsSetTopOut(it, it.capacity()) } ?: false
             lastValid = false
             shownWin = null
             texW = w
@@ -630,7 +673,7 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
 
         /** Emu thread, between frames (so [buffer] is whole): copies it - or, with [win], the WIDE window
          * [wideW] x [wideH] - into [writeBuf] outside [frameLock], then swaps pointers under [frameLock] in O(1). */
-        fun publish(wideW: Int, wideH: Int, win: WideCamera.Window?) {
+        fun publish(wideW: Int, wideH: Int, win: WideCamera.Window?, wideEnabled: Boolean = false) {
             val wideSrc: ByteBuffer?
             val hasWide: Boolean
             val src: ByteBuffer
@@ -645,8 +688,11 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 w = if (wideSrc != null) wideW else frameW
                 h = if (wideSrc != null) wideH else frameH
             }
-            // Zero-copy path: if native WIDE already rendered directly into writeBuf, skip the 300 KB memmove.
-            if (wideSrc == null || !MgbaCore.pkWideUsedOut()) {
+            // Zero-copy path: skip the 192-300 KB memmove when native WIDE or DS top-screen conversion
+            // already wrote directly into writeBuf.
+            val directHit = (wideSrc != null && MgbaCore.pkWideUsedOut()) ||
+                (wideSrc == null && ndsDirect && MgbaCore.pkNdsUsedTopOut())
+            if (!directHit) {
                 src.position(0)
                 src.limit(minOf(src.capacity(), dst.capacity(), w * h * 4))
                 dst.position(0)
@@ -696,8 +742,18 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                     (frameLock as Object).notifyAll()
                 }
             }
-            // Emu thread: point native WIDE directly at the next writeBuf (or clear if unbound).
-            if (hasWide) MgbaCore.pkWideSetOut(if (stillBound) nextWrite else null)
+            // Emu thread: point native WIDE / DS top-screen output directly at the next writeBuf (or clear if unbound).
+            if (hasWide && wideEnabled) {
+                MgbaCore.pkWideSetOut(if (stillBound) nextWrite else null)
+                wideOutActive = stillBound && nextWrite != null
+            } else if (wideOutActive) {
+                MgbaCore.pkWideSetOut(null)
+                wideOutActive = false
+            }
+            if (ndsDirect) {
+                val target = if (stillBound) nextWrite else null
+                MgbaCore.pkNdsSetTopOut(target, target?.capacity() ?: 0)
+            }
         }
 
         /** GL thread: the frame this refresh started is on its way - wait for it (at most [nanos]), so it

@@ -39,13 +39,14 @@ class DsFieldStateTracker(
     private var appFrames = 0
     private var wideFrames = 0
     private var plainTopFrames = 0
+    private var inFlowCached = false
 
     /** Runs right after `runFrame()`, before staging/publishing the frame. Returns true if the hold changed state. */
     fun stepHold(fade: Int, fieldState: Int, quickLoads: Boolean): Boolean {
         val held = hold.step(
             fade = fade,
             state = fieldState,
-            inFlow = dsTouchWanted.value || dsMenuScreen.value || dsMenuApp.value,
+            inFlow = inFlowCached,
             on = quickLoads,
         )
         dsHeldFast = held && hold.fast
@@ -76,6 +77,7 @@ class DsFieldStateTracker(
         val fades = fieldState and GameField.TOUCH_FADES != 0
         if (fades && dsTouchWanted.value && bottomDark) {
             dsTouchWanted.value = false
+            inFlowCached = dsMenuScreen.value || dsMenuApp.value
             touchFrames = 0
             fadeSeen = true
             fadeFrames = 0
@@ -122,6 +124,7 @@ class DsFieldStateTracker(
         menuFrames = settle(dsMenuScreen, menu, menuFrames)
         appFrames = settle(dsMenuApp, app, appFrames)
         wideFrames = settle(dsWideScene, wide, wideFrames)
+        inFlowCached = dsTouchWanted.value || dsMenuScreen.value || dsMenuApp.value
     }
 
     /** Ends any active transition hold (core start/stop, state load, or stage change). */
@@ -150,6 +153,7 @@ class DsFieldStateTracker(
         appFrames = 0
         wideFrames = 0
         plainTopFrames = 0
+        inFlowCached = false
     }
 
     companion object {

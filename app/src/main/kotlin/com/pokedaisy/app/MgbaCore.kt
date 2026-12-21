@@ -211,6 +211,14 @@ object MgbaCore {
     /** The DS bottom screen's change count, bumped when its picture differs from the last one seen (pk_nds.h's
      * pk_nds_bottom_changes: one compare for every DS core). Emu thread, once per frame. */
     external fun pkNdsBottomChanges(): Int
+    /** Optional caller-owned direct ByteBuffer for zero-copy DS top-screen RGBA conversion; returns true if accepted. */
+    external fun pkNdsSetTopOut(buf: ByteBuffer?, capBytes: Int): Boolean
+    /** True if the last DS frame wrote its top screen directly into the buffer set via [pkNdsSetTopOut]. */
+    external fun pkNdsUsedTopOut(): Boolean
+    /** Copies the last DS frame's top screen into [pkVideoBuffer] when zero-copy output skipped it (thumbnails/watch). */
+    external fun pkNdsSyncTop()
+    /** Tells the DS core whether any view is currently showing the bottom screen. Emu thread. */
+    external fun pkNdsSetBottomNeeded(needed: Boolean)
     /** EXPAND MENUS ([Prefs.expandMenus]): a menu screen's sides wide, or (false, the default) plain black. Any thread. */
     external fun pkWideMenuWide(wide: Boolean)
     /** WIDE: the last frame was only noted ([pkWideSetDraw] false): nothing new to put on screen. Emu thread. */

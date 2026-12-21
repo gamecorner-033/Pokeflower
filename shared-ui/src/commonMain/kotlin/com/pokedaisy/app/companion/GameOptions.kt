@@ -136,7 +136,20 @@ class GameOptions internal constructor(
     /** A DS game's LEVEL CAP ([LevelCap.Found.ds]: its native side patches the battle's checks itself, each frame): the cap
      * while it's on, else 0. */
     val dsLevelCap: Int get() = if (!closed.value && allowed()) desired.value.takeIf { it.cap?.ds == true }?.level ?: 0 else 0
-    val dirty get() = !closed.value && if (allowed()) wanted() != applied else appliedAny
+    val dirty: Boolean get() {
+        if (closed.value) return false
+        if (!allowed()) return appliedAny
+        val a = applied ?: return true
+        val d = desired.value
+        val w = wildGate.value.takeIf { inputs.value.wild == 0 && !wildGateRefused.value }
+        val c = d.catchAll.takeUnless { Nuzlocke.on }
+        if (a.wildOff != w || a.catchAll != c) return true
+        if (d === a) return false
+        return a.sites != d.sites || a.tms != d.tms || a.text != d.text || a.instant != d.instant ||
+            a.hm != d.hm || a.full != d.full || a.cap != d.cap || a.level != d.level ||
+            a.beep != d.beep || a.poison != d.poison || a.run != d.run || a.evo != d.evo ||
+            a.fish != d.fish || a.pin != d.pin
+    }
 
     /** [desired] with the wild gate's patch in while WILD ENCOUNTERS is OFF (it follows [inputs], not a setter), and ALWAYS
      * CATCH's out during a Nuzlocke run (read each [tick], so starting or ending a run takes effect by itself). */
@@ -377,6 +390,7 @@ class GameOptions internal constructor(
             core.unpatch(); applied = null; appliedAny = false; appliedPin = false
             return GameOptionPatches.Result(false, false)
         }
+        val d = desired.value
         val state = wanted()
         if (state == applied) return null
         // A Game Boy battle: EXP SHARE's patch changes once it's over. MODERN prints its line from a routine in the ROM's
@@ -388,7 +402,7 @@ class GameOptions internal constructor(
         // A gate whose code isn't the config's: WILD ENCOUNTERS goes N/A rather than being retried every frame.
         val gateRefused = state.wildOff != null && !result.wild
         if (gateRefused) { wildGateRefused.value = true; revision++ }
-        applied = if (gateRefused) state.copy(wildOff = null) else state
+        applied = if (gateRefused) state.copy(wildOff = null) else if (state == d) d else state
         appliedPin = result.pin
         appliedAny = result.pin || result.tms || result.text || result.hm || result.full || result.cap || result.beep || result.poison || result.run || result.wild || result.evo || result.catchAll || result.fish
         Logs.i("game-option patches: text=${result.text}, reusableTms=${result.tms}" +

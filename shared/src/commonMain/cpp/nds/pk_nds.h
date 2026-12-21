@@ -7,6 +7,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -46,6 +47,15 @@ void pk_nds_run_frame(void);
 // Each screen's last frame, PK_NDS_W x PK_NDS_H, RGBA8888 bytes (mGBA's color_t layout). Emu thread, between frames.
 uint32_t* pk_nds_top(void);
 uint32_t* pk_nds_bottom(void);
+// Optional caller-owned output buffer for zero-copy top-screen RGBA conversion (NULL restores the core's own buffer).
+// Returns true if the active core accepted the direct output buffer. Emu thread.
+bool pk_nds_set_top_out(uint32_t* dst, size_t capBytes);
+// True if the last frame's top screen was written directly into the buffer set via pk_nds_set_top_out. Emu thread.
+bool pk_nds_used_top_out(void);
+// Ensures pk_nds_top() holds the last frame's top screen pixels (for occasional CPU readers like thumbnails/watch). Emu thread.
+void pk_nds_sync_top(void);
+// Tells the core whether any view is currently displaying the bottom screen (false lets the core skip hidden bottom work). Emu thread.
+void pk_nds_set_bottom_needed(bool needed);
 // Counts the bottom screen's changes: compared with the frame it last saw each time it's asked, and bumped when it differs.
 // Ask once per frame, after pk_nds_run_frame (emu thread): an unchanged number = the same picture, nothing to copy or redraw.
 // The same for every DS core (it reads pk_nds_bottom), on Android and iOS.
