@@ -1715,7 +1715,7 @@ class EmulatorEngine(
                     MgbaCore.pkNdsSetDraw(drawAsked, (n + 1) % DsTransitionHold.DRAW_EVERY == 0)
                 } else if (!ff && effectiveSpeed() == 1f) {
                     // 1x on a device that can't finish its frames in time: some skip their drawing (DsFrameSkip).
-                    val (draw, drawNext) = dsSkip.plan()
+                    val (draw, drawNext) = dsSkip.plan(reserve.low)
                     dsSkipDrawn = draw
                     dsSkipTimed = true
                     drawAsked = draw

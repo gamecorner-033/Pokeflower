@@ -39,11 +39,16 @@ class DsFrameSkip(
     // (the core's boot, a state load: up to 4 frames), it read as behind for seconds and skipped a heavy scene for nothing.
     private var periodAvg = frameNanos.toDouble()
 
-    /** Before a frame: whether it is drawn, and whether the next one will be. */
-    fun plan(): Pair<Boolean, Boolean> {
+    /**
+     * Before a frame: whether it is drawn, and whether the next one will be. [audioLow]: the sound is about to run out
+     * (a burst of other work, the companion opening), so at least [LOW_AUDIO_SKIP] of three skip until it's made up:
+     * a gap in the sound is heard, half a second at 20 pictures barely seen. It takes hold a frame later (this one was
+     * promised) and leaves [skip] alone.
+     */
+    fun plan(audioLow: Boolean = false): Pair<Boolean, Boolean> {
         val draw = nextDraw
         streak = if (draw) 0 else streak + 1
-        nextDraw = streak + 1 > skip
+        nextDraw = streak + 1 > if (audioLow) maxOf(skip, LOW_AUDIO_SKIP) else skip
         return draw to nextDraw
     }
 
@@ -104,6 +109,8 @@ class DsFrameSkip(
         val DEFAULT_BUDGET_NANOS = (1_000_000_000.0 / FramePacer.NDS_FPS * 0.85).toLong()
         /** At most 3 skipped after each drawn one: the picture never drops under ~15 frames a second. */
         const val MAX_SKIP = 3
+        /** Skipped after each drawn one while the audio is low ([plan]). */
+        const val LOW_AUDIO_SKIP = 2
         const val AVERAGE_OVER = 16.0
         /** Half a second of frames that would fit with fewer skips before taking one away (no flicking back and forth). */
         const val SETTLE_FRAMES = 30

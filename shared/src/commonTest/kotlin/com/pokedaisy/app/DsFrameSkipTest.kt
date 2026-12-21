@@ -131,4 +131,21 @@ class DsFrameSkipTest {
         s.frameDone(20_000_001L, 5_000_000L, drawn = false)
         assertTrue(s.describe().contains("50% of that"))
     }
+
+    @Test fun lowAudioSkipsAtOnceKeepsItsPromisesAndStops() {
+        val s = DsFrameSkip()
+        var promised = true
+        fun step(low: Boolean): Boolean {
+            val (draw, next) = s.plan(low)
+            assertEquals(promised, draw)
+            promised = next
+            return draw
+        }
+        assertEquals(List(6) { true }, List(6) { step(false) })
+        assertEquals(listOf(true, false, false, true, false, false, true), List(7) { step(true) })
+        assertEquals(0, s.skip)
+        // Made up again: at most the frame already promised, then every one is drawn.
+        step(false)
+        assertEquals(List(6) { true }, List(6) { step(false) })
+    }
 }
