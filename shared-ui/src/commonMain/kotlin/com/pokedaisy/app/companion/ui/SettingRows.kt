@@ -823,7 +823,7 @@ private fun FolderTab(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
-            .gbaFocusRing(focused)
+            .gbaFocusRing(focused, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .drawBehind {
                 val px = u.toPx()
@@ -901,7 +901,7 @@ private fun GroupTab(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
-            .gbaFocusRing(focused)
+            .gbaFocusRing(focused, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .drawBehind {
                 val px = u.toPx()
