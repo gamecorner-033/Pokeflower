@@ -178,6 +178,8 @@ fun expProgress(species: Int, level: Int, exp: Long?): ExpProgress? {
         // Dreamstone Mysteries too (expansion's curves are vanilla's; its rates from gSpeciesInfo, gen_expansion_tables.py).
         else if (activeGame == GameKind.DREAMSTONE) growthRatesDreamstone.getOrNull(species)?.takeIf { it <= 5 }
         else if (activeGame == GameKind.EMERALD_EX) growthRatesEmeraldEx.getOrNull(species)?.takeIf { it <= 5 }
+        // RiverTeal moved 126 species to other curves, in place (gen_emerald_lang_tables.py riverteal).
+        else if (riverTeal && activeGame == GameKind.EMERALD) growthRatesEmeraldRiverTeal.getOrNull(species)?.toInt()
         // Crestfall and Petalburg Dynasty keep the six Gen 3 curves. Only use rates from populated species records.
         else if (activeGame.usesMappedExpansion) mappedExpansionText?.takeIf { species in it.species }
             ?.growthRates?.getOrNull(species)?.toInt()

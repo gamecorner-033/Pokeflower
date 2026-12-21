@@ -946,6 +946,14 @@ val GUIDE_TABLES_EMERALD_LEGACY = GUIDE_TABLES_EMERALD.copy(
 // Pokémon Glazed: retail Emerald's gTrainers / gLevelUpLearnsets at retail's addresses (its literal
 // pools still name them), its gWildMonHeaders repointed to 0x094CA3F4 (all 13 refs); retail's
 // SaveBlock1 flags / vars. Its first gym leader, SPARKY, holds ROXANNE's slot.
+/** Pokémon RiverTeal: retail Emerald's tables in place (learnsets, gMapGroups), its own gTrainers (0x08FF2000, 31 pool
+ * refs; 0x28-byte records, ROXANNE still 265) and gWildMonHeaders (0x08F91540, 13 refs). GuideRiverTeal.kt. */
+val GUIDE_TABLES_RIVERTEAL = GUIDE_TABLES_EMERALD.copy(
+    trainers = 0x08FF2000L,
+    wildHeaders = 0x08F91540L,
+    guide = GuideId.RIVERTEAL,
+)
+
 val GUIDE_TABLES_GLAZED = GUIDE_TABLES_EMERALD.copy(
     wildHeaders = 0x094CA3F4L,
     probeName = "SPARKY",

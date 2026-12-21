@@ -363,6 +363,7 @@ enum class Gen3SaveFormat(
     ),
     // Hacks edited in place: their base game's layout, their own rules (species, moves, items, learnsets) from the ROM.
     EMERALD_KAIZO("EMERALD KAIZO", EMERALD),
+    RIVERTEAL("RIVERTEAL", EMERALD),
     GLAZED("GLAZED", EMERALD),
     ORANGE_ISLANDS("ORANGE ISLANDS", FIRERED_LEAFGREEN),
     ULTRA_VIOLET("ULTRA VIOLET", FIRERED_LEAFGREEN),

@@ -815,7 +815,13 @@ private val activeSpeciesTypeDataBase: Map<Int, SpeciesTypes> get() = when {
     emeraldEx -> speciesTypeDataEmeraldEx
     monomyth -> speciesTypeDataMonomyth
     odyssey -> fireRedHackOdyssey.typesMerged   // its regional forms (GitHub #206)
+    // RiverTeal: retail's types (gBaseStats' unchanged), plus its Deoxys forms in unused slots 274-276.
+    riverTeal -> speciesTypeDataRiverTeal
     else -> frHack?.typesMerged ?: speciesTypeData
+}
+/** RiverTeal's species types: retail's, its three Deoxys forms (slots 274-276, PSYCHIC as Deoxys) added. */
+private val speciesTypeDataRiverTeal: Map<Int, SpeciesTypes> by lazy {
+    speciesTypeData + speciesTypeData.getValue(SPECIES_DEOXYS).let { d -> (274..276).associateWith { d } }
 }
 /** Emerald Legacy: retail's types (unchanged, checked against its gSpeciesInfo), plus its Deoxys forms at 412-414. */
 private val speciesTypeDataEmeraldLegacy: Map<Int, SpeciesTypes> by lazy {
@@ -1099,6 +1105,8 @@ val activeRegionMapImages: Array<String> get() = when {
     emerald && runningRechargedEmerald -> regionMapImagesRechargedEmerald
     // Light Platinum+'s Zhery and Lauren (RomArt's LPT_REGION_*), on its own boxes and grid.
     emerald && runningLightPlatinum -> regionMapImagesLightPlatinum
+    // RiverTeal's own region (RomArt's RT_REGION_*), on its own boxes and grid (MapSecDataRiverTealGen.kt).
+    emerald && riverTeal -> regionMapImagesRiverTeal
     emerald || tmt2 || eliteRedux -> regionMapImagesEmerald
     hns -> regionMapImagesHns
     lazarus -> regionMapImagesLazarus

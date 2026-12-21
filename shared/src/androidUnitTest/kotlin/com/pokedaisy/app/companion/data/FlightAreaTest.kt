@@ -135,6 +135,7 @@ class FlightAreaTest {
             "Pokemon GS Chronicles (v2.7.6).gba" to FLIGHT_GS_CHRONICLES,
             "Pokemon Emerald Legacy (v1.1.4).gba" to FLIGHT_EMERALD_LEGACY,
             "Pokemon Emerald Kaizo (v2.0).gba" to FLIGHT_EMERALD_KAIZO,
+            "Pokemon RiverTeal (2026-12-07).gba" to FLIGHT_RIVERTEAL,
             "Pokemon FireRed Rocket Edition.gba" to FLIGHT_ROCKET_EDITION,
             "Pokemon Ash Gray (v4.5.3).gba" to FLIGHT_ASH_GRAY,
             "Pokemon Emerald Imperium (v1.3.1).gba" to FLIGHT_IMPERIUM,

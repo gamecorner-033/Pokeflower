@@ -341,6 +341,7 @@ ROM hacks, **in the exact version listed** (another version shows a "not support
 | Generation 3 Evolved | 1.0.0 | ✅ | ✅ | ◐ | ◐ | — | — |
 | Journey | 1.0.3, 1.0.4 | ✅ | ✅ | ◐ | ◐ | — | — |
 | Emerald Kaizo | 2.0 | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ |
+| RiverTeal | 2026-12-07 | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ |
 | Emerald Legacy | 1.1.4 | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ |
 | Lazarus | 2.0 | ✅ | ✅ | ◐ | ✅ | ✅ | ◐ |
 | Emerald Seaglass | 3.0 | ✅ | ✅ | ◐ | ✅ | ✅ | ◐ |

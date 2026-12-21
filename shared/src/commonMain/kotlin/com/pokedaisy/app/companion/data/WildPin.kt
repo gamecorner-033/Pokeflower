@@ -239,7 +239,7 @@ object WildPin {
             t === GUIDE_TABLES_FIRERED_REV1 || t === GUIDE_TABLES_LEAFGREEN_REV0 || t === GUIDE_TABLES_LEAFGREEN_REV1 ||
             t === GUIDE_TABLES_EMERALD || t === GUIDE_TABLES_MONOMYTH || t === GUIDE_TABLES_MONOMYTH_V1_1 ||
             t === GUIDE_TABLES_RUBY || t === GUIDE_TABLES_SAPPHIRE || t === GUIDE_TABLES_ROYAL_SAPPHIRE ||
-            t === GUIDE_TABLES_MODERN_EMERALD || t === GUIDE_TABLES_LIGHT_PLATINUM_B
+            t === GUIDE_TABLES_MODERN_EMERALD || t === GUIDE_TABLES_LIGHT_PLATINUM_B || t === GUIDE_TABLES_RIVERTEAL
         )
 
     /** Why PIN can't be tapped now, or null: the NUZLOCKE tracker on, co-op on, or a battle up. An English key (tr() draws it). */

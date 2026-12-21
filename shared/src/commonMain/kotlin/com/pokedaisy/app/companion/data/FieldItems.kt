@@ -1283,6 +1283,9 @@ private fun fireRedHackFlight(gameCode: String, cfg: NativeConfig?): FlightFns? 
 }
 
 /** FLY on a FireRed hack that widened map sections to 16 bits: its patched GetMapsecType counts as the game's. */
+/** RiverTeal's GetMapsecType: a jump to its own, the first 32 bytes' CRC32. */
+const val RIVERTEAL_GET_MAPSEC_TYPE = 0x1B3E6443L
+
 private fun FieldItemFns.u16Mapsecs() = copy(fly = fly?.copy(getMapsecTypeAltCrc = GET_MAPSEC_TYPE_U16))
 
 /**
@@ -1340,6 +1343,10 @@ private fun fieldItemsByKind(kind: GameKind?, gameCode: String, revision: Int): 
         else fieldItemsFor(gameCode, revision)?.let {
             when {
                 romGameCode == KAIZO_TEXT -> it.copy(classicFly = false, flight = FLIGHT_EMERALD_KAIZO)
+                // RiverTeal: retail's code and heal warp (its heal locations edited in place), its own world flown headless.
+                // Its GetMapsecType jumps to its own (0x08FEE200: three sections by flags of its own, the rest retail's).
+                activeNativeConfig === NATIVE_RIVERTEAL ->
+                    it.copy(fly = it.fly?.copy(getMapsecTypeAltCrc = RIVERTEAL_GET_MAPSEC_TYPE), flight = FLIGHT_RIVERTEAL)
                 // Royal Sapphire: retail Sapphire's flight under a record of its own, its world flown headless.
                 activeNativeConfig === NATIVE_ROYAL_SAPPHIRE -> it.copy(flight = FLIGHT_ROYAL_SAPPHIRE)
                 // The second Light Platinum+ build: retail Ruby rev 0's table with its own FLY (GetMapsecType rewritten,

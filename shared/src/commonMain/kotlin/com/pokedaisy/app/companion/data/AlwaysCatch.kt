@@ -122,14 +122,22 @@ object AlwaysCatch {
             }
             o += 4
         }
-        val fn = tables.keys.maxOrNull() ?: return false
+        val fn = tables.keys.maxOrNull() ?: return wrapped(rom, at)
         val wanted = tables.getValue(fn).toHashSet()
         o = 0
         while (o + 4 <= n) {
             if (rom.getInt(o) in wanted) return true
             o += 4
         }
-        return false
+        return wrapped(rom, at)
+    }
+
+    /** No table holds it: the function round [at] behind a hack's wrapper in the table's place ([CatchChance.live]). */
+    private fun wrapped(rom: LittleEndianReader, at: Int): Boolean {
+        val start = (at downTo maxOf(0, at - FN_REACH) step 2).firstOrNull {
+            (half(rom, it) == 0xB570 || half(rom, it) == 0xB5F0) && half(rom, it + 2) == 0x2400
+        } ?: return false
+        return CatchChance.live(rom, start)
     }
 
     private fun half(rom: LittleEndianReader, at: Int) = rom.getShort(at).toInt() and 0xFFFF

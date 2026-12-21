@@ -26,6 +26,7 @@ class HmFreeTest {
         "Pokemon - Sapphire Version (USA, Europe) (Rev 2).gba" to true,
         // Hacks that kept that code.
         "Pokemon Emerald Kaizo (v2.0).gba" to true,
+        "Pokemon RiverTeal (2026-12-07).gba" to true,
         "Pokemon Emerald Legacy (v1.1.4).gba" to true,
         "Pokemon Glazed (v9.2.0).gba" to true,
         "Pokemon Unbound (v2.1.1.1).gba" to true,

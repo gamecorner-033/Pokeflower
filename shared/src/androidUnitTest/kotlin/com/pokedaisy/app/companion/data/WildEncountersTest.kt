@@ -33,6 +33,7 @@ class WildEncountersTest {
         "Pokemon - Smaragd-Edition (Germany).gba" to 0x02038C00L,
         "Pokemon Glazed (v9.2.0).gba" to 0x02038C00L,
         "Pokemon Emerald Kaizo (v2.0).gba" to 0x02038C00L,
+        "Pokemon RiverTeal (2026-12-07).gba" to 0x02038C00L,
         // Emerald Legacy: its own agbcc build of Emerald's code (its ELF's sWildEncountersDisabled).
         "Pokemon Emerald Legacy (v1.1.4).gba" to 0x02038D8CL,
         "Pokemon Gaia (v3.2).gba" to 0x020386DCL,

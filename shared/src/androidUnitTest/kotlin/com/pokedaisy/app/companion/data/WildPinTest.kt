@@ -140,6 +140,7 @@ class WildPinTest {
         assertTrue(WildPin.offered(GUIDE_TABLES_RUBY))
         assertTrue(WildPin.offered(GUIDE_TABLES_SAPPHIRE))
         assertTrue(WildPin.offered(GUIDE_TABLES_ROYAL_SAPPHIRE))
+        assertTrue(WildPin.offered(GUIDE_TABLES_RIVERTEAL))
         // A language port's tables are copies of these at other addresses: not proven, not offered.
         assertFalse(WildPin.offered(GUIDE_TABLES_RUBY.copy(wildHeaders = 0x083A8C5CL)))
         assertFalse(WildPin.offered(null))

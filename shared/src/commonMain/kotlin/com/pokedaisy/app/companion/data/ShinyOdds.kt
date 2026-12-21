@@ -92,6 +92,7 @@ object ShinyOdds {
      */
     val HACK_SHINY_BELOW: Map<String, Int> = mapOf(
         "a7c4e34fafb53f2d5283eb6d43dad285c0dd40a8" to 8, // Emerald Kaizo v2.0
+        "2a15013b8f8729a903f3b467d6fbee5657a53870" to 256, // RiverTeal (2026-12-07) (its own odds: a shiny value up to 255, 1 in 256)
         "cbd71af65ee3dcd53280a6a12014bfb11e8f626a" to 8, // Emerald Legacy v1.1.4
         "67f44fb4cdbb16c0d1a495ac219f2979b1e3005f" to 8, // Recharged Emerald v2.2.5, the original rule (*)
         "56c9777215f5be627f7c3099e68985aefc10f2b7" to 8, // Recharged Emerald v2.2.8, the original rule (*)

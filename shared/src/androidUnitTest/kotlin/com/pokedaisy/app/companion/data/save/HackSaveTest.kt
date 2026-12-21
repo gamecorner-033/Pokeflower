@@ -79,6 +79,7 @@ class HackSaveTest {
         val cases = listOf(
             Triple("Pokemon Emerald Legacy (v1.1.4).gba", "Pokemon Emerald Legacy (v1.1.4).sav", Gen3SaveFormat.EMERALD_LEGACY),
             Triple("Pokemon Glazed (v9.2.0).gba", "Pokemon Glazed (v9.2.0).sav", Gen3SaveFormat.GLAZED),
+            Triple("Pokemon RiverTeal (2026-12-07).gba", "Pokemon RiverTeal (2026-12-07).sav", Gen3SaveFormat.RIVERTEAL),
             Triple("Pokemon Orange Islands.gba", "Pokemon Orange Islands.srm", Gen3SaveFormat.ORANGE_ISLANDS),
             Triple("Pokemon Ultra Violet (v1.22).gba", "Pokemon Ultra Violet (v1.22).sav", Gen3SaveFormat.ULTRA_VIOLET),
             Triple("Pokemon FireRed Rocket Edition.gba", "Pokemon - FireRed Version (USA, Europe) (Rev 1).srm", Gen3SaveFormat.ROCKET_EDITION),

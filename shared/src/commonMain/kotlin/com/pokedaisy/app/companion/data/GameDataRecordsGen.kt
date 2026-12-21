@@ -389,6 +389,16 @@ val FLIGHT_GLAZED: FlightFns by lazy {
     )
 }
 
+// FREE FLIGHT for Pokémon RiverTeal (2026-12-07): retail Emerald edited in place, every address the flight uses retail's
+// (its map groups, bird template and code; its heal locations in place, its maps its own: read from the ROM as it runs).
+// A record of its own so flightAllowed can let it in by identity. Flown headless on a retail Emerald save booted in it.
+// Water: not played in this game, so off.
+val FLIGHT_RIVERTEAL: FlightFns by lazy {
+    FLIGHT_EMERALD.copy(
+        surfCrcs = emptyList(),
+    )
+}
+
 // FREE FLIGHT for Emerald Kaizo v2.0: retail Emerald edited in place, every address the flight uses retail's (its maps and
 // heal locations too). A record of its own so flightAllowed can let it in by identity. Flown headless on retail's save
 // booted in it (free flight, two scenic routes with EXPAND matched every frame). Its classic FLY stays off (classicFly).

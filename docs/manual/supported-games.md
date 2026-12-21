@@ -134,6 +134,7 @@ They play from a decrypted `.3ds`, `.cci` or `.cxi` dump of your own cart. The c
 | Pokémon Generation 3 Evolved | 1.0.0 (party, bag, battle information, place names and in-game PC) |
 | Pokémon Journey | 1.0.3 and 1.0.4 (party, bag, battle information, battle buttons, place names, in-game PC, scene speeds and auto-run) |
 | Pokémon Emerald Kaizo | 2.0 |
+| Pokémon RiverTeal | 2026-12-07 |
 | Pokémon Emerald Legacy | 1.1.4 |
 | Pokémon Lazarus | 2.0 |
 | Emerald Seaglass | 3.0 |

@@ -212,6 +212,8 @@ enum class GuideId {
     EMERALD_LEGACY,
     MODERN_EMERALD,
     EPSILON_EMERALD,
+    // Pokémon RiverTeal: Emerald's trainer slots, its own League and towns; no area data.
+    RIVERTEAL,
     POLISHED_CRYSTAL,
     // The DS games: HeartGold and SoulSilver share their text, not their wild Pokémon.
     PLATINUM, HEARTGOLD, SOULSILVER,
@@ -312,6 +314,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.AMETHYST, GuideId.AMETHYST_V141, GuideId.AMETHYST_V143 -> GUIDE_AMETHYST
     GuideId.CELIA -> GUIDE_CELIA
     GuideId.GLAZED -> GUIDE_GLAZED
+    GuideId.RIVERTEAL -> GUIDE_RIVERTEAL
     GuideId.IMPERIUM -> GUIDE_IMPERIUM
     GuideId.QUETZAL -> GUIDE_QUETZAL
     GuideId.QUETZAL_V084 -> GUIDE_QUETZAL_V084

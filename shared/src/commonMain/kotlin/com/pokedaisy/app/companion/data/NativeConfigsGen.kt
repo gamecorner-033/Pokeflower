@@ -6432,6 +6432,23 @@ val NATIVE_RHYTHM_V1_7_1 = NATIVE_RHYTHM_V1_6_0.copy(
     missions = MISSIONS_RHYTHM_V1_7_1,
 )
 
+// ---- gamedata/gen3/hacks/riverteal.toml ----
+
+// Pokémon RiverTeal, its 2026-12-07 build (32 MB, BPEE rev 0, sha1 2a15013b…; the game names no version, only that
+// date): retail Emerald edited in place, no source. Retail's code (the battle handlers byte for byte at retail's
+// addresses) and RAM: every literal pool loading gPlayerParty / gSaveBlock1Ptr / gMain / gMapHeader / gObjectEvents /
+// gBagPockets / the battle globals still names retail's address, and retail Emerald's save loads in it (the `riverteal`
+// capture). Its own region is written over retail's tables in place (map section names and boxes, the cursor grid, the
+// region map's art: RIVERTEAL_TEXT, MapSecDataRiverTealGen.kt, RomArt's RT_REGION_*); what its literal pools moved:
+// gTrainers (0x08FF2000) and gWildMonHeaders (0x08F91540), in GUIDE_TABLES_RIVERTEAL.
+val NATIVE_RIVERTEAL = NATIVE_EMERALD_RETAIL.copy(
+    // BOXES: retail's (gPokemonStoragePtr = gSaveBlock2Ptr + 4; the `riverteal` capture's boxes read, checksums good).
+    pokemonStoragePtr = 0x03005D94L,
+    gameCode = RIVERTEAL_TEXT,
+    guideTables = GUIDE_TABLES_RIVERTEAL,
+    trainerCard = TRAINER_CARD_RIVERTEAL,
+)
+
 // ---- gamedata/gen3/hacks/rougerogue.toml ----
 
 // Pokémon RougeRogue v1.0.2 (DigiThorn; the author's xdelta over Emerald from HackDex; BPEE, 32 MB, sha1 1b9d105a…):
@@ -7960,6 +7977,7 @@ internal fun kitBaseConfig(key: String): NativeConfig? = when (key) {
     "rhythm" -> NATIVE_RHYTHM
     "rhythm_v1_6_0" -> NATIVE_RHYTHM_V1_6_0
     "rhythm_v1_7_1" -> NATIVE_RHYTHM_V1_7_1
+    "riverteal" -> NATIVE_RIVERTEAL
     "rougerogue" -> NATIVE_ROUGEROGUE
     "rowe" -> NATIVE_ROWE
     "royal_sapphire" -> NATIVE_ROYAL_SAPPHIRE
@@ -8129,6 +8147,7 @@ internal val KIT_BASE_KEYS: List<String> = listOf(
     "rhythm",
     "rhythm_v1_6_0",
     "rhythm_v1_7_1",
+    "riverteal",
     "rougerogue",
     "rowe",
     "royal_sapphire",

@@ -103,7 +103,7 @@ HACKS = {
     "GS Chronicles": ("gs_chronicles", "gs_chronicles.txt", "FR0"),
     "FireRed Randomized rev 0": ("firered_randomized_rev0", "default.txt", "FR0"),
     "FireRed Randomized rev 1": ("firered_randomized", "default.txt", "FR1"),
-    "Glazed": ("glazed", "default.txt", "EM"), "Emerald Kaizo": ("emerald_kaizo", "default.txt", "EM"),
+    "Glazed": ("glazed", "default.txt", "EM"), "Emerald Kaizo": ("emerald_kaizo", "default.txt", "EM"), "RiverTeal": ("riverteal", "riverteal.txt", "EM"),
     "Emerald Randomized": ("emerald_randomized", "default.txt", "EM"),
     "Emerald Legacy": ("emerald_legacy", "default.txt", "EMERALD_LEGACY"),
     "Recharged Emerald 2.2.5": ("recharged_emerald_v225", "recharged_emerald.txt", "RECHARGED_EMERALD_V2_2_5"),

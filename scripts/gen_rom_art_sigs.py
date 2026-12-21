@@ -218,6 +218,9 @@ def seaglass_symbols(rom):
 # (LZ77), the 64x32 one-byte tilemap (LZ77; retail's is 64x64) and the palette
 # (two palettes' worth: its tiles use colours 1-24 at BG palette 7).
 GLAZED_ROM = os.path.expanduser("~/Downloads/Game ROMs & Emulation/gba/Pokemon Glazed (v9.2.0).gba")
+# Pokémon RiverTeal (2026-12-07): retail Emerald's region map screen with its own region drawn in: the tiles and the
+# palette edited in place at retail's offsets, the tilemap repointed (0x08F5CE40, the one literal pool word).
+RIVERTEAL_ROM = os.path.expanduser("~/Downloads/Game ROMs & Emulation/gba/Pokemon RiverTeal (2026-12-07).gba")
 
 # Pokemon Light Platinum+ (sha1 06efa797...), retail Ruby rev 0 edited in place: its region map (Zhery and Lauren on one
 # screen) is Ruby's region_map.c with its own art - the tiles and tilemap repointed (LoadRegionMapGfx's literal pool, ROM
@@ -389,6 +392,10 @@ def recharged_yellow_symbols(rom):
 
 def light_platinum_symbols(rom):
     return {"RegionGfx": (0x7F8E10, 0), "RegionMap": (0x7F9BE0, 0), "RegionPal": (0x3E5D60, 0x40)}
+
+
+def riverteal_symbols(rom):
+    return {"RegionGfx": (0x59F77C, 0), "RegionMap": (0xF5CE40, 0), "RegionPal": (0x59F73C, 0x40)}
 
 
 def glazed_symbols(rom):
@@ -730,6 +737,11 @@ GAMES = {
         ("LPT_REGION_PAL", "RegionPal", False),
         ("LPT_REGION_MAP", "RegionMap", True),
     ]),
+    "RT": (RIVERTEAL_ROM, None, [
+        ("RT_REGION_GFX", "RegionGfx", True),
+        ("RT_REGION_PAL", "RegionPal", False),
+        ("RT_REGION_MAP", "RegionMap", True),
+    ]),
     "GZ": (GLAZED_ROM, None, [
         ("GZ_REGION_GFX", "RegionGfx", True),
         ("GZ_REGION_PAL", "RegionPal", False),
@@ -854,7 +866,7 @@ def fireRed_symbols(p):
 
 # The binary hacks' made-up symbols (no ELF).
 ROM_SYMBOLS = {"RY": recharged_yellow_symbols, "RSR": royal_sapphire_symbols, "UB": unbound_symbols, "UBFR": unbound_fr_symbols, "RR": cfru_symbols, "OD": cfru_symbols, "AM": cfru_symbols, "SS": cfru_symbols, "LGO": cfru_symbols, "LZ": lazarus_symbols, "SGL": seaglass_symbols, "SG": soulgold_symbols,
-               "GZ": glazed_symbols, "LPT": light_platinum_symbols, "IMP": imperium_symbols, "DSM": dreamstone_symbols, "EMX": emerald_ex_symbols, "WSH": wishes_symbols, "MMY": monomyth_symbols, "TR3": team_rocket_v3_symbols, "QTZ": quetzal_symbols, "HNS": hns_symbols, "RW": rowe_symbols, "MM": mariomon_symbols, "RE": recharged_emerald_symbols,
+               "GZ": glazed_symbols, "RT": riverteal_symbols, "LPT": light_platinum_symbols, "IMP": imperium_symbols, "DSM": dreamstone_symbols, "EMX": emerald_ex_symbols, "WSH": wishes_symbols, "MMY": monomyth_symbols, "TR3": team_rocket_v3_symbols, "QTZ": quetzal_symbols, "HNS": hns_symbols, "RW": rowe_symbols, "MM": mariomon_symbols, "RE": recharged_emerald_symbols,
                **{"EM" + lang: emerald_eu_symbols(lang) for lang in EMERALD_EU_ROMS},
                **{"FR" + lang: fireRed_symbols(p) for lang, p in fireRed_ports().items()},
                **{"FRC" + lang: eu_card_symbols(FIRERED_EU_CARD, lang) for lang in FIRERED_EU_CARD},

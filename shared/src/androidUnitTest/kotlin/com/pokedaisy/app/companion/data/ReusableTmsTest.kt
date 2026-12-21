@@ -35,6 +35,8 @@ class ReusableTmsTest {
         // One of FireRed's three left: none, it would still use TMs up elsewhere.
         "Pokemon Ash Gray (v4.5.3).gba" to 0,
         "Pokemon Ghost Grey (v1.0.4).gba" to 0,
+        // RiverTeal lowered the compare under the TMs itself: nothing to patch, the row ON, greyed ([riverTealsTmsAreItsOwn]).
+        "Pokemon RiverTeal (2026-12-07).gba" to 0,
         // Let's Go: none of FireRed's three sites kept (its TM code isn't checked: the row stays off).
         "Pokemon Let's Go Pikachu.gba" to 0,
         // Their own TM code: Radical Red / Unbound / SoulGold's TMs never run out ([ReusableTms.BUILT_IN]).
@@ -196,5 +198,14 @@ class ReusableTmsTest {
         // No engine block: not looked at.
         val plain = newerRom(tm = 0x10, hm = 0x11).also { "XXXXXX".encodeToByteArray().copyInto(it, 0x200) }
         assertTrue(ReusableTms.find(LittleEndianBytes(plain)).isEmpty())
+    }
+
+    @Test
+    fun riverTealsTmsAreItsOwn() {
+        // Emerald's one site with `movs r0, #0x90` for `#0xA9`: every TM (289 on) takes the `bhi` past RemoveBagItem.
+        val rom = File(RETAIL_ROM_DIR + "Pokemon RiverTeal (2026-12-07).gba")
+        assumeTrue(rom.isFile)
+        assertTrue(ReusableTms.alreadyReusable(rom.toOkioPath()))
+        assertFalse(ReusableTms.alreadyReusable(File(RETAIL_ROM_DIR + "Pokemon - Emerald Version (USA, Europe).gba").toOkioPath()))
     }
 }

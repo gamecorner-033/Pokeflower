@@ -24,6 +24,20 @@ class TrainerCardTest {
         assertEquals(CardStyle.KANTO, c.style)
     }
 
+    @Test fun `RiverTeal - the game's own card, as the game showed it headless`() {
+        // RiverTeal's TRAINER CARD (opened from the Frontier Pass on the save): ID 07050, 213524, POKéDEX 17 by its own
+        // regional list, 33:09, eight badges, one star.
+        val c = card("riverteal", NATIVE_RIVERTEAL)
+        assertEquals("Charles", c.nameText)
+        assertEquals(7050, c.trainerId)
+        assertEquals(213524L, c.money)
+        assertEquals(17, c.dexCaught)
+        assertEquals(33, c.hours)
+        assertEquals(0xFF, c.badges)
+        assertEquals(1, c.stars)
+        assertEquals(CardStyle.HOENN, c.style)
+    }
+
     @Test fun `Emerald - the save's card`() {
         val c = card("emerald_vanilla", NATIVE_EMERALD_RETAIL)
         assertEquals("LIDOR", c.nameText)

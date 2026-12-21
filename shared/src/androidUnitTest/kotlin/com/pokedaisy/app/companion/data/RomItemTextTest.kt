@@ -27,6 +27,7 @@ class RomItemTextTest {
             mapOf(13 to "by 20 points", 289 to "executed last")),
         Case("Pokemon - LeafGreen Version (USA, Europe) (Rev 1).gba", GameKind.FIRERED, NATIVE_LEAFGREEN_REV1, mapOf(13 to "20 points")),
         Case("Pokemon - Emerald Version (USA, Europe).gba", GameKind.EMERALD, NATIVE_EMERALD_RETAIL, mapOf(13 to "by 20 points")),
+        Case("Pokemon RiverTeal (2026-12-07).gba", GameKind.EMERALD, NATIVE_RIVERTEAL, mapOf(13 to "by 20 points")),
         // Ruby's own wording, not Emerald's; nothing past its last item.
         Case("Pokemon - Ruby Version (USA, Europe) (Rev 1).gba", GameKind.EMERALD, NATIVE_RUBY,
             mapOf(10 to "more turns are taken", 349 to "")),

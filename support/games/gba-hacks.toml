@@ -665,6 +665,21 @@ manual = [
   no = ["Wild pin"]
 
 [[game]]
+name = "RiverTeal"
+manual = [
+  ["Pokémon RiverTeal", "2026-12-07"],
+]
+
+  [[game.tabs]]
+  versions = "2026-12-07"
+  yes = ["Party", "Bag", "Map", "Dex", "Guide"]
+  part = ["Battle"]
+
+  [[game.features]]
+  versions = "2026-12-07"
+  yes = ["EXPAND", "Battle buttons", "One-press picks", "POKéMON switch", "Field items", "FLY 34 131", "Trainer card", "Field reads", "Bike / surf", "Wild encounters", "PC anywhere", "Reusable TMs 131", "Player look 18 131", "Shiny odds 19 131", "TMs from the bag", "FLASH", "Area map", "Wild pin 131"]
+
+[[game]]
 name = "Emerald Legacy"
 manual = [
   ["Pokémon Emerald Legacy", "1.1.4"],
