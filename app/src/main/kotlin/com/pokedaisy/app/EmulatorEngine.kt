@@ -1503,6 +1503,9 @@ class EmulatorEngine(
         // stale "low" once ran SMART's 1x menus at up to 3x while the clip played.
         var queuedAfter: Int? = null
         var lastQueued = -1
+        // The audio left after this frame ran low and is being made up again ([AudioReserve]): frames run at once, and a
+        // DS game's skip some of their drawing meanwhile.
+        val reserve = AudioReserve()
         var catchUpRun = 0
         // Underruns while vsync paces, counted once it has settled; too many and this run goes back to the timer.
         var trouble = AudioTroubleWatch()
@@ -2306,7 +2309,10 @@ class EmulatorEngine(
                     fpsBlockSum += blocked
                     if (blocked > fpsBlockMax) fpsBlockMax = blocked
                     if (w > 0) framesWritten += w / 2
-                    tap.frame(scratch, n, w, sampleRate.toDouble(), -1, 'b')
+                    queuedAfter = (framesWritten.toInt() - track.playbackHeadPosition).coerceAtLeast(0).also { lastQueued = it }
+                    // The timer's own underruns, not vsync pacing's once it's tried again.
+                    underruns = track.underrunCount
+                    tap.frame(scratch, n, w, sampleRate.toDouble(), queuedAfter ?: -1, 'b')
                 } else {
                     // The speed the game really runs at: a refresh-paced group the device can't fit runs fewer frames.
                     val factor = if (speed.isInfinite()) measuredSpeed else if (ffPerTick > 0) ffFit.size * speed / ffPerTick else speed
@@ -2497,13 +2503,14 @@ class EmulatorEngine(
 
         /** Waits for the next frame: the refresh (1x / FF on the refresh) or the timer. */
         fun pace() {
+            val refill = reserve.after(queuedAfter, if (trackHalf) bufferFrames / 2 else bufferFrames, vsyncMode)
             if (vsyncMode) {
                 // Wait for the game screen's next refresh(es); if they stop coming (the view
                 // went away) the wait times out and the timer takes over from the next frame.
                 // The audio left in the buffer can override that (GitHub #80): low = a refresh was missed,
                 // run the next frame now (at most two in a row: a device that never fills can't make the
                 // game race); high = ahead, drop the banked refreshes and wait for a fresh one.
-                val pace = queuedAfter?.let { vsyncPace(it, bufferFrames) } ?: VsyncPace.ON_TICK
+                val pace = if (refill) VsyncPace.CATCH_UP else queuedAfter?.let { vsyncPace(it, bufferFrames) } ?: VsyncPace.ON_TICK
                 val maxWait = (vsyncPeriodNanos * perFrame * 3).toLong()
                 val audioCap = queuedAfter?.let { q ->
                     if (bufferFrames > 0 && sampleRate > 0) {
@@ -2557,6 +2564,18 @@ class EmulatorEngine(
             // Starting over from now after each one ran the frames as fast as the writes allowed, the buffer stayed full
             // and every write blocked ~8 ms; on a 120 Hz screen the frames then missed the GL thread's wait and latched
             // [slowFrames] in a game's first seconds (the Thor, 2026-12-08).
+
+            // The timer alone never made up for a stall: an emptied buffer stayed empty (the game's exact rate gains it
+            // ~0.3%, 40 s to a full one), and every hiccup after it was another gap in the sound. The next frame runs at
+            // once until it's refilled, two in a row at most as under vsync pacing.
+            if (refill && speed == 1f && catchUpRun < MAX_CATCH_UP) {
+                catchUpRun++
+                fpsCatchUps++
+                next = System.nanoTime()
+                prevSpeed = speed
+                return
+            }
+            catchUpRun = 0
 
             val interval = (frameNanos / speed).toLong()
             if (speed != prevSpeed) next = System.nanoTime() + interval else next += interval
@@ -3057,6 +3076,30 @@ internal fun vsyncPace(queued: Int, bufferFrames: Int): VsyncPace = when {
 }
 
 /**
+ * The audio left in the device's buffer once it has run low, until it's made up again: [after] a frame, whether the next
+ * one should run at once. Under vsync pacing it's low under 3/8 of the buffer ([vsyncPace]) and made up at 7/16: stopping
+ * right at 3/8 left the next hiccup with no more than the last had. The timer has no rate control to bring it the rest of the
+ * way, so there it goes on to 3/4. [low] is the part worth giving up some pictures for (DsFrameSkip): under 7/16 only.
+ */
+internal class AudioReserve {
+    var low = false
+        private set
+    private var refilling = false
+
+    fun after(queued: Int?, bufferFrames: Int, vsync: Boolean): Boolean {
+        if (queued == null || bufferFrames <= 0) {   // nothing of the game's written (FF, a clip playing, slow motion)
+            low = false
+            refilling = false
+            return false
+        }
+        val dry = queued < bufferFrames * 3 / 8
+        low = dry || (low && queued < bufferFrames * 7 / 16)
+        refilling = dry || (refilling && queued < if (vsync) bufferFrames * 7 / 16 else bufferFrames * 3 / 4)
+        return refilling
+    }
+}
+
+/**
  * A screen's refresh period as total time over refreshes ([EmulatorEngine]'s audioPeriodNanos): each tick's own
  * lateness cancels out, so the longer it runs the steadier it gets. An interval of two or more refreshes (a skipped
  * tick) counts as that many; a [fast] average more than [CHANGE] off this one for [CHANGED_TICKS] ticks in a row means
@@ -3140,12 +3183,22 @@ internal class RefreshAverage {
     }
 }
 
-/** [max] underruns within [windowNanos] under vsync pacing: [record] says it's time to go back to the timer. */
-internal class AudioTroubleWatch(private val max: Int = 4, private val windowNanos: Long = 10_000_000_000L) {
+/**
+ * [max] times the audio ran dry within [windowNanos] under vsync pacing: [record] says it's time to go back to the timer.
+ * Android counts an underrun for every few ms the buffer stays empty, so one hiccup (the companion opening on a slow
+ * device) read as four and gave the game a minute on the timer: those within [episodeNanos] count once. A device that stays
+ * dry still gets there, one every [episodeNanos].
+ */
+internal class AudioTroubleWatch(
+    private val max: Int = 4,
+    private val windowNanos: Long = 10_000_000_000L,
+    private val episodeNanos: Long = 1_500_000_000L,
+) {
     private val times = ArrayDeque<Long>()
 
     /** One underrun at [now] (System.nanoTime); true once [max] fell within [windowNanos]. */
     fun record(now: Long): Boolean {
+        if (times.isNotEmpty() && now - times.last() < episodeNanos) return false
         times.addLast(now)
         while (now - times.first() > windowNanos) times.removeFirst()
         return times.size >= max
