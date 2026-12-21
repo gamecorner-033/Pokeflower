@@ -752,6 +752,12 @@ void pk_ndsb_run_frame(void)
 uint32_t* pk_ndsb_top(void) { return ds ? ds->top : nullptr; }
 uint32_t* pk_ndsb_bottom(void) { return ds ? ds->bottom : nullptr; }
 
+// BananaDS always draws both screens into its own buffers.
+bool pk_ndsb_set_top_out(uint32_t*, size_t) { return false; }
+bool pk_ndsb_used_top_out(void) { return false; }
+void pk_ndsb_sync_top(void) {}
+void pk_ndsb_set_bottom_needed(bool) {}
+
 int pk_ndsb_read_audio(int16_t* out, int maxFrames)
 {
     if (!ds) return 0;

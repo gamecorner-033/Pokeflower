@@ -2,6 +2,7 @@
 // soft renderer's blends for EXPAND's margins, pk_nds_wide.cpp's composed()), in one shader of ours.
 
 #include "pk_nds_gl.h"
+#include "pk_nds_frame.h"
 #include "pk_nds_wide.h"
 
 #include <NDS.h>
@@ -988,18 +989,22 @@ bool pk_nds_gl_frame(NDS* nds, int x, int y, int w, int h, uint32_t* top, uint32
     glReadPixels(0, 0, W, readH, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     gl.pboFull[gl.pboNext] = true;
     gl.pboHasBottom[gl.pboNext] = wantBottom;
-    if (gl.pboFull[prev]) {
-        const bool prevHasBottom = gl.pboHasBottom[prev];
-        const size_t mapBytes = (size_t) W * (prevHasBottom ? H * 2 : H) * 4;
-        glBindBuffer(GL_PIXEL_PACK_BUFFER, gl.pbo[prev]);
-        auto* px = (const uint32_t*) glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, mapBytes, GL_MAP_READ_BIT);
-        if (px) {
-            if (top) memcpy(top, px, W * H * 4);
-            if (bottom && prevHasBottom) memcpy(bottom, px + W * H, W * H * 4);
-        }
-        glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+    const int slot = pk::nds::readbackSlot(gl.pboNext, gl.pboFull[prev], gl.pboHasBottom[prev], wantBottom);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, gl.pbo[slot]);
+    const size_t mapBytes = (size_t) W * readH * sizeof(uint32_t);
+    auto* px = (const uint32_t*) glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, mapBytes, GL_MAP_READ_BIT);
+    bool copied = false;
+    if (px) {
+        if (top) memcpy(top, px, W * H * 4);
+        if (bottom) memcpy(bottom, px + W * H, W * H * 4);
+        copied = glUnmapBuffer(GL_PIXEL_PACK_BUFFER) == GL_TRUE;
     }
     glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+    if (!copied) {
+        // A failed map or invalidated mapping must not republish the pixels from before the view closed.
+        if (top) glReadPixels(0, 0, W, H, GL_RGBA, GL_UNSIGNED_BYTE, top);
+        if (bottom) glReadPixels(0, H, W, H, GL_RGBA, GL_UNSIGNED_BYTE, bottom);
+    }
     gl.pboNext = prev;
 
     // The screen's window at the 3D's scale (lower where it would be too big) into the SurfaceTexture.

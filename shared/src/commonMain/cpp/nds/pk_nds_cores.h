@@ -36,6 +36,10 @@ static inline bool pk_nds_abi_translated(void)
     X(void, run_frame, (void), ()) \
     X(uint32_t*, top, (void), ()) \
     X(uint32_t*, bottom, (void), ()) \
+    X(bool, set_top_out, (uint32_t* dst, size_t capBytes), (dst, capBytes)) \
+    X(bool, used_top_out, (void), ()) \
+    X(void, sync_top, (void), ()) \
+    X(void, set_bottom_needed, (bool needed), (needed)) \
     X(int, read_audio, (int16_t* out, int maxFrames), (out, maxFrames)) \
     X(void, set_audio_rate, (double rate), (rate)) \
     X(bool, flush_save, (void), ()) \
@@ -115,10 +119,6 @@ PK_NDS_CORE_CALLS(PK_NDS_DECLARE)
 bool pk_ndsm_init(const char* romPath, const char* savePath, int sampleRate);
 void pk_ndsm_deinit(void);
 bool pk_ndsm_active(void);
-bool pk_ndsm_set_top_out(uint32_t* dst, size_t capBytes);
-bool pk_ndsm_used_top_out(void);
-void pk_ndsm_sync_top(void);
-void pk_ndsm_set_bottom_needed(bool needed);
 // GAME CLOCK: melonDS's alone (pk_nds_set_clock_offset); DSperate and BananaDS keep the device's time.
 void pk_ndsm_set_clock_offset(int64_t seconds);
 // The game's own code has crashed (pk_nds_game_crashed).
@@ -142,10 +142,6 @@ bool pk_ndsm_load_state_mem_keeping_save(const uint8_t* data, size_t len);
 bool pk_ndsd_init(const char* romPath, const char* savePath, int sampleRate);
 void pk_ndsd_deinit(void);
 bool pk_ndsd_active(void);
-bool pk_ndsd_set_top_out(uint32_t* dst, size_t capBytes);
-bool pk_ndsd_used_top_out(void);
-void pk_ndsd_sync_top(void);
-void pk_ndsd_set_bottom_needed(bool needed);
 bool pk_ndsb_init(const char* romPath, const char* savePath, int sampleRate);
 void pk_ndsb_deinit(void);
 bool pk_ndsb_active(void);

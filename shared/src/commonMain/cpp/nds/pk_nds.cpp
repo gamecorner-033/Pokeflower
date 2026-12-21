@@ -13,6 +13,7 @@
 #include "pk_nds_cores.h"
 #include "pk_nds_platform.h"
 #include "pk_nds_field.h"
+#include "pk_nds_frame.h"
 #include "pk_nds_call.h"
 #include "pk_nds_wide.h"
 #include "pk_nds_smooth.h"
@@ -92,12 +93,8 @@ struct Ds {
     pk::nds::AsyncBatteryFlusher flusher;
     bool loadingState = false;
     u32 keys = 0;
-    u32 top[PK_NDS_W * PK_NDS_H] {};
+    pk::nds::TopScreen top;
     u32 bottom[PK_NDS_W * PK_NDS_H] {};
-    u32* topOut = nullptr;                   // optional caller-owned RGBA output buffer (zero-copy SW mode)
-    size_t topOutCap = 0;
-    bool usedTopOut = false;
-    bool topStale = false;                   // true while ds->top lags behind the last SW frame written to topOut
     bool bottomNeeded = true;                // false lets melonDS skip Engine B when no bottom view is visible
     std::vector<s16> audio;
     int audioFrames = 0;
@@ -269,6 +266,58 @@ u32 boostShift() { return ds->cpuBoost ? 2 : 1; }
 
 } // namespace
 
+namespace pk::nds {
+
+bool TopScreen::bind(uint32_t* dst, size_t bytes)
+{
+    if (dst && bytes < sizeof(pixels)) return false;
+    output = dst;
+    usedOutput = false;
+    return true;
+}
+
+void TopScreen::beforeFrame(bool draw, const uint32_t* back)
+{
+    usedOutput = false;
+    // FinishFrame flips even on a skip. A later skip (e.g. with display capture) can reuse
+    // the last drawn buffer without producing a picture for the host.
+    if (!draw && pending && pending == back) sync();
+}
+
+void TopScreen::drawSoftware(const uint32_t* src)
+{
+    convert(src, output ? output : pixels);
+    usedOutput = output != nullptr;
+    pending = usedOutput ? src : nullptr;
+}
+
+void TopScreen::sync()
+{
+    if (!pending) return;
+    convert(pending, pixels);
+    pending = nullptr;
+}
+
+// A screen of one colour (a 16 x 12 grid of its pixels alike): black between scenes, or the top screen while a game's
+// menu is on the touch screen alone.
+static bool oneColour(const u32* px)
+{
+    const u32 first = px[0] & 0xFFFFFF;
+    for (int gy = 0; gy < 12; gy++)
+        for (int gx = 0; gx < 16; gx++)
+            if ((px[(gy * PK_NDS_H / 12 + PK_NDS_H / 24) * PK_NDS_W + gx * PK_NDS_W / 16 + PK_NDS_W / 32] & 0xFFFFFF) != first) return false;
+    return true;
+}
+
+int TopScreen::screenBits(int bits, const uint32_t* bottom) const
+{
+    // Channel order doesn't affect uniformity. The bottom LCD's pixels already account
+    // for screen swaps, including a disabled Engine B driving the top LCD.
+    return pk_nds_field_screen_bits(bits, oneColour(pending ? pending : pixels), oneColour(bottom));
+}
+
+} // namespace pk::nds
+
 extern "C" {
 
 bool pk_nds_is_rom(const char* path)
@@ -435,8 +484,6 @@ void pk_ndsm_deinit(void)
     framesSinceStart = 0;
     badJumpLines = 0;
     if (!ds) return;
-    ds->usedTopOut = false;
-    ds->topStale = false;
     if (ds->nds) {
         pk_nds_call_cancel(ds->nds, ds->field);
         pk_ndsm_flush_save();
@@ -504,6 +551,7 @@ static void runFrame(bool flushSave, bool releaseMemLock)
     if (ds->scalePending) {
         ds->scalePending = false;
         pk_nds_wide_sync();
+        ds->top.sync();   // changing renderers reallocates both software framebuffers
         pk_nds_gl_set_scale(nds, ds->scaleWant);
     }
     bool gpu = pk_nds_gl_scale() > 1;
@@ -528,11 +576,10 @@ static void runFrame(bool flushSave, bool releaseMemLock)
     ds->drawn = draw;
     nds->GPU.SkipDraw = !draw;
     nds->GPU.SkipDrawNext = !drawNext;
+    ds->top.beforeFrame(draw, nds->GPU.Framebuffer[nds->GPU.FrontBuffer ^ 1][0].get());
     // Skip Engine B scanline/sprite rendering when no bottom view is visible and we're in a steady lit scene.
-    const bool needBottom = ds->bottomNeeded
-        || (ds->fieldBits & (PK_NDS_FIELD_MENU | PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_DARK_TOP | PK_NDS_FIELD_DARK_BOTTOM)) != 0
-        || (nds->PowerControl9 & (1u << 15)) == 0
-        || (nds->GPU.GPU2D_B.DispCnt & 0x30000u) == 0;
+    const bool needBottom = pk::nds::needsBottom(ds->bottomNeeded, ds->fieldBits, pk_ndsm_fade(),
+        nds->PowerControl9, nds->GPU.GPU2D_B.DispCnt);
     nds->GPU.SkipBottomDraw = !needBottom;
     // EXPAND: another area's map chunk keeps its props to itself for the frame (pk_nds_field_foreign_props)
     // Only from the field (the last frame's read): a battle or a menu app may have freed the map chunks.
@@ -550,12 +597,8 @@ static void runFrame(bool flushSave, bool releaseMemLock)
     pk_nds_field_foreign_props(ds->field, mainRead32, mainWrite32, 0);
     int fb = nds->GPU.FrontBuffer;
     // GPU mode: the framebuffers hold the 2D lines for the compositor; the screens come from it (below).
-    ds->usedTopOut = false;
     if (draw && !gpu) {
-        u32* topDst = (ds->topOut && ds->topOutCap >= sizeof(ds->top)) ? ds->topOut : ds->top;
-        convert(nds->GPU.Framebuffer[fb][0].get(), topDst);
-        ds->usedTopOut = (topDst == ds->topOut);
-        ds->topStale = ds->usedTopOut;
+        ds->top.drawSoftware(nds->GPU.Framebuffer[fb][0].get());
         if (needBottom) convert(nds->GPU.Framebuffer[fb][1].get(), ds->bottom);
     }
 #ifdef PK_NDS_GL
@@ -625,11 +668,10 @@ static void runFrame(bool flushSave, bool releaseMemLock)
         // The top screen is read back every frame, EXPAND or not: the field read (a dark top screen), the frame
         // buffer, screenshots and the DS transition hold all read [top].
         ds->presented = pk_nds_gl_frame(nds, win ? ds->winX : 0, win ? ds->winY : 0, win ? ds->winW : PK_NDS_W,
-            win ? ds->winH : PK_NDS_H, ds->top, needBottom ? ds->bottom : nullptr);
-        ds->topStale = false;
+            win ? ds->winH : PK_NDS_H, ds->top.pixels, needBottom ? ds->bottom : nullptr);
         // The copy as melonDS's own frames are (0xAARRGGBB), for EXPAND's checks on the next frame. convert() swaps
         // red and blue both ways. Only needed while EXPAND is on (pk_ndsm_wide_enable converts immediately on enable).
-        if (ds->wide) convert(ds->top, ds->topArgb);
+        if (ds->wide) convert(ds->top.pixels, ds->topArgb);
     }
 #endif
     if (enqueueSave) ds->flusher.enqueue(std::move(savePath), std::move(saveBytes));
@@ -644,32 +686,17 @@ void pk_nds_set_mem_lock(void (*lock)(void), void (*unlock)(void))
     memUnlockFn = unlock;
 }
 
-uint32_t* pk_ndsm_top(void) { return ds ? ds->top : nullptr; }
+uint32_t* pk_ndsm_top(void) { return ds ? ds->top.pixels : nullptr; }
 uint32_t* pk_ndsm_bottom(void) { return ds ? ds->bottom : nullptr; }
 
 bool pk_ndsm_set_top_out(uint32_t* dst, size_t capBytes)
 {
-    if (!ds) return false;
-    if (dst && capBytes < sizeof(ds->top)) return false;
-    ds->topOut = dst;
-    ds->topOutCap = dst ? capBytes : 0;
-    ds->usedTopOut = false;
-    return true;
+    return ds && ds->top.bind(dst, capBytes);
 }
 
-bool pk_ndsm_used_top_out(void)
-{
-    return ds && ds->usedTopOut;
-}
+bool pk_ndsm_used_top_out(void) { return ds && ds->top.usedOutput; }
 
-void pk_ndsm_sync_top(void)
-{
-    if (!ds || !ds->topStale || !ds->nds) return;
-    int fb = ds->nds->GPU.FrontBuffer;
-    const u32* src = ds->nds->GPU.Framebuffer[fb][0].get();
-    if (src) convert(src, ds->top);
-    ds->topStale = false;
-}
+void pk_ndsm_sync_top(void) { if (ds) ds->top.sync(); }
 
 void pk_ndsm_set_bottom_needed(bool needed)
 {
@@ -802,6 +829,8 @@ static bool loadStateBytes(const u8* data, size_t len, bool keepSave)
     pk_nds_wide_sync();
     setArm9Shift(1);
     // The cart may report writes during state restoration. Keep the pending battery until the state is accepted.
+    ds->top.sync();
+    ds->top.usedOutput = false;
     ds->loadingState = true;
     const bool loaded = !st.Error && ds->nds->DoSavestate(&st) && !st.Error;
     setArm9Shift(boostShift());
@@ -820,8 +849,6 @@ static bool loadStateBytes(const u8* data, size_t len, bool keepSave)
     pk_nds_field_reset_wild();
     crashFrames = 0;
     framesSinceStart = 0;
-    ds->usedTopOut = false;
-    ds->topStale = false;
     if (!keepSave) {
         // The state put its save memory back: the file follows, as on the GBA.
         ds->battery.update(ds->nds->GetNDSSave(), ds->nds->GetNDSSaveLength());
@@ -944,17 +971,6 @@ static void mainWrite32(uint32_t addr, uint32_t v)
     for (int i = 0; i < 4; i++) m[(addr + i) & mask] = (u8) (v >> (8 * i));
 }
 
-// A screen of one colour (a 16 x 12 grid of its pixels alike): black between scenes, or the top screen while a game's
-// menu is on the touch screen alone.
-static bool oneColour(const u32* px)
-{
-    const u32 first = px[0] & 0xFFFFFF;
-    for (int gy = 0; gy < 12; gy++)
-        for (int gx = 0; gx < 16; gx++)
-            if ((px[(gy * PK_NDS_H / 12 + PK_NDS_H / 24) * PK_NDS_W + gx * PK_NDS_W / 16 + PK_NDS_W / 32] & 0xFFFFFF) != first) return false;
-    return true;
-}
-
 int pk_ndsm_field_bits(void)
 {
     if (!ds || !ds->field) return 0;
@@ -962,13 +978,10 @@ int pk_ndsm_field_bits(void)
     bits |= pk_nds_field_screen_touch(ds->field, bits, ds->nds->GPU.GPU2D_A.DispCnt);   // the intro's naming screen
     // The top screen blank and the touch screen showing something (the main menu's CONTINUE, a question asked down
     // there): the touch screen is what there is to see - off the overworld and battles (pk_nds_field_screen_bits).
-    const u32* topPx = (ds->topStale && ds->topOut) ? ds->topOut : ds->top;
-    const bool darkTop = oneColour(topPx);
-    const bool darkBottom = (ds->nds->GPU.GPU2D_B.DispCnt & 0x30000u) == 0 || oneColour(ds->bottom);
-    bits = pk_nds_field_screen_bits(bits, darkTop, darkBottom);
+    bits = ds->top.screenBits(bits, ds->bottom);
     // A menu screen's closing fade (black after it was lit): keep the X menu it came from (pk_nds_field_keep_start_menu).
     if (!(bits & PK_NDS_FIELD_MENU)) ds->menuLitFrames = 0;
-    else if (!darkTop || !darkBottom) ds->menuLitFrames++;
+    else if (!(bits & PK_NDS_FIELD_DARK_TOP) || !(bits & PK_NDS_FIELD_DARK_BOTTOM)) ds->menuLitFrames++;
     else if (ds->keepStartMenu && ds->menuLitFrames > 0) pk_nds_field_keep_start_menu(ds->field, mainRead32, mainWrite32);
     if ((bits & PK_NDS_FIELD_TEXT) && !pk_nds_bg3_tiles(ds->nds, ds->field->textBg ? ds->field->textBg : 3)) bits &= ~PK_NDS_FIELD_TEXT;
     if ((bits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_command(ds->field, mainRead32) == pk_nds_battle_selecting(ds->field))
@@ -1200,7 +1213,7 @@ void pk_ndsm_wide_enable(bool on)
     if (!ds || ds->wide == on) return;
     ds->wide = on;
 #ifdef PK_NDS_GL
-    if (on && pk_nds_gl_scale() > 1) convert(ds->top, ds->topArgb);
+    if (on && pk_nds_gl_scale() > 1) convert(ds->top.pixels, ds->topArgb);
 #endif
     pk_nds_wide_set(ds->nds, on);
 }
@@ -1330,6 +1343,7 @@ void pk_nds_gpu_disable(void)
     ds->scaleWant = 1;
     ds->scalePending = false;
     ds->presented = false;
+    ds->top.sync();
     pk_nds_gl_disable(ds->nds);
 #endif
 }

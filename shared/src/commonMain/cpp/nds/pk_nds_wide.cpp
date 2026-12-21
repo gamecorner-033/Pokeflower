@@ -1900,59 +1900,39 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                 const u32* src = top + y * W3D;
                 for (int x = 0; x < W3D; x++) row[x] = toRgba(src[x]);
             }
-            // Fast path A: planning + 3D on top (no battle background).
+            // GPU mode: what the compositor does there (pk_nds_wide.h's PK_NDS_PLAN_*) - colours it takes as they are,
+            // the screen's own pixels where the margin repeats them, the 3D (and the 2D blended over it) to put together.
+            auto color = [&](u32 rgba) { return planning ? (rgba & 0xFFFFFFu) | PK_NDS_PLAN_COLOR << 24 : rgba; };
+            auto screen = [&](int sx, int sy) {
+                if (!planning) return toRgba(top[sy * W3D + sx]);
+                return PK_NDS_PLAN_SCREEN << 24 | (u32) (sx & 0xFF) | (u32) sy << 8 | (u32) (sx >> 8) << 16;
+            };
+            auto edge = [&](int x) {
+                // Repeat the last two pixels so a dithered band (the field menu's bar) keeps its pattern.
+                int ex = x < 0 ? ((x % 2) + 2) % 2 : W3D - 2 + (x - (W3D - 2)) % 2;
+                return screen(ex, y);
+            };
+            auto plan3D = [&](int x) {
+                bool blend = true;
+                u16 o = anyOverlay ? overlayPixel(compose, x, y, &blend) : 0;
+                return !o ? kPlan3D : blend ? PK_NDS_PLAN_3D_OVER << 24 | widen(o)
+                    : color(compose.finish(widen(o)));
+            };
             if (threeDOnTop && planning && !battleBg) {
-                if (!anyOverlay) {
-                    if (!inY) {
-                        std::fill_n(row + wide.cx0, wide.cx1 - wide.cx0, kPlan3D);
-                    } else {
-                        if (!blackL[y]) {
-                            std::fill_n(row + wide.cx0, -wide.cx0, kPlan3D);
-                        } else {
-                            for (int x = wide.cx0; x < 0; x++) {
-                                int ex = ((x % 2) + 2) % 2;
-                                row[x] = PK_NDS_PLAN_SCREEN << 24 | (u32) (ex & 0xFF) | (u32) y << 8;
-                            }
-                        }
-                        if (!blackR[y]) {
-                            std::fill_n(row + W3D, wide.cx1 - W3D, kPlan3D);
-                        } else {
-                            for (int x = W3D; x < wide.cx1; x++) {
-                                int ex = W3D - 2 + (x - (W3D - 2)) % 2;
-                                row[x] = PK_NDS_PLAN_SCREEN << 24 | (u32) (ex & 0xFF) | (u32) y << 8 | (u32) (ex >> 8) << 16;
-                            }
-                        }
-                    }
-                    continue;
-                }
+                // With only edge overlays, the plan is uniform on each side except for repeated screen pixels.
                 if (!compose.weather && !anyFullOverlay) {
                     if (!inY) {
                         std::fill_n(row + wide.cx0, wide.cx1 - wide.cx0, kPlan3D);
                     } else {
-                        if (!blackL[y]) {
-                            bool blend = true;
-                            u16 o = overlayPixel(compose, -1, y, &blend);
-                            u32 pv = !o ? kPlan3D : blend ? (PK_NDS_PLAN_3D_OVER << 24 | widen(o))
-                                : ((compose.finish(widen(o)) & 0xFFFFFFu) | PK_NDS_PLAN_COLOR << 24);
-                            std::fill_n(row + wide.cx0, -wide.cx0, pv);
-                        } else {
-                            for (int x = wide.cx0; x < 0; x++) {
-                                int ex = ((x % 2) + 2) % 2;
-                                row[x] = PK_NDS_PLAN_SCREEN << 24 | (u32) (ex & 0xFF) | (u32) y << 8;
+                        auto fillSide = [&](int start, int end, bool repeat, int sample) {
+                            if (repeat) {
+                                for (int x = start; x < end; x++) row[x] = edge(x);
+                            } else {
+                                std::fill_n(row + start, end - start, plan3D(sample));
                             }
-                        }
-                        if (!blackR[y]) {
-                            bool blend = true;
-                            u16 o = overlayPixel(compose, W3D, y, &blend);
-                            u32 pv = !o ? kPlan3D : blend ? (PK_NDS_PLAN_3D_OVER << 24 | widen(o))
-                                : ((compose.finish(widen(o)) & 0xFFFFFFu) | PK_NDS_PLAN_COLOR << 24);
-                            std::fill_n(row + W3D, wide.cx1 - W3D, pv);
-                        } else {
-                            for (int x = W3D; x < wide.cx1; x++) {
-                                int ex = W3D - 2 + (x - (W3D - 2)) % 2;
-                                row[x] = PK_NDS_PLAN_SCREEN << 24 | (u32) (ex & 0xFF) | (u32) y << 8 | (u32) (ex >> 8) << 16;
-                            }
-                        }
+                        };
+                        fillSide(wide.cx0, 0, blackL[y], -1);
+                        fillSide(W3D, wide.cx1, blackR[y], W3D);
                     }
                     continue;
                 }
@@ -1978,19 +1958,9 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                     if (y >= o.y && y < o.y + o.h) rowCross[numRowCross++] = &o;
                 }
             }
-            // GPU mode: what the compositor does there (pk_nds_wide.h's PK_NDS_PLAN_*) - colours it takes as they are,
-            // the screen's own pixels where the margin repeats them, the 3D (and the 2D blended over it) to put together.
-            auto color = [&](u32 rgba) { return planning ? (rgba & 0xFFFFFFu) | PK_NDS_PLAN_COLOR << 24 : rgba; };
-            auto screen = [&](int sx, int sy) {
-                if (!planning) return toRgba(top[sy * W3D + sx]);
-                return PK_NDS_PLAN_SCREEN << 24 | (u32) (sx & 0xFF) | (u32) sy << 8 | (u32) (sx >> 8) << 16;
-            };
             auto margin = [&](int x) {
                 if (inY && (x < 0 ? blackL[y] : x >= W3D && blackR[y])) {
-                    // The screen's own edge pixels as shown (brightness and fades included), the last two repeated so
-                    // a dithered band (the field menu's bar) keeps its pattern.
-                    int ex = x < 0 ? ((x % 2) + 2) % 2 : W3D - 2 + (x - (W3D - 2)) % 2;
-                    row[x] = screen(ex, y);
+                    row[x] = edge(x);
                     return;
                 }
                 if (battleBg) {
@@ -2050,12 +2020,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                     return;
                 }
                 if (threeDOnTop && planning) {
-                    bool blend = true;
-                    u16 o = anyOverlay ? overlayPixel(compose, x, y, &blend) : 0;
-                    // (A sheet drawn over the 3D as it is: its colour through the master brightness, as composed() puts it.)
-                    row[x] = !o ? kPlan3D
-                        : blend ? PK_NDS_PLAN_3D_OVER << 24 | widen(o)
-                        : color(compose.finish(widen(o)));
+                    row[x] = plan3D(x);
                     return;
                 }
                 row[x] = threeDOnTop ? composed(compose, x, y, marginPixel(x, y)) : color(off);
