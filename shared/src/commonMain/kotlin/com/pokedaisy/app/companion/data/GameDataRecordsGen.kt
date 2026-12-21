@@ -2441,6 +2441,17 @@ val FLIGHT_ASH_GRAY: FlightFns by lazy {
     )
 }
 
+val FLIGHT_PHOENIX_RED: FlightFns by lazy {
+    FLIGHT_FIRERED_REV0.copy(
+        // gMapGroups where rev 0 has it, four groups grown (4, 14, 36: maps of its own, repointed); sHealLocations moved
+        // (rev 0's literal pool word for it names 0x08757A80 here), 20 as in rev 0, two of them at other spots.
+        mapGroupSizes = listOf(5, 123, 60, 66, 6, 6, 8, 10, 6, 8, 20, 10, 8, 2, 11, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 7, 5, 1, 1, 1, 2, 1),
+        healLocations = 0x08757A80L,
+        // Water: never played in this game (its surf routines, badge flag, music and water tiles unchecked), so off.
+        surfCrcs = emptyList(),
+    )
+}
+
 val FLIGHT_ORANGE_ISLANDS: FlightFns by lazy {
     FLIGHT_FIRERED_REV0.copy(
         mapGroups = 0x083526A8L,

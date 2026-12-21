@@ -128,6 +128,7 @@ written here by hand.
 | Clover | 1.3.3 | ✅ ⁴¹ | ✅ | ✅ ⁴¹ | — | — ⁴¹ | — ⁴¹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — ⁴¹ | — | — | — | — | — | ✅ | — |
 | Elysium (Part A) | 2.5.0 | ✅ ⁴² | ✅ | ✅ ⁴² | — | ◐ ⁹ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | — | — | — | ✅ | — |
 | Elysium (Part B) | 2.5.0 | ✅ ⁴² | ✅ | ✅ ⁴² | — | ◐ ⁹ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | — | — | — | ✅ | — |
+| Phoenix Red | 2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹³⁰ | — ¹³⁰ | ✅ ¹⁹ ¹³⁰ | ✅ | ✅ | ✅ | — |
 | Crystal Advance Redux | 22-11-25 build | ✅ ⁶⁸ | ✅ | ✅ ⁶⁸ | — | — | — | — | ✅ ⁶⁸ | — | — | — | — | — | — | — | — | — | — |
 | Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ◐ ³⁶ | — |
 | GS Chronicles | 2.7.6 | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ ⁹ ³⁴ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | — ³⁶ | — |
@@ -2642,3 +2643,20 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     gBattlerPartyIndexes[0] 0 to 1 and the second Pokémon sent out). Its bag is Emerald's, holding the run's Poké Balls (the
     battle bag's count, 10 in wave 3, read the same); the other rewards are held items. No place name: every battle stands
     on one map whose section is LITTLEROOT TOWN, a name the game never shows, so the Poller leaves it out. No DEX, GUIDE or map.
+130. Phoenix Red v2.0 (`NATIVE_PHOENIX_RED`, 2026-12-20): FireRed rev 0 edited in place at 16 MB (BPRE), found by hash in the small-BPRE
+    check and run as `GameKind.FIRERED` like Ultra Violet: `fireRedHackPhoenixRed` (`gen_firered_hack_tables.py phoenix_red`) lays its
+    names, types (FAIRY as type 18, its names moved to 0x08739200), moves, items, map sections, growth rates and type chart over FireRed's.
+    Retail rev 0's RAM, code and save, so retail FireRed's save boots it (`firered_hack.txt`). What moved: gWildMonHeaders (0x087331C0,
+    `GUIDE_TABLES_PHOENIX_RED`), gMonIconPaletteTable (0x087480C0: rev 0's place reads 0xFF), sHealLocations (0x08757A80) and map groups
+    4, 14 and 36 grew (`FLIGHT_PHOENIX_RED`'s `mapGroupSizes`). BATTLE is partly: its gBattleMoves keep a physical / special byte per move,
+    which the app doesn't read, so the hints and SUGGESTIONS split by type as in Gen 3. REUSABLE TMS is built in: the `bl RemoveBagItem`
+    at all three agbcc sites is two `nop`s (`ReusableTms.callsRemoved`), so the row reads ON, greyed. SHINY ODDS: its shiny test is a
+    value under 255 (`HACK_SHINY_BELOW`), checked by probes from 128 to 255. PLAYER LOOK is off: its hero is redrawn, so no FireRed
+    fingerprint is found. TRADE EVOS is n/a: the game evolves its trade species by level. The PC's moves (`boxSwapFor`) found FireRed rev 0's
+    table by the field items' identity, which an in-place hack's copy with its own flight record never had (Ultra Violet, Rocket Edition,
+    Ash Gray, Ghost Grey and this one): it goes by the party record for those now. Checked headless on that save: the one-press picks
+    (action cursor 0x02023FF8 written 1 + A opened the bag, move cell 1 + A used the second move), the POKéMON switch (SHIFT, the lead
+    called back), a Potion from the bag (HP 10 to 30, kept through an in-game save and a reboot), PC anywhere (special 60), FLY to Pallet
+    Town, WILD ENCOUNTERS (160 grass steps with none, a battle within 8 at NORMAL), the bike from SELECT, QUICK HATCH (an Egg given, the
+    counter at 254, one step: the scene, IS_EGG 1 to 0), the PC's moves (`verify_box_swap.py`), the TM screen and FLASH
+    (`verify_tm_flash.py`), the shiny icon and rewrite (`verify_shiny.py`) and EXPAND (`verify_wide.py`, every frame exact). No card.

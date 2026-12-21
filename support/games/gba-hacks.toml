@@ -374,6 +374,22 @@ manual = [
   no = ["POKéMON switch", "Trainer card", "Reusable TMs", "Player look", "Shiny odds", "TMs from the bag", "FLASH", "Wild pin"]
 
 [[game]]
+name = "Phoenix Red"
+manual = [
+  ["Pokémon Phoenix Red", "2.0"],
+]
+
+  [[game.tabs]]
+  versions = "2.0"
+  yes = ["Party", "Bag", "Map", "Dex", "Guide"]
+  part = ["Battle"]
+
+  [[game.features]]
+  versions = "2.0"
+  yes = ["EXPAND", "Battle buttons", "One-press picks", "POKéMON switch", "Field items", "FLY 34", "Field reads", "Bike / surf", "Wild encounters", "PC anywhere", "Reusable TMs 130", "Shiny odds 19 130", "TMs from the bag", "FLASH", "Area map"]
+  no = ["Trainer card", "Player look 130", "Wild pin"]
+
+[[game]]
 name = "Crystal Advance Redux"
 manual = [
   ["Pokémon Crystal Advance Redux", "the 22-11-25 build"],

@@ -244,12 +244,13 @@ object ReusableTms {
 
     private val builtInCache = HashMap<String, Boolean>()
 
-    /** [rom] is a newer-engine hack built with reusable TMs ([Newer.builtIn]): its row reads ON, greyed. Reads the
-     * file's header and item table: off the UI thread; cached per file. */
+    /** [rom] is a hack built with reusable TMs: a newer-engine one ([Newer.builtIn]), or one that kept agbcc's sites with
+     * their RemoveBagItem calls made `nop`s ([callsRemoved]): its row reads ON, greyed. Reads the file's header and item
+     * table (and code): off the UI thread; cached per file. */
     fun alreadyReusable(rom: Path): Boolean {
         val key = fileKey(rom)
         synchronized(lock) { builtInCache[key]?.let { return it } }
-        val found = runCatching { withRomFile(rom) { readNewer(FileLittleEndian(it)).builtIn } }.getOrDefault(false)
+        val found = runCatching { withRomFile(rom) { FileLittleEndian(it).let { r -> readNewer(r).builtIn || callsRemoved(r) } } }.getOrDefault(false)
         synchronized(lock) { builtInCache[key] = found }
         return found
     }
@@ -272,6 +273,31 @@ object ReusableTms {
         val sites = at.map { siteAt(rom, it) ?: return emptyList() }
         return sites.takeIf { it.isNotEmpty() && it.map { s -> s.calls }.distinct().size == 1 } ?: emptyList()
     }
+
+    /** Every one of the engine's sites ([expectedSites]) is there with its `bl RemoveBagItem` turned into two `nop`s
+     * (`46C0 46C0`): a hack that made its TMs reusable itself (Phoenix Red v2.0, all three FireRed sites), so no
+     * [siteAt] finds them and there's nothing to patch. */
+    internal fun callsRemoved(rom: LittleEndianReader): Boolean {
+        if (rom.limit() < 0xC0) return false
+        val want = expectedSites(asciiString(ByteArray(4) { rom.get(0xAC + it) }))
+        if (want == 0) return false
+        var n = 0
+        var o = 0
+        val end = minOf(rom.limit(), 0x01000000) - SITE_LEN
+        while (o <= end) {
+            if (rom.get(o) == 0xA9.toByte() && rom.get(o + 1) == 0x20.toByte() && rom.getShort(o + 2) == 0x0040.toShort()) {
+                val cmp = rom.getShort(o + 4).toInt() and 0xFFFF
+                val r = cmp and 7
+                if (cmp == 0x4280 or r && rom.getShort(o + 6) == 0xD803.toShort() &&
+                    (rom.getShort(o + 8).toInt() and 0xFFFF) == (0x1C00 or (r shl 3)) && rom.getShort(o + 10) == 0x2101.toShort() &&
+                    rom.getShort(o + 12) == NOP && rom.getShort(o + 14) == NOP) n++
+            }
+            o += 2
+        }
+        return n == want
+    }
+
+    private const val NOP: Short = 0x46C0
 
     private fun siteAt(rom: LittleEndianReader, o: Int): Site? {
         if (o < 0 || o % 2 != 0 || o + SITE_LEN > rom.limit()) return null

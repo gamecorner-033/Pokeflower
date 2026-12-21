@@ -41,11 +41,11 @@ const val HEART_AND_SOUL_DAYCARE_STEP_COUNTER = 0x386C
  * Emerald in every language (they share English's save layout; Kaizo and the randomized builds too), retail FireRed /
  * LeafGreen and Ruby / Sapphire but the Japanese carts (Ruby / Sapphire run as EMERALD under their own codes, LeafGreen as
  * FIRERED), not the hacks and rebuilds whose SaveBlock1 may have moved ([hack]: Legacy, Recharged, the FireRed hacks).
- * [inPlace]: a Ruby / Sapphire hack edited in place that keeps retail's save ([QUICK_HATCH_HACKS]). */
+ * [inPlace]: a FireRed / Ruby / Sapphire hack edited in place that keeps retail's save ([QUICK_HATCH_HACKS]). */
 fun quickHatchCounterOff(kind: GameKind?, gameCode: String, hack: Boolean, inPlace: Boolean = false, heartAndSoul: Boolean = false): Int? = when {
     kind == GameKind.HEART_AND_SOUL -> HEART_AND_SOUL_DAYCARE_STEP_COUNTER.takeIf { heartAndSoul && gameCode == "BPEE" }
     kind == GameKind.FIRERED ->
-        if (!hack && (gameCode.startsWith("BPR") || gameCode.startsWith("BPG")) && !gameCode.endsWith("J")) FIRERED_DAYCARE_STEP_COUNTER
+        if ((!hack || inPlace) && (gameCode.startsWith("BPR") || gameCode.startsWith("BPG")) && !gameCode.endsWith("J")) FIRERED_DAYCARE_STEP_COUNTER
         else null
     kind != GameKind.EMERALD -> null
     !hack && gameCode.startsWith("BPE") -> EMERALD_DAYCARE_STEP_COUNTER
@@ -56,8 +56,10 @@ fun quickHatchCounterOff(kind: GameKind?, gameCode: String, hack: Boolean, inPla
 
 /** Hacks edited in place whose daycare is retail's, each hatched headless: Royal Sapphire v1.7 (retail Sapphire rev 1's
  * code and save, 2026-12-06); the second Light Platinum+ build (retail Ruby rev 0's daycare code byte for byte, 2026-12-16:
- * its own save's Egg, one step in Yellow Town gave "Huh?" and the hatch scene, IS_EGG 0 after it). */
-private val QUICK_HATCH_HACKS: List<NativeConfig> by lazy { listOf(NATIVE_ROYAL_SAPPHIRE, NATIVE_LIGHT_PLATINUM_B) }
+ * its own save's Egg, one step in Yellow Town gave "Huh?" and the hatch scene, IS_EGG 0 after it); Phoenix Red v2.0 (FireRed
+ * rev 0's daycare code and SaveBlock1, 2026-12-20: an Egg given by giveegg, one step on Route 1 gave "Huh?", the scene and the
+ * nickname question, IS_EGG 0 after it). */
+private val QUICK_HATCH_HACKS: List<NativeConfig> by lazy { listOf(NATIVE_ROYAL_SAPPHIRE, NATIVE_LIGHT_PLATINUM_B, NATIVE_PHOENIX_RED) }
 
 /** [quickHatchCounterOff] for the running ROM ([gameCode] its header's code, null before one is loaded). */
 fun runningQuickHatchCounterOff(kind: GameKind?, gameCode: String?): Int? {

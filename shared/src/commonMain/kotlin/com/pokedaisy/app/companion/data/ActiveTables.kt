@@ -385,6 +385,7 @@ fun fireRedHackFor(cfg: NativeConfig?): HackText? = when {
     cfg === NATIVE_ELYSIUM_A -> fireRedHackElysiumA
     cfg === NATIVE_ELYSIUM_B -> fireRedHackElysiumB
     cfg === NATIVE_CRYSTAL_ADVANCE_REDUX -> fireRedHackCrystalAdvanceRedux
+    cfg === NATIVE_PHOENIX_RED -> fireRedHackPhoenixRed
     else -> null
 }
 

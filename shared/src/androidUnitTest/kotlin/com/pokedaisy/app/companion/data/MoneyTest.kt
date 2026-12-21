@@ -67,6 +67,7 @@ class MoneyTest {
         assertEquals(246468L, money("clover", NATIVE_CLOVER)) // the same save, booted in Clover
         assertEquals(3000L, money("elysium_a", NATIVE_ELYSIUM_A))
         assertEquals(198199L, money("elysium_b", NATIVE_ELYSIUM_B))
+        assertEquals(334498L, money("phoenix_red", NATIVE_PHOENIX_RED)) // a retail FireRed save, booted in Phoenix Red
         assertEquals(5000L, money("rhythm", NATIVE_RHYTHM))
         assertEquals(5000L, money("rhythm_v1_7_1", NATIVE_RHYTHM_V1_7_1)) // v1.4.0's save, booted in v1.7.1
         assertEquals(3000L, money("oops_all_eevees", NATIVE_OOPS_ALL_EEVEES))

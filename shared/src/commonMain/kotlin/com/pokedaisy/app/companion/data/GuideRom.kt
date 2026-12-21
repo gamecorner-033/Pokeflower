@@ -1172,6 +1172,15 @@ val GUIDE_TABLES_ELYSIUM_A = GUIDE_TABLES_ULTRA_VIOLET.copy(
     probeName = "HUNTER",   // trainer 414 (BROCK in FireRed)
 )
 
+/** Pokémon Phoenix Red v2.0: rev 0's gTrainers, learnsets and gMapGroups, its own gWildMonHeaders (the one table its
+ * literal pools moved). FireRed's gyms and League (GuidePhoenixRed.kt). */
+val GUIDE_TABLES_PHOENIX_RED = GUIDE_TABLES_ULTRA_VIOLET.copy(
+    wildHeaders = 0x087331C0L,
+    guide = GuideId.PHOENIX_RED,
+    mapGroups = 0x083526A8L,
+    probeName = "BROCK",
+)
+
 /** Pokémon Elysium v2.5.0 Part B: rev 0's gTrainers, its own learnsets and gWildMonHeaders. */
 val GUIDE_TABLES_ELYSIUM_B = GUIDE_TABLES_ELYSIUM_A.copy(
     learnsets = 0x089DBF60L,

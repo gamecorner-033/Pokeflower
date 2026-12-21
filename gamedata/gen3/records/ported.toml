@@ -4170,6 +4170,16 @@ categorySuffix = 'Pokémon'
 probeCategory = 'Anal Plant'
 
 # From shared/src/commonMain/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+[record.GUIDE_TABLES_PHOENIX_RED]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_ULTRA_VIOLET'
+kotlin = false
+wildHeaders = 0x087331C0
+guide = 'GuideId.PHOENIX_RED'
+mapGroups = 0x083526A8
+probeName = 'BROCK'
+
+# From shared/src/commonMain/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
 [record.GUIDE_TABLES_ELYSIUM_A]
 schema = 'gen3_guide'
 base = 'GUIDE_TABLES_ULTRA_VIOLET'

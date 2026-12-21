@@ -85,10 +85,19 @@ fun boxSwapFor(fields: FieldItemFns?, cfg: NativeConfig?): BoxSwapFns? {
         fields === FIELD_ITEMS_LEAFGREEN_REV1 -> BOX_SWAP_LEAFGREEN_REV1
         fields === FIELD_ITEMS_LEAFGREEN_REV0 -> BOX_SWAP_LEAFGREEN_REV0
         fields === FIELD_ITEMS_EMERALD -> BOX_SWAP_EMERALD
+        // The FireRed 1.0 hacks edited in place run rev 0's bag table copied with a flight record of their own
+        // (fieldItemsByKind), so it isn't the port's object any more: the same party functions, each hack checked with
+        // scripts/verify_box_swap.py.
+        cfg in BOX_SWAP_FIRERED_HACKS && fields.party != null && fields.party === FIELD_ITEMS_PORTS["BPRE0"]?.party -> BOX_SWAP_PORTS["BPRE0"]
         // The other languages and English FireRed rev 0: the table under the bag table's own key (port_field_items.py).
         else -> portKeyOf(fields)?.let { BOX_SWAP_PORTS[it] }
     }
     return fns?.takeIf { cfg.pokemonStoragePtr == it.storagePtr && it.staticStorage == (cfg.pcStorage == STATIC_PC_STORAGE) }
+}
+
+/** The FireRed 1.0 hacks edited in place whose PC moves were checked headless (scripts/verify_box_swap.py's HACKS). */
+private val BOX_SWAP_FIRERED_HACKS: List<NativeConfig> by lazy {
+    listOf(NATIVE_ULTRA_VIOLET, NATIVE_ROCKET_EDITION, NATIVE_ASH_GRAY, NATIVE_GHOST_GREY, NATIVE_PHOENIX_RED)
 }
 
 /** FIELD_ITEMS_PORTS' keys by table, by identity (the hacks on FireRed rev 0's code share BPRE0's bag table object, but

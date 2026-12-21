@@ -195,7 +195,7 @@ val FLIGHT_LIGHT_PLATINUM_B: FlightFns by lazy {
 
 /** The FireRed 1.0 hacks running as FIRERED that have a flight record of their own (FieldItems.kt's fireRedHackFlight). */
 private val FIRERED_HACK_FLIGHTS: List<FlightFns> by lazy {
-    listOf(FLIGHT_ULTRA_VIOLET, FLIGHT_GHOST_GREY, FLIGHT_LETS_GO, FLIGHT_ROCKET_EDITION, FLIGHT_ASH_GRAY)
+    listOf(FLIGHT_ULTRA_VIOLET, FLIGHT_GHOST_GREY, FLIGHT_LETS_GO, FLIGHT_ROCKET_EDITION, FLIGHT_ASH_GRAY, FLIGHT_PHOENIX_RED)
 }
 
 /** pkFlightTakeOff's answer as FLY's ([FlyResult]). */

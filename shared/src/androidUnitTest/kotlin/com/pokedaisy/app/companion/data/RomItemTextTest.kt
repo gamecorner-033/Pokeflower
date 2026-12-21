@@ -90,6 +90,7 @@ class RomItemTextTest {
         Case("Pokemon Clover (v1.3.3).gba", GameKind.FIRERED, NATIVE_CLOVER, mapOf(13 to "20 points")),
         Case("Pokemon Elysium (v2.5.0) (Part A).gba", GameKind.FIRERED, NATIVE_ELYSIUM_A, mapOf(13 to "20 points")),
         Case("Pokemon Elysium (v2.5.0) (Part B).gba", GameKind.FIRERED, NATIVE_ELYSIUM_B, mapOf(13 to "20 points")),
+        Case("Pokemon Phoenix Red (v2.0).gba", GameKind.FIRERED, NATIVE_PHOENIX_RED, mapOf(13 to "20 points")),
         Case("Pokemon Rhythm (v1.4.0).gba", GameKind.RHYTHM, NATIVE_RHYTHM, mapOf(13 to "20 points")),
         Case("Pokemon Rhythm (v1.6.0).gba", GameKind.RHYTHM, NATIVE_RHYTHM_V1_6_0, mapOf(13 to "20 points")),
         Case("Pokemon Rhythm (v1.7.1).gba", GameKind.RHYTHM, NATIVE_RHYTHM_V1_7_1, mapOf(13 to "20 points")),

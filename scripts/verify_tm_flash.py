@@ -92,6 +92,7 @@ HACKS = {
     "Ash Gray": ("ash_gray", "firered_hack.txt", "FR0"), "Ash Gray Fork": ("ash_gray_fork", "firered_hack.txt", "FR0"),
     "Ghost Grey 1.0.4": ("ghost_grey", "ghost_grey.txt", "FR0"), "Ghost Grey 1.0.2": ("ghost_grey_v102", "ghost_grey.txt", "FR0"),
     "Ghost Grey 1.0.1": ("ghost_grey_v101", "ghost_grey.txt", "FR0"),
+    "Phoenix Red": ("phoenix_red", "firered_hack.txt", "FR0"),
     "Let's Go Pikachu": ("lets_go_pikachu", "lets_go.txt", "FR0"), "Let's Go Eevee": ("lets_go_eevee", "lets_go.txt", "FR0"),
     "Let's Go Pikachu TO": ("lets_go_pikachu_translation", "lets_go.txt", "FR0"),
     "Let's Go Eevee TO": ("lets_go_eevee_translation", "lets_go.txt", "FR0"),
