@@ -211,6 +211,7 @@ internal val SUPPORT_GAMES: List<SupportGame> by lazy { listOf(
     SupportGame("Super Dark Worship", 1, "ynyynynnyyyvnyyypyynyvpnvpnnnnnnvnvyyvyvnvvvvnvvnnnvnvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Azoth", 1, "ynyynynnyyyvnyyypyyyyvpnvpnnnnnnvnvyyvpvnvvvvnvvnnnvnvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("FireRed & LeafGreen+", 1, "yyyypynnyyyvnyyypyyyyvpnvpnnnnnnvnvyyvnvnvvvvnvvnnnvyvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnnyynyyvyyyyyyyyyyyyy"),
+    SupportGame("FireRed Reignited", 1, "yyyypyynyyyvnyyyyyyyyvynvyyyyyyyyyvyyvyvyvvvvnvyynyvyyvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Pisces", 1, "ynpynynnyyyvnyyypyyyyvpnvpnnnnnnvnvyyvyvnvvvvnvvnnnvnvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Platinum Emerald", 1, "ynppnynnyyyvnyyypyyyyvpnvpnnynynvnvppvnvnvvvvnvvnnnvnvvvvyvyvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Ceruleum", 1, "ynppnynnyyyvnyyypyyyyvpnvpnnnnnnvnvppvyvyvyvvnvvnnnvnvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnnyynyyvyyyyyyyyyyyyy"),

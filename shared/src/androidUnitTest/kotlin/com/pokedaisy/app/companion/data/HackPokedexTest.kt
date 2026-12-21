@@ -581,6 +581,15 @@ class HackPokedexTest {
         }
 
     @Test
+    fun `FireRed Reignited entries - its own build's tables`() =
+        roms("Pokemon FireRed Reignited (v2.19.5).gba", GameKind.FIRERED, POKEDEX_FIRERED_REIGNITED) { t ->
+            val e = PokedexSource.entry(t, 4)!!
+            assertEquals(4, e.species)
+            assertEquals("LIZARD" to (6 to 85), e.category to (e.heightDm to e.weightHg))
+            assertTrue(e.abilities.isNotEmpty())
+        }
+
+    @Test
     fun `Clover entries - rev 0's tables rewritten in place, its own ability names`() =
         roms("Pokemon Clover (v1.3.3).gba", GameKind.FIRERED, POKEDEX_CLOVER) { t ->
             val arabomb = PokedexSource.entry(t, 4)!!

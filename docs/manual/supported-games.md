@@ -126,6 +126,7 @@ They play from a decrypted `.3ds`, `.cci` or `.cxi` dump of your own cart. The c
 | Pokémon Super Dark Worship | 2.0.3 (the English translation) |
 | Pokémon Azoth | Beta 32 and Beta 33 (English) |
 | Pokémon FireRed & LeafGreen+ | 1.5.1 |
+| Pokémon FireRed Reignited | 2.19.5 |
 | Pokémon Pisces | 1.5.4 |
 | Pokémon Platinum Emerald | 0.52.1 and 0.54.8 |
 | Pokémon Ceruleum | 1.1.1 (both of its builds) |

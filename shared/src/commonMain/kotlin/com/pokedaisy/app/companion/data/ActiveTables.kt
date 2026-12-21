@@ -385,6 +385,8 @@ fun fireRedHackFor(cfg: NativeConfig?): HackText? = when {
     cfg === NATIVE_ELYSIUM_A -> fireRedHackElysiumA
     cfg === NATIVE_ELYSIUM_B -> fireRedHackElysiumB
     cfg === NATIVE_CRYSTAL_ADVANCE_REDUX -> fireRedHackCrystalAdvanceRedux
+    // A rebuild, not an edit, but FireRed's species and items with moves of its own (FireRedReignitedGen.kt).
+    cfg === NATIVE_FIRERED_REIGNITED -> fireRedHackFireRedReignited
     else -> null
 }
 

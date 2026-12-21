@@ -156,6 +156,7 @@ HACKS = [
     ("ROCKET_EDITION", "BPRE", 0, "rocket_edition", ("firered_hack.txt", False), 0x08069AE5, 0x0203FF00),
     ("ASH_GRAY", "BPRE", 0, "ash_gray", ("firered_hack.txt", False), 0x08069AE5, 0x0203FF00),
     ("ASH_GRAY_FORK", "BPRE", 0, "ash_gray_fork", ("firered_hack.txt", False), 0x08069AE5, 0x0203FF00),
+    ("FIRERED_REIGNITED", "BPRE", 0, "firered_reignited", ("firered_reignited.txt", False), 0x0806EC6D, 0x0203FF80),
     ("GHOST_GREY_104", "BPRE", 0, "ghost_grey", ("ghost_grey.txt", False), 0x08069AE5, 0x0203FF00),
     ("GHOST_GREY_102", "BPRE", 0, (GBA + "/Pokemon Ghost Grey (v1.0.2).gba", None), ("ghost_grey.txt", False), 0x08069AE5, 0x0203FF00),
     ("GHOST_GREY_101", "BPRE", 0, "ghost_grey_v101", ("ghost_grey.txt", False), 0x08069AE5, 0x0203FF00),

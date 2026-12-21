@@ -299,6 +299,7 @@ class ScenicFlyTest {
             "Pokemon Emerald Kaizo (v2.0).gba" to FLIGHT_EMERALD_KAIZO,
             "Pokemon FireRed Rocket Edition.gba" to FLIGHT_ROCKET_EDITION,
             "Pokemon Ash Gray (v4.5.3).gba" to FLIGHT_ASH_GRAY,
+            "Pokemon FireRed Reignited (v2.19.5).gba" to FLIGHT_FIRERED_REIGNITED,
             "Pokemon Emerald Imperium (v1.3.1).gba" to FLIGHT_IMPERIUM,
             "Pokemon Lazarus (v2.0).gba" to FLIGHT_LAZARUS,
             "Pokemon Heart and Soul (v2.0.6).gba" to FLIGHT_HEART_AND_SOUL,
@@ -320,6 +321,7 @@ class ScenicFlyTest {
         assertTrue(flightAllowed(GameKind.FIRERED, false, FLIGHT_ROCKET_EDITION))
         assertTrue(flightAllowed(GameKind.FIRERED, false, FLIGHT_ASH_GRAY))
         assertTrue(flightAllowed(GameKind.FIRERED, false, FLIGHT_GHOST_GREY))
+        assertTrue(flightAllowed(GameKind.FIRERED, false, FLIGHT_FIRERED_REIGNITED))
         assertTrue(flightAllowed(GameKind.EMERALD, false, FLIGHT_EMERALD_LEGACY))
         assertTrue(flightAllowed(GameKind.EMERALD, false, FLIGHT_EMERALD_KAIZO))
         assertTrue(!flightAllowed(GameKind.EMERALD, false, FLIGHT_EMERALD))

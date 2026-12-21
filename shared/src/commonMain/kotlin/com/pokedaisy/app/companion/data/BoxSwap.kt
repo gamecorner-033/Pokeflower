@@ -64,6 +64,13 @@ val BOX_SWAP_LEAFGREEN_REV0 = BoxSwapFns(
     codeCrcs = listOf(0x9435DDECL, 0x05F9FBC2L, 0xF3E3F4DDL),
 )
 
+/** FireRed Reignited v2.19.5: its build's ELF (its tag builds the release byte for byte); gPokemonStoragePtr = gSaveBlock2Ptr
+ * + 4 (0x03005034). Checked headless with scripts/verify_box_swap.py. */
+val BOX_SWAP_FIRERED_REIGNITED = BoxSwapFns(
+    boxMonToMon = 0x0803FA04L, boxMonRestorePP = 0x08046100L, getBoxMonData = 0x080412ACL, storagePtr = 0x03005034L,
+    codeCrcs = listOf(0xC4503710L, 0xD50A8776L, 0xF3E3F4DDL),
+)
+
 /**
  * The swap's table for the game whose bag runs on [fields] (the same build) and whose boxes [cfg] reads, or null. Only
  * where the BOXES tab reads vanilla's boxes at the table's own storage pointer: hacks built on these games' code (their
@@ -81,6 +88,7 @@ fun boxSwapFor(fields: FieldItemFns?, cfg: NativeConfig?): BoxSwapFns? {
         cfg === NATIVE_ROYAL_SAPPHIRE && fields.party === FIELD_ITEMS_SAPPHIRE.party -> BOX_SWAP_SAPPHIRE
         // The second Light Platinum+ build: retail Ruby rev 0's table copied with its own FLY and flight record.
         cfg === NATIVE_LIGHT_PLATINUM_B && fields.party === FIELD_ITEMS_PORTS["AXVE0"]?.party -> BOX_SWAP_PORTS["AXVE0"]
+        fields === FIELD_ITEMS_FIRERED_REIGNITED -> BOX_SWAP_FIRERED_REIGNITED
         fields === FIELD_ITEMS_FIRERED_REV1 -> BOX_SWAP_FIRERED_REV1
         fields === FIELD_ITEMS_LEAFGREEN_REV1 -> BOX_SWAP_LEAFGREEN_REV1
         fields === FIELD_ITEMS_LEAFGREEN_REV0 -> BOX_SWAP_LEAFGREEN_REV0

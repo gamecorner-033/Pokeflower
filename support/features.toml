@@ -144,7 +144,7 @@ says = "Your PC boxes, while you play."
 systems = ["gb", "gba", "ds", "3ds"]
 manual = "boxes.md"
 new = ["BOXES_TAB", "BOX_TO_BOX", "PC_ITEMS"]
-games = ["gba", "Red / Blue", "Green (Translated)", "gen4", "gen5", "3ds", "Unbound", "Radical Red", "Amethyst", "Sword and Shield Ultimate Plus", "GS Chronicles", "Odyssey", "Gaia", "Orange Islands", "Ultra Violet", "FireRed Rocket Edition", "Ash Gray", "Emerald Kaizo", "Glazed", "SoulGold"]
+games = ["gba", "Red / Blue", "Green (Translated)", "gen4", "gen5", "3ds", "Unbound", "Radical Red", "Amethyst", "Sword and Shield Ultimate Plus", "GS Chronicles", "Odyssey", "Gaia", "Orange Islands", "Ultra Violet", "FireRed Rocket Edition", "Ash Gray", "FireRed Reignited", "Emerald Kaizo", "Glazed", "SoulGold"]
 some = ["Yellow", "gen2"]
 others = "no"
 [feature.on]
@@ -613,7 +613,7 @@ says = "WITHDRAW, DEPOSIT and SWAP from the companion."
 systems = ["gb", "gba", "ds"]
 manual = "boxes.md#taking-a-pokémon-out"
 new = ["IOS_PARTY_STORAGE"]
-games = ["gba", "Red / Blue", "Green (Translated)", "Ultra Violet", "FireRed Rocket Edition", "Ash Gray", "gen4", "gen5"]
+games = ["gba", "Red / Blue", "Green (Translated)", "Ultra Violet", "FireRed Rocket Edition", "Ash Gray", "FireRed Reignited", "gen4", "gen5"]
 some = ["Yellow", "gen2"]
 others = "no"
 [feature.on]
@@ -653,7 +653,7 @@ manual = "map.md#flying-over-the-map"
 labels = ["FLY STYLE"]
 new = ["FREE_FLIGHT", "SCENIC_FLY", "FLY_ON", "IOS_FLIGHT"]
 flag = { app = "flyStyleSupported", core = "flightSupported" }
-games = ["gba", "Unbound", "Radical Red", "Glazed", "Ultra Violet", "Orange Islands", "Let's Go Pikachu / Eevee", "Odyssey", "Gaia", "Amethyst", "Sword and Shield Ultimate Plus", "GS Chronicles", "FireRed Rocket Edition", "Ash Gray", "Emerald Kaizo", "Emerald Legacy", "Royal Sapphire", "Emerald Imperium", "Emerald Seaglass", "Too Many Types 2", "R.O.W.E.", "Super Mariomon", "Quetzal", "Lazarus", "Heart and Soul", "Hasep (Heart and Soul fork)", "SoulGold"]
+games = ["gba", "Unbound", "Radical Red", "Glazed", "Ultra Violet", "Orange Islands", "Let's Go Pikachu / Eevee", "Odyssey", "Gaia", "Amethyst", "Sword and Shield Ultimate Plus", "GS Chronicles", "FireRed Rocket Edition", "Ash Gray", "FireRed Reignited", "Emerald Kaizo", "Emerald Legacy", "Royal Sapphire", "Emerald Imperium", "Emerald Seaglass", "Too Many Types 2", "R.O.W.E.", "Super Mariomon", "Quetzal", "Lazarus", "Heart and Soul", "Hasep (Heart and Soul fork)", "SoulGold"]
 some = ["Light Platinum"]
 others = "no"
 [feature.on]
@@ -673,7 +673,7 @@ manual = "map.md#where-you-can-fly"
 labels = ["FLIGHT AREA"]
 new = ["FLIGHT_AREA"]
 flag = { ds = "hasFlightArea" }
-games = ["gba", "Unbound", "Radical Red", "Glazed", "Ultra Violet", "Orange Islands", "Let's Go Pikachu / Eevee", "Odyssey", "Gaia", "Amethyst", "Sword and Shield Ultimate Plus", "GS Chronicles", "FireRed Rocket Edition", "Ash Gray", "Emerald Kaizo", "Emerald Legacy", "Royal Sapphire", "Emerald Imperium", "Emerald Seaglass", "Too Many Types 2", "R.O.W.E.", "Super Mariomon", "Quetzal", "Lazarus", "Heart and Soul", "Hasep (Heart and Soul fork)", "SoulGold"]
+games = ["gba", "Unbound", "Radical Red", "Glazed", "Ultra Violet", "Orange Islands", "Let's Go Pikachu / Eevee", "Odyssey", "Gaia", "Amethyst", "Sword and Shield Ultimate Plus", "GS Chronicles", "FireRed Rocket Edition", "Ash Gray", "FireRed Reignited", "Emerald Kaizo", "Emerald Legacy", "Royal Sapphire", "Emerald Imperium", "Emerald Seaglass", "Too Many Types 2", "R.O.W.E.", "Super Mariomon", "Quetzal", "Lazarus", "Heart and Soul", "Hasep (Heart and Soul fork)", "SoulGold"]
 some = ["Light Platinum"]
 others = "varies"
 [feature.on]
@@ -994,7 +994,7 @@ manual = "party.md#quick-hatch"
 labels = ["QUICK HATCH"]
 new = ["QUICK_HATCH", "QUICK_HATCH_GEN2", "N3DS_HATCH"]
 flag = { app = "quickHatchSupported", core = "quickHatchSupported" }
-games = ["Emerald", "Ambrosia", "Royal Sapphire", "Heart and Soul", "3ds"]
+games = ["Emerald", "Ambrosia", "Royal Sapphire", "Heart and Soul", "FireRed Reignited", "3ds"]
 some = ["FireRed", "LeafGreen", "Ruby", "Sapphire", "gen2", "Diamond / Pearl", "gen4", "gen5", "Boundless Black 2", "Light Platinum"]
 without = ["gen1"]
 others = "varies"
@@ -1123,7 +1123,7 @@ manual = "controls.md#always-catch"
 labels = ["ALWAYS CATCH"]
 new = ["ALWAYS_CATCH"]
 flag = { app = "alwaysCatchSupported", core = "alwaysCatchSupported" }
-games = ["gba", "gen1", "gen2", "Royal Sapphire", "Crystal Advance Redux", "Modern Emerald"]
+games = ["gba", "gen1", "gen2", "Royal Sapphire", "Crystal Advance Redux", "Modern Emerald", "FireRed Reignited"]
 some = ["gen4", "gen5", "Boundless Black 2"]
 without = ["Unbound", "Amethyst"]
 others = "varies"

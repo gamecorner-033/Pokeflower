@@ -54,6 +54,14 @@ class BoxSwapTest {
         }
     }
 
+    /** FireRed Reignited: a rebuild, its own table by its own field items. */
+    @Test fun reignitedGetsItsOwn() {
+        assertSame(BOX_SWAP_FIRERED_REIGNITED, boxSwapFor(FIELD_ITEMS_FIRERED_REIGNITED, NATIVE_FIRERED_REIGNITED))
+        val rom = RomFileReader.load(RETAIL_ROM_DIR + "Pokemon FireRed Reignited (v2.19.5).gba") ?: return
+        val f = BOX_SWAP_FIRERED_REIGNITED
+        assertEquals(f.codeCrcs, listOf(f.boxMonToMon, f.boxMonRestorePP, f.getBoxMonData).map { a -> CRC32().apply { update(rom.readCoreMemory(a, 32)) }.value })
+    }
+
     /** No BOXES read (a hack or port copying the config) or other boxes (CFRU's compressed ones): no SWAP. */
     @Test fun nothingWithoutVanillaBoxes() {
         assertNull(boxSwapFor(FIELD_ITEMS_FIRERED_REV1, NATIVE_FIRERED_REV1))

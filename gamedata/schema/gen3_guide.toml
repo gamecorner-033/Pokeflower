@@ -88,6 +88,12 @@ kotlin = 'Int'
 type = 'int'
 default = 0x20
 
+# The size byte's bits that hold the party size (FireRed Reignited keeps doubleBattle in its top bit: 0x7F).
+[field.trainerSizeMask]
+kotlin = 'Int'
+type = 'int'
+default = 0xFF
+
 [field.trainerPartyOff]
 kotlin = 'Int'
 type = 'int'

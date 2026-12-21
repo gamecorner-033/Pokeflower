@@ -1015,6 +1015,17 @@ floorNumOff = 26
 metatileSize = 16
 metatileMask = 0x3FF
 
+[rom.84236598]
+name = "Pokemon FireRed Reignited (v2.19.5).gba"
+mapGroups = 0x0838B86C
+mapGroupSizes = [5, 128, 61, 67, 4, 7, 8, 10, 6, 8, 21, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 5, 5, 1, 1, 1, 2, 1]
+primaryTiles = 640
+primaryMetatiles = 640
+primaryPalettes = 7
+floorNumOff = 26
+metatileSize = 16
+metatileMask = 0x3FF
+
 [rom.f2d16ebd]
 name = "Pokemon FireRed Rocket Edition.gba"
 mapGroups = 0x083526A8

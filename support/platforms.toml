@@ -169,7 +169,7 @@ games = [
 builds = ["desktop", "homebrew", "vita"]
 state = "unchecked"
 games = [
-    "Pokémon Crestfall|v2.0.0", "Pokémon Emerald Ex", "Pokémon Emerald Rogue (Vanilla)",
+    "Pokémon Crestfall|v2.0.0", "Pokémon Emerald Ex", "Pokémon Emerald Rogue (Vanilla)", "Pokémon FireRed Reignited|v2.19.5",
     "Pokémon Emerald, MWisBest's RTC + RNG fix", "Pokémon Generation 3 Evolved|v1.1.6",
     "Pokémon Heart & Soul (Deutsch)", "Pokémon Mercury", "Pokémon Petalburg Dynasty|v1.11.1",
     "Pokémon Quetzal (Deutsch v0.17)", "Pokémon Royal Sapphire|v1.7", "Pokémon SoulGold (Deutsch Alpha 1)",

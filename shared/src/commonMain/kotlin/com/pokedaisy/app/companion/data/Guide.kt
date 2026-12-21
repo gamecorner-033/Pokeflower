@@ -201,6 +201,8 @@ enum class GuideId {
     LETS_GO,
     // Pokémon FireRed & LeafGreen+: FireRed's bosses, its own maps.
     FRLG_PLUS,
+    // Pokémon FireRed Reignited: FireRed's bosses, its own maps.
+    FIRERED_REIGNITED,
     // Quetzal Alpha 0.8.4: Hoenn alone (Alpha 9 added Johto and Kanto).
     QUETZAL_V084,
     GS_CHRONICLES,
@@ -332,6 +334,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.LIGHT_PLATINUM_B -> GUIDE_LIGHT_PLATINUM_B
     GuideId.CLOVER -> GUIDE_CLOVER
     GuideId.FRLG_PLUS -> GUIDE_FRLG_PLUS
+    GuideId.FIRERED_REIGNITED -> GUIDE_FIRERED_REIGNITED
     GuideId.ELYSIUM -> GUIDE_ELYSIUM
     GuideId.DREAMSTONE -> GUIDE_DREAMSTONE
     GuideId.EMERALD_EX -> GUIDE_EMERALD_EX

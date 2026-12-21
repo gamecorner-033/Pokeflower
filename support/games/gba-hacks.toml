@@ -513,6 +513,23 @@ manual = [
   no = ["Field items", "FLY", "Trainer card", "Bike / surf", "Wild encounters", "PC anywhere", "Reusable TMs 78", "Player look", "Shiny odds", "TMs from the bag", "FLASH", "Wild pin"]
 
 [[game]]
+name = "FireRed Reignited"
+manual = [
+  ["Pokémon FireRed Reignited", "2.19.5"],
+]
+
+  [[game.tabs]]
+  versions = "2.19.5"
+  yes = ["Party", "Bag", "Battle", "Map", "Dex"]
+  part = ["Guide"]
+
+  [[game.features]]
+  versions = "2.19.5"
+  notes = [132]
+  yes = ["EXPAND 132", "Battle buttons", "One-press picks", "POKéMON switch", "Field items", "FLY", "Field reads", "Bike / surf", "Wild encounters", "PC anywhere", "Reusable TMs", "Shiny odds 19", "TMs from the bag", "FLASH", "Area map", "Wild pin"]
+  no = ["Trainer card 132", "Player look 132"]
+
+[[game]]
 name = "Pisces"
 manual = [
   ["Pokémon Pisces", "1.5.4"],

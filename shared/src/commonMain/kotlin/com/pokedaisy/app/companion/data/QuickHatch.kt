@@ -36,13 +36,18 @@ const val FIRERED_DAYCARE_STEP_COUNTER = 0x309A
  * offspringPersonality), the u32 stepCounter after them ([FieldItemFns.daycareCounterU32]); read off ShouldEggHatch's
  * literal pool at 0x08104E60 too. */
 const val HEART_AND_SOUL_DAYCARE_STEP_COUNTER = 0x386C
+/** FireRed Reignited v2.19.5: SaveBlock1's daycare at 0x30B4 (its longer item pocket moved it), its offspringPersonality a
+ * u32, so the u8 stepCounter is 4 bytes past its two DaycareMons (its build's struct DayCare). Hatched headless: an Egg given
+ * by giveegg, its cycles 0 and the counter at 254, one step on Route 1 gave "Huh?" and IS_EGG 0 after the scene. */
+const val FIRERED_REIGNITED_DAYCARE_STEP_COUNTER = 0x31D0
 
 /** Where the running ROM keeps the daycare's step counter in SaveBlock1, or null where HATCH isn't offered: retail
  * Emerald in every language (they share English's save layout; Kaizo and the randomized builds too), retail FireRed /
  * LeafGreen and Ruby / Sapphire but the Japanese carts (Ruby / Sapphire run as EMERALD under their own codes, LeafGreen as
  * FIRERED), not the hacks and rebuilds whose SaveBlock1 may have moved ([hack]: Legacy, Recharged, the FireRed hacks).
  * [inPlace]: a Ruby / Sapphire hack edited in place that keeps retail's save ([QUICK_HATCH_HACKS]). */
-fun quickHatchCounterOff(kind: GameKind?, gameCode: String, hack: Boolean, inPlace: Boolean = false, heartAndSoul: Boolean = false): Int? = when {
+fun quickHatchCounterOff(kind: GameKind?, gameCode: String, hack: Boolean, inPlace: Boolean = false, heartAndSoul: Boolean = false, reignited: Boolean = false): Int? = when {
+    reignited -> FIRERED_REIGNITED_DAYCARE_STEP_COUNTER.takeIf { kind == GameKind.FIRERED && gameCode == "BPRE" }
     kind == GameKind.HEART_AND_SOUL -> HEART_AND_SOUL_DAYCARE_STEP_COUNTER.takeIf { heartAndSoul && gameCode == "BPEE" }
     kind == GameKind.FIRERED ->
         if (!hack && (gameCode.startsWith("BPR") || gameCode.startsWith("BPG")) && !gameCode.endsWith("J")) FIRERED_DAYCARE_STEP_COUNTER
@@ -67,6 +72,7 @@ fun runningQuickHatchCounterOff(kind: GameKind?, gameCode: String?): Int? {
         inPlace = QUICK_HATCH_HACKS.any { it === activeUnmarkedNativeConfig },
         // English Heart and Soul v2.0.6's own config: not the German build or Hasep (their save blocks weren't checked).
         heartAndSoul = activeUnmarkedNativeConfig === NATIVE_HEART_AND_SOUL,
+        reignited = activeUnmarkedNativeConfig === NATIVE_FIRERED_REIGNITED,
     )
 }
 
