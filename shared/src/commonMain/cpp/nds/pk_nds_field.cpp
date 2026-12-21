@@ -880,6 +880,10 @@ static const PkNdsFieldGame* portGame(const char code[4], int revision)
 static const int GEN5_OFF_VIEW = 0x54;
 static const int GEN5_OFF_SLIDE = 0x08, GEN5_OFF_PANEL = 0x58, GEN5_OFF_WAITING = 0x60;
 static const int GEN5_ACMD_PARTY = 5;
+// The party a move switches out from mid-turn (U-turn, Volt Switch, Baton Pass): the command after the faint's. On one
+// screen the touch screen never came in for it, and the player picked blind or brought it up by hand (Discord, Boundless
+// Black 2 1.1.0 on a Redmi, 1.7.2-beta.2). Read off the command order, not yet seen headless.
+static const int GEN5_ACMD_PARTY_CHANGE = 6;
 // "Will you switch your Pokémon?" after a foe faints (SHIFT style): the prompt (panel 4), then on SWITCH POKéMON the party,
 // both under this one command with the panel at 0 for the party and nothing in btlv_scd's opened screen; KEEP BATTLING
 // leaves the command ~12 frames on (headless, Black 2 on the player's state at that prompt, 2026-11-09).
@@ -1112,7 +1116,7 @@ static int gen5BattleTouch(const PkNdsFieldGame* g, const PkNdsGen5Touch* t, uin
         // BUTTONS of ours for it, so the touch screen floats in; it read as nothing and only L2 brought it up.
         return panel >= 3 ? PK_NDS_FIELD_TOUCH : 0;
     }
-    if (command == GEN5_ACMD_PARTY) return PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_TOUCH_FADES;
+    if (command == GEN5_ACMD_PARTY || command == GEN5_ACMD_PARTY_CHANGE) return PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_TOUCH_FADES;
     // The switch prompt's party: after the prompt, no panel (the party's own screen, faded in - the engine waits the fade
     // out, so KEEP BATTLING's few frames never float anything in).
     if (command != GEN5_ACMD_SWITCH_ASK) gen5SwitchAsked = 0;
