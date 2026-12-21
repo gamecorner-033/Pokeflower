@@ -405,6 +405,29 @@ class GameOptionsTest {
         } finally { activeNativeConfig = old; options.close() }
     }
 
+    @Test fun aWildGateOverrideStillTracksOtherSettingsAndCoreRestarts() {
+        val core = Core()
+        val options = GameOptions(core, { true })
+        try {
+            options.useWildGate(0x080B41ECL)
+            options.wildEncounters = 0
+            assertTrue(options.tick()!!.wild)
+            assertFalse(options.dirty)
+            options.setInstantText(text, true)
+            assertTrue(options.dirty)
+            assertTrue(options.tick()!!.text)
+            assertFalse(options.dirty)
+            assertNull(options.tick())
+            options.coreStarted()
+            assertTrue(options.dirty)
+            assertTrue(options.tick()!!.wild)
+            options.wildEncounters = 100
+            assertTrue(options.dirty)
+            assertFalse(options.tick()!!.wild)
+            assertEquals(setOf(text.writes.single().addr), core.active)
+        } finally { options.close() }
+    }
+
     @Test fun aWildGateTheRomRefusesGoesNotAvailableAndIsNotRetried() {
         var tries = 0
         val refusing = object : RomOptionPatcher {
