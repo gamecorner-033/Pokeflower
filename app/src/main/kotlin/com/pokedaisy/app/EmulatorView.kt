@@ -1177,6 +1177,7 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 invalidateFbo()
                 GLES20.glViewport(0, 0, w, h)
                 program.draw(src, srcW, srcH, w, h, i, input, texW, texH, smoothTargets)
+                if (input == activeTexId) texFilters[texIdx] = GLES20.GL_NEAREST
                 src = target.tex
                 srcW = w
                 srcH = h
