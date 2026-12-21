@@ -68,6 +68,7 @@ enum class SharedSetting {
     FIELD_POISON,
     ALWAYS_CATCH,
     EASY_FISHING,
+    MIRAGE_ISLAND,
     NUZLOCKE,
     FLY_STYLE,
     FLIGHT_AREA,
@@ -113,6 +114,7 @@ enum class SharedSetting {
     PROGRESS_POPUPS,
     ITEM_POPUPS,
     TWEAKS,
+    SIDE_BARS,
     DISCORD,
     BUG_REPORT,
     DETAILED_LOG;

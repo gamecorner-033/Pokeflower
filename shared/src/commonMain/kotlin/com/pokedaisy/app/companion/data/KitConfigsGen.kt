@@ -1243,6 +1243,7 @@ internal fun kitBuildPokedexTables(t: KitNode, base: PokedexTables?): PokedexTab
         levelUpVanilla = t.long("levelUpVanilla", b.levelUpVanilla, null),
         tmhmLearnsets = t.long("tmhmLearnsets", b.tmhmLearnsets, null),
         tmhmMoves = t.long("tmhmMoves", b.tmhmMoves, null),
+        tmCount = t.int("tmCount", b.tmCount, null),
     )
 }
 

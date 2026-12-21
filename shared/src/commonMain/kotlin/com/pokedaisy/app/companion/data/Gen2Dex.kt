@@ -201,6 +201,10 @@ val POKEDEX_AMBROSIA = POKEDEX_CRYSTAL.copy(speciesCount = 255, nationalCount = 
 val GEN2_DEX_AMBROSIA_V3_2_0 = GEN2_DEX_AMBROSIA.copy(evosAttacks = 0x10 to 0x4BA7)
 val POKEDEX_AMBROSIA_V3_2_0 = POKEDEX_AMBROSIA.copy(gen2 = GEN2_DEX_AMBROSIA_V3_2_0)
 
+/** Ambrosia v3.2.2: 3.2.1's tables but the move descriptions, 0x1B bytes later. */
+val GEN2_DEX_AMBROSIA_V3_2_2 = GEN2_DEX_AMBROSIA.copy(moveDescriptions = 0x0B to 0x4F82)
+val POKEDEX_AMBROSIA_V3_2_2 = POKEDEX_AMBROSIA.copy(gen2 = GEN2_DEX_AMBROSIA_V3_2_2)
+
 /** German Crystal (Kristall): Crystal's tables moved, its pages metric with no "POKéMON" after the category. */
 val GEN2_DEX_CRYSTAL_DE = Gen2DexTables(
     baseData = 0x14 to 0x540E,
@@ -882,6 +886,19 @@ object Gen2Dex {
             }
         }
         return out
+    }
+
+    /** Move [id]'s MoveDescriptions text (what the game's move screens print), or null without a cart or a text. */
+    fun moveDescription(t: Gen2DexTables, id: Int): String? {
+        if (id <= 0) return null
+        val rom = Gen1Dex.rom ?: return null
+        t.polished?.let { a -> return runCatching { polishedTableText(rom, a, 22, id - 1) }.getOrNull()?.takeIf { it.isNotBlank() } }
+        return runCatching {
+            val (mb, ma) = t.moveDescriptions
+            val ptr = u16(rom, off(mb, ma) + 2 * (id - 1))
+            val p = t.packed
+            if (p != null) flow(packedText(rom, p, mb, ptr).first) else text(rom, off(mb, ptr), words = dictionary(rom, t))
+        }.getOrNull()?.takeIf { it.isNotBlank() }
     }
 
     /** Item [id]'s bag description, as the game prints it: its own text, or a TM / HM's move's. "" without a cart. */

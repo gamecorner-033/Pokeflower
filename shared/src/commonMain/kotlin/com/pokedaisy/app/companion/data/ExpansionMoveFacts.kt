@@ -3,36 +3,16 @@ package com.pokedaisy.app.companion.data
 import kotlin.concurrent.Volatile
 
 /**
- * Each move's accuracy, PP and priority in a game on pokeemerald-expansion, and what it does in the game's own words,
- * read from the ROM's gMovesInfo (the table [MoveSplit] reads the categories from, and only where that one checked out).
+ * Each move's accuracy, PP and priority in a game on pokeemerald-expansion, read from the ROM's gMovesInfo (the table
+ * [MoveSplit] reads the categories from, and only where that one checked out), so [moveStats] has them for the damage
+ * ranges and the move advice as well as the move page ([MoveTexts], which reads what the move does).
  * Every build keeps accuracy in the low 7 bits at +0x0C (0 = never misses) and PP at +0x0E; the priority's 4 signed
  * bits move with the build's target field, so their place is learned from moves whose sign never changes. Hacks
  * rebalance the rest, so a table is taken on its shape (every accuracy up to 100, every PP up to 64), not on values.
- * The descriptions are the games' prose: read from the player's ROM when a move is looked at, never bundled.
  */
-class ExpansionMoveFacts private constructor(
-    private val reader: MemoryReader,
-    private val base: Long,
-    private val stride: Int,
-    private val stats: Array<MoveStats?>,
-) {
-    private val texts = LockedMap<Int, String>()
-
+class ExpansionMoveFacts private constructor(private val stats: Array<MoveStats?>) {
     /** Move [id]'s facts; the effect stays empty (every build numbers them its own way: [ExpansionMoveEffects]). */
     fun stats(id: Int): MoveStats? = if (id > 0) stats.getOrNull(id) else null
-
-    /** What move [id] does, as its game says it; null without a text. */
-    fun description(id: Int): String? {
-        if (stats(id) == null) return null
-        texts[id]?.let { return it.ifEmpty { null } }
-        // A failed read isn't kept: the next look tries again.
-        val text = runCatching {
-            val ptr = Gfx.u32(reader.readCoreMemory(base + id.toLong() * stride + DESC_OFF, 4), 0)
-            if (!Gfx.inRom(ptr)) "" else RomItemText.clean(Gen3Text.decode(reader.readCoreMemory(ptr, MAX_TEXT)))
-        }.getOrNull() ?: return null
-        texts[id] = text
-        return text.ifEmpty { null }
-    }
 
     companion object {
         /** The running game's (from the Poller, once per game); null for a game without an expansion move table. */
@@ -61,13 +41,11 @@ class ExpansionMoveFacts private constructor(
             for (id in used) stats[id] = MoveStats(
                 "", at(id, ACCURACY_OFF) and 0x7F, at(id, PP_OFF), 0, priority?.let { nibble(id, it) } ?: 0,
             )
-            return ExpansionMoveFacts(reader, base, stride, stats)
+            return ExpansionMoveFacts(stats)
         }
 
-        private const val DESC_OFF = 0x04
         private const val ACCURACY_OFF = 0x0C
         private const val PP_OFF = 0x0E
-        private const val MAX_TEXT = 256
 
         /** Tackle, Surf, Thunderbolt; Quick Attack, Protect, ExtremeSpeed; Whirlwind, Counter, Roar, Vital Throw. */
         private val PLAIN = listOf(33, 57, 85)

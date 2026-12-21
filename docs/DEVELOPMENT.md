@@ -330,7 +330,7 @@ working · — = not attempted.
 | **Pokémon Brown** 6.0.1, 6.1.2 (Game Boy, Koolboyman's) | a 2 MB hack of Red, no source: pret/pokered's `pokered.sym` (its `make red` = retail Red) mapped into it by `scripts/port_gen1.py`, every table then found by its contents | ✅ (`GEN1_BROWN`: Red's RAM, every wram symbol at Red's address; `brown` / `brown_v601`: its own save) | ⚠️ both battlers from a wild battle (`brown_battle`); FIGHT / moves / RUN / the POKéMON switch run through the controller against the running game (`BrownLiveControlsTest`) | ✅ Red's one list of 20 | ✅ its Rijon town map from the ROM, its own places | ✅ its icons for 252 (Red's shapes) | ✅ its own pages, 1-230 and PHANCERO (252), uncompressed pictures | `GameKind.BROWN`. Tables from `scripts/gen_gen1_tables.py brown` / `brown_601`. EXPAND on Red's Game Boy row (ROM_FEATURES' note 95). See below. |
 | **Pokémon Green (Translated)** v1.0 (Game Boy, Japanese Green in LandaR's English translation) | the Japanese cart translated (sha1 `a2fcbaea…`), no source of the translation; pret/pokered's `pokegreen.sym` gives the Japanese RAM | ✅ (`GEN1_GREEN_LANDAR`: 6-byte names, the translation's font as `Gen1Charset.GREEN_EN`; `green_landar`: a new game played headless) | ⚠️ both battlers from a wild battle (`green_landar_battle*`), the Japanese menus read | ✅ Red's one list of 20 | ✅ the cart's Kanto town map | ✅ the cart's icons | ✅ the cart's pages (text on the ten translated ones) | `GameKind.GREEN_JP`, English's tables. See below. |
 | **Pokémon Crystal Legacy** v1.3.1 (Game Boy Color, cRz-Shadows') | a pret/pokecrystal fork, open source: `make pokecrystal.gbc` with rgbds 0.5.2 at tag V1.3.1 is the release BPS over either retail revision byte for byte (sha1 `74a6727e…`, CRC `12e97fb4`) | ✅ (`GEN2_CRYSTAL_LEGACY`) | ⚠️ both battlers, touch controls and the POKéMON switch as Crystal's (`crystal_legacy_battle*`) | ✅ four pockets, ITEMS 84 | ✅ its own POKéGEAR maps, Crystal's places | ✅ its own (an icon a species, eight palettes) | ✅ its own base data and pages (a far pointer each) | `GameKind.CRYSTAL_LEGACY`. See below. |
-| **Pokémon Ambrosia** v3.2.0, v3.2.1 (Game Boy Color, AndrewC101's) | a pret/pokecrystal fork, open source, released as an IPS over either retail revision (3.2.1 sha1 `44a9b606…`, CRC `04e29c74`; 3.2.0 sha1 `d4bec2e2…`, CRC `2f6b6f15`); its v3.2.1 tag doesn't build the release byte for byte, but bank 0, WRAM and every table read are the tag's at its .sym addresses; tag v3.2.0 builds its release byte for byte | ✅ (`GEN2_AMBROSIA`: its own 253 species, EGG 0xFE) | ⚠️ both battlers, touch controls and the POKéMON switch on its 2 x 3 party grid (`ambrosia_battle`, `AmbrosiaLiveControlsTest`) | ✅ four pockets (ITEMS 40, BALLS 12, KEY ITEMS 30) | ✅ its own POKéGEAR maps and places (0x70 landmarks, Kanto's from 0x35) | ✅ its followers' sprites (an icon a species, in PartyMenuOBPals' palettes) | ✅ its own base data, pages, EVOLVE and MOVES | `GameKind.AMBROSIA`. See below. |
+| **Pokémon Ambrosia** v3.2.0, v3.2.1, v3.2.2 (Game Boy Color, AndrewC101's) | a pret/pokecrystal fork, open source, released as an IPS over either retail revision (3.2.1 sha1 `44a9b606…`, CRC `04e29c74`; 3.2.0 sha1 `d4bec2e2…`, CRC `2f6b6f15`; 3.2.2 sha1 `2b66e7fa…`, CRC `c2e055dc`); its v3.2.1 tag doesn't build the release byte for byte, but bank 0, WRAM and every table read are the tag's at its .sym addresses; tag v3.2.0 builds its release byte for byte | ✅ (`GEN2_AMBROSIA`: its own 253 species, EGG 0xFE) | ⚠️ both battlers, touch controls and the POKéMON switch on its 2 x 3 party grid (`ambrosia_battle`, `AmbrosiaLiveControlsTest`) | ✅ four pockets (ITEMS 40, BALLS 12, KEY ITEMS 30) | ✅ its own POKéGEAR maps and places (0x70 landmarks, Kanto's from 0x35) | ✅ its followers' sprites (an icon a species, in PartyMenuOBPals' palettes) | ✅ its own base data, pages, EVOLVE and MOVES | `GameKind.AMBROSIA`. See below. |
 | **Pokémon Crystal** (Game Boy Color: USA rev 0, USA/Europe rev 1, Australia) | Gen 2 retail carts (sha1 `f4cd194b…` / `f2f52230…` / `a0fc810f…`, = pret/pokecrystal's `crystal` / `crystal11` / `crystal_au` builds) | ✅ (`Gen2Reader`: big-endian 48-byte party_struct, species = Dex number, held item, gender from the DVs; `crystal` / `crystal_rev0` / `crystal_au`: one save in all three) | ⚠️ both battlers (wBattleMon / wEnemyMon, 32-byte battle_struct with its types) from a wild battle (`crystal_battle`); a trainer's party (wOTPartyMons) is read but no trainer battle was captured. Touch controls: the 2D menu's cursor (`readGen2BattleInput`), steered like Yellow's; a move and RUN checked headless | ✅ four pockets (ITEMS, BALLS, KEY ITEMS, the TM / HM quantities) | ✅ landmarks: each map header's landmark by (group, number), the POKéGEAR's Johto and Kanto maps from the ROM (`Gen2Art`) | ✅ its party icons from the ROM (IconPointers, PartyMenuOBPals), the held-item / Mail marks | ✅ 251, national order; SEEN 2 / OWN 2 = the game's own POKéDEX (flag poked on to look) | Runs on mGBA's GB core. Tables from `scripts/gen_gen2_tables.py crystal` (pokecrystal.sym addresses, the three releases checked byte for byte). WRAM bank 1 is read by bank (`wramx`), see below. |
 | **Pokémon Goldene Edition / Silberne Edition** (Game Boy Color, German Gold / Silver) | English Gold / Silver translated (sha1 `9254195d…` / `8ecc58d6…`) | ✅ English Gold's RAM (`gold_de` / `silver_de`: the gold fixture's save, loaded unchanged) | ⚠️ as English (`gold_de_battle*`, `silver_de_battle`), the menus at Kristall's columns | ✅ English's four pockets, their own names (BEUTEL) | ✅ their own landmark names, English's POKéGEAR maps | ✅ English's icons | ✅ 251, each version's own pages, metric | `GEN2_GOLD_DE` / `GEN2_SILVER_DE`. Names from `scripts/gen_gen2_tables.py gold_silver_de` (everything else checked equal to English's). See below. |
 | **Pokémon Kristall** (Game Boy Color, German Crystal) | English Crystal translated (sha1 `accb5842…`) | ✅ English's RAM (`crystal_de`: the crystal fixture's save, loaded unchanged) | ⚠️ as English (`crystal_de_battle*`), its menus at its own columns | ✅ English's four pockets, its own names (BEUTEL) | ✅ its own landmark names, English's POKéGEAR maps | ✅ English's icons | ✅ 251, its own pages, metric | `GEN2_CRYSTAL_DE`. Names from `scripts/gen_gen2_tables.py crystal_de` (everything else checked equal to English's). See below. |
@@ -638,6 +638,11 @@ make the same ROM.
   either was on hand: a new game was played headless to the player's room and given 3.2.1's fixture's party and items by
   a queued script (`givepoke` / `giveitem` / `givemoney` / `setflag`), saved in game; it loads in both builds (fixtures
   `ambrosia_v320`, `ambrosia_v320_battle`).
+- **v3.2.2** (`GEN2_AMBROSIA_V3_2_2` & co., `GB_AMBROSIA_V3_2_2_CRC`): mapped without its source, by aligning each bank with 3.2.1's
+  and pairing the words the shared code names: 3,700 RAM words, none moved, so 3.2.1's reads, field scripts and EXPAND row serve it.
+  Moved: TypeMatchups 0D:4AB0, MoveDescriptions 0B:4F82, and bank 0 three bytes later from the sound on (PlayMusic 00:3C38, the park
+  00:2957). Music (3A:50B5) has five songs more (lastSong 0x73). Every generated table is 3.2.1's; one base stat, a third of the
+  followers' table (their pictures moved) and the moves' texts differ, all read live. 3.2.1's save loads in it.
 
 **Pokémon Rote Edition / Blaue Edition** (German Red / Blue, Game Boy; `GEN1_RED_DE` / `GEN1_BLUE_DE`, still `GameKind.RED` / `.BLUE`;
 sha1 `87d523fe…` / `20e72dc6…`): English Red's code with German text, as the European Yellows are English Yellow's. Both carts
@@ -1314,8 +1319,14 @@ and keeps them only when at least 90% of the entries' types and powers match tha
 another build turns the numbers off instead of guessing. A game with the table also takes expansion's damage formula
 (`DamageFormula.EXPANSION`: the roll before the same-type bonus and the matchup, each a 4.12 multiplier rounded half
 down; Heart and Soul 2.0.6's `battle_util.c`). Paralysis still quarters Speed: Heart and Soul sets `B_PARALYSIS_SPEED`
-to GEN_3 (a hack picks it, so it isn't the engine's). The CFRU hacks (Unbound, Radical Red) have a split too and
-aren't read yet.
+to GEN_3 (a hack picks it, so it isn't the engine's). The CFRU hacks have a split too, in
+gBattleMoves (+0x0A of its 12-byte records). Radical Red's is read by `CfruMoves.read` (2026-12-19), with each move's accuracy,
+PP, chance, priority and effect, so it has the damage ranges and LEARN's advice; `CfruMoves` keeps only the effect numbers
+that mean the same as vanilla's and goes by the move's name for the rest. Its TMs (120, then 8 HMs; 128 bits a species:
+`PokedexTables.tmCount`) feed the DEX's MOVES, the bag's TM row and LEARN. The others (Unbound ...) aren't read yet: the
+same code should do once each ROM's records are checked (the Poller's `GameKind.RADICAL_RED` test). Checked against the
+ROM and the `radical_red_1636` / `radical_red_battle` fixtures (`RadicalRedMovesTest`). `CfruMoves.told` keeps words off a
+move whose shared number tells only part of it (by the game's own move descriptions).
 
 The same table gives each move's accuracy, PP, priority and the game's own description (`ExpansionMoveFacts`, read beside
 it; `moveStats` / `moveDescription`): accuracy in the low 7 bits at +0x0C, PP at +0x0E, the priority's four signed bits found
@@ -2296,6 +2307,19 @@ the game's code isn't there); the ARM9's own code (INSTANT TEXT, REUSABLE TMS, l
 To try one: a new game in White with `nds_dump --jit`, the helper on from the start, until the field is up (6 of 6 runs
 crashed before, none of 6 after), then a search of the memory dump for the helper's bytes anywhere but its own places.
 
+## Gen 4's task queues: a black screen at a battle's start
+
+`pk_nds_task_queue_tick` (always on, every DS core, every Diamond, Pearl, Platinum, HeartGold, SoulSilver and hack with the
+same 20 bytes: seven addresses, checked on 45 carts). The games' `SysTaskQueue_InsertTask` raises a flag while it adds a
+job, and the VBlank's `SysTaskQueue_RunTasks` skips the frame while it's up. A VBlank landing there as the field comes back
+from a battle leaves ~18 jobs waiting, the next ~17 fill the 32 places, and a job that can't be added comes back NULL; the
+next battle's start removes it by that NULL and the game is gone (`ARM9: data abort (0201F96E)`, then a black screen:
+Heartfelt Gold and Mirror Gold, four reports, 1.7.0 to 1.7.2-beta.4). It's the games' own flaw; DS CPU BOOST makes the
+moment likelier (about one battle in 130). The fix adds the job with the interrupts off, in the same 20 bytes.
+To reproduce: `nds_dump --jit` with `taskqueue 0`, a state on the field, `arm9shift 2`, then one unbroken session of
+scripted wild battles run from (a state load between them hides it): 6 of 6 sessions crashed within 35 to 263 battles,
+none of 6 in 313 with the fix. A state saved after the bad moment crashes at its next battle whatever runs it.
+
 ## NO HMS NEEDED on the other Gen 4 carts
 
 `pk_nds_call.cpp` has the helper's table (`HmFns`) for US Platinum rev 1 and US HeartGold / SoulSilver: the two party
@@ -3026,8 +3050,8 @@ only keeps a 256x256 ring of tiles in VRAM (`field_camera.c`), so the rest would
   as `pd_libretro.c`'s `want_original` does with the canvas). A battle's start, a battle, a menu and a menu screen
   opened from a battle use their own rows: `pk_wide_in_menu()` wins for a battle's POKéMON / BAG (`gMain.inBattle`
   stays set), so those follow `FULL MENUS`; a GBA title follows `TITLE / OTHER`, a Game Boy one `FULL MENUS`
-  (pk_wide_gb.c can't tell it from a menu screen: no map, no battle). The rows are labelled `AUTO ZOOM: TEXT / SIGNS`
-  ... in the app (NEW tag `AUTO_ZOOM_SCREENS`). `KEEP ZOOM` is skipped while `ZOOM` is `1x` (the companion, the
+  (pk_wide_gb.c can't tell it from a menu screen: no map, no battle). The rows are on a page of their own
+  in the app, SETTINGS > AUTO ZOOM (`Page.AUTO_ZOOM`, `Screen.AUTO_ZOOM`; NEW tag `AUTO_ZOOM_SCREENS`). `KEEP ZOOM` is skipped while `ZOOM` is `1x` (the companion, the
   cores), where it and `1x` are the same; the top-screen Settings has no game and lists all three. Fades and a picture
   over the field hold the camera. The old `expand_zoom_on_text` boolean is the migration source for
   `expand_zoom_text` (OFF = `KEEP ZOOM`). Game Boy reports its battle / menu too (pk_wide_gb.c); iOS's DS uses its
@@ -4824,6 +4848,9 @@ the text banks 791 / 803 / 711, heights / weights in `/a/0/7/4`, abilities u16 (
 machines by its own rule (the species' `/data/tutor_moves.narc` list or its learnset, RETURN anyone, MEW all), fronts from
 `/data/pokepic_m.narc` (member 8 x species, 160 x 80, linear, unscrambled - a 37.6 MB archive, so `NdsArt.file` takes up to
 48 MB). The save's Pokedex keeps 0xC8-byte flag arrays (`Gen4Config.dexFlagBytes`). No GUIDE (its world isn't HeartGold's).
+It reuses many of HeartGold's map headers for other maps (155, Sprout Tower's, is Lavender Town's tower), so a header's place
+and its Pokegear position are read from the cart's header table (`OriginHeartGold.mapHeaders`, `Gen4Config.cartHeaders`), never
+HeartGold's header-keyed tables.
 
 Its CATCH line (`OriginCatchRules`, `CatchFamily.ORIGIN`) is the game's own throw read out of its battle overlay, all in 4.12 fixed
 point: the modified rate at 0x0222B164 (HP, the personal catch rate with the Heavy Ball's weight step, the ball's multiplier, the badge

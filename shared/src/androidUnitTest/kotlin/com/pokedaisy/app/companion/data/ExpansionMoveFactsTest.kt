@@ -10,7 +10,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
- * An expansion game's accuracy, PP, priority and descriptions read from its gMovesInfo ([ExpansionMoveFacts]), on
+ * An expansion game's accuracy, PP and priority read from its gMovesInfo ([ExpansionMoveFacts]), on
  * builds of three engine versions (each skips without its ROM), and the damage range against hits measured in the game.
  */
 class ExpansionMoveFactsTest {
@@ -34,6 +34,12 @@ class ExpansionMoveFactsTest {
         ExpansionMoveFacts.use(ExpansionMoveFacts.read(reader, cfg.movesInfoBase, cfg.movesInfoStride, n))
         ExpansionMoveEffects.use(ExpansionMoveEffects.read(reader, cfg.movesInfoBase, cfg.movesInfoStride, n))
         assertNotNull(file, ExpansionMoveFacts.current)
+        // What each move does is MoveTexts' to read, from the same table: AGILITY's raises Speed.
+        val texts = Gen3MoveRom.find(
+            { at, len -> reader.readCoreMemory(at, len) }, f.length(), activeMoveData, cfg.movesInfoBase, cfg.movesInfoStride,
+            { b -> Gen3Text.decode(b).takeIf { Gen3Text.UNKNOWN !in it } }, numbers = false,
+        ).texts
+        assertTrue("$file: ${texts.size} move texts, AGILITY's: ${texts[97]}", "SPEED" in texts[97].orEmpty().uppercase())
     }
 
     /** Accuracy, PP and priority. */
@@ -46,22 +52,19 @@ class ExpansionMoveFactsTest {
         assertEquals(Triple(0, 30, 0), facts(97))       // Agility: nothing to miss
         assertEquals(Triple(100, 30, 1), facts(98))     // Quick Attack
         assertEquals(Triple(0, 10, 4), facts(182))      // Protect
-        assertTrue(moveDescription(97)!!.contains("Speed"))
-        assertNull(moveStats(0)); assertNull(moveDescription(0))
+        assertNull(moveStats(0))
     }
 
     @Test fun `Light and Shadow`() {
         start("Pokemon Light and Shadow (v2.0.4).gba", GameKind.LIGHT_AND_SHADOW, NATIVE_LIGHT_AND_SHADOW, LIGHT_AND_SHADOW_ROM_TEXT)
         assertEquals(Triple(100, 25, 0), facts(33))     // its own PP
         assertEquals(1, facts(98).third)
-        assertTrue(moveDescription(97)!!.contains("Speed"))
     }
 
     @Test fun `Wild Indigo`() {
         start("Pokemon Wild Indigo (v1.0.2).gba", GameKind.WILD_INDIGO, NATIVE_WILD_INDIGO, WILD_INDIGO_ROM_TEXT)
         assertEquals(Triple(70, 10, 0), facts(87))      // Thunder
         assertEquals(-6, facts(18).third)               // Whirlwind
-        assertTrue(moveDescription(97)!!.contains("Speed"))
     }
 
     @Test fun `the damage range holds the hits the game deals`() {

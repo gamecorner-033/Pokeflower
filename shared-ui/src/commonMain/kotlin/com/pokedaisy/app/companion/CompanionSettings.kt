@@ -144,6 +144,8 @@ interface CompanionSettings : StoredCompanionSettings {
     val fieldPoisonBadge: String? get() = null
     /** EASY FISHING - supported = the ROM's code is known ([com.pokedaisy.app.companion.data.EasyFishing]). */
     val easyFishingSupported: Boolean get() = false
+    /** MIRAGE ISLAND - supported = the ROM's code is known ([com.pokedaisy.app.companion.data.MirageIsland]). */
+    val mirageIslandSupported: Boolean get() = false
     val runningShoesSupported: Boolean get() = false
     /** AUTO REFILL - see [com.pokedaisy.app.Prefs.repelRefill]; [repelRefillSupported]: the game can take a REPEL from the
      * companion (the quick menu's REPEL). */
@@ -221,6 +223,9 @@ interface CompanionSettings : StoredCompanionSettings {
     val wildPinSupported: Boolean get() = false
     val wildPin: Boolean get() = WildPins.on
     fun setWildPin(on: Boolean) = WildPins.setOn(on)
+    /** WILD PIN's UNTIL UNPINNED ([WildPins.keep]); off = ONE BATTLE. */
+    val wildPinKeep: Boolean get() = WildPins.keep
+    fun setWildPinKeep(keep: Boolean) = WildPins.setKeep(keep)
 
     val nuzlockeSupported: Boolean get() = false
     val nuzlockeBadge: String? get() = null
@@ -400,7 +405,7 @@ interface CompanionSettings : StoredCompanionSettings {
     /** SETTINGS > DISCORD: opens PokeDaisy's Discord server ([Discord.URL]) in the browser or the Discord app. */
     fun openDiscord() {}
 
-    /** The running game is one its makers asked PokéDaisy not to read ([com.pokedaisy.app.companion.data.BlockedGames]):
+    /** The running game is one its makers asked PokeDaisy not to read ([com.pokedaisy.app.companion.data.BlockedGames]):
      * SETTINGS shows the emulator's rows only. */
     val gameBlocked: Boolean get() = false
 
@@ -409,6 +414,8 @@ interface CompanionSettings : StoredCompanionSettings {
     /** Rows left out for the running game because they can do nothing there (a 3DS game runs on its own core: no
      * rewind, shaders, overlay, cheats or FF music). Unlike a greyed-out N/A row, there's no way to make these work. */
     val notInThisGame: Set<SharedSetting> get() = emptySet()
+    /** Which device's answers an N/A row gives its reason from ([com.pokedaisy.app.companion.data.Support]). */
+    val supportDevice: com.pokedaisy.app.companion.data.SupportDevice get() = com.pokedaisy.app.companion.data.SupportDevice.ANDROID
 
     /** Per-game settings (SETTINGS FOR: ALL GAMES / THIS GAME, GameSettings.kt); null = no game, or a host without them. */
     val gameSettings: GameSettingsControl? get() = null

@@ -49,10 +49,12 @@ If the Pokémon holds an item, its `ITEM` line shows it. In games where the comp
 Tap a move in the summary and its page opens in the same window. The four moves stay down the left, the one on show lit, so you can tap through them. On the right, under a band in the move's type colour:
 
 - `TYPE` with its kind (`PHYSICAL`, `SPECIAL` or `STATUS`), `POWER`, `ACCURACY` and `PP`, plus `PRIORITY` when the move goes before or after the others.
-- `EFFECT`: what it does besides its damage, in plain words, with its chance where it has one ("10% chance to burn the target").
+- `EFFECT`: what the move does, in your game's own words, the same text its summary screen shows. Where PokeDaisy knows the chance of a side effect, a line under it gives that too ("10% chance to burn the target"). In a game whose text can't be found, `EFFECT` says it in plain words of its own, or stays off.
 - `AGAINST TYPES`: the types it's super effective on, the ones it's not very effective on, and any it has no effect on.
 
-`ACCURACY` and `EFFECT` come from the game's own move data, which PokeDaisy has for FireRed, LeafGreen, Ruby, Sapphire and Emerald, and for many newer hacks (Light and Shadow, Fire of Sky and Wild Indigo among them), where `EFFECT` is the game's own description. In other games those lines show a dash or stay off. BACK returns to the summary.
+The text, `ACCURACY`, `PP` and `PRIORITY` come from your game's own move data: FireRed, LeafGreen, Ruby, Sapphire, Emerald and most ROM hacks of them, the DS games, and the 3DS games. Gold, Silver and Crystal have the text and the numbers; Red, Blue and Yellow have the numbers only, since those games never had move text. Where your game's data can't be found, those lines show a dash or stay off. BACK returns to the summary.
+
+The [Pokédex](dex.md#moves) opens the same page for any move a Pokémon learns.
 
 Down the right side is a column with every Pokémon in your party, the one on show framed in red: tap another one to switch to its summary. The page you're on (moves, stats or learn) stays put while you switch, so you can compare the whole team's IVs one after another. The blue button under the column, or BACK, returns to the party.
 
@@ -159,7 +161,7 @@ A few rules behind the verdicts:
 - It weighs damage against every type, not one opponent, so it's advice for your team in general rather than for the next fight.
 
 > [!NOTE]
-> `LEARN` gives its advice in FireRed, LeafGreen, Ruby, Sapphire and Emerald (the original games), and on the DS in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 (every language). On the DS hacks that change moves (Renegade Platinum, Sacred Gold, Storm Silver, Heartfelt Gold, HG Reloaded, Blaze Black, Volt White, the Redux hacks, Boundless Black 2) it reads each move's accuracy, PP and priority from the hack itself, so the advice follows the hack's moves. The original GBA games' hacks change too many moves for the advice to be right there yet, and Origin HeartGold keeps its moves its own way, so it gets none.
+> `LEARN` gives its advice in FireRed, LeafGreen, Ruby, Sapphire and Emerald (the original games), and on the DS in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 (every language). On the DS hacks that change moves (Renegade Platinum, Sacred Gold, Storm Silver, Heartfelt Gold, HG Reloaded, Blaze Black, Volt White, the Redux hacks, Boundless Black 2) it reads each move's accuracy, PP and priority from the hack itself, so the advice follows the hack's moves. Radical Red has the advice too, worked out from its own moves. The original GBA games' other hacks change too many moves for the advice to be right there yet, and Origin HeartGold keeps its moves its own way, so it gets none.
 >
 > On the DS, `LEARN` lists the next moves a Pokémon learns by level and the TMs and HMs in your bag it can learn, read from your cart. That's Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 in every language, with the verdicts, and Renegade Platinum, Origin HeartGold, Sacred Gold, Storm Silver, HG Reloaded, Blaze Black 2 Redux and Volt White 2 Redux, without them. Heartfelt Gold lists the moves by level only, since its TMs can't be read yet.
 >

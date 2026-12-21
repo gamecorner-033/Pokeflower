@@ -759,7 +759,8 @@ private fun FlyDestinations(state: QuickMenuState, targets: FlyTargets, m: GbaTe
     val ids = targets.destinations
     LaunchedEffect(targets) { state.startFly(targets, ids) }
     // A DS game's destinations are its fly spots (Gen 4: spawn ids; Gen 5: the towns' places), not map sections.
-    val name: (Int) -> String? = if (activeGame.isDsGame) ({ dsFlySpotName(activeGame, it) }) else ({ activeMapSecData[it]?.name })
+    val name: (Int) -> String? = if (activeGame.isDsGame) ({ dsFlySpotName(activeGame, it) })
+        else ({ targets.partNames[it] ?: activeMapSecData[it]?.name })
     PickList(tr("FLY"), ids.map { id -> gameCase(name(id) ?: tr("AREA {0}", id)) }, state, m)
 }
 
