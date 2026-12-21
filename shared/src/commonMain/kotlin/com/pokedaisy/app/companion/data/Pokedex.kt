@@ -2223,7 +2223,8 @@ object PokedexSource {
 
     /** National dex number of a species id (Hoenn species aren't in national order), or 0. */
     fun nationalOf(t: PokedexTables, species: Int): Int {
-        if (t.cartDex) return t.gen2?.dexOf(species) ?: t.gen4?.dexOf?.invoke(species) ?: if (species in 1..t.nationalCount) species else 0
+        if (t.cartDex) return t.gen2?.dexOf(species) ?: t.gen4?.dexOf?.invoke(species) ?:
+            (if (t.gen4 != null) DsForms.speciesOf(species) else species).let { if (it in 1..t.nationalCount) it else 0 }
         sync(t)
         val map = speciesToNational ?: runCatching { speciesNationals(t) }.getOrNull()?.also { speciesToNational = it } ?: return 0
         return map.getOrElse(species) { 0 }

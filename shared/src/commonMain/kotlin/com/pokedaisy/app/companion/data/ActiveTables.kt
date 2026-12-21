@@ -285,8 +285,16 @@ var black2Redux = false
 var boundlessBlack2 = false
 private inline val boundless get() = boundlessBlack2 && activeGame == GameKind.BLACK2
 
-/** The species a form's id stands for in the running game (Boundless Black 2's: [BoundlessBlack2.baseSpecies]); any other id itself. */
-fun baseSpeciesOf(id: Int): Int = if (boundless) BoundlessBlack2.baseSpecies(id) else id
+/** The species a form's id stands for in the running DS game (its own numbering, or [DsForms]'); any other id itself. */
+fun baseSpeciesOf(id: Int): Int = when {
+    boundless -> BoundlessBlack2.baseSpecies(id)
+    reloaded -> HgReloaded.baseSpecies(id)
+    heartfelt -> HeartfeltGold.baseSpecies(id)
+    activeGame.isDsGame -> DsForms.speciesOf(id)
+    else -> id
+}
+/** The running cart's forms, under ids of their own past every species ([DsForms]). */
+private inline val dsForms: DsForms.Data? get() = DsForms.data?.takeIf { activeGame.isDsGame }
 /** A Black 2 / White 2 hack whose tables come from its cart: the Redux builds, Boundless Black 2. */
 private inline val redux get() = (black2Redux || boundlessBlack2) && activeGame.isBw2
 private inline val b2Hack: Black2Redux.Data? get() = if (boundlessBlack2) BoundlessBlack2.data?.tables else Black2Redux.data
@@ -1307,8 +1315,12 @@ private val kitMoves = KitOverlayCache<MoveInfo>()
 private val kitItems = KitOverlayCache<String>()
 private val kitTypes = KitOverlayCache<SpeciesTypes>()
 private val kitPlaces = KitOverlayCache<MapSecInfo>()
+private val formNames = KitOverlayCache<String>()
+private val formTypes = KitOverlayCache<SpeciesTypes>()
 
 val activeSpeciesNames: Map<Int, String> get() = activeSpeciesNamesBase.let { b ->
+    val forms = dsForms
+    if (forms != null) return@let formNames.of(b, forms) { forms.named(b) }
     val k = kitOverlay ?: return@let b
     if (k.species.isEmpty()) b else kitSpecies.of(b, k) { b + k.species }
 }
@@ -1321,6 +1333,8 @@ val activeItemNames: Map<Int, String> get() = activeItemNamesBase.let { b ->
     if (k.items.isEmpty()) b else kitItems.of(b, k) { b + k.items }
 }
 val activeSpeciesTypeData: Map<Int, SpeciesTypes> get() = activeSpeciesTypeDataBase.let { b ->
+    val forms = dsForms
+    if (forms != null) return@let formTypes.of(b, forms) { b + forms.types }
     val k = kitOverlay ?: return@let b
     if (k.types.isEmpty()) b else kitTypes.of(b, k) { b + k.types }
 }

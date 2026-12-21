@@ -822,7 +822,7 @@ private fun evolutionsPage(ways: Map<Int, List<EvoWay>>, count: Int, party: List
             hint = evos.takeIf { it.isNotEmpty() }?.map { it.kind }?.distinct()?.joinToString(" / "),
         )
     }
-    val partySpecies = party.filter { !it.isEgg && it.species in 1 until count }.map { it.species }.distinct()
+    val partySpecies = party.filter { !it.isEgg }.map { com.pokedaisy.app.companion.data.baseSpeciesOf(it.species) }.filter { it in 1 until count }.distinct()
     val special = ways.keys.sorted().filter { s -> ways.getValue(s).any { !it.plain } }
     return GuidePage(
         EVOLUTIONS,

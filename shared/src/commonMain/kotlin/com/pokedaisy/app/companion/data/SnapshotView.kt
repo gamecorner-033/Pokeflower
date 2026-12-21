@@ -541,8 +541,9 @@ fun dexHoldings(party: List<MonView>, boxes: BoxesView?, boxSpecies: List<List<I
             val mons = boxList[i].mons
             for (j in mons.indices) {
                 val m = mons[j]
-                if (m != null && !m.isEgg && !out.containsKey(m.species)) {
-                    out[m.species] = boxNum
+                val species = if (m == null || m.isEgg) 0 else baseSpeciesOf(m.species)
+                if (species != 0 && !out.containsKey(species)) {
+                    out[species] = boxNum
                 }
             }
         }
@@ -560,7 +561,7 @@ fun dexHoldings(party: List<MonView>, boxes: BoxesView?, boxSpecies: List<List<I
     }
     for (i in party.indices) {
         val m = party[i]
-        if (!m.isEgg) out[m.species] = DEX_IN_PARTY
+        if (!m.isEgg) out[baseSpeciesOf(m.species)] = DEX_IN_PARTY
     }
     return out
 }

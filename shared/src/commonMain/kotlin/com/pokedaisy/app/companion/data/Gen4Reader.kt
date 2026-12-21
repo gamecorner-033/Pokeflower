@@ -363,6 +363,7 @@ fun gen4OpenFlySpots(r: (Long, Int) -> ByteArray, cfg: Gen4Config): List<Int> {
 
 /** Pokémon Platinum (USA, rev 1; the decomp's default build, sha1 0862ec35…). */
 val GEN4_PLATINUM_US = Gen4Config(
+    formSpecies = DsForms::formSpecies,
     saveDataPtr = 0x021C0794,
     trainerOff = 0x68,
     partyOff = 0x98,
@@ -418,6 +419,7 @@ val GEN4_PLATINUM_FR = GEN4_PLATINUM_US.copy(
  * +0x4D0) and battler 0's steps 1 / 4 / 7 / 9 at the commands, moves, bag and party. Its ball throw isn't checked.
  */
 val GEN4_DIAMOND_US = Gen4Config(
+    formSpecies = DsForms::formSpecies,
     saveDataPtr = 0x021C59C8,
     bodyOff = 0x214,
     trainerOff = 0x64,
@@ -456,6 +458,7 @@ val GEN4_RENEGADE_PLATINUM = GEN4_PLATINUM_US.copy(
 internal fun gen4HeartGoldFamily(
     saveDataPtr: Long, fieldSystemPtr: Long = 0x021D4158, battleTemplate: Long = 0x020FA484,
 ) = Gen4Config(
+    formSpecies = DsForms::formSpecies,
     saveDataPtr = saveDataPtr,
     bodyOff = 0x10,
     trainerOff = 0x64,
@@ -562,6 +565,7 @@ val GEN4_HEARTFELT_GOLD = gen4HeartGoldFamily(saveDataPtr = HEARTGOLD_SAVE_DATA_
     nationalDexAlways = true,
     dexFlagBytes = 0xC0,
     dexSeenOff = 0x400,
+    formSpecies = { species, form -> HeartfeltGold.data?.formSpecies(species, form) ?: species },
     pokedexTables = POKEDEX_HEARTFELT,
     flagsOff = 0xFD4 + 0x170 * 2,
     varsFlagsOff = 0xFD4,
@@ -1374,10 +1378,10 @@ internal fun gen4CatchRead(cfg: Gen4Config, battle: Gen4BattleRead): CatchRead? 
     val foe = battle.mons.getOrNull(BATTLE_POS_OPPONENT_LEFT)?.takeIf { it.species > 0 } ?: return null
     // The throw's own foe object (Origin HeartGold's) must be the battler shown: both are the objects' raw species ids.
     if (state.foe != null && state.foe.species != foe.species) return null
-    val page = Gen4Dex.entry(tables, foe.species) ?: return null
+    val page = Gen4Dex.ofSpecies(tables, foe.species) ?: return null
     val mine = battle.mons.getOrNull(BATTLE_POS_PLAYER_LEFT)?.takeIf { it.species > 0 }
     fun gender(species: Int, personality: Long): Int {
-        val ratio = (if (species == foe.species) page else Gen4Dex.entry(tables, species))?.genderRatio ?: return -1
+        val ratio = (if (species == foe.species) page else Gen4Dex.ofSpecies(tables, species))?.genderRatio ?: return -1
         return when (ratio) {
             0 -> 0
             254 -> 1

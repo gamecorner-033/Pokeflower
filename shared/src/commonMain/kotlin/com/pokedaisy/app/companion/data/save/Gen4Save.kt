@@ -583,6 +583,8 @@ class Gen4GameData(
     val originRecord: Boolean = false,
     /** A (species, form) record's own species id, where the game's forms have ids (HG Reloaded): the BOXES tab's. */
     val formSpecies: ((species: Int, form: Int) -> Int)? = null,
+    /** The personal record of a form's own id that isn't in [personal] ([com.pokedaisy.app.companion.data.DsForms]). */
+    private val formPersonal: ((id: Int) -> ByteArray?)? = null,
 ) : SaveGameData {
     /** The species ids the Pokédex lists, in National Dex order (its bits go by species id). */
     val dexIds: List<Int> = nationalNumbers?.let { n -> (1..lastSpecies).filter { n.getOrElse(it) { 0 } > 0 }.sortedBy { n[it] } }
@@ -634,7 +636,7 @@ class Gen4GameData(
 
     /** Item ids past the last that names or has a pocket. */
     val itemCount: Int get() = maxOf(items.size, itemPockets.size)
-    private fun p(species: Int): ByteArray? = personal.getOrNull(species)?.takeIf { it.size >= 0x2C }
+    private fun p(species: Int): ByteArray? = (personal.getOrNull(species) ?: formPersonal?.invoke(species))?.takeIf { it.size >= 0x2C }
     override fun abilities(species: Int): List<Int> {
         abilityLists?.let { lists ->
             val l = lists.getOrNull(species) ?: return listOf(0)

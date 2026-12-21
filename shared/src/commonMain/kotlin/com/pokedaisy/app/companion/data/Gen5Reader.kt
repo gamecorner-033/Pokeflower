@@ -467,7 +467,7 @@ private fun sameSpecies(a: Int, b: Int) = a == b || baseSpeciesOf(a) == baseSpec
 internal const val GEN5_POKE_ID = 0x19
 
 /** BTL_POKEPARAM's form as it is now (a Zen Mode's too; the one it came with is +0x1B's low five bits). Headless on Boundless
- * Black 2's Definitive Edition, one battle with four forms in turn: the only byte that was each one's number. */
+ * Black 2's Definitive Edition, one battle with four forms in turn, then on Black and Black 2 with three: the only byte that was each one's number. */
 private const val GEN5_POKE_FORM = 0x141
 private const val GEN5_POKE_READ = 0x142
 
@@ -678,6 +678,7 @@ private fun emptyGen5Telemetry() = Telemetry(
 /** Pokémon Black (USA / Europe, IRBO rev 0, sha1 26ad0b99…): every address from headless captures of the user's save
  * (the field, a text box, the X menu, the party screen, a Battle Subway battle). */
 val GEN5_BLACK = Gen5Config(
+    formSpecies = DsForms::formSpecies,
     saveControlPtr = 0x020A7298,
     pokedexTables = POKEDEX_BLACK,
     gameSystemPtr = 0x02146248,
