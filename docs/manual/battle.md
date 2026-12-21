@@ -44,7 +44,7 @@ In HeartGold and SoulSilver on Android, `POKéMON` opens your team on the tab in
 
 In the original FireRed, LeafGreen, Ruby, Sapphire and Emerald, in every language and in their randomized versions, the buttons work in a double battle the same way. On the second Pokémon's turn `RUN` becomes `BACK`, as on the DS. A move that needs a target opens the same choice of who to hit, with both foes and your partner lit, since the game lets a move like that reach any of them. A move that hits more than one at once needs no choice there, so the game goes straight on, and a move that can also be aimed at the Pokémon using it lights that one too. `POKéMON` works as it does in a single battle.
 
-A few ROM hacks work the same way in a double battle: both releases of Light Platinum+, Royal Sapphire, Elysium Part B, FireRed & LeafGreen+ and Rhythm 1.7.1. In Rhythm a move that can also be aimed at its user only lets you pick between your own two, as that game does. Other ROM hacks keep their own menus in a double battle for now.
+A few ROM hacks work the same way in a double battle: both releases of Light Platinum+, Elysium Part B, FireRed & LeafGreen+ and Rhythm 1.7.1. In Rhythm a move that can also be aimed at its user only lets you pick between your own two, as that game does. Other ROM hacks keep their own menus in a double battle for now.
 
 On the GBA and the DS alike, each move card grades the move against both foes, one short tag each: the first letters of each foe's name and how hard it hits (`CRAG ½x`, `MOTH 2x`).
 
