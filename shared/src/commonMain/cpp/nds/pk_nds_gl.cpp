@@ -338,7 +338,7 @@ bool hasExtension(const char* name)
     return false;
 }
 
-#ifdef PK_NDS_GL_IOS
+#if defined(PK_NDS_GL_IOS) || defined(__ANDROID__)
 bool hasEglExtension(EGLDisplay dpy, const char* name)
 {
     const char* exts = eglQueryString(dpy, EGL_EXTENSIONS);
@@ -404,6 +404,22 @@ bool ensureEgl()
     int minor = 2;
     for (; minor >= 0 && gl.ctx == EGL_NO_CONTEXT; minor--) {
         const EGLint ctxAttrs[] = {EGL_CONTEXT_MAJOR_VERSION_KHR, 3, EGL_CONTEXT_MINOR_VERSION_KHR, minor, EGL_NONE};
+#ifdef __ANDROID__
+        // Ahead of the app's own drawing on the GPU: each frame's 3D is read back, so the game waited behind the
+        // companion's pictures as it opened (13 - 21 ms a time on an Adreno 610) and the sound ran out. A hint: a driver
+        // may turn it down, and one that refuses it gets the plain context.
+        if (hasEglExtension(gl.dpy, "EGL_IMG_context_priority")) {
+            const EGLint first[] = {EGL_CONTEXT_MAJOR_VERSION_KHR, 3, EGL_CONTEXT_MINOR_VERSION_KHR, minor,
+                                    EGL_CONTEXT_PRIORITY_LEVEL_IMG, EGL_CONTEXT_PRIORITY_HIGH_IMG, EGL_NONE};
+            gl.ctx = eglCreateContext(gl.dpy, gl.cfg, EGL_NO_CONTEXT, first);
+            if (gl.ctx != EGL_NO_CONTEXT) {
+                EGLint got = 0;
+                eglQueryContext(gl.dpy, gl.ctx, EGL_CONTEXT_PRIORITY_LEVEL_IMG, &got);
+                LOGI("GPU priority: %s", got == EGL_CONTEXT_PRIORITY_HIGH_IMG ? "high" : "as the app's");
+                continue;
+            }
+        }
+#endif
         gl.ctx = eglCreateContext(gl.dpy, gl.cfg, EGL_NO_CONTEXT, ctxAttrs);
     }
     if (gl.ctx == EGL_NO_CONTEXT) {

@@ -256,6 +256,7 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         val es3 = GlCaps.gles3(context)
         renderer.gles3 = es3
         setEGLContextClientVersion(if (es3) 3 else 2)
+        setEGLContextFactory(GamePriorityContext(if (es3) 3 else 2))
         // Opaque RGB888 with no depth/stencil buffer: halves Adreno GMEM tile pressure and lets SurfaceFlinger
         // skip alpha reads/blending for the game surface.
         setEGLConfigChooser(8, 8, 8, 0, 0, 0)
