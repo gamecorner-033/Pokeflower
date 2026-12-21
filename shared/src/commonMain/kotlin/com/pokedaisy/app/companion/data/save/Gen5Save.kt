@@ -263,8 +263,10 @@ class Gen5GameData(
     val family: String = RETAIL,
     /** As [Gen4GameData.formSpecies]: a form's own species id for the BOXES tab (Boundless Black 2's); null = none. */
     val formSpecies: ((species: Int, form: Int) -> Int)? = null,
+    /** As [Gen4GameData.formPersonal]. */
+    private val formPersonal: ((id: Int) -> ByteArray?)? = null,
 ) : SaveGameData {
-    private fun p(s: Int): ByteArray? = personal.getOrNull(s)?.takeIf { it.size >= 0x1A }
+    private fun p(s: Int): ByteArray? = (personal.getOrNull(s) ?: formPersonal?.invoke(s))?.takeIf { it.size >= 0x1A }
     override fun speciesName(species: Int): String? = this.species.getOrNull(species)?.takeIf { species in 1..LAST_SPECIES && it.isNotBlank() }
     override fun moveName(move: Int): String? = moveNames.getOrNull(move)?.takeIf { it.isNotBlank() }
     override fun itemName(item: Int): String? = items.getOrNull(item)?.takeIf { it.isNotBlank() && it != "???" }

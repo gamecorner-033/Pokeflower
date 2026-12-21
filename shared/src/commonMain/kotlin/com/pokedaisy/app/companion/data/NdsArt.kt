@@ -190,6 +190,7 @@ object NdsArt {
         BlazeBlack.data = null
         Black2Edition251.data = null
         BoundlessBlack2.data = null
+        DsForms.data = null
         DsMoveStats.hackEffects = null
         DsMoveStats.hackStats = null
         DsBoxes.reset()
@@ -214,6 +215,7 @@ object NdsArt {
                 .onFailure { Logs.w("NdsArt: Blaze Black / Volt White's tables failed", it) }
             runCatching { BoundlessBlack2.data = if (BoundlessBlack2.matches(rom)) readBoundless(rom) else null }
                 .onFailure { Logs.w("NdsArt: Boundless Black 2's tables failed", it) }
+            runCatching { DsForms.data = readForms(rom) }.onFailure { Logs.w("NdsArt: the forms failed", it) }
             runCatching {
                 val (stats, effects) = readHackMoves(rom) ?: (null to null)
                 DsMoveStats.hackEffects = effects
@@ -389,11 +391,11 @@ object NdsArt {
         // The Redux builds share a code and revision but not their species' records (Classic, EVless): the DEX's types
         // and stats are theirs, so the marker keeps a CRC of those too.
         // Heartfelt Gold's art built before its DEX and its icons' own palettes is built again (" dex"), Boundless Black
-        // 2's before its DEX and Town Map (" dex map") or its forms (" forms"; retail's own ones with the wrong pictures, " forms2"), and once more for a build other than v1.0 (another build's item icons).
+        // 2's before its DEX and Town Map (" dex map"), any game's before its forms (" forms"; Boundless's with the wrong pictures for retail's own forms, " forms2"), and Boundless's once more for a build other than v1.0 (another build's item icons).
         // The Renegade-read builds too (Classic, Following Renegade, the Fairy Type build): their species' records differ.
         val stamp = "v$VERSION $code $rev" + (if (redux) " " + (file(f, header, "/a/0/1/6")?.let { crc32(it) } ?: 0L) else "") +
             (if (renegade) " " + (file(f, header, "/poketool/personal/pl_personal.narc")?.let { crc32(it) } ?: 0L) else "") +
-            (if (hgEngine != null) " dex" else "") + (if (boundless) " dex map forms2" else "") +
+            (if (hgEngine != null) " dex" else "") + (if (boundless) " dex map" else "") + (if (origin) "" else if (boundless) " forms2" else " forms") +
             (if (boundlessBuild != null && boundlessBuild !== BoundlessBlack2.V1_0) " " + boundlessBuild.version else "") + randomized
         if (marker.isFile && runCatching { marker.readText() }.getOrNull() == stamp) return false
         if (origin) {
@@ -418,6 +420,7 @@ object NdsArt {
                 else if (black2) GEN5_BLACK2_FILES else if (white) GEN5_WHITE_FILES else GEN5_BLACK_FILES)
                 // Japanese Black / White: one bank fewer before the moves, so the categories are 257 (the rest as the US carts').
                 .let { if (!black2 && code[3] == 'J') it.copy(category = 257) else it }
+                .let { it.copy(retailForms = gen5Forms(Narc(file(f, header, "/a/0/1/6") ?: return false), black2, it.iconPalettes)) }
             if (!extractGen5(f, header, dir, files)) return false
             if (!redux) moveStats(f, header, dir, "/a/0/2/1", gen5 = true, if (black2) DsMoveStats.BLACK2 else DsMoveStats.BLACK)
             marker.writeText(stamp)
@@ -432,10 +435,11 @@ object NdsArt {
             else HEARTGOLD_ICONS
         val narc = Narc(file(f, header, iconPath) ?: return false)
         val palettes = palettes(narc.member(0))
-        for (species in 1..EGG) {
-            val pal = palettes.getOrNull(iconPalettes.getOrNull(species)?.toInt() ?: 0) ?: continue
-            val icon = icon(narc.member(7 + species), pal) ?: continue
-            write(dir, "$iconDir/$species.png", icon.png())
+        val forms = gen4Forms(f, header, platinum, heartGold)
+        for ((id, number, palette) in (1..EGG).map { Triple(it, it, iconPalettes.getOrNull(it)?.toInt() ?: 0) } + forms.map { Triple(it.id, it.icon, it.palette) }) {
+            val pal = palettes.getOrNull(palette) ?: continue
+            val icon = icon(narc.member(7 + number), pal) ?: continue
+            write(dir, "$iconDir/$id.png", icon.png())
         }
         // The bag's item icons: each its own NCGR (32 x 32) and NCLR (one 16-colour palette).
         file(f, header, if (platinum || diamondPearl) "/itemtool/itemdata/item_icon.narc" else "/a/0/1/8")?.let { Narc(it) }?.let { items ->
@@ -452,7 +456,7 @@ object NdsArt {
             // No Town Map or DEX pages yet: their icons only.
         } else if (platinum) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir) }
-            dex(f, header, dir, if (renegade) DEX_RENEGADE else DEX_PLATINUM)
+            dex(f, header, dir, if (renegade) DEX_RENEGADE else DEX_PLATINUM, forms)
         } else {
             file(f, header, "/a/1/4/4")?.let { pokegear(Narc(it), dir) }
             file(f, header, "/a/0/1/5")?.let { bagPockets(Narc(it), dir) }
@@ -461,7 +465,7 @@ object NdsArt {
                 'K' -> if (soulSilver) DEX_SOULSILVER_KO else DEX_HEARTGOLD_KO
                 'J' -> if (soulSilver) DEX_SOULSILVER_JA else DEX_HEARTGOLD_JA
                 else -> if (soulSilver) DEX_SOULSILVER else DEX_HEARTGOLD
-            })
+            }, forms)
         }
         // The move advice's numbers: retail only (Renegade Platinum and Sacred Gold / Storm Silver changed their moves).
         if (!renegade && !diamondPearl && !(heartGold && SacredGold.matches { off, len -> f.read(off, len) })) {
@@ -650,30 +654,34 @@ object NdsArt {
         val learnsetFiles = Narc(file(f, header, "/a/0/3/3") ?: return)
         val learnsets = learnsetFiles.member(0) ?: return
         val evolutions = Narc(file(f, header, "/a/0/3/4") ?: return)
-        val species = (1..HeartfeltGold.LAST_NATIONAL).map(HeartfeltGold::speciesOf)
+        // (A form's row: its own numbers and moves under its id with its species' text, no evolutions or Johto number.)
+        val forms = hgEngineForms(f, header, cart).entries.associate { (k, id) -> id to (k shr 8) }
+        val species = (1..HeartfeltGold.LAST_NATIONAL).map(HeartfeltGold::speciesOf) + forms.keys.sorted()
         val sb = StringBuilder()
         for (sp in species) {
+            val form = sp in forms
+            val line = forms[sp] ?: sp
             val p = personal.member(sp) ?: continue
             if (p.size < 0x1C) continue
             fun b(o: Int) = u8(p, o)
             fun ability(id: Int) = if (id != 0) abilities.getOrElse(id) { "" } else ""
-            val inches = HEIGHT_TEXT.find(heights.getOrElse(sp) { "" })?.let { m -> m.groupValues[1].toInt() * 12 + m.groupValues[2].toInt() }
-            val lbs10 = WEIGHT_TEXT.find(weights.getOrElse(sp) { "" })?.let { m -> m.groupValues[1].toInt() * 10 + m.groupValues[2].toInt() }
+            val inches = HEIGHT_TEXT.find(heights.getOrElse(line) { "" })?.let { m -> m.groupValues[1].toInt() * 12 + m.groupValues[2].toInt() }
+            val lbs10 = WEIGHT_TEXT.find(weights.getOrElse(line) { "" })?.let { m -> m.groupValues[1].toInt() * 10 + m.groupValues[2].toInt() }
             val (moves, first) = if (cart.learnsetFiles) (learnsetFiles.member(sp) ?: ByteArray(0)) to 0 else learnsets to sp * 164
             val levelUp = (0 until if (cart.learnsetFiles) moves.size / 4 else 41).asSequence().map { first + it * 4 }
                 .takeWhile { it + 4 <= moves.size }.map { u16(moves, it) to u16(moves, it + 2) }.takeWhile { it.first != 0xFFFF }.toList()
             val cells = listOf(
                 sp.toString(),
-                category.getOrElse(sp) { "" },
-                text.getOrElse(sp) { "" }.replace("\n", "\\n"),
+                category.getOrElse(line) { "" },
+                text.getOrElse(line) { "" }.replace("\n", "\\n"),
                 // dm / hg from the page's feet / inches and pounds (the page itself shows those, columns 24 / 25)
                 (inches?.let { (it * 0.254).roundToInt() } ?: 0).toString(),
                 (lbs10?.let { (it / 2.20462).roundToInt() } ?: 0).toString(),
                 b(0).toString(), b(1).toString(), b(2).toString(), b(4).toString(), b(5).toString(), b(3).toString(),
                 b(6).toString(), b(7).toString(), b(8).toString(), b(0x10).toString(), b(0x14).toString(), b(0x15).toString(),
                 ability(if (cart.retailRecord) b(0x16) else u16(p, 0x16)), ability(if (cart.retailRecord) b(0x17) else u16(p, 0x1A)),
-                if (sp * 2 + 2 <= johto.size) u16(johto, sp * 2).toString() else "0",
-                evolutions.member(sp)?.let { e ->
+                if (!form && sp * 2 + 2 <= johto.size) u16(johto, sp * 2).toString() else "0",
+                evolutions.member(sp)?.takeIf { !form }?.let { e ->
                     (0 until e.size / 6).mapNotNull { i ->
                         val m = u16(e, i * 6)
                         val to = u16(e, i * 6 + 4)
@@ -692,15 +700,7 @@ object NdsArt {
         write(dir, cart.dex, sb.toString().encodeToByteArray())
         val pics = Narc(file(f, header, "/a/0/0/4") ?: return)
         for (sp in species) {
-            val pal = palettes(pics.member(sp * 6 + 4)).firstOrNull() ?: continue
-            val chars = ncgrData(pics.member(sp * 6 + 3))?.takeIf { it.size >= 6400 }
-                ?: ncgrData(pics.member(sp * 6 + 2))?.takeIf { it.size >= 6400 } ?: continue
-            val px = unscanPokepic(chars)
-            val img = RomArt.Image(80, 80)
-            for (y in 0 until 80) for (x in 0 until 80) {
-                val v = u8(px, y * 80 + x / 2).let { if (x and 1 == 1) it shr 4 else it and 15 }
-                if (v != 0) img.argb[y * 80 + x] = pal[v]
-            }
+            val img = gen4Front(pics, sp * 6 + 3, sp * 6 + 4) ?: gen4Front(pics, sp * 6 + 2, sp * 6 + 4) ?: continue
             write(dir, "${cart.front}/$sp.png", img.png())
         }
     }
@@ -715,7 +715,8 @@ object NdsArt {
      * cart's move names, and its type chart (HeartGold's triples with Fairy's rows).
      */
     fun readHeartfelt(rom: Path): HeartfeltGold.Data? = withRomFile(rom) { f ->
-        readHgEngine(rom, f, f.read(0, 0x200), HeartfeltGold.LAST_SPECIES, f.read(HeartfeltGold.TYPE_CHART_OFFSET, 0x400))
+        val header = f.read(0, 0x200)
+        readHgEngine(rom, f, header, HeartfeltGold.LAST_SPECIES, f.read(HeartfeltGold.TYPE_CHART_OFFSET, 0x400), hgEngineForms(f, header, HgEngineCart.HEARTFELT))
     }
 
     /** HG Reloaded's tables from its cart ([HgReloaded.Data]): [readHeartfelt]'s, its chart found in its overlay by the first
@@ -727,19 +728,95 @@ object NdsArt {
             ?: return null
         val tables = readHgEngine(rom, f, header, HgReloaded.LAST_SPECIES, overlay.copyOfRange(at, minOf(overlay.size, at + 0x400)))
             ?: return null
-        val triples = file(f, header, "/a/0/2/8")?.let { Narc(it).member(HgReloaded.FORM_TABLE_MEMBER) } ?: return null
-        // (base species, form - its top bit: put back after the battle -, the form's own species id)
-        val forms = (0 until triples.size / 6).associate { i ->
-            ((u16(triples, i * 6) shl 8) or (u16(triples, i * 6 + 2) and 0xFF)) to u16(triples, i * 6 + 4)
+        HgReloaded.Data(tables, hgEngineForms(f, header, HgEngineCart.RELOADED).ifEmpty { return null })
+    }
+
+    /**
+     * An hg-engine cart's forms: (species shl 8 or form) to the form's own species id. HG Reloaded lists them as (species,
+     * form, id) triples, the form's top bit set where it's put back after the battle; Heartfelt Gold's newer engine keeps a row
+     * of [HeartfeltGold.FORMS_A_SPECIES] a species, form 1 first, that bit in the id's own top one, 0 for none.
+     */
+    private fun hgEngineForms(f: FileHandle, header: ByteArray, cart: HgEngineCart): Map<Int, Int> {
+        val table = file(f, header, "/a/0/2/8")?.let { Narc(it).member(HgReloaded.FORM_TABLE_MEMBER) } ?: return emptyMap()
+        if (cart == HgEngineCart.RELOADED) return (0 until table.size / 6).associate { i ->
+            ((u16(table, i * 6) shl 8) or (u16(table, i * 6 + 2) and 0xFF)) to u16(table, i * 6 + 4)
         }
-        HgReloaded.Data(tables, forms)
+        val row = HeartfeltGold.FORMS_A_SPECIES
+        return (0 until table.size / 2).mapNotNull { i ->
+            val id = u16(table, i * 2) and 0x7FFF
+            if (id !in HeartfeltGold.LAST_NATIONAL_SPECIES + 1..HeartfeltGold.LAST_SPECIES) null else (((i / row) shl 8) or (i % row + 1)) to id
+        }.toMap()
+    }
+
+    /** The forms of a cart whose species are numbered as retail's ([DsForms]); null for any other. */
+    fun readForms(rom: Path): DsForms.Data? = withRomFile(rom) { f ->
+        val header = f.read(0, 0x200)
+        val code = asciiString(header, 0x0C, 4)
+        val rev = header[0x1E].toInt() and 0xFF
+        val read: (Long, Int) -> ByteArray? = { off, len -> f.read(off, len) }
+        if (code == BoundlessBlack2.CODE || OriginHeartGold.matches(read)) return null
+        val black = code in setOf("IRBO", "IRAO", "IRBF", "IRAF") && rev == 0 || portIs(code, rev, GameKind.BLACK, GameKind.WHITE)
+        val black2 = (code == "IREO" || code == "IRDO") && rev == 0 || portIs(code, rev, GameKind.BLACK2, GameKind.WHITE2)
+        if (black || black2) {
+            val palettes = if (black2) iconPalettesBlack2 else iconPalettesBlack
+            return DsForms.Data(gen5Forms(Narc(file(f, header, "/a/0/1/6") ?: return null), black2, palettes), gen5 = true)
+        }
+        val platinum = isPlatinum(code, rev)
+        val heartGold = isHgss(code, rev)
+        if (!platinum && !heartGold && !isDiamondPearl(code) || heartGold && HgEngineCart.of(read) != null) return null
+        return DsForms.Data(gen4Forms(f, header, platinum, heartGold), gen5 = false)
+    }
+
+    /**
+     * Black's or Black 2's forms from its [personal] records: a species' has its first form's number at +0x1C, that form's place
+     * among the form pictures at +0x1E and how many it has at +0x20 (0 pictures: Arceus's plates, drawn as itself). The form
+     * pictures come after the species' and the eggs', and Black 2's icon palettes two later than its icons (Black's don't).
+     */
+    private fun gen5Forms(personal: Narc, black2: Boolean, iconPalettes: ByteArray): List<DsForms.Form> {
+        val firstIcon = if (black2) 684 else 651
+        val out = ArrayList<DsForms.Form>()
+        for (species in 1..649) {
+            val p = personal.member(species)?.takeIf { it.size >= 0x38 } ?: continue
+            val first = u16(p, 0x1C)
+            val picture = u16(p, 0x1E)
+            if (first <= 649 || picture == 0) continue
+            for (form in 1 until u8(p, 0x20)) {
+                val own = personal.member(first + form - 1)?.takeIf { it.size == p.size } ?: continue
+                val icon = firstIcon + picture + form
+                val palette = iconPalettes.getOrElse(if (black2) icon + 2 else icon) { 0 }.toInt() and 0xF
+                out += DsForms.Form(species, form, first + form - 1, own, icon, palette, front = icon * 20, frontPalette = icon * 20 + 18)
+            }
+        }
+        return out
+    }
+
+    /** A Gen 4 cart's forms ([DsForms.GEN4]) with its own records (Diamond / Pearl's stop at Wormadam's). */
+    private fun gen4Forms(f: FileHandle, header: ByteArray, platinum: Boolean, heartGold: Boolean): List<DsForms.Form> {
+        val path = when {
+            heartGold -> "/a/0/0/2"
+            platinum -> "/poketool/personal/pl_personal.narc"
+            asciiString(header, 0x0C, 4) == "APAE" -> "/poketool/personal_pearl/personal.narc"
+            else -> "/poketool/personal/personal.narc"
+        }
+        val personal = Narc(file(f, header, path) ?: return emptyList())
+        return DsForms.GEN4.flatMap { s ->
+            (1..s.count).mapNotNull { form ->
+                val own = personal.member(s.record + form)?.takeIf { it.size >= 0x2C } ?: return@mapNotNull null
+                DsForms.Form(
+                    s.species, form, s.record + form, own, s.icon + form, s.palettes[form - 1], front = s.front + form * 2,
+                    frontPalette = (if (heartGold) s.heartGoldPalette else s.palette) + form * s.paletteStep,
+                )
+            }
+        }
     }
 
     /** HeartGold's type chart's first rows: NORMAL on ROCK, NORMAL on STEEL, then FIGHTING's, as { attacker, defender, x10 }. */
     private val CHART_START = byteArrayOf(0, 5, 5, 0, 8, 5, 1, 0, 20, 1, 2, 5)
 
     /** The tables hg-engine keeps in HeartGold's own files, for a build with species to [lastSpecies] and [chart]. */
-    private fun readHgEngine(rom: Path, f: FileHandle, header: ByteArray, lastSpecies: Int, chart: ByteArray): HeartfeltGold.Data? {
+    private fun readHgEngine(
+        rom: Path, f: FileHandle, header: ByteArray, lastSpecies: Int, chart: ByteArray, forms: Map<Int, Int> = emptyMap(),
+    ): HeartfeltGold.Data? {
         val personal = Narc(file(f, header, "/a/0/0/2") ?: return null)
         val types = HashMap<Int, SpeciesTypes>()
         for (id in 1..lastSpecies) {
@@ -776,7 +853,7 @@ object NdsArt {
             val e = if (bank == 0xFF) null else encounters?.member(bank)
             if (e != null && e.size >= 2) rates += listOf(map, u8(e, 0), u8(e, 1))
         }
-        return HeartfeltGold.Data(types, moves, categories, effects, rates.toIntArray())
+        return HeartfeltGold.Data(types, moves, categories, effects, rates.toIntArray(), forms)
     }
 
     /**
@@ -1179,12 +1256,19 @@ object NdsArt {
         val categoryLine: (Int) -> Int = { it },
         val descriptionLine: (Int) -> Int = { it },
         val frontMember: (Int) -> Int = { it * 20 },
-        /** Boundless Black 2's forms by species id ([BoundlessBlack2.Form]): their DEX rows are their moves and machines alone
-         * (no page, evolutions or regional number of their own). */
-        val dexForms: List<BoundlessBlack2.Form> = emptyList(),
+        /** Boundless Black 2's forms ([BoundlessBlack2.Form]), whose ids are their records' numbers, and any other game's
+         * ([DsForms.Form]). */
+        val boundlessForms: List<BoundlessBlack2.Form> = emptyList(),
+        val retailForms: List<DsForms.Form> = emptyList(),
         /** Boundless Black 2's Town Map: one picture 512 wide ([townMapWide]) in place of Black 2's two screens. */
         val wideMap: Boolean = false,
-    )
+    ) {
+        /** The forms' DEX rows: their moves and machines alone (no page, evolutions or regional number of their own). */
+        val dexForms: List<DexForm> get() = boundlessForms.map { DexForm(it.id, it.species, it.id) } + retailForms.map { DexForm(it.id, it.species, it.record) }
+    }
+
+    /** A form's row in a DEX file: its [id], its [species]' text, its numbers and moves at [record] of the cart's archives. */
+    private class DexForm(val id: Int, val species: Int, val record: Int)
 
     private val GEN5_BLACK_FILES = Gen5Files(
         BLACK_ICONS, BLACK_ITEMS, BLACK_DEX, BLACK_FRONT, iconPalettesBlack, itemIconsBlack,
@@ -1257,7 +1341,7 @@ object NdsArt {
             iconNumber = { byId[it]?.icon ?: b.iconNumber(it) },
             dex = BOUNDLESS_DEX, front = BOUNDLESS_FRONT, dexSpecies = listOf(1..649, b.FIRST_NEW_SPECIES..b.LAST_SPECIES),
             categoryLine = b::categoryLine, descriptionLine = b::descriptionLine,
-            frontMember = { byId[it]?.front ?: b.frontMember(it) }, dexForms = forms,
+            frontMember = { byId[it]?.front ?: b.frontMember(it) }, boundlessForms = forms,
             map = BOUNDLESS_MAP, wideMap = true,
         )
     }
@@ -1388,6 +1472,10 @@ object NdsArt {
             val pal = palettes.getOrNull(files.iconPalettes.getOrNull(species)?.toInt() ?: 0) ?: continue
             val icon = icon(narc.member(files.iconBase + 2 * files.iconNumber(species)), pal) ?: continue
             write(dir, "${files.icons}/$species.png", icon.png())
+        }
+        for (form in files.retailForms) {
+            val icon = icon(narc.member(files.iconBase + 2 * form.icon), palettes.getOrNull(form.palette) ?: continue) ?: continue
+            write(dir, "${files.icons}/${form.id}.png", icon.png())
         }
         file(f, header, "/a/0/2/5")?.let { Narc(it) }?.let { items ->
             for ((item, packed) in files.itemIcons) {
@@ -1537,11 +1625,12 @@ object NdsArt {
         }
         val tradePair = evos.indices.filter { s -> evos[s].any { it[0] == 7 } }.takeIf { it.size == 2 }
         val sb = StringBuilder()
-        val formBase = files.dexForms.associate { it.id to it.species }
-        for (species in dexSpecies + files.dexForms.map { it.id }) {
-            val form = species in formBase
-            val line = formBase[species] ?: species
-            val p = personal.member(species) ?: continue
+        val forms = files.dexForms.associateBy { it.id }
+        for (species in dexSpecies + forms.keys) {
+            val form = species in forms
+            val line = forms[species]?.species ?: species
+            val record = forms[species]?.record ?: species
+            val p = personal.member(record) ?: continue
             if (p.size < 0x38) continue
             fun b(o: Int) = u8(p, o)
             fun ability(o: Int) = if (b(o) != 0) abilities.getOrElse(b(o)) { "" } else ""
@@ -1560,7 +1649,7 @@ object NdsArt {
                     val partner = if (m == 7 && tradePair != null) tradePair.first { it != species } else param
                     "$m,$partner,$to"
                 },
-                learnsets.member(species)?.let { l ->
+                learnsets.member(record)?.let { l ->
                     (0 until l.size / 4).asSequence().map { u16(l, it * 4) to u16(l, it * 4 + 2) }
                         .takeWhile { it.first != 0xFFFF }.joinToString(",") { (move, level) -> "$level:$move" }
                 } ?: "",
@@ -1571,8 +1660,9 @@ object NdsArt {
         }
         write(dir, files.dex, sb.toString().encodeToByteArray())
         val pics = Narc(file(f, header, "/a/0/0/4") ?: return)
-        for (species in dexSpecies + formBase.keys) {
-            val first = files.frontMember(species)
+        val fronts = files.retailForms.associate { it.id to it.front }
+        for (species in dexSpecies + forms.keys) {
+            val first = fronts[species] ?: files.frontMember(species)
             val pal = palettes(pics.member(first + 18)).firstOrNull() ?: continue
             val chars = (0..1).firstNotNullOfOrNull { k ->
                 pics.member(first + k)?.takeIf { it.isNotEmpty() }?.let(Gen5Lz::decompress)?.let(::ncgrData)
@@ -1933,6 +2023,7 @@ object NdsArt {
             }
             // Boundless Black 2's added species and its forms have records past retail's (the BOXES tab's stats: DsBoxes).
             val boundless = if (code == BoundlessBlack2.CODE) BoundlessBlack2.data ?: readBoundless(rom) else null
+            val forms = readForms(rom)
             val regional = personal.member(layout.regionalMember)?.takeIf { it.size >= (last + 1) * 2 }
                 ?.let { r -> IntArray(last + 1) { s -> u16(r, s * 2).let { v -> if (v == 999) -1 else v } } } ?: IntArray(0)
             com.pokedaisy.app.companion.data.save.Gen5GameData(
@@ -1941,7 +2032,8 @@ object NdsArt {
                 gameLanguage = when (code[3]) { 'J' -> 1; 'F' -> 3; 'I' -> 4; 'D' -> 5; 'S' -> 7; 'K' -> 8; else -> 2 },
                 layout = layout, levelUp = levelUp, evolutions = evos, movePp = movePp, itemPockets = pockets, regional = regional,
                 tmMoves = gen5TmMoves(f, header) ?: tmMovesBlack,
-                formSpecies = boundless?.let { it::formSpecies },
+                formSpecies = if (boundless != null) boundless::formSpecies else forms?.let { it::formSpecies },
+                formPersonal = forms?.let { it::personal },
                 family = when {
                     Black2Redux.matches(f.cartReader()) -> "redux"
                     BlazeBlack.matches(f.cartReader()) -> "blaze-black"
@@ -2010,6 +2102,7 @@ object NdsArt {
                 else -> listOf("/msgdata/pl_msg.narc", "/poketool/personal/pl_personal.narc", "/poketool/personal/wotbl.narc",
                     "/poketool/personal/evo.narc", "/poketool/waza/pl_waza_tbl.narc")
             }
+            val forms = readForms(rom)
             val abilityBank = if (platinum) 610 else if (dp) 552 else when (code[3]) { 'K' -> 715; 'J' -> 711; else -> 720 }
             val abilities = Narc(file(f, header, files[0]) ?: return null).member(abilityBank)?.let { Gen4Text.lines(it) } ?: return null
             val personal = Narc(file(f, header, files[1]) ?: return null)
@@ -2082,6 +2175,8 @@ object NdsArt {
                     hgss && SacredGold.matches(reader) -> "sacred-gold"
                     else -> com.pokedaisy.app.companion.data.save.RETAIL
                 },
+                formSpecies = forms?.let { it::formSpecies },
+                formPersonal = forms?.let { it::personal },
             )
         }
     }
@@ -2137,6 +2232,7 @@ object NdsArt {
             nationalNumbers = IntArray(last + 1) { HeartfeltGold.nationalOf(it) },
             machineBits = (0..last).map { sp -> machines.copyOfRange(minOf(machines.size, sp * 44), minOf(machines.size, sp * 44 + 44)) },
             hgEngine = true,
+            formSpecies = hgEngineForms(f, header, HgEngineCart.HEARTFELT).let { forms -> { species, form -> forms[(species shl 8) or form] ?: species } },
             hiddenAbilities = hidden?.let { h -> IntArray(last + 1) { sp -> if (sp * 2 + 2 <= h.size) u16(h, sp * 2) else 0 } },
         )
     }
@@ -2241,7 +2337,11 @@ object NdsArt {
         val msg: String, val description: Int, val category: Int, val abilities: Int,
         val zukan: String, val personal: String, val regional: String, val learnsets: String, val evolutions: String,
         val pics: String, val pages: String, val fronts: String,
+        /** The forms' own pictures (pret's otherpoke). */
+        val otherPics: String = "/a/1/1/4",
     )
+
+    private const val PLATINUM_OTHER_PICS = "/poketool/pokegra/pl_otherpoke.narc"
 
     // pret/pokeheartgold: msgdata a/0/2/7 (803 HeartGold's descriptions, 804 SoulSilver's, 816 categories, 720
     // abilities), the dex data a/0/7/4, personal a/0/0/2, the Johto numbers a/1/3/8, wotbl a/0/3/3, evo a/0/3/4, pokegra a/0/0/4.
@@ -2265,13 +2365,13 @@ object NdsArt {
     private val DEX_PLATINUM = DexFiles("/msgdata/pl_msg.narc", 706, 711, 610,
         "/application/zukanlist/zkn_data/zukan_data_gira.narc", "/poketool/personal/pl_personal.narc",
         "/poketool/pl_pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
-        "/poketool/pokegra/pl_pokegra.narc", PLATINUM_DEX, PLATINUM_FRONT)
+        "/poketool/pokegra/pl_pokegra.narc", PLATINUM_DEX, PLATINUM_FRONT, PLATINUM_OTHER_PICS)
 
     /** Renegade Platinum's: Platinum's files, its own pages and pictures under rom-art. */
     private val DEX_RENEGADE = DexFiles("/msgdata/pl_msg.narc", 706, 711, 610,
         "/application/zukanlist/zkn_data/zukan_data_gira.narc", "/poketool/personal/pl_personal.narc",
         "/poketool/pl_pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
-        "/poketool/pokegra/pl_pokegra.narc", RENEGADE_DEX, RENEGADE_FRONT)
+        "/poketool/pokegra/pl_pokegra.narc", RENEGADE_DEX, RENEGADE_FRONT, PLATINUM_OTHER_PICS)
 
     /**
      * The DEX pages ([DexFiles.pages]) and front pictures ([DexFiles.fronts]), all from the cart ([DexFiles] has where):
@@ -2286,7 +2386,7 @@ object NdsArt {
      *   unscrambled as the game does (pokepic.c's UnscanPokepic_PtHGSS: each u16 XORed with an LCG seeded by the
      *   first), 160 x 80 linear 4bpp, two frames side by side; the palette species x 6 + 4.
      */
-    private fun dex(f: FileHandle, header: ByteArray, dir: Path, d: DexFiles) {
+    private fun dex(f: FileHandle, header: ByteArray, dir: Path, d: DexFiles, forms: List<DsForms.Form>) {
         val msg = Narc(file(f, header, d.msg) ?: return)
         val text = msg.member(d.description)?.let { Gen4Text.lines(it) } ?: return
         val category = msg.member(d.category)?.let { Gen4Text.lines(it) } ?: return
@@ -2299,13 +2399,15 @@ object NdsArt {
         val learnsets = Narc(file(f, header, d.learnsets) ?: return)
         val evolutions = Narc(file(f, header, d.evolutions) ?: return)
         val sb = StringBuilder()
-        for (species in 1..493) {
-            val p = personal.member(species) ?: continue
+        // (A form's row: its own numbers, moves and machines under its id, no evolutions or regional number of its own.)
+        for ((id, species, record) in (1..493).map { Triple(it, it, it) } + forms.map { Triple(it.id, it.species, it.record) }) {
+            val form = id != species
+            val p = personal.member(record) ?: continue
             if (p.size < 0x18) continue
             fun b(o: Int) = u8(p, o)
             fun w(arr: ByteArray, i: Int) = if (i * 4 + 4 <= arr.size) u32(arr, i * 4).toInt() else 0
             val cells = listOf(
-                species.toString(),
+                id.toString(),
                 category.getOrElse(species) { "" },
                 text.getOrElse(species) { "" }.replace("\n", "\\n"),
                 w(heights, species).toString(),
@@ -2316,15 +2418,15 @@ object NdsArt {
                 abilities.getOrElse(b(0x16)) { "" }, if (b(0x17) != 0) abilities.getOrElse(b(0x17)) { "" } else "",
                 // Its regional Dex number (0: not in it), its evolutions (method,param,target;...), its level-up moves
                 // (level:move,...) and its TM / HM bits (TM01 .. TM92, HM01 .. HM08, low bit first) as hex.
-                if (species * 2 + 2 <= johto.size) u16(johto, species * 2).toString() else "0",
-                evolutions.member(species)?.let { e ->
+                if (!form && species * 2 + 2 <= johto.size) u16(johto, species * 2).toString() else "0",
+                evolutions.member(species)?.takeIf { !form }?.let { e ->
                     (0 until 7).mapNotNull { i ->
                         if (i * 6 + 6 > e.size) return@mapNotNull null
                         val m = u16(e, i * 6)
                         if (m == 0) null else "$m,${u16(e, i * 6 + 2)},${u16(e, i * 6 + 4)}"
                     }.joinToString(";")
                 } ?: "",
-                learnsets.member(species)?.let { l ->
+                learnsets.member(record)?.let { l ->
                     (0 until l.size / 2).asSequence().map { u16(l, it * 2) }.takeWhile { it != 0xFFFF }
                         .joinToString(",") { "${it shr 9}:${it and 0x1FF}" }
                 } ?: "",
@@ -2335,17 +2437,23 @@ object NdsArt {
         write(dir, d.pages, sb.toString().encodeToByteArray())
         val pics = Narc(file(f, header, d.pics) ?: return)
         for (species in 1..493) {
-            val pal = palettes(pics.member(species * 6 + 4)).firstOrNull() ?: continue
-            val chars = ncgrData(pics.member(species * 6 + 3))?.takeIf { it.size >= 6400 }
-                ?: ncgrData(pics.member(species * 6 + 2))?.takeIf { it.size >= 6400 } ?: continue
-            val px = unscanPokepic(chars)
-            val img = RomArt.Image(80, 80)
-            for (y in 0 until 80) for (x in 0 until 80) {
-                val v = u8(px, y * 80 + x / 2).let { if (x and 1 == 1) it shr 4 else it and 15 }
-                if (v != 0) img.argb[y * 80 + x] = pal[v]
-            }
+            val img = gen4Front(pics, species * 6 + 3, species * 6 + 4) ?: gen4Front(pics, species * 6 + 2, species * 6 + 4) ?: continue
             write(dir, "${d.fronts}/$species.png", img.png())
         }
+        val others = file(f, header, d.otherPics)?.let { Narc(it) } ?: return
+        for (form in forms) gen4Front(others, form.front, form.frontPalette)?.let { write(dir, "${d.fronts}/${form.id}.png", it.png()) }
+    }
+
+    /** A Gen 4 front picture from member [chars] of [pics] in the colours of member [colours]; null when it's empty. */
+    private fun gen4Front(pics: Narc, chars: Int, colours: Int): RomArt.Image? {
+        val pal = palettes(pics.member(colours)).firstOrNull() ?: return null
+        val px = unscanPokepic(ncgrData(pics.member(chars))?.takeIf { it.size >= 6400 } ?: return null)
+        val img = RomArt.Image(80, 80)
+        for (y in 0 until 80) for (x in 0 until 80) {
+            val v = u8(px, y * 80 + x / 2).let { if (x and 1 == 1) it shr 4 else it and 15 }
+            if (v != 0) img.argb[y * 80 + x] = pal[v]
+        }
+        return img
     }
 
     /** pokepic.c's UnscanPokepic_PtHGSS: the first 3200 u16s XORed in turn with an LCG (x 1103515245 + 24691) seeded by

@@ -131,8 +131,16 @@ under `pk_nds_call`'s hook: the core puts the cart's bytes back after every job 
 from 0x01FFC000; left written over, its battle BAG / POKéMON hung; the Gen 5 bag job's arguments sit at 0x01FFEF00 there, `PK_NDS_ITEM5_ARGS_KEPT`), so a job writing past 0x01FFF000 needs that range widened first. docs/DEVELOPMENT.md's "Boundless Black 2".
 **Its forms have species ids of their own** (2026-12-21): an Alolan Pokémon's `species` is its form's personal record (650 .. 709, 1086 on),
 from the record's form bits (`Gen5Config.formSpecies`, in PARTY, BATTLE and BOXES), so its picture, types, stats and moves are the form's. Code that
-compares species or goes to a DEX page asks `baseSpeciesOf` / `nationalOf` first. Only Boundless Black 2: every other Gen 4 / 5 game still shows a
-form as its species (in Black / White a form's record can be 650, the egg icon's id, so the ids need another place there).
+compares species or goes to a DEX page asks `baseSpeciesOf` / `nationalOf` first.
+**So do the other Gen 4 / 5 games' forms** (`DsForms`, 2026-12-21: retail and every hack numbered as retail): the id is worked out,
+`form shl 11 or species` (over every species id of every game, `DsForms.speciesOf` is the way back with no cart read), **not the record's
+number**: in Black / White the first form's record is 650, the egg icon's id. `NdsArt.readForms` reads them from the running cart at start
+(`DsForms.data`), null for the hacks that number forms among their species (Boundless, HG Reloaded, Heartfelt Gold, Origin HeartGold: their own
+`formSpecies`). A form with no personal record of its own (letters, cloaks, seasons, Arceus's types) shows as its species. A form gets a row in
+the DEX file (its own moves, stats and types: `Gen4Dex.ofSpecies`) but no page, number or evolutions, so counts stay the species'. In Gen 5 a form's front picture
+has its icon's number (not two later, as only the icon palettes of Black 2 are). Art
+written before this lacks the forms' pictures: the stamp's " forms" rebuilds it once. The save editor still works out a form's stats
+by its species.
 
 **Boundless Black 2 on the computers and handhelds (2026-12-21, 1.7.2)**: `DsGame::Boundless` in the shared C DS code (`linux/dsperate/boundless.cpp`,
 read from the cart once per load by `ds_companion_cart`, null for every other game). The builds are one table for both: `gamedata/nds/boundless.toml`

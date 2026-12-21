@@ -5286,6 +5286,21 @@ a/0/0/4, icon in a/0/0/7, icon palette, two more words); retail's by the game's 
 Forms with no record of their own (letters, cloaks) show as their species. Found headless by writing form 1 into a party record of the
 Definitive Edition: the party icon, the summary's types and the battle's sprite and struct all turned.
 
+**The forms of the other DS games** (`DsForms`, 2026-12-21; read on every cart below, the battles headless). The form number is block B +
+0x18's top five bits in Gen 4 too. **Gen 5**: Boundless' rule above, by each cart's own records: Black / White (Blaze Black / Volt White alike)
+have 650 .. 667, icon number 651 + sprite + form in a/0/0/7 with the icon palette table's entry of the same number; Black 2 / White 2 (both Redux
+hacks, 251 Edition) 685 .. 708, icon 684 + sprite + form, the palette entry two later. The front picture is a/0/0/4's member icon x 20, its
+colours + 18, in both. A sprite of 0 at + 0x1E (Arceus) or no first record means the form only looks different. The current form in a battle is
+BTL_POKEPARAM + 0x141 in Black and Black 2 as well: three party records rewritten as a Rotom, a Deoxys and a Wormadam in forms 3, 2 and 1, then the
+Battle Subway (Black) and a wild battle at sea (Black 2): the only byte that was each one's number, the types at + 0xF8 their records'.
+**Gen 4**: which species have forms, and where their data is, is in the game's code (pret/pokeplatinum's `Pokemon_GetFormNarcIndex`,
+`PokeIconSpriteIndex`, `BuildPokemonSpriteTemplate`), the same in Diamond / Pearl (Deoxys and Wormadam only), Platinum, HeartGold / SoulSilver and the
+hacks on them: records 496 .. 498 Deoxys, 499 / 500 Wormadam, 501 Giratina, 502 Shaymin, 503 .. 507 Rotom (a hack's own types are in them); icons
+496 .. 498, 529 / 530, 533, 534, 535 .. 539; front pictures in the other forms' archive (`pl_otherpoke.narc`, HeartGold's a/1/1/4), whose palettes
+start four members later in HeartGold (`DsForms.GEN4` has the members). A battler's current form is the low five bits at battleMons + 0x26
+(Rotom's form 3 in a scripted wild battle of Platinum's and HeartGold's). **Heartfelt Gold** keeps its table in a/0/2/8's member 11, as HG
+Reloaded does, but as 1,075 rows of 32 u16, form 1 first: the form's own species id, its top bit set when it's put back after the battle.
+
 **Boundless Black 2, a build the app doesn't know** (`BoundlessFinder`, 2026-12-15, for 1.7.2): `BoundlessBlack2.buildOf` asks
 the kit's builds, then `BUILDS`, then looks the tables up in the cart itself, since every build so far moved them and nothing
 else. All of it or nothing: the chart by its hash, the species words (the one place whose 376 words are the numbers 650 ..
