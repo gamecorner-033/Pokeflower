@@ -130,13 +130,13 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         // Android 12+ BLAST SurfaceView can keep its initial SurfaceControl window crop clamped to the
         // surface's created dimensions when grown larger in-place (e.g. live DSperate 4:3 -> melonDS EXPAND
         // or ORIGINAL -> EXPAND), clipping the right/bottom edge even though the view and buffer resized.
+        // Debounce so dragging the companion panel doesn't recreate the surface on every resize step.
+        removeCallbacks(pendingRenewSurface)
         if (android.os.Build.VERSION.SDK_INT >= 31 &&
             surfaceCreatedW > 0 && surfaceCreatedH > 0 &&
             (w > surfaceCreatedW || h > surfaceCreatedH)
         ) {
-            surfaceCreatedW = 0
-            surfaceCreatedH = 0
-            post { if (isAttachedToWindow) renewSurface() }
+            postDelayed(pendingRenewSurface, 120L)
         }
     }
 
@@ -266,6 +266,16 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
 
     private var surfaceCreatedW = 0
     private var surfaceCreatedH = 0
+    private val pendingRenewSurface = Runnable {
+        if (isAttachedToWindow &&
+            surfaceCreatedW > 0 && surfaceCreatedH > 0 &&
+            (width > surfaceCreatedW || height > surfaceCreatedH)
+        ) {
+            surfaceCreatedW = 0
+            surfaceCreatedH = 0
+            renewSurface()
+        }
+    }
 
     override fun surfaceCreated(holder: android.view.SurfaceHolder) {
         super.surfaceCreated(holder)
@@ -288,9 +298,15 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
     }
 
     override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {
+        removeCallbacks(pendingRenewSurface)
         surfaceCreatedW = 0
         surfaceCreatedH = 0
         super.surfaceDestroyed(holder)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(pendingRenewSurface)
+        super.onDetachedFromWindow()
     }
 
     // The window reports its first draw (and drops Android 12's splash screen) only once every

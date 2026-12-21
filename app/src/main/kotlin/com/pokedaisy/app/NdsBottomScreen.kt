@@ -77,7 +77,6 @@ object NdsBottomFrame {
         held = false
         bottomNeededSent = null
         bottomRenderedThisFrame = false
-        hasFrame = false
     }
 
     /** Emu thread, before the core frees its buffer. */
@@ -87,7 +86,6 @@ object NdsBottomFrame {
         held = false
         bottomNeededSent = null
         bottomRenderedThisFrame = false
-        hasFrame = false
     }
 
     /** DS LAYOUT's transition hold (EmulatorEngine.dsHold): the last frame stays, new ones aren't taken, and taps don't
@@ -105,7 +103,6 @@ object NdsBottomFrame {
         bottomRenderedThisFrame = visible
         if (!visible) {
             fresh = false
-            hasFrame = false
         }
     }
 
