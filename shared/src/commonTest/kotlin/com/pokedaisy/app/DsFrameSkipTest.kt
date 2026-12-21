@@ -148,4 +148,15 @@ class DsFrameSkipTest {
         step(false)
         assertEquals(List(6) { true }, List(6) { step(false) })
     }
+
+    /** Power saving on a slow device: the audio never comes back, and one picture in three for good looked far worse. */
+    @Test fun audioThatStaysLowStopsSkippingAfterAWhile() {
+        val s = DsFrameSkip()
+        repeat(DsFrameSkip.LOW_AUDIO_FRAMES + 2) { s.plan(true) }
+        assertTrue((1..300).all { s.plan(true).first })
+        // Made up once: the next burst gets its skips again.
+        s.plan(false)
+        s.plan(true)
+        assertEquals(listOf(false, false, true), List(3) { s.plan(true).first })
+    }
 }
