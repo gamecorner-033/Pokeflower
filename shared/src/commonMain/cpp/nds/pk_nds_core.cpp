@@ -180,34 +180,45 @@ extern "C" uint32_t pk_nds_bottom_changes(void)
 extern "C" bool pk_nds_set_top_out(uint32_t* dst, size_t capBytes)
 {
 #ifdef PK_NDS_MULTI_CORE
-    if (up.load(std::memory_order_relaxed) == PK_NDS_CORE_DSPERATE) return pk_ndsd_set_top_out(dst, capBytes);
-#else
-    (void) dst;
-    (void) capBytes;
-#endif
+    int c = up.load(std::memory_order_relaxed);
+    if (c == PK_NDS_CORE_DSPERATE) return pk_ndsd_set_top_out(dst, capBytes);
+    if (c == PK_NDS_CORE_MELONDS) return pk_ndsm_set_top_out(dst, capBytes);
     return false;
+#else
+    return pk_ndsm_set_top_out(dst, capBytes);
+#endif
 }
 
 extern "C" bool pk_nds_used_top_out(void)
 {
 #ifdef PK_NDS_MULTI_CORE
-    if (up.load(std::memory_order_relaxed) == PK_NDS_CORE_DSPERATE) return pk_ndsd_used_top_out();
-#endif
+    int c = up.load(std::memory_order_relaxed);
+    if (c == PK_NDS_CORE_DSPERATE) return pk_ndsd_used_top_out();
+    if (c == PK_NDS_CORE_MELONDS) return pk_ndsm_used_top_out();
     return false;
+#else
+    return pk_ndsm_used_top_out();
+#endif
 }
 
 extern "C" void pk_nds_sync_top(void)
 {
 #ifdef PK_NDS_MULTI_CORE
-    if (up.load(std::memory_order_relaxed) == PK_NDS_CORE_DSPERATE) pk_ndsd_sync_top();
+    int c = up.load(std::memory_order_relaxed);
+    if (c == PK_NDS_CORE_DSPERATE) pk_ndsd_sync_top();
+    else if (c == PK_NDS_CORE_MELONDS) pk_ndsm_sync_top();
+#else
+    pk_ndsm_sync_top();
 #endif
 }
 
 extern "C" void pk_nds_set_bottom_needed(bool needed)
 {
 #ifdef PK_NDS_MULTI_CORE
-    if (up.load(std::memory_order_relaxed) == PK_NDS_CORE_DSPERATE) pk_ndsd_set_bottom_needed(needed);
+    int c = up.load(std::memory_order_relaxed);
+    if (c == PK_NDS_CORE_DSPERATE) pk_ndsd_set_bottom_needed(needed);
+    else if (c == PK_NDS_CORE_MELONDS) pk_ndsm_set_bottom_needed(needed);
 #else
-    (void) needed;
+    pk_ndsm_set_bottom_needed(needed);
 #endif
 }

@@ -1,18 +1,20 @@
 diff --git a/src/GPU.cpp b/src/GPU.cpp
-index e1c7ddc4..95a6b4e2 100644
+index e1c7ddc4..6eb0c3fd 100644
 --- a/src/GPU.cpp
 +++ b/src/GPU.cpp
-@@ -884,14 +884,16 @@ void GPU::StartHBlank(u32 line) noexcept
+@@ -884,26 +884,30 @@ void GPU::StartHBlank(u32 line) noexcept
      {
          // draw
          // note: this should start 48 cycles after the scanline start
 -        if (line < 192)
 +        // PokeDaisy: a skipped frame draws only while a capture needs the picture.
 +        bool draw = !(SkipDraw && SkippingFrame) || (GPU2D_A.CaptureCnt & (1u << 31));
++        bool drawB = draw && !(SkipBottomDraw && (NDS.PowerControl9 & (1u << 15)));
 +        if (line < 192 && draw)
          {
              GPU2D_Renderer->DrawScanline(line, &GPU2D_A);
-             GPU2D_Renderer->DrawScanline(line, &GPU2D_B);
+-            GPU2D_Renderer->DrawScanline(line, &GPU2D_B);
++            if (drawB) GPU2D_Renderer->DrawScanline(line, &GPU2D_B);
          }
  
          // sprites are pre-rendered one scanline in advance
@@ -20,8 +22,11 @@ index e1c7ddc4..95a6b4e2 100644
 +        if (line < 191 && draw)
          {
              GPU2D_Renderer->DrawSprites(line+1, &GPU2D_A);
-             GPU2D_Renderer->DrawSprites(line+1, &GPU2D_B);
-@@ -901,9 +903,10 @@ void GPU::StartHBlank(u32 line) noexcept
+-            GPU2D_Renderer->DrawSprites(line+1, &GPU2D_B);
++            if (drawB) GPU2D_Renderer->DrawSprites(line+1, &GPU2D_B);
+         }
+ 
+         NDS.CheckDMAs(0, 0x02);
      }
      else if (VCount == 215)
      {
@@ -33,7 +38,7 @@ index e1c7ddc4..95a6b4e2 100644
      {
          GPU2D_Renderer->DrawSprites(0, &GPU2D_A);
          GPU2D_Renderer->DrawSprites(0, &GPU2D_B);
-@@ -1014,6 +1017,10 @@ void GPU::StartScanline(u32 line) noexcept
+@@ -1014,6 +1018,10 @@ void GPU::StartScanline(u32 line) noexcept
      {
          if (VCount == 192)
          {
@@ -45,10 +50,10 @@ index e1c7ddc4..95a6b4e2 100644
              // and games might already start to modify texture memory.
              // That doesn't matter for us because we cache the entire
 diff --git a/src/GPU.h b/src/GPU.h
-index fd5ad820..0dd4f3ce 100644
+index fd5ad820..029c06be 100644
 --- a/src/GPU.h
 +++ b/src/GPU.h
-@@ -698,6 +698,23 @@ private:
+@@ -698,6 +698,26 @@ private:
  
      bool RunFIFO = false;
  
@@ -63,6 +68,9 @@ index fd5ad820..0dd4f3ce 100644
 +    bool SkipDraw = false;
 +    bool SkipDrawNext = false;
 +    bool SkippingFrame = false;
++    // PokeDaisy: host sets true when no bottom screen view is visible, skipping Engine B scanline/sprite rendering
++    // while Engine A drives the top screen (PowerControl9 bit 15). Not hardware state; never saved.
++    bool SkipBottomDraw = false;
 +    // PokeDaisy (pk_nds_wide.cpp): called as line 192 starts, before VBlank's IRQ and DMAs - the game's VBlank handler
 +    // then sets the next frame's registers, palettes and sprites - so the host reads what this frame was drawn with.
 +    void (*VisibleEndHook)(GPU& gpu, void* user) = nullptr;

@@ -259,9 +259,13 @@ struct Gl {
     int screenTexNext = 0;
     GLuint planTex = 0;
     int planW = 0, planH = 0;
+    std::vector<uint32_t> planShadow;
+    int planShadowX0 = 0, planShadowY0 = 0, planShadowW = 0, planShadowH = 0;
+    bool planShadowValid = false;
     GLuint copyFbo = 0, copyTex = 0;
     GLuint pbo[2] = {};
     bool pboFull[2] = {};
+    bool pboHasBottom[2] = {};
     int pboNext = 0;
     GLint uWin = -1, uFlip = -1, u3DView = -1, u3DScale = -1, uPlanRect = -1, uBoth = -1, uBackdrop = -1, uBlend = -1, uFx = -1;
 
@@ -538,6 +542,7 @@ bool ensureCompositor()
     }
     glBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
     gl.pboFull[0] = gl.pboFull[1] = false;
+    gl.pboHasBottom[0] = gl.pboHasBottom[1] = false;
     return true;
 }
 
@@ -551,9 +556,14 @@ void dropCompositor()
     if (gl.copyFbo) glDeleteFramebuffers(1, &gl.copyFbo);
     glDeleteBuffers(2, gl.pbo);
     gl.prog = gl.vao = gl.vbo = gl.planTex = gl.copyTex = gl.copyFbo = 0;
+    gl.planW = gl.planH = 0;
+    gl.planShadow.clear();
+    gl.planShadowValid = false;
     gl.screenTex[0] = gl.screenTex[1] = 0;
     gl.screenTexNext = 0;
     gl.pbo[0] = gl.pbo[1] = 0;
+    gl.pboFull[0] = gl.pboFull[1] = false;
+    gl.pboHasBottom[0] = gl.pboHasBottom[1] = false;
 }
 
 #ifdef __ANDROID__
@@ -905,7 +915,8 @@ bool pk_nds_gl_frame(NDS* nds, int x, int y, int w, int h, uint32_t* top, uint32
     glBindTexture(GL_TEXTURE_2D, gl.screenTex[gl.screenTexNext]);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256 * 3 + 1, 192, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, gpu.Framebuffer[fb][0].get());
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 192, 256 * 3 + 1, 192, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, gpu.Framebuffer[fb][1].get());
+    if (bottom)
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 192, 256 * 3 + 1, 192, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, gpu.Framebuffer[fb][1].get());
     // Its 3D.
     const GLRenderer::View& v = gl.shownView;
     glActiveTexture(GL_TEXTURE1);
@@ -925,11 +936,36 @@ bool pk_nds_gl_frame(NDS* nds, int x, int y, int w, int h, uint32_t* top, uint32
             gl.planW = std::max(pw, gl.planW);
             gl.planH = std::max(ph, gl.planH);
             glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, gl.planW, gl.planH, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+            gl.planShadowValid = false;
         }
-        glPixelStorei(GL_UNPACK_ROW_LENGTH, plan.stride);
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, pw, ph, GL_RGBA, GL_UNSIGNED_BYTE,
-            plan.px + (ptrdiff_t) py0 * plan.stride + px0);
-        glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+        const size_t rowBytes = (size_t) pw * sizeof(uint32_t);
+        const size_t totalWords = (size_t) pw * ph;
+        bool same = gl.planShadowValid && gl.planShadowW == pw && gl.planShadowH == ph &&
+            gl.planShadowX0 == px0 && gl.planShadowY0 == py0 && gl.planShadow.size() == totalWords;
+        if (same) {
+            const uint32_t* shadow = gl.planShadow.data();
+            for (int r = 0; r < ph; r++) {
+                const uint32_t* src = plan.px + (ptrdiff_t) (py0 + r) * plan.stride + px0;
+                if (memcmp(shadow + (size_t) r * pw, src, rowBytes) != 0) {
+                    same = false;
+                    break;
+                }
+            }
+        }
+        if (!same) {
+            gl.planShadow.resize(totalWords);
+            uint32_t* shadow = gl.planShadow.data();
+            for (int r = 0; r < ph; r++) {
+                const uint32_t* src = plan.px + (ptrdiff_t) (py0 + r) * plan.stride + px0;
+                memcpy(shadow + (size_t) r * pw, src, rowBytes);
+            }
+            gl.planShadowX0 = px0;
+            gl.planShadowY0 = py0;
+            gl.planShadowW = pw;
+            gl.planShadowH = ph;
+            gl.planShadowValid = true;
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, pw, ph, GL_RGBA, GL_UNSIGNED_BYTE, shadow);
+        }
         glUniform4i(gl.uPlanRect, px0, py0, pw, ph);
         glUniform3i(gl.uBackdrop, (GLint) (plan.backdrop & 0x3F), (GLint) ((plan.backdrop >> 8) & 0x3F),
             (GLint) ((plan.backdrop >> 16) & 0x3F));
@@ -939,22 +975,27 @@ bool pk_nds_gl_frame(NDS* nds, int x, int y, int w, int h, uint32_t* top, uint32
         glUniform4i(gl.uPlanRect, 0, 0, 0, 0);
     }
 
-    // Both screens at 1x, read back while the next frame is made; the last one's copy into [top] / [bottom].
+    // 1x readback (both screens when bottom is needed, top screen only when hidden), pipelined via 2 PBOs.
+    const bool wantBottom = bottom != nullptr;
+    const int readH = wantBottom ? H * 2 : H;
     glBindFramebuffer(GL_FRAMEBUFFER, gl.copyFbo);
     const GLenum copyAtt = GL_COLOR_ATTACHMENT0;
     glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &copyAtt);
-    glViewport(0, 0, W, H * 2);
-    compose(0, 0, W, H * 2, false, true);
+    glViewport(0, 0, W, readH);
+    compose(0, 0, W, (float) readH, false, wantBottom);
     int prev = gl.pboNext ^ 1;
     glBindBuffer(GL_PIXEL_PACK_BUFFER, gl.pbo[gl.pboNext]);
-    glReadPixels(0, 0, W, H * 2, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glReadPixels(0, 0, W, readH, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     gl.pboFull[gl.pboNext] = true;
+    gl.pboHasBottom[gl.pboNext] = wantBottom;
     if (gl.pboFull[prev]) {
+        const bool prevHasBottom = gl.pboHasBottom[prev];
+        const size_t mapBytes = (size_t) W * (prevHasBottom ? H * 2 : H) * 4;
         glBindBuffer(GL_PIXEL_PACK_BUFFER, gl.pbo[prev]);
-        auto* px = (const uint32_t*) glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, W * H * 2 * 4, GL_MAP_READ_BIT);
+        auto* px = (const uint32_t*) glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, mapBytes, GL_MAP_READ_BIT);
         if (px) {
             if (top) memcpy(top, px, W * H * 4);
-            if (bottom) memcpy(bottom, px + W * H, W * H * 4);
+            if (bottom && prevHasBottom) memcpy(bottom, px + W * H, W * H * 4);
         }
         glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
     }

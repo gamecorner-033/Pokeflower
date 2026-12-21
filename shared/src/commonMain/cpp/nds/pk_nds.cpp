@@ -94,6 +94,11 @@ struct Ds {
     u32 keys = 0;
     u32 top[PK_NDS_W * PK_NDS_H] {};
     u32 bottom[PK_NDS_W * PK_NDS_H] {};
+    u32* topOut = nullptr;                   // optional caller-owned RGBA output buffer (zero-copy SW mode)
+    size_t topOutCap = 0;
+    bool usedTopOut = false;
+    bool topStale = false;                   // true while ds->top lags behind the last SW frame written to topOut
+    bool bottomNeeded = true;                // false lets melonDS skip Engine B when no bottom view is visible
     std::vector<s16> audio;
     int audioFrames = 0;
     int sampleRate = 48000;
@@ -430,6 +435,8 @@ void pk_ndsm_deinit(void)
     framesSinceStart = 0;
     badJumpLines = 0;
     if (!ds) return;
+    ds->usedTopOut = false;
+    ds->topStale = false;
     if (ds->nds) {
         pk_nds_call_cancel(ds->nds, ds->field);
         pk_ndsm_flush_save();
@@ -521,6 +528,12 @@ static void runFrame(bool flushSave, bool releaseMemLock)
     ds->drawn = draw;
     nds->GPU.SkipDraw = !draw;
     nds->GPU.SkipDrawNext = !drawNext;
+    // Skip Engine B scanline/sprite rendering when no bottom view is visible and we're in a steady lit scene.
+    const bool needBottom = ds->bottomNeeded
+        || (ds->fieldBits & (PK_NDS_FIELD_MENU | PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_DARK_TOP | PK_NDS_FIELD_DARK_BOTTOM)) != 0
+        || (nds->PowerControl9 & (1u << 15)) == 0
+        || (nds->GPU.GPU2D_B.DispCnt & 0x30000u) == 0;
+    nds->GPU.SkipBottomDraw = !needBottom;
     // EXPAND: another area's map chunk keeps its props to itself for the frame (pk_nds_field_foreign_props)
     // Only from the field (the last frame's read): a battle or a menu app may have freed the map chunks.
     if (ds->wide && (ds->fieldBits & PK_NDS_FIELD_SCREEN) && !(ds->fieldBits & (PK_NDS_FIELD_MENU | PK_NDS_FIELD_BATTLE)))
@@ -537,9 +550,13 @@ static void runFrame(bool flushSave, bool releaseMemLock)
     pk_nds_field_foreign_props(ds->field, mainRead32, mainWrite32, 0);
     int fb = nds->GPU.FrontBuffer;
     // GPU mode: the framebuffers hold the 2D lines for the compositor; the screens come from it (below).
+    ds->usedTopOut = false;
     if (draw && !gpu) {
-        convert(nds->GPU.Framebuffer[fb][0].get(), ds->top);
-        convert(nds->GPU.Framebuffer[fb][1].get(), ds->bottom);
+        u32* topDst = (ds->topOut && ds->topOutCap >= sizeof(ds->top)) ? ds->topOut : ds->top;
+        convert(nds->GPU.Framebuffer[fb][0].get(), topDst);
+        ds->usedTopOut = (topDst == ds->topOut);
+        ds->topStale = ds->usedTopOut;
+        if (needBottom) convert(nds->GPU.Framebuffer[fb][1].get(), ds->bottom);
     }
 #ifdef PK_NDS_GL
     // A display capture of the 3D on the next frame (the game arms it in VBlank: two screens of 3D, motion blur) makes
@@ -608,7 +625,8 @@ static void runFrame(bool flushSave, bool releaseMemLock)
         // The top screen is read back every frame, EXPAND or not: the field read (a dark top screen), the frame
         // buffer, screenshots and the DS transition hold all read [top].
         ds->presented = pk_nds_gl_frame(nds, win ? ds->winX : 0, win ? ds->winY : 0, win ? ds->winW : PK_NDS_W,
-            win ? ds->winH : PK_NDS_H, ds->top, ds->bottom);
+            win ? ds->winH : PK_NDS_H, ds->top, needBottom ? ds->bottom : nullptr);
+        ds->topStale = false;
         // The copy as melonDS's own frames are (0xAARRGGBB), for EXPAND's checks on the next frame. convert() swaps
         // red and blue both ways. Only needed while EXPAND is on (pk_ndsm_wide_enable converts immediately on enable).
         if (ds->wide) convert(ds->top, ds->topArgb);
@@ -628,6 +646,35 @@ void pk_nds_set_mem_lock(void (*lock)(void), void (*unlock)(void))
 
 uint32_t* pk_ndsm_top(void) { return ds ? ds->top : nullptr; }
 uint32_t* pk_ndsm_bottom(void) { return ds ? ds->bottom : nullptr; }
+
+bool pk_ndsm_set_top_out(uint32_t* dst, size_t capBytes)
+{
+    if (!ds) return false;
+    if (dst && capBytes < sizeof(ds->top)) return false;
+    ds->topOut = dst;
+    ds->topOutCap = dst ? capBytes : 0;
+    ds->usedTopOut = false;
+    return true;
+}
+
+bool pk_ndsm_used_top_out(void)
+{
+    return ds && ds->usedTopOut;
+}
+
+void pk_ndsm_sync_top(void)
+{
+    if (!ds || !ds->topStale || !ds->nds) return;
+    int fb = ds->nds->GPU.FrontBuffer;
+    const u32* src = ds->nds->GPU.Framebuffer[fb][0].get();
+    if (src) convert(src, ds->top);
+    ds->topStale = false;
+}
+
+void pk_ndsm_set_bottom_needed(bool needed)
+{
+    if (ds) ds->bottomNeeded = needed;
+}
 
 int pk_ndsm_read_audio(int16_t* out, int maxFrames)
 {
@@ -773,6 +820,8 @@ static bool loadStateBytes(const u8* data, size_t len, bool keepSave)
     pk_nds_field_reset_wild();
     crashFrames = 0;
     framesSinceStart = 0;
+    ds->usedTopOut = false;
+    ds->topStale = false;
     if (!keepSave) {
         // The state put its save memory back: the file follows, as on the GBA.
         ds->battery.update(ds->nds->GetNDSSave(), ds->nds->GetNDSSaveLength());
@@ -913,7 +962,9 @@ int pk_ndsm_field_bits(void)
     bits |= pk_nds_field_screen_touch(ds->field, bits, ds->nds->GPU.GPU2D_A.DispCnt);   // the intro's naming screen
     // The top screen blank and the touch screen showing something (the main menu's CONTINUE, a question asked down
     // there): the touch screen is what there is to see - off the overworld and battles (pk_nds_field_screen_bits).
-    const bool darkTop = oneColour(ds->top), darkBottom = oneColour(ds->bottom);
+    const u32* topPx = (ds->topStale && ds->topOut) ? ds->topOut : ds->top;
+    const bool darkTop = oneColour(topPx);
+    const bool darkBottom = (ds->nds->GPU.GPU2D_B.DispCnt & 0x30000u) == 0 || oneColour(ds->bottom);
     bits = pk_nds_field_screen_bits(bits, darkTop, darkBottom);
     // A menu screen's closing fade (black after it was lit): keep the X menu it came from (pk_nds_field_keep_start_menu).
     if (!(bits & PK_NDS_FIELD_MENU)) ds->menuLitFrames = 0;

@@ -1889,11 +1889,94 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
         wide.cx1 = W3D + wide.needR;
         wide.cy0 = -wide.needT;
         wide.cy1 = H3D + wide.needB;
+        const bool anyOverlay = compose.count > 0 || compose.weather;
+        bool anyFullOverlay = false;
+        for (int i = 0; i < compose.count; i++) anyFullOverlay |= compose.layers[i].full;
+        constexpr u32 kPlan3D = PK_NDS_PLAN_3D << 24;
         for (int y = wide.cy0; y < wide.cy1; y++) {
             u32* row = &wide.out[(size_t) (y + MY) * OW + MX];   // row[x], x from -MX
-            if (y >= 0 && y < H3D && !planning) {
+            const bool inY = y >= 0 && y < H3D;
+            if (inY && !planning) {
                 const u32* src = top + y * W3D;
                 for (int x = 0; x < W3D; x++) row[x] = toRgba(src[x]);
+            }
+            // Fast path A: planning + 3D on top (no battle background).
+            if (threeDOnTop && planning && !battleBg) {
+                if (!anyOverlay) {
+                    if (!inY) {
+                        std::fill_n(row + wide.cx0, wide.cx1 - wide.cx0, kPlan3D);
+                    } else {
+                        if (!blackL[y]) {
+                            std::fill_n(row + wide.cx0, -wide.cx0, kPlan3D);
+                        } else {
+                            for (int x = wide.cx0; x < 0; x++) {
+                                int ex = ((x % 2) + 2) % 2;
+                                row[x] = PK_NDS_PLAN_SCREEN << 24 | (u32) (ex & 0xFF) | (u32) y << 8;
+                            }
+                        }
+                        if (!blackR[y]) {
+                            std::fill_n(row + W3D, wide.cx1 - W3D, kPlan3D);
+                        } else {
+                            for (int x = W3D; x < wide.cx1; x++) {
+                                int ex = W3D - 2 + (x - (W3D - 2)) % 2;
+                                row[x] = PK_NDS_PLAN_SCREEN << 24 | (u32) (ex & 0xFF) | (u32) y << 8 | (u32) (ex >> 8) << 16;
+                            }
+                        }
+                    }
+                    continue;
+                }
+                if (!compose.weather && !anyFullOverlay) {
+                    if (!inY) {
+                        std::fill_n(row + wide.cx0, wide.cx1 - wide.cx0, kPlan3D);
+                    } else {
+                        if (!blackL[y]) {
+                            bool blend = true;
+                            u16 o = overlayPixel(compose, -1, y, &blend);
+                            u32 pv = !o ? kPlan3D : blend ? (PK_NDS_PLAN_3D_OVER << 24 | widen(o))
+                                : ((compose.finish(widen(o)) & 0xFFFFFFu) | PK_NDS_PLAN_COLOR << 24);
+                            std::fill_n(row + wide.cx0, -wide.cx0, pv);
+                        } else {
+                            for (int x = wide.cx0; x < 0; x++) {
+                                int ex = ((x % 2) + 2) % 2;
+                                row[x] = PK_NDS_PLAN_SCREEN << 24 | (u32) (ex & 0xFF) | (u32) y << 8;
+                            }
+                        }
+                        if (!blackR[y]) {
+                            bool blend = true;
+                            u16 o = overlayPixel(compose, W3D, y, &blend);
+                            u32 pv = !o ? kPlan3D : blend ? (PK_NDS_PLAN_3D_OVER << 24 | widen(o))
+                                : ((compose.finish(widen(o)) & 0xFFFFFFu) | PK_NDS_PLAN_COLOR << 24);
+                            std::fill_n(row + W3D, wide.cx1 - W3D, pv);
+                        } else {
+                            for (int x = W3D; x < wide.cx1; x++) {
+                                int ex = W3D - 2 + (x - (W3D - 2)) % 2;
+                                row[x] = PK_NDS_PLAN_SCREEN << 24 | (u32) (ex & 0xFF) | (u32) y << 8 | (u32) (ex >> 8) << 16;
+                            }
+                        }
+                    }
+                    continue;
+                }
+                // Full-layer or weather overlay: pre-decode full rows once per scanline before the x loop.
+                if (anyFullOverlay) {
+                    for (int i = 0; i < compose.count; i++) {
+                        Compose::Layer& l = compose.layers[i];
+                        if (!l.full) continue;
+                        int by = (y + l.sy) & (l.h - 1);
+                        if (!l.rowDone[by]) {
+                            decodeRow(nds, l, by, &l.rows[(size_t) by * l.w]);
+                            l.rowDone[by] = 1;
+                        }
+                    }
+                }
+            }
+            // Fast path B: pre-filter crossing sprites overlapping this scanline once per row.
+            const Crossing* rowCross[128];
+            int numRowCross = 0;
+            if (battleBg && numCrossing > 0) {
+                for (int i = 0; i < numCrossing; i++) {
+                    const Crossing& o = crossing[i];
+                    if (y >= o.y && y < o.y + o.h) rowCross[numRowCross++] = &o;
+                }
             }
             // GPU mode: what the compositor does there (pk_nds_wide.h's PK_NDS_PLAN_*) - colours it takes as they are,
             // the screen's own pixels where the margin repeats them, the 3D (and the 2D blended over it) to put together.
@@ -1903,7 +1986,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                 return PK_NDS_PLAN_SCREEN << 24 | (u32) (sx & 0xFF) | (u32) sy << 8 | (u32) (sx >> 8) << 16;
             };
             auto margin = [&](int x) {
-                if (y >= 0 && y < H3D && (x < 0 ? blackL[y] : x >= W3D && blackR[y])) {
+                if (inY && (x < 0 ? blackL[y] : x >= W3D && blackR[y])) {
                     // The screen's own edge pixels as shown (brightness and fades included), the last two repeated so
                     // a dithered band (the field menu's bar) keeps its pattern.
                     int ex = x < 0 ? ((x % 2) + 2) % 2 : W3D - 2 + (x - (W3D - 2)) % 2;
@@ -1916,15 +1999,15 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                     u32 obj = 0;
                     int objPrio = 4;
                     bool objSemi = false;
-                    for (int i = 0; i < numCrossing && !obj; i++) {
-                        const Crossing& o = crossing[i];
-                        if (x < o.x || x >= o.x + o.w || y < o.y || y >= o.y + o.h) continue;
+                    for (int i = 0; i < numRowCross && !obj; i++) {
+                        const Crossing& o = *rowCross[i];
+                        if (x < o.x || x >= o.x + o.w) continue;
                         obj = objPixel(nds, o.a0, o.a1, o.a2, o.w, o.h, x - o.x, y - o.y) & 0xFFFF;
                         objPrio = o.prio;
                         objSemi = ((o.a0 >> 10) & 3) == 1;
                     }
                     int side = x < 0 ? 0 : 1;
-                    if (y >= 0 && y < H3D && carry[side][y]) {
+                    if (inY && carry[side][y]) {
                         int d = side ? x - (W3D - 1) : -x;   // 1 = the first column past the screen
                         int t = capW[side][y];
                         int k = std::min(y - runTop[side][y], runBottom[side][y] - y);   // rows from the box's top / bottom
@@ -1940,7 +2023,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                         }
                         // Past the box's end: the scene, as anywhere else in the margin.
                     }
-                    u16 c = y >= 0 && y < H3D ? marginBgPixel(nds, unitA, x + bgx, y + bgy) : 0;
+                    u16 c = inY ? marginBgPixel(nds, unitA, x + bgx, y + bgy) : 0;
                     // The background, else the backdrop (its palette's colour 0), or a sprite over it - under the
                     // battle's 3D where it's drawn: its Pokemon slide in from past the screen's sides too.
                     u32 under = bg6(c ? c : bd);
@@ -1968,9 +2051,9 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                 }
                 if (threeDOnTop && planning) {
                     bool blend = true;
-                    u16 o = compose.count || compose.weather ? overlayPixel(compose, x, y, &blend) : 0;
+                    u16 o = anyOverlay ? overlayPixel(compose, x, y, &blend) : 0;
                     // (A sheet drawn over the 3D as it is: its colour through the master brightness, as composed() puts it.)
-                    row[x] = !o ? PK_NDS_PLAN_3D << 24
+                    row[x] = !o ? kPlan3D
                         : blend ? PK_NDS_PLAN_3D_OVER << 24 | widen(o)
                         : color(compose.finish(widen(o)));
                     return;
@@ -1978,7 +2061,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                 row[x] = threeDOnTop ? composed(compose, x, y, marginPixel(x, y)) : color(off);
             };
             for (int x = wide.cx0; x < 0; x++) margin(x);
-            if (y < 0 || y >= H3D)
+            if (!inY)
                 for (int x = 0; x < W3D; x++) margin(x);
             for (int x = W3D; x < wide.cx1; x++) margin(x);
         }
