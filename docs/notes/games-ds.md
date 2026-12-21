@@ -242,3 +242,10 @@ types only; Gen 5: the running proc is the battle overlay's with its work NULL (
 (`gen4WithPersonality`). Only `ShinyOdds.DS_VERIFIED` carts (code + revision), each proven headless by a live harness driving nds_dump
 frame by frame (new games for Platinum / HG / SS: a field script gives a Pokémon and starts a wild battle). `DsShinyOddsTest` over the
 `*_shiny_window` fixtures.
+
+**Gen 5 jobs and a zone's own event check** (`pk_nds_call.cpp`'s `gen5CheckOk`): a job stands in for the GameSystem's event
+check (+0x10) for one frame. Some zones put a wrapper there that calls the field's own check (Black 2's `0x02181CB1` on Village
+Bridge's outside, zone 255), so a job that only took `Gen5Fns.eventCheck` refused PC, FLY and the rest there (Boundless Black 2
+Definitive, 1.7.2-beta.6; retail the same). The wrapper is told by its code (its BL at +0x14 lands on the field's check), and every
+job puts back the check it found, never `eventCheck` by default. Headless: `action 3 0 255` (FLY's job to a zone with no FLY spot
+lands in the trees, fine for this), then `action 1`.
