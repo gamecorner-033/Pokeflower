@@ -50,7 +50,7 @@ Anything your save already has (an item you picked up, a gift you got, a Pokémo
 
 Hunting for the rare one on a route? Pin it, and the next Pokémon you meet that way there is that one.
 
-- Every row under `GRASS / CAVE`, `SURFING`, `ROCK SMASH` and the three rods has a `PIN` button. Tap it on the Pokémon you want.
+- Every row under `GRASS / CAVE`, `SURFING`, `ROCK SMASH` and the three rods has a `PIN` button. Tap it on the Pokémon you want. In Heart and Soul the trees use the rock smash list too, so its heading is `HEADBUTT / ROCK SMASH`.
 - Meet it the way its list says: walk into the grass (or the cave), surf, smash a rock or fish. Your next encounter that way is the pinned Pokémon, at a level between the lowest and the highest it has that way on this map.
 - A fishing pin works with any rod. If the Pokémon only bites on one rod, a different rod still catches it. Its level is between the lowest and the highest it has on any rod here. Everything else about it is up to the game: its nature, its stats, whether it's shiny.
 - A pin is good for one battle, and you can have one pin at a time. It comes off as your next wild battle starts, whichever way you met it, and the next encounter is the area's usual mix again. Pin again for another one.

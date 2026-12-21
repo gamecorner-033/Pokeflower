@@ -747,6 +747,7 @@ internal fun kitBuildGuideTables(t: KitNode, base: GuideTables?): GuideTables {
         nightWild = t.ref("nightWild", b.nightWild, true, null),
         timeOfDayWild = t.ref("timeOfDayWild", b.timeOfDayWild, true, null),
         trainerIdVar = t.bool("trainerIdVar", b.trainerIdVar, null),
+        rockSmashHeadbutt = t.bool("rockSmashHeadbutt", b.rockSmashHeadbutt, null),
         learnsetStride = t.int("learnsetStride", b.learnsetStride, null),
     )
 }
