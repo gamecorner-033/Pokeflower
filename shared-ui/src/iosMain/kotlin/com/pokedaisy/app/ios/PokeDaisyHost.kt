@@ -1067,6 +1067,10 @@ object PokeDaisyHost {
                 action: com.pokedaisy.app.companion.data.PokeLabAction,
                 done: (com.pokedaisy.app.companion.data.PokeLabResult) -> Unit,
             ) = dsFields.applyPokeLab(box, slot, personality, badges, action, done)
+            override fun spendOnlineMoney(
+                cost: Long,
+                done: (com.pokedaisy.app.companion.data.PokeLabResult) -> Unit,
+            ) = dsFields.spendOnlineMoney(cost, done)
             override fun canOnlineBattle() = dsFields.canOnlineBattle()
             override fun readOnlineParty(done: (List<ByteArray>) -> Unit) = dsFields.readOnlineParty(done)
             override fun readOnlineRam(addr: Long, len: Int, done: (ByteArray?) -> Unit) = dsFields.readOnlineRam(addr, len, done)

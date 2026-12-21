@@ -353,6 +353,112 @@ object PokeLabEngine {
         return PokeLabResult(true, "${action.title} applied! Spent ₽${action.costMoney}. Save in-game.", newMoney)
     }
 
+    /** Restricted / Mythical national dex species (+₽25,000 tier). */
+    private val MYTHICAL_OR_RESTRICTED: Set<Int> = setOf(
+        150, 151, 249, 250, 251, 382, 383, 384, 385, 386,
+        483, 484, 487, 489, 490, 491, 492, 493, 494,
+        643, 644, 646, 647, 648, 649,
+        716, 717, 718, 719, 720, 721,
+        789, 790, 791, 792, 800, 801, 802, 807, 808, 809,
+        888, 889, 890, 893, 898,
+        1007, 1008, 1024, 1025,
+    )
+
+    /** Sub-legendary, Pseudo-legendary, Ultra Beast & Paradox species (+₽15,000 tier). */
+    private val SUBLEGEND_OR_PSEUDO: Set<Int> = setOf(
+        144, 145, 146, 147, 148, 149,
+        243, 244, 245, 246, 247, 248,
+        371, 372, 373, 374, 375, 376, 377, 378, 379, 380, 381,
+        443, 444, 445, 480, 481, 482, 485, 486, 488,
+        633, 634, 635, 638, 639, 640, 641, 642, 645,
+        704, 705, 706, 772, 773, 782, 783, 784, 785, 786, 787, 788,
+        793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806,
+        885, 886, 887, 891, 892, 894, 895, 896, 897, 905,
+        984, 985, 986, 987, 988, 989, 990, 991, 992, 993, 994, 995,
+        996, 997, 998, 1001, 1002, 1003, 1004, 1005, 1006, 1009, 1010,
+        1014, 1015, 1016, 1017, 1020, 1021, 1022, 1023,
+    )
+
+    /**
+     * Dynamic in-game Pokédollar cost for PokeStore Generator (₽50,000 – ₽125,000)
+     * scaling with species tier, level, 6×31 IVs, Hidden Ability, trained EVs, and Shiny status.
+     */
+    fun calculateGenerateCost(spec: PokeGenSpec): Long {
+        var total = 50_000L
+        val sp = spec.nationalSpecies
+        if (sp in MYTHICAL_OR_RESTRICTED) total += 25_000L
+        else if (sp in SUBLEGEND_OR_PSEUDO) total += 15_000L
+
+        total += when {
+            spec.level >= 80 -> 15_000L
+            spec.level >= 50 -> 10_000L
+            spec.level >= 25 -> 5_000L
+            else -> 0L
+        }
+
+        val perfectIvs = spec.ivHp >= 31 && spec.ivAtk >= 31 && spec.ivDef >= 31 &&
+            spec.ivSpd >= 31 && spec.ivSpAtk >= 31 && spec.ivSpDef >= 31
+        if (perfectIvs) total += 10_000L
+        if (spec.hiddenAbility) total += 10_000L
+        val hasEvs = spec.evHp + spec.evAtk + spec.evDef + spec.evSpd + spec.evSpAtk + spec.evSpDef > 0
+        if (hasEvs) total += 5_000L
+        if (spec.shiny) total += 20_000L
+
+        return total.coerceIn(50_000L, 125_000L)
+    }
+
+    fun generateCostBreakdown(spec: PokeGenSpec): String {
+        val parts = ArrayList<String>()
+        parts += "Base 50k"
+        val sp = spec.nationalSpecies
+        if (sp in MYTHICAL_OR_RESTRICTED) parts += "Legend +25k"
+        else if (sp in SUBLEGEND_OR_PSEUDO) parts += "Rare +15k"
+        when {
+            spec.level >= 80 -> parts += "Lv80+ +15k"
+            spec.level >= 50 -> parts += "Lv50+ +10k"
+            spec.level >= 25 -> parts += "Lv25+ +5k"
+        }
+        val perfectIvs = spec.ivHp >= 31 && spec.ivAtk >= 31 && spec.ivDef >= 31 &&
+            spec.ivSpd >= 31 && spec.ivSpAtk >= 31 && spec.ivSpDef >= 31
+        if (perfectIvs) parts += "6×31 +10k"
+        if (spec.hiddenAbility) parts += "HA +10k"
+        if (spec.evHp + spec.evAtk + spec.evDef + spec.evSpd + spec.evSpAtk + spec.evSpDef > 0) parts += "EVs +5k"
+        if (spec.shiny) parts += "Shiny +20k"
+        return parts.joinToString(" · ")
+    }
+
+    /** Atomically deducts [cost] Pokédollars from live Gen 4 save RAM (or refunds if cost < 0). */
+    fun spendMoneyGen4(cfg: Gen4Config, calls: GameCalls, cost: Long): PokeLabResult {
+        val ptr = rU32(calls.read(cfg.saveDataPtr, 4), 0)
+        if (ptr !in GEN4_MAIN_RAM_LO until GEN4_MAIN_RAM_HI) {
+            return PokeLabResult(false, "Save data not loaded in RAM.")
+        }
+        val moneyAddr = ptr + cfg.bodyOff + cfg.trainerOff + 0x14L
+        val curMoney = rU32(calls.read(moneyAddr, 4), 0)
+        if (curMoney > 999_999L) return PokeLabResult(false, "Could not read live Pokédollars.")
+        if (cost > 0L && curMoney < cost) {
+            return PokeLabResult(false, "Need ₽$cost (you have ₽$curMoney).")
+        }
+        val newMoney = (curMoney - cost).coerceIn(0L, 999_999L)
+        calls.write(moneyAddr, wU32Bytes(newMoney))
+        return PokeLabResult(true, if (cost >= 0L) "Spent ₽$cost." else "Refunded ₽${-cost}.", newMoney)
+    }
+
+    /** Atomically deducts [cost] Pokédollars from live Gen 5 save RAM (or refunds if cost < 0). */
+    fun spendMoneyGen5(cfg: Gen5Config, calls: GameCalls, cost: Long): PokeLabResult {
+        val img = gen5Image({ a, n -> calls.read(a, n) }, cfg)
+        if (img < 0) return PokeLabResult(false, "Save data not loaded in RAM.")
+        val moneyAddr = img + cfg.moneyOff
+        val curMoney = rU32(calls.read(moneyAddr, 4), 0)
+        if (curMoney > 9_999_999L) return PokeLabResult(false, "Could not read live Pokédollars.")
+        if (cost > 0L && curMoney < cost) {
+            return PokeLabResult(false, "Need ₽$cost (you have ₽$curMoney).")
+        }
+        val newMoney = (curMoney - cost).coerceIn(0L, 9_999_999L)
+        calls.write(moneyAddr, wU32Bytes(newMoney))
+        return PokeLabResult(true, if (cost >= 0L) "Spent ₽$cost." else "Refunded ₽${-cost}.", newMoney)
+    }
+
     /**
      * Forges a brand-new, legal Gen 4 (`PK4`) or Gen 5 (`PK5`) Pokémon from scratch
      * ready to place directly into an in-game PC Box or deposit into PokeStore.

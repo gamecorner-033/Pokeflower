@@ -116,6 +116,12 @@ interface ItemUse {
         done: (com.pokedaisy.app.companion.data.PokeLabResult) -> Unit,
     ) = done(com.pokedaisy.app.companion.data.PokeLabResult(false, "PokeLab unavailable."))
 
+    /** Deducts (or refunds if negative) live in-game Pokédollars for PokeStore Generator purchases. */
+    fun spendOnlineMoney(
+        cost: Long,
+        done: (com.pokedaisy.app.companion.data.PokeLabResult) -> Unit,
+    ) = done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Requires an active DS save to spend Pokédollars."))
+
     /** Live Gen 4 Party + Main RAM mailbox access for PokeFlower-native Online Battles (all DS cores). */
     fun canOnlineBattle(): Boolean = false
     fun readOnlineParty(done: (List<ByteArray>) -> Unit) = done(emptyList())

@@ -387,12 +387,14 @@ private val QUICK_LEVELS = listOf(5, 25, 50, 75, 100)
 internal fun PokeGeneratorSheet(
     myGameId: String,
     trainerName: String,
+    money: Long,
+    canSpendMoney: Boolean,
     canPcPlace: Boolean,
     busy: Boolean,
     notice: String?,
     speciesNameLookup: (Int) -> String,
-    onGenerateToPc: (PokeGenResult) -> Unit,
-    onGenerateToBank: (PokeGenResult) -> Unit,
+    onGenerateToPc: (PokeGenResult, Long) -> Unit,
+    onGenerateToBank: (PokeGenResult, Long) -> Unit,
     onClose: () -> Unit,
     m: GbaTextMetrics,
     small: GbaTextMetrics,
@@ -402,13 +404,14 @@ internal fun PokeGeneratorSheet(
     var nature by remember { mutableIntStateOf(3) } // Adamant
     var shiny by remember { mutableStateOf(false) }
     var perfectIvs by remember { mutableStateOf(true) }
+    var hiddenAbility by remember { mutableStateOf(false) }
     var evPresetIdx by remember { mutableIntStateOf(0) }
     var ballIdx by remember { mutableIntStateOf(0) }
     var seedCounter by remember { mutableIntStateOf(1) }
 
     val evPreset = PokeGenEvPreset.entries[evPresetIdx % PokeGenEvPreset.entries.size]
     val ballPair = POKELAB_BALLS[ballIdx % POKELAB_BALLS.size]
-    val previewSpec = remember(speciesId, level, nature, shiny, perfectIvs, evPresetIdx, ballIdx, trainerName, seedCounter) {
+    val previewSpec = remember(speciesId, level, nature, shiny, perfectIvs, hiddenAbility, evPresetIdx, ballIdx, trainerName, seedCounter) {
         val iv = if (perfectIvs) 31 else 15
         PokeGenSpec(
             nationalSpecies = speciesId,
@@ -429,12 +432,16 @@ internal fun PokeGeneratorSheet(
             evSpDef = evPreset.spdef,
             pokeball = ballPair.first,
             otName = trainerName.ifBlank { "PokeFlower" },
+            hiddenAbility = hiddenAbility,
             seed = 0x5046_4745L + seedCounter * 0x10203L,
         )
     }
     val previewResult = remember(previewSpec, myGameId) {
         PokeLabEngine.generateMon(previewSpec, myGameId)
     }
+    val genCost = remember(previewSpec) { PokeLabEngine.calculateGenerateCost(previewSpec) }
+    val costBreakdown = remember(previewSpec) { PokeLabEngine.generateCostBreakdown(previewSpec) }
+    val canAfford = canSpendMoney && money >= genCost
     val gameSpeciesId = remember(speciesId, myGameId) {
         val mapped = if (HubGameId.isGen5(myGameId)) {
             BoundlessBlack2.speciesOf(speciesId)
@@ -548,6 +555,13 @@ internal fun PokeGeneratorSheet(
                             onClick = { perfectIvs = !perfectIvs },
                             modifier = Modifier.weight(1f),
                         )
+                        OptionButton(
+                            label = if (hiddenAbility) "HA ON" else "STD ABIL",
+                            m = small,
+                            emphasis = hiddenAbility,
+                            onClick = { hiddenAbility = !hiddenAbility },
+                            modifier = Modifier.weight(1f),
+                        )
                     }
                 }
             }
@@ -597,7 +611,32 @@ internal fun PokeGeneratorSheet(
             }
 
             item {
-                LabSection("GENERATE & DELIVER", small, m) {
+                LabSection("GENERATE & DELIVER (COST: ₽$genCost)", small, m) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GbaText(
+                            "YOU HAVE: ₽$money",
+                            if (canAfford) OptionColors.value else OptionColors.muted,
+                            OptionColors.valueShadow,
+                            small,
+                        )
+                        GbaText(
+                            if (canAfford) "COST: ₽$genCost" else "NEED ₽${genCost - money} MORE",
+                            if (canAfford) OptionColors.value else OptionColors.muted,
+                            OptionColors.mutedShadow,
+                            small,
+                        )
+                    }
+                    GbaText(
+                        costBreakdown,
+                        OptionColors.muted,
+                        OptionColors.mutedShadow,
+                        small,
+                        maxLines = 2,
+                    )
                     if (!previewResult.legality.legal) {
                         GbaText(
                             previewResult.legality.issues.joinToString(" · "),
@@ -612,24 +651,34 @@ internal fun PokeGeneratorSheet(
                         horizontalArrangement = Arrangement.spacedBy(m.u * 3),
                     ) {
                         OptionButton(
-                            label = if (canPcPlace) "SEND TO PC BOX" else "PC UNAVAIL",
+                            label = when {
+                                !canPcPlace -> "PC UNAVAIL"
+                                !canAfford -> "NEED ₽$genCost"
+                                else -> "TO PC (₽$genCost)"
+                            },
                             m = small,
-                            emphasis = canPcPlace && !busy && previewResult.legality.legal,
-                            enabled = canPcPlace && !busy && previewResult.legality.legal,
+                            emphasis = canPcPlace && canAfford && !busy && previewResult.legality.legal,
+                            enabled = canPcPlace && canAfford && !busy && previewResult.legality.legal,
                             onClick = {
                                 seedCounter++
-                                onGenerateToPc(PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId))
+                                onGenerateToPc(
+                                    PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId),
+                                    genCost,
+                                )
                             },
                             modifier = Modifier.weight(1f),
                         )
                         OptionButton(
-                            label = "SEND TO STORE",
+                            label = if (!canAfford) "NEED ₽$genCost" else "TO STORE (₽$genCost)",
                             m = small,
-                            emphasis = !busy && previewResult.legality.legal,
-                            enabled = !busy && previewResult.legality.legal,
+                            emphasis = canAfford && !busy && previewResult.legality.legal,
+                            enabled = canAfford && !busy && previewResult.legality.legal,
                             onClick = {
                                 seedCounter++
-                                onGenerateToBank(PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId))
+                                onGenerateToBank(
+                                    PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId),
+                                    genCost,
+                                )
                             },
                             modifier = Modifier.weight(1f),
                         )

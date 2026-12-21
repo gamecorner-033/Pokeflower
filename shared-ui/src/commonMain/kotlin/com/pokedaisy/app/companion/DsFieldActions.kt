@@ -215,6 +215,37 @@ open class DsFieldActions(
         }
     }
 
+    fun spendOnlineMoney(
+        cost: Long,
+        done: (com.pokedaisy.app.companion.data.PokeLabResult) -> Unit,
+    ) {
+        val cfg4 = dsConfig()
+        val cfg5 = gen5Config()
+        if (cfg4 == null && cfg5 == null) {
+            return deliver { done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Requires HG Reloaded or Boundless Black 2.")) }
+        }
+        val currentSession = session() ?: return deliver {
+            done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Game session not running."))
+        }
+        if (snapshot().inBattle) {
+            return deliver { done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Finish your battle before generating.")) }
+        }
+        val visit = generation.value
+        currentSession.requestField(false) { calls, _ ->
+            if (!isCurrent(visit)) return@requestField
+            val out = runCatching {
+                if (cfg5 != null) {
+                    com.pokedaisy.app.companion.data.PokeLabEngine.spendMoneyGen5(cfg5, calls, cost)
+                } else {
+                    com.pokedaisy.app.companion.data.PokeLabEngine.spendMoneyGen4(cfg4!!, calls, cost)
+                }
+            }.getOrElse {
+                com.pokedaisy.app.companion.data.PokeLabResult(false, it.message ?: "Could not update Pokédollars.")
+            }
+            send(visit) { done(out) }
+        }
+    }
+
     /** PokeFlower-native Online Battles: works on all DS cores (DSperate, BananaDS, melonDS). */
     fun canOnlineBattle(): Boolean = session() != null && dsConfig()?.let { it.kantoBadgesOff >= 0 } == true
 

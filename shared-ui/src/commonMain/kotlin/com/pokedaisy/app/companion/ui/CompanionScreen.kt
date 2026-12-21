@@ -76,6 +76,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pokedaisy.app.companion.OnlineBattleBridgeEffect
+import com.pokedaisy.app.companion.OnlineHubClient
+import com.pokedaisy.app.companion.OnlineOverworldBridge
 import com.pokedaisy.app.companion.data.withBattleStats
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_ACTION_SELECT
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BUSY
@@ -206,6 +208,31 @@ private fun CompanionScreenBody(
     // Compose can't observe - without the key a freshly launched game kept the
     // previous game's backdrop until something else happened to recompose.
     val gameFont = rememberGameFont(snapshot.game)
+    // Experimental Overworld Multiplayer (PFO1) & Character Sprite state — hoisted so MP stays active across tabs
+    var owJoined by remember { mutableStateOf(false) }
+    var owNearbyCount by remember { mutableStateOf(0) }
+    var selectedSpriteTag by remember { mutableStateOf(0) }
+    val owPlayerId = remember(snapshot.game, snapshot.trainerId, snapshot.trainerName) { OnlineHubClient.playerIdFor(snapshot) }
+    val owGameId = remember(snapshot.game) { OnlineHubClient.gameIdFor(snapshot) }
+    val owTrainerName = remember(snapshot.trainerName) { OnlineHubClient.trainerNameFor(snapshot) }
+    LaunchedEffect(owJoined, itemUse, owPlayerId, owTrainerName, owGameId) {
+        val use = itemUse ?: return@LaunchedEffect
+        if (!owJoined || !use.canOnlineBattle()) {
+            owNearbyCount = 0
+            return@LaunchedEffect
+        }
+        OnlineOverworldBridge.runSyncLoop(
+            itemUse = use,
+            hub = OnlineHubClient,
+            playerId = owPlayerId,
+            trainerName = owTrainerName,
+            gameId = owGameId,
+            localSpriteOverride = { selectedSpriteTag },
+            isEnabled = { owJoined },
+            onStatus = { owNearbyCount = it },
+        )
+    }
+
     // The tab picked stays picked through the key below: the game being detected
     // (null -> its kind, a few seconds into a launch) once reset it to PARTY under a
     // player who had already opened SETTINGS. Tracked by label, not index: the BATTLE
@@ -428,6 +455,7 @@ private fun CompanionScreenBody(
                 // The game's own card, drawn from its art; else (a DS game) the trainer's facts in our own windows.
                 "CARD" -> card != null && cardArt?.style == card.style || card == null && snapshot.trainer != null || id in cachedTabs
                 "BOXES" -> snapshot.pcBoxes != null || id in cachedTabs
+                "WORLD" -> game.isDsGame
                 "ONLINE" -> game.isDsGame
                 // The game's own mission log (Unbound's), where its config has one.
                 "MISSIONS" -> com.pokedaisy.app.companion.FlaggedFeatures.missions && (snapshot.missions != null || id in cachedTabs)
@@ -1146,8 +1174,18 @@ private fun CompanionScreenBody(
                             NuzlockeScreen(snapshot.regionMapSectionId, snapshot.location.mapSecName)
                         } else if (tab == "ACHIEVEMENTS") {
                             AchievementsScreen(achievements, focus = achievementFocus, onFocused = { achievementFocus = null })
+                        } else if (tab == "WORLD") {
+                            WorldToolsScreen(
+                                snapshot = snapshot,
+                                itemUse = itemUse,
+                                owJoined = owJoined,
+                                owNearbyCount = owNearbyCount,
+                                selectedSpriteTag = selectedSpriteTag,
+                                onToggleJoin = { owJoined = !owJoined },
+                                onSpriteSelected = { selectedSpriteTag = it },
+                            )
                         } else if (tab == "ONLINE") {
-                            OnlineScreen(snapshot, itemUse = itemUse)
+                            OnlineScreen(snapshot, itemUse = itemUse, onOpenWorld = { openTab("WORLD") })
                         } else if (tab == "STATES") {
                             // Same: its own OPTION-style windows over the backdrop.
                             StatesScreen(slots, snapshot.frameCounter)
@@ -1433,6 +1471,7 @@ internal fun companionTabLabel(id: String): String = when (id) {
     "MISSIONS" -> if (activeGame == GameKind.ODYSSEY || activeGame == GameKind.RHYTHM) tr("QUESTS") else tr("MISSIONS")
     "CARD" -> tr("CARD")
     "BOXES" -> tr("BOXES")
+    "WORLD" -> "WORLD"
     "ONLINE" -> "ONLINE"
     "STATES" -> tr("STATES")
     "BATTLE" -> tr("BATTLE")

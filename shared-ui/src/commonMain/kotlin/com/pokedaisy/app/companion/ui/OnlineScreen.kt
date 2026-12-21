@@ -52,12 +52,9 @@ import com.pokedaisy.app.companion.HubPlayer
 import com.pokedaisy.app.companion.HubPlayerProfile
 import com.pokedaisy.app.companion.HubTradeRoom
 import com.pokedaisy.app.companion.ItemUse
-import com.pokedaisy.app.companion.DexNavStatus
 import com.pokedaisy.app.companion.OnlineBattleBridge
 import com.pokedaisy.app.companion.OnlineBattlePhase
-import com.pokedaisy.app.companion.OnlineDexNavBridge
 import com.pokedaisy.app.companion.OnlineHubClient
-import com.pokedaisy.app.companion.OnlineOverworldBridge
 import com.pokedaisy.app.companion.badgeDefsForGame
 import com.pokedaisy.app.companion.data.BoundlessBlack2
 import com.pokedaisy.app.companion.data.CrossGameMon
@@ -81,28 +78,8 @@ private enum class OnlineSubTab(val label: String) {
     GTS("GTS"),
     TRADE("TRADE"),
     BANK("STORE"),
-    WORLD("WORLD"),
     BOARD("BOARD"),
 }
-
-private data class SpritePreset(val label: String, val tag: Int)
-
-private val PLAYER_SPRITE_PRESETS = listOf(
-    SpritePreset("Default", 0),
-    SpritePreset("Lyra", 97),
-    SpritePreset("Youngster", 1),
-    SpritePreset("Lass", 2),
-    SpritePreset("Bug Catch", 3),
-    SpritePreset("Ace M", 19),
-    SpritePreset("Ace F", 20),
-    SpritePreset("Scientist", 34),
-    SpritePreset("Sailor", 35),
-    SpritePreset("Hiker", 36),
-    SpritePreset("Swimmer", 37),
-    SpritePreset("Rocket M", 198),
-    SpritePreset("Rocket F", 199),
-    SpritePreset("Old Man", 330),
-)
 
 private val STATUS_OPTIONS = listOf("ONLINE", "LFB", "LFT")
 private val LEADERBOARD_SORTS = listOf("badges" to "BADGE", "wins" to "WINS", "e4" to "E4", "dex" to "DEX", "playtime" to "TIME", "trades" to "TRD")
@@ -267,6 +244,13 @@ private suspend fun ItemUse.applyPokeLabSuspend(
         applyPokeLab(box, slot, personality, badges, action) { if (cont.isActive) cont.resume(it) }
     }
 
+private suspend fun ItemUse.spendOnlineMoneySuspend(
+    cost: Long,
+): com.pokedaisy.app.companion.data.PokeLabResult =
+    suspendCancellableCoroutine { cont ->
+        spendOnlineMoney(cost) { if (cont.isActive) cont.resume(it) }
+    }
+
 private suspend fun deliverOnlineTradeMon(
     use: ItemUse,
     sentPk4: ByteArray?,
@@ -310,6 +294,7 @@ fun OnlineScreen(
     snapshot: SnapshotView,
     modifier: Modifier = Modifier,
     itemUse: ItemUse? = null,
+    onOpenWorld: (() -> Unit)? = null,
 ) {
     val m = rememberGbaTextMetrics()
     val small = rememberGbaTextMetrics(1f)
@@ -351,13 +336,6 @@ fun OnlineScreen(
     var offlineError by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
 
-    // Experimental Phase 1/2: Opt-in Overworld Multiplayer (PFO1), Player Sprite Swap & DexNav (PFD1)
-    var owJoined by remember { mutableStateOf(false) }
-    var owNearbyCount by remember { mutableIntStateOf(0) }
-    var selectedSpriteTag by remember { mutableIntStateOf(0) }
-    var dexNavStatus by remember { mutableStateOf<DexNavStatus?>(null) }
-    var dexNavSpeciesId by remember { mutableIntStateOf(16) } // Default Pidgey (Route 29)
-
     fun showNotice(msg: String) {
         notice = msg
     }
@@ -385,7 +363,6 @@ fun OnlineScreen(
                             }
                         }
                         OnlineSubTab.BANK -> bankMons = OnlineHubClient.bankList(playerId)
-                        OnlineSubTab.WORLD -> Unit
                         OnlineSubTab.BOARD -> leaderboard = OnlineHubClient.fetchLeaderboard(boardSort, boardGame)
                     }
                 }
@@ -579,37 +556,6 @@ fun OnlineScreen(
         }
     }
 
-    // Opt-in Overworld Multiplayer sync loop (stats/leaderboards stay ON by default; MP requires tapping JOIN)
-    LaunchedEffect(owJoined, itemUse, playerId, trainerName, myGameId) {
-        val use = itemUse ?: return@LaunchedEffect
-        if (!owJoined || !use.canOnlineBattle()) {
-            owNearbyCount = 0
-            return@LaunchedEffect
-        }
-        OnlineOverworldBridge.runSyncLoop(
-            itemUse = use,
-            hub = OnlineHubClient,
-            playerId = playerId,
-            trainerName = trainerName,
-            gameId = myGameId,
-            localSpriteOverride = { selectedSpriteTag },
-            isEnabled = { owJoined },
-            onStatus = { owNearbyCount = it },
-        )
-    }
-
-    // Poll PFD1 DexNav mailbox status while WORLD tab is visible
-    LaunchedEffect(subTab, itemUse) {
-        if (subTab != OnlineSubTab.WORLD) return@LaunchedEffect
-        val use = itemUse ?: return@LaunchedEffect
-        if (!use.canOnlineBattle()) return@LaunchedEffect
-        OnlineDexNavBridge.ensureHeader(use)
-        while (true) {
-            dexNavStatus = OnlineDexNavBridge.readStatus(use)
-            delay(1_200)
-        }
-    }
-
     // Auto-complete Link Trade Room swap in live PC Box RAM once both trainers confirm
     LaunchedEffect(activeRoom?.code, activeRoom?.status, activeRoom?.receivedPk4B64) {
         val room = activeRoom ?: return@LaunchedEffect
@@ -654,33 +600,54 @@ fun OnlineScreen(
     }
 
     if (showPokeGenerator) {
+        val liveMoney = pokeLabMoneyOverride ?: (snapshot.money?.toLong() ?: 0L)
+        val canSpendMoney = itemUse?.canOnlinePc() == true
         PokeGeneratorSheet(
             myGameId = myGameId,
             trainerName = trainerName,
+            money = liveMoney,
+            canSpendMoney = canSpendMoney,
             canPcPlace = itemUse?.canOnlinePc() == true,
             busy = pokeLabBusy,
             notice = notice,
             speciesNameLookup = { speciesName(it) },
-            onGenerateToPc = { gen ->
+            onGenerateToPc = { gen, cost ->
                 val use = itemUse ?: return@PokeGeneratorSheet
                 if (pokeLabBusy) return@PokeGeneratorSheet
                 scope.launch {
                     pokeLabBusy = true
+                    val paid = use.spendOnlineMoneySuspend(cost)
+                    if (!paid.ok) {
+                        showNotice(paid.message)
+                        pokeLabBusy = false
+                        return@launch
+                    }
+                    if (paid.newMoney != null) pokeLabMoneyOverride = paid.newMoney
                     val placed = use.placeOnlinePcSuspend(gen.rawBytes)
                     if (placed != null) {
                         val gSp = if (HubGameId.isGen5(myGameId)) BoundlessBlack2.speciesOf(gen.mon.nationalSpecies) else HgReloaded.speciesOf(gen.mon.nationalSpecies)
                         val spLabel = speciesName(if (gSp > 0) gSp else gen.mon.nationalSpecies)
-                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} into PC Box ${placed.first + 1}, Slot ${placed.second + 1}! Save in-game.")
+                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} into Box ${placed.first + 1}, Slot ${placed.second + 1} (spent ₽$cost)! Save in-game.")
                     } else {
-                        showNotice("Could not place into PC Box (boxes full or save not loaded).")
+                        val refund = use.spendOnlineMoneySuspend(-cost)
+                        if (refund.newMoney != null) pokeLabMoneyOverride = refund.newMoney
+                        showNotice("PC Boxes full — refunded ₽$cost.")
                     }
                     pokeLabBusy = false
                 }
             },
-            onGenerateToBank = { gen ->
+            onGenerateToBank = { gen, cost ->
+                val use = itemUse ?: return@PokeGeneratorSheet
                 if (pokeLabBusy) return@PokeGeneratorSheet
                 scope.launch {
                     pokeLabBusy = true
+                    val paid = use.spendOnlineMoneySuspend(cost)
+                    if (!paid.ok) {
+                        showNotice(paid.message)
+                        pokeLabBusy = false
+                        return@launch
+                    }
+                    if (paid.newMoney != null) pokeLabMoneyOverride = paid.newMoney
                     val fakeSlot = Gen4PcSlot(
                         box = 0,
                         slot = 0,
@@ -710,10 +677,12 @@ fun OnlineScreen(
                     if (ok) {
                         val gSp = if (HubGameId.isGen5(myGameId)) BoundlessBlack2.speciesOf(gen.mon.nationalSpecies) else HgReloaded.speciesOf(gen.mon.nationalSpecies)
                         val spLabel = speciesName(if (gSp > 0) gSp else gen.mon.nationalSpecies)
-                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} directly into PokeStore!")
+                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} into PokeStore (spent ₽$cost)! Save in-game.")
                         refreshAll()
                     } else {
-                        showNotice("Could not deposit generated Pokémon into PokeStore.")
+                        val refund = use.spendOnlineMoneySuspend(-cost)
+                        if (refund.newMoney != null) pokeLabMoneyOverride = refund.newMoney
+                        showNotice("Could not deposit to PokeStore — refunded ₽$cost.")
                     }
                     pokeLabBusy = false
                 }
@@ -933,7 +902,12 @@ fun OnlineScreen(
                     Spacer(Modifier.height(m.u * 3))
                     GbaText(offlineError ?: "", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
                     Spacer(Modifier.height(m.u * 6))
-                    OptionButton("RETRY", m, emphasis = true, onClick = { refreshAll() })
+                    Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
+                        OptionButton("RETRY", m, emphasis = true, onClick = { refreshAll() })
+                        if (onOpenWorld != null) {
+                            OptionButton("WORLD TOOLS (OFFLINE)", m, onClick = onOpenWorld)
+                        }
+                    }
                 }
             }
             return@Column
@@ -1195,59 +1169,6 @@ fun OnlineScreen(
                                 showNotice("Could not withdraw from PokeStore.")
                             }
                         }
-                    }
-                },
-                m = m,
-                small = small,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-            )
-
-            OnlineSubTab.WORLD -> WorldMultiplayerPane(
-                canBridge = itemUse?.canOnlineBattle() == true,
-                owJoined = owJoined,
-                owNearbyCount = owNearbyCount,
-                selectedSpriteTag = selectedSpriteTag,
-                dexNavStatus = dexNavStatus,
-                dexNavSpeciesId = dexNavSpeciesId,
-                speciesName = { speciesName(it) },
-                onToggleJoin = {
-                    val next = !owJoined
-                    owJoined = next
-                    showNotice(
-                        if (next) "Joined experimental Overworld Multiplayer!"
-                        else "Left Overworld Multiplayer. Leaderboards stay online."
-                    )
-                },
-                onPickSprite = { preset ->
-                    selectedSpriteTag = preset.tag
-                    itemUse?.let { use ->
-                        scope.launch {
-                            val ok = OnlineOverworldBridge.applyLocalSprite(use, preset.tag)
-                            showNotice(
-                                if (ok) "Player sprite set to ${preset.label} (walking state)."
-                                else "Open an HG Reloaded experimental ROM to swap sprites."
-                            )
-                        }
-                    }
-                },
-                onDexNavSpeciesChange = { dexNavSpeciesId = it.coerceIn(1, 1025) },
-                onDexNavScan = {
-                    val use = itemUse ?: return@WorldMultiplayerPane
-                    scope.launch {
-                        val ok = OnlineDexNavBridge.startHuntAndScan(use, dexNavSpeciesId)
-                        dexNavStatus = OnlineDexNavBridge.readStatus(use)
-                        showNotice(
-                            if (ok) "DexNav scanning for ${speciesName(dexNavSpeciesId)}..."
-                            else "DexNav unavailable — check experimental ROM."
-                        )
-                    }
-                },
-                onDexNavStop = {
-                    val use = itemUse ?: return@WorldMultiplayerPane
-                    scope.launch {
-                        OnlineDexNavBridge.stopHunt(use)
-                        dexNavStatus = OnlineDexNavBridge.readStatus(use)
-                        showNotice("DexNav hunt stopped.")
                     }
                 },
                 m = m,
@@ -2153,205 +2074,6 @@ private fun PcBoxPickerView(
                             OptionButton("PICK", small, emphasis = true, onClick = { onPick(mon) })
                         }
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun WorldMultiplayerPane(
-    canBridge: Boolean,
-    owJoined: Boolean,
-    owNearbyCount: Int,
-    selectedSpriteTag: Int,
-    dexNavStatus: DexNavStatus?,
-    dexNavSpeciesId: Int,
-    speciesName: (Int) -> String,
-    onToggleJoin: () -> Unit,
-    onPickSprite: (SpritePreset) -> Unit,
-    onDexNavSpeciesChange: (Int) -> Unit,
-    onDexNavScan: () -> Unit,
-    onDexNavStop: () -> Unit,
-    m: GbaTextMetrics,
-    small: GbaTextMetrics,
-    modifier: Modifier = Modifier,
-) {
-    val quickTargets = listOf(16, 19, 161, 13, 21, 191, 276, 434, 69, 179, 52, 79, 504, 506, 531, 559, 742)
-    val scroll = rememberScrollState()
-
-    Column(
-        modifier = modifier.verticalScroll(scroll),
-        verticalArrangement = Arrangement.spacedBy(m.u * 4),
-    ) {
-        // ---- Section 1: Experimental Overworld Multiplayer (PFO1) ----
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(OptionColors.rowSelected.copy(alpha = 0.45f))
-                .border(m.u, if (owJoined) Color(0xFF4CAF50) else OptionColors.muted.copy(alpha = 0.45f))
-                .padding(m.u * 4),
-            verticalArrangement = Arrangement.spacedBy(m.u * 3),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GbaText("OVERWORLD MULTIPLAYER (EXP)", OptionColors.value, OptionColors.valueShadow, small)
-                GbaText(
-                    if (owJoined) "LIVE · $owNearbyCount HERE" else "OFFLINE",
-                    if (owJoined) Color(0xFF7CFC00) else OptionColors.muted,
-                    OptionColors.mutedShadow,
-                    small,
-                )
-            }
-            GbaText(
-                "Stats & leaderboards stay ON automatically. Join below to see other online trainers on your map.",
-                OptionColors.muted,
-                OptionColors.mutedShadow,
-                small,
-                maxLines = 2,
-            )
-            OptionButton(
-                label = if (owJoined) "LEAVE OVERWORLD" else "JOIN OVERWORLD",
-                m = small,
-                emphasis = canBridge,
-                enabled = canBridge,
-                onClick = onToggleJoin,
-            )
-        }
-
-        // ---- Section 2: Enhanced DexNav Hunting (PFD1 v2 — synced w/ native L+R controls) ----
-        val dnReady = dexNavStatus?.hasDexNav == true
-        val livePool = dexNavStatus?.routeSpecies?.takeIf { it.isNotEmpty() } ?: quickTargets
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(OptionColors.rowSelected.copy(alpha = 0.45f))
-                .border(m.u, if (dexNavStatus?.shinyOnMap == true) Color(0xFFFFD54F) else OptionColors.muted.copy(alpha = 0.45f))
-                .padding(m.u * 4),
-            verticalArrangement = Arrangement.spacedBy(m.u * 3),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GbaText(
-                    if (dexNavStatus != null && dexNavStatus.routeSpecies.isNotEmpty())
-                        "DEXNAV · ${dexNavStatus.timeOfDayLabel}"
-                    else "DEXNAV HUNTER",
-                    OptionColors.value,
-                    OptionColors.valueShadow,
-                    small,
-                )
-                GbaText(
-                    when {
-                        dexNavStatus?.shinyOnMap == true -> {
-                            val spLabel = if (dexNavStatus.lastShinySpecies > 0) " ${speciesName(dexNavStatus.lastShinySpecies)}" else ""
-                            "★ SHINY$spLabel!"
-                        }
-                        dexNavStatus != null -> "SPAWNS ${dexNavStatus.activeCount}/${dexNavStatus.routeMaxCap} · 1/${dexNavStatus.effectiveShinyOddsDenom}"
-                        else -> if (canBridge) "WAITING..." else "NO BRIDGE"
-                    },
-                    if (dexNavStatus?.shinyOnMap == true) Color(0xFFFFD54F) else OptionColors.label,
-                    OptionColors.labelShadow,
-                    small,
-                )
-            }
-            if (!dnReady) {
-                GbaText(
-                    "Pick up the DexNav Poke Ball in your New Bark Town Bedroom (2F) next to the stairs.",
-                    Color(0xFFFFD54F),
-                    OptionColors.mutedShadow,
-                    small,
-                    maxLines = 2,
-                )
-            }
-            if (dexNavStatus != null && dexNavStatus.active) {
-                GbaText(
-                    "Hunt: ${speciesName(dexNavStatus.targetSpecies)} · Chain ${dexNavStatus.chainCount} · Lv+${if (dexNavStatus.chainCount >= 20) 3 else if (dexNavStatus.chainCount >= 10) 2 else 1} · ${dexNavStatus.guaranteedIvs}×31 IV · HA ${dexNavStatus.haChancePct}%",
-                    Color(0xFF7CFC00),
-                    OptionColors.mutedShadow,
-                    small,
-                    maxLines = 2,
-                )
-            }
-            GbaText(
-                "Works natively too: L+R cycle & spawn · L+SEL re-scan · R+SEL stop.",
-                OptionColors.muted,
-                OptionColors.mutedShadow,
-                small,
-                maxLines = 1,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(m.u * 2),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GbaText("Target: ${speciesName(dexNavSpeciesId)} (#$dexNavSpeciesId)", OptionColors.label, OptionColors.labelShadow, small, Modifier.weight(1f))
-                OptionButton(
-                    label = "SCAN NOW",
-                    m = small,
-                    emphasis = canBridge,
-                    enabled = canBridge,
-                    onClick = onDexNavScan,
-                )
-                OptionButton(
-                    label = "STOP",
-                    m = small,
-                    emphasis = false,
-                    enabled = canBridge && (dexNavStatus?.active == true),
-                    onClick = onDexNavStop,
-                )
-            }
-            livePool.chunked(3).forEach { rowIds ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.u * 2)) {
-                    rowIds.forEach { spId ->
-                        OptionButton(
-                            label = speciesName(spId).take(10),
-                            m = small,
-                            emphasis = spId == dexNavSpeciesId,
-                            onClick = { onDexNavSpeciesChange(spId) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    repeat(3 - rowIds.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-
-        // ---- Section 3: Experimental Player Sprite Picker ----
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(OptionColors.rowSelected.copy(alpha = 0.45f))
-                .border(m.u, OptionColors.muted.copy(alpha = 0.45f))
-                .padding(m.u * 4),
-            verticalArrangement = Arrangement.spacedBy(m.u * 3),
-        ) {
-            GbaText("PLAYER SPRITE SWAP (EXP)", OptionColors.value, OptionColors.valueShadow, small)
-            GbaText(
-                "Swaps your walking overworld sprite (and shows to other online players). Biking/surfing/fishing fall back safely.",
-                OptionColors.muted,
-                OptionColors.mutedShadow,
-                small,
-                maxLines = 2,
-            )
-            PLAYER_SPRITE_PRESETS.chunked(3).forEach { row ->
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.u * 2)) {
-                    row.forEach { preset ->
-                        OptionButton(
-                            label = preset.label,
-                            m = small,
-                            emphasis = preset.tag == selectedSpriteTag,
-                            enabled = canBridge,
-                            onClick = { onPickSprite(preset) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

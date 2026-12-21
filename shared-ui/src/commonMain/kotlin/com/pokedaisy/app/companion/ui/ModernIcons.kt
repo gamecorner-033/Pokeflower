@@ -114,7 +114,7 @@ enum class ModernGlyph(val top: Color, val low: Color) {
     companion object {
         /** A companion tab's glyph (its id, `"ITEMS"`...), null for one without. */
         fun forTab(id: String): ModernGlyph? = when (id) {
-            "HOME" -> HOME; "PARTY" -> PARTY; "DEX" -> DEX; "MAP" -> MAP; "ITEMS" -> BAG; "BOXES" -> BOXES; "ONLINE" -> ONLINE; "GUIDE" -> GUIDE
+            "HOME" -> HOME; "PARTY" -> PARTY; "DEX" -> DEX; "MAP" -> MAP; "ITEMS" -> BAG; "BOXES" -> BOXES; "WORLD" -> HUNT; "ONLINE" -> ONLINE; "GUIDE" -> GUIDE
             "NUZLOCKE" -> NUZLOCKE; "HUNT" -> HUNT; "MISSIONS" -> MISSIONS; "CARD" -> CARD; "STATES" -> STATES; "ACHIEVEMENTS" -> ACHIEVEMENTS
             "BATTLE" -> BATTLE; "SETTINGS" -> SETTINGS; "MORE" -> MORE; "DUNGEON" -> DUNGEON; "JOBS" -> JOBS
             else -> null

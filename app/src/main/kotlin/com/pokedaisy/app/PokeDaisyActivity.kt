@@ -1519,6 +1519,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             action: com.pokedaisy.app.companion.data.PokeLabAction,
             done: (com.pokedaisy.app.companion.data.PokeLabResult) -> Unit,
         ) = dsFieldActions.applyPokeLab(box, slot, personality, badges, action, done)
+        override fun spendOnlineMoney(
+            cost: Long,
+            done: (com.pokedaisy.app.companion.data.PokeLabResult) -> Unit,
+        ) = dsFieldActions.spendOnlineMoney(cost, done)
         override fun canOnlineBattle() = romIsNds && dsFieldActions.canOnlineBattle()
         override fun readOnlineParty(done: (List<ByteArray>) -> Unit) = dsFieldActions.readOnlineParty(done)
         override fun readOnlineRam(addr: Long, len: Int, done: (ByteArray?) -> Unit) = dsFieldActions.readOnlineRam(addr, len, done)

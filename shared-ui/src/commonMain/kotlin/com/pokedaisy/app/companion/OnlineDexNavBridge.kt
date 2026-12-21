@@ -19,6 +19,8 @@ data class DexNavStatus(
     val lastShinySpecies: Int = 0,
     val routeSpecies: List<Int> = emptyList(),
     val routeTimeOfDay: Int = 1, // 0=Morning, 1=Day, 2=Night
+    val scanResult: Int = 0,     // 0=idle, 1=spawned, 2=no tile nearby, 3=not on route/ToD
+    val scanSeq: Int = 0,
 ) {
     /** Effective shiny odds denominator based on HG Reloaded SHINY_ODDS (256/65536) + chain boost. */
     val effectiveShinyOddsDenom: Int
@@ -134,6 +136,8 @@ object OnlineDexNavBridge {
         }
         val tod = if (buf.size >= 0x3A) (buf[0x39].toInt() and 0xFF) else 1
         val shinySp = if (buf.size >= 0x3C) getLe16(buf, 0x3A) else 0
+        val scanResult = if (buf.size >= 0x3D) (buf[0x3C].toInt() and 0xFF) else 0
+        val scanSeq = if (buf.size >= 0x3E) (buf[0x3D].toInt() and 0xFF) else 0
 
         return DexNavStatus(
             active = (buf[0x05].toInt() and 0xFF) != 0,
@@ -151,6 +155,8 @@ object OnlineDexNavBridge {
             lastShinySpecies = shinySp,
             routeSpecies = routeList,
             routeTimeOfDay = tod,
+            scanResult = scanResult,
+            scanSeq = scanSeq,
         )
     }
 }

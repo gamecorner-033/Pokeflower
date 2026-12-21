@@ -47,7 +47,7 @@ object HomeTab {
     /** The PC, WILD ENCOUNTERS and fast-forward first (the user's call, 2026-12-17), then tabs that start off the bar (and
      * NUZLOCKE, while it's on): each only where the game has it, the last ones the first to go where there's no room. */
     val DEFAULT_SHORTCUTS: List<String> =
-        listOf(QuickAction.PC, QuickAction.WILD, QuickAction.FF).map(::idOf) + listOf("BOXES", "NUZLOCKE", "ACHIEVEMENTS", "STATES", "GUIDE")
+        listOf(QuickAction.PC, QuickAction.WILD, QuickAction.FF).map(::idOf) + listOf("WORLD", "BOXES", "NUZLOCKE", "STATES", "GUIDE")
 
     /** The default before actions could be shortcuts (1.7.0, 1.7.1): a player still on it gets [DEFAULT_SHORTCUTS]. */
     internal val OLD_DEFAULT_SHORTCUTS: List<String> = listOf("BOXES", "NUZLOCKE", "ACHIEVEMENTS", "STATES", "CARD", "GUIDE")

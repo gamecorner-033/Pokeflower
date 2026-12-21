@@ -431,6 +431,7 @@ internal object TabIcons {
         "MAP" -> map
         "ITEMS" -> bag
         "BOXES" -> boxes
+        "WORLD" -> sparkles
         "ONLINE" -> online
         "GUIDE" -> guide
         "NUZLOCKE" -> grave
