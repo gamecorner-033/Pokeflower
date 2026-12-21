@@ -85,7 +85,7 @@ internal class IosLibraryHost(
 
     private var paths by mutableStateOf(PokeDaisyHost.games())
     private var savedGames by mutableStateOf<Set<String>>(emptySet())
-    private var dsSaveMenuGames by mutableStateOf<Set<String>>(emptySet())
+    private var saveMenuGames by mutableStateOf<Set<String>>(emptySet())
     private data class RomStamp(val path: String, val size: Long, val mtime: Long)
     /** A kit whose game didn't get going last time ([IosGameKits.takeSuspect]): asked whether to turn it off. */
     private var suspectKit by mutableStateOf<String?>(null)
@@ -258,8 +258,8 @@ internal class IosLibraryHost(
             }
             LaunchedEffect(paths) {
                 val listed = paths
-                dsSaveMenuGames = withContext(Dispatchers.Default) {
-                    listed.filter { iosRomCategory(it) == RomCategory.NDS && isIosDsSaveMenuEligible(it) }.toSet()
+                saveMenuGames = withContext(Dispatchers.Default) {
+                    listed.filter { iosRomCategory(it) != RomCategory.GBA && isIosSaveMenuEligible(it) }.toSet()
                 }
             }
             LaunchedEffect(paths, saveRefresh) {
@@ -471,7 +471,7 @@ internal class IosLibraryHost(
             badge = NewFeatures.badge(NewFeatures.EXPORT_SAVE),
         ) { exportSave(game.id, scope) },
         LibraryMenuItem("RESTORE BACKUP", LibraryIcons.History, opens = true) { restorePath = game.id },
-        if (category(game.id) == RomCategory.GBA || game.id in dsSaveMenuGames) {
+        if (category(game.id) == RomCategory.GBA || game.id in saveMenuGames) {
             LibraryMenuItem("SAVE EDITOR", LibraryIcons.Inventory2, opens = true) { editingSave = game.id }
         } else null,
         LibraryMenuItem("CHEATS", LibraryIcons.Code, opens = true) {
@@ -495,7 +495,7 @@ internal class IosLibraryHost(
         val views = projection.shown
         val view = projection.open(library.view)
         val shown = projection.games(view)
-        val dsToolsBadge = NewFeatures.badge(NewFeatures.IOS_DS_SAVE_TOOLS)
+        val saveToolsBadge = NewFeatures.badge(NewFeatures.SAVE_EDITOR_GB) ?: NewFeatures.badge(NewFeatures.IOS_DS_SAVE_TOOLS)
         val tools = listOf(
             LibraryTool("PATCH", "PATCH A ROM", "Turn a .bps or .xdelta patch into a game", NewFeatures.badge(NewFeatures.ROM_PATCH), ::pickPatch),
             LibraryTool("load_save", "LOAD SAVE", "The game starts from this save next time, not from where you left off.", null,
@@ -508,9 +508,9 @@ internal class IosLibraryHost(
                     else exportChoices = withSaves
                 }),
             LibraryTool("EDIT", "SAVE EDITOR", "Change a game's Pokémon, bag and Pokédex",
-                dsToolsBadge ?: NewFeatures.badge(NewFeatures.IOS_SAVE_EDITOR), open = { choosingEditSave = true }),
+                saveToolsBadge ?: NewFeatures.badge(NewFeatures.IOS_SAVE_EDITOR), open = { choosingEditSave = true }),
             LibraryTool("TRADE", "TRADE SAVES", "Move Pokémon between your games' saves",
-                dsToolsBadge ?: NewFeatures.badge(NewFeatures.IOS_SAVE_TRADE), open = { tradeRequest = IosTradeRequest() }),
+                saveToolsBadge ?: NewFeatures.badge(NewFeatures.IOS_SAVE_TRADE), open = { tradeRequest = IosTradeRequest() }),
             LibraryTool("PALPARK", "PAL PARK", "Bring GBA Pokémon to Sinnoh and Johto",
                 NewFeatures.badge(NewFeatures.IOS_PAL_PARK), open = { palParkRequest = IosPalParkRequest() }),
             LibraryTool("TRANSFER", "POKé TRANSFER", "Send DS Pokémon on to Black and White",
@@ -518,7 +518,7 @@ internal class IosLibraryHost(
             LibraryTool("LINK", "LINK PLAY", "Play two to four GBA games with a link cable",
                 null, open = { link = LinkRequest() }),
             LibraryTool("COLLECTION", "COLLECTION", "Every Pokémon in all your saves, in one list",
-                dsToolsBadge ?: NewFeatures.badge(NewFeatures.IOS_SAVE_COLLECTION), open = { collection = CollectionState() }),
+                saveToolsBadge ?: NewFeatures.badge(NewFeatures.IOS_SAVE_COLLECTION), open = { collection = CollectionState() }),
         )
         val state = LibraryPresentation(shown, library.grid, library.section, views, view,
             projection.counts, games.isNotEmpty(), library.query,

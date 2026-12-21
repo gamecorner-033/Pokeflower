@@ -153,7 +153,7 @@ internal fun IosSaveEditor(
             }
         }
         CompanionBackHandler { if (!saving) state.back(onClose) }
-        PcBoxesScreen(state, title, m, onBack = onClose, saving = saving, icons = edit.source.icons,
+        PcBoxesScreen(state, title, m, onBack = onClose, saving = saving, icons = edit.source.icons, sprites = edit.source.sprites,
             onTrade = { onTrade(IosTradeRequest(first = path)) },
             onMissing = ::loadMissing,
             onGet = { selected ->

@@ -6,13 +6,13 @@ order: 8
 keywords: [game boy, gameboy, game boy color, gbc, red, blue, yellow, gold, silver, crystal, time capsule, dvs, stat experience, gen 1, gen 2, 3ds, nintendo 3ds, heartgold, soulsilver, platinum, diamond, pearl, ds save, nds save, save editor, edit save, editor, pc boxes, boxes, trade saves, trade, trading, transfer, move pokemon between games, bag, money, coins, held item, moves, save file, ivs, evs, nature, ability, shiny, gender, level, nickname, rename, friendship, pokedex, event, ticket, mystery gift, release, sort, search, party, pal park, migrate, migration, gba to ds, missing, what am i missing, complete pokedex, living dex, pokedex helper, trade back, trade and back, trade evolution, evolve by trade, collection, all my pokemon, every save, find a pokemon, poke transfer, poketransfer, black, white, black 2, white 2, gen 5, transfer lab]
 ---
 
-PokeDaisy can open a game's save file while the game is closed: you can tidy its PC, change your Pokémon, or move Pokémon between two of your games, the way a trade would. It works with FireRed, LeafGreen, Emerald, Ruby and Sapphire saves (and some ROM hacks, see [ROM hacks](#rom-hacks)), in English and the other Western languages, with HeartGold, SoulSilver, Platinum, Black, White, Black 2 and White 2 saves on the DS (see [On the DS](#on-the-ds)), and on Android with Red, Blue, Yellow, Gold, Silver and Crystal saves (see [On the Game Boy](#on-the-game-boy)). The 3DS app has it too (see [On the 3DS](#on-the-3ds)).
+PokeDaisy can open a game's save file while the game is closed: you can tidy its PC, change your Pokémon, or move Pokémon between two of your games, the way a trade would. It works with FireRed, LeafGreen, Emerald, Ruby and Sapphire saves (and some ROM hacks, see [ROM hacks](#rom-hacks)), in English and the other Western languages, with HeartGold, SoulSilver, Platinum, Black, White, Black 2 and White 2 saves on the DS (see [On the DS](#on-the-ds)), and on Android, iPhone and iPad with Red, Blue, Yellow, Gold, Silver and Crystal saves (see [On the Game Boy](#on-the-game-boy)). The 3DS app has it too (see [On the 3DS](#on-the-3ds)).
 
 Everything the editor offers is something the game itself could have: a nature, a level or a move your Pokémon could really have, never a value the game would never make.
 
 ## Save editor
 
-On iPhone and iPad, `SAVE EDITOR` works with supported GBA saves (FireRed, LeafGreen, Emerald, Ruby and Sapphire), Gen 4 DS saves (Diamond, Pearl, Platinum, HeartGold and SoulSilver) and Gen 5 DS saves (Black, White, Black 2 and White 2), including DS cart icons. Open it from `TOOLS` or the game's menu. Saving keeps a copy of the previous battery save under `PokeDaisy/saves/pokedaisy-backups` and makes the game start from the edited save on its next launch.
+On iPhone and iPad, `SAVE EDITOR` works with supported GBA saves (FireRed, LeafGreen, Emerald, Ruby and Sapphire), Gen 4 DS saves (Diamond, Pearl, Platinum, HeartGold and SoulSilver) Gen 5 DS saves (Black, White, Black 2 and White 2) and Game Boy saves (see [On the Game Boy](#on-the-game-boy)), including the DS and Game Boy carts' icons. Open it from `TOOLS` or the game's menu. Saving keeps a copy of the previous battery save under `PokeDaisy/saves/pokedaisy-backups` and makes the game start from the edited save on its next launch.
 
 Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game's menu in the library (long-press it) and pick `SAVE EDITOR` there. The editor has three pages: `POKéMON`, `BAG` and `TRAINER`. Nothing is written until you tap `SAVE`, and `UNDO ALL` drops every change.
 
@@ -52,7 +52,7 @@ A Pokémon's nature, gender, ability and shininess all come from one hidden numb
 
 The `POKéDEX` window counts what you've seen and caught. `ADD MINE` marks every Pokémon in your party and boxes as caught, `ALL SEEN` marks every Pokémon as seen, and `ALL CAUGHT` marks every Pokémon as caught, even the ones you don't have.
 
-On iPhone and iPad, `MISSING` scans your supported GBA, Gen 4 and Gen 5 saves and opens a trade, Pal Park or Poké Transfer with the Pokémon selected.
+On iPhone and iPad, `MISSING` scans your supported Game Boy, GBA, Gen 4 and Gen 5 saves and opens a trade, Pal Park or Poké Transfer with the Pokémon selected.
 
 `MISSING` lists every Pokémon this Pokédex hasn't caught yet (the region's until you have the National Pokédex), in the Pokédex's order, and looks through your other games' saves for one of each. A row shows where the best one is (the game, then its box or party) and its level. Tap it to open the trade that brings it, with that Pokémon already picked: you only pick where it lands. For a DS game, a Pokémon in a GBA game's PC comes through [Pal Park](#pal-park). For Black, White, Black 2 and White 2, a Pokémon in a HeartGold, SoulSilver or Platinum PC comes through [Poké Transfer](#transfer-to-black-and-white): tap it to open the transfer with it picked, then pick the other five. A Pokémon that only evolves by trading counts too: one in another save that evolves as it arrives, or one of this save's own that could make a [trade and back](#trade-and-back) (tap it to open the trade with it picked). A row that can't come yet says why, by the games' own rules (no National Pokédex yet, the island part of the story, a Pokémon holding mail). `IN MY SAVES` shows only the ones that can come. Save your changes before you bring one over.
 
@@ -60,7 +60,7 @@ On iPhone and iPad, `MISSING` scans your supported GBA, Gen 4 and Gen 5 saves an
 
 ## On the Game Boy
 
-On Android the editor opens Red, Blue, Yellow, Gold, Silver and Crystal saves too, in English, French, German, Italian and Spanish. It has the same three pages. Names and pictures come from your own cart, and the save has to be one the game wrote at least once.
+On Android, iPhone and iPad the editor opens Red, Blue, Yellow, Gold, Silver and Crystal saves too, in English, French, German, Italian and Spanish. It has the same three pages. Names and pictures come from your own cart, and the save has to be one the game wrote at least once.
 
 `POKéMON` shows your party and the PC's boxes (12 in Red, Blue and Yellow, 14 in Gold, Silver and Crystal) with their 20 places each. These games keep a box packed, so a Pokémon you put in lands at the end and the ones behind one you take out move up. `RENAME` is there for Gold, Silver and Crystal, whose boxes have names.
 
@@ -107,7 +107,7 @@ On Linux, Windows, the Steam Deck and the Switch, the same editor also opens DS 
 
 ## Trade between saves
 
-On iPhone and iPad, `TRADE SAVES` works with supported GBA, Gen 4 and Gen 5 saves (within each generation). Each game needs a readable battery save.
+On iPhone and iPad, `TRADE SAVES` works with supported Game Boy, GBA, Gen 4 and Gen 5 saves (within each generation, and between the two Game Boy ones). Each game needs a readable battery save.
 
 PokeDaisy backs up both saves and recovers an interrupted write before opening a game. If one of your saves is on removable storage, reconnect it so PokeDaisy can finish recovering.
 
@@ -172,7 +172,7 @@ Each one arrives the way the Lab makes it: the same Pokémon with its trainer, n
 
 ## Collection
 
-On iPhone and iPad, `COLLECTION` lists Pokémon from all your supported GBA, Gen 4 and Gen 5 saves. Tap a Pokémon to open its save in the editor, pick it for a trade or send a GBA PC Pokémon to Pal Park.
+On iPhone and iPad, `COLLECTION` lists Pokémon from all your supported Game Boy, GBA, Gen 4 and Gen 5 saves. Tap a Pokémon to open its save in the editor, pick it for a trade or send a GBA PC Pokémon to Pal Park.
 
 On the 3DS and the PS Vita, `COLLECTION` is the button under the games in the library's `SAVE EDITOR` (or `Y` there). It lists the Pokémon of all your FireRed, LeafGreen, Ruby, Sapphire and Emerald saves, party and boxes, with the level, the game and where each one is, a gold mark beside a shiny one. `X` changes the order (by game, by level, by name) and `Y` shows only the shiny ones. `A` opens that save in the editor on that Pokémon, and `BACK` from the editor brings you back to the list.
 

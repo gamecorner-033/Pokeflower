@@ -2002,7 +2002,10 @@ android = [
     { since = "yes", systems = ["gba", "ds"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-ios = { since = "1.7.0", systems = ["gba", "ds"] }
+ios = [
+    { since = "1.7.0", systems = ["gba", "ds"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 desktop = { since = "1.6.2", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
@@ -2025,7 +2028,10 @@ android = [
     { since = "yes", systems = ["gba", "ds"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-ios = { since = "1.7.0", systems = ["gba", "ds"] }
+ios = [
+    { since = "1.7.0", systems = ["gba", "ds"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 desktop = { since = "1.6.2", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
@@ -2048,7 +2054,10 @@ android = [
     { since = "1.6.0", systems = ["gba", "ds"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-ios = { since = "1.7.0", systems = ["gba", "ds"] }
+ios = [
+    { since = "1.7.0", systems = ["gba", "ds"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 desktop = { since = "1.6.2", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
@@ -2071,7 +2080,10 @@ android = [
     { since = "1.6.0", systems = ["gba", "ds"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-ios = { since = "1.7.0", systems = ["gba", "ds"] }
+ios = [
+    { since = "1.7.0", systems = ["gba", "ds"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"

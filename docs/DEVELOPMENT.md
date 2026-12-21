@@ -2830,7 +2830,8 @@ game (TRADE FROM) and then the partner (TRADE WITH), the same list PC BOXES > TR
   no nature, 20 packed places a box). Trades between the generations are Crystal's own `time_capsule.asm`
   (`GbTrade.toGen1` / `toGen2`). `GbSaveRealTest` (needs the carts and saves, each part by an environment variable) writes edited and
   traded copies to boot in `mgba_dump` and reads them back after an in-game save; `GB_LINK` compares the Time Capsule's
-  records with the ones Crystal's code makes (151 species both ways). Only English Red, Blue, Gold, Silver, Crystal and
+  records with the ones Crystal's code makes (151 species both ways). iPhone / iPad read them through `IosSaveFile.Ready.GameBoy`
+  (`IosGameBoySaveTest`, the carts by `PK_GB_DIR`). Only English Red, Blue, Gold, Silver, Crystal and
   Yellow in five languages were on hand for that.
 - **Round two (2026-11-15; players' asks: natures / abilities / IVs, trading from the party, a FireRed save refused for
   a party slot it had emptied)**. The editor has three pages (`PcBoxesState.Page`: POKéMON, BAG, TRAINER) and a

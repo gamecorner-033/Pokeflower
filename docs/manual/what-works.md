@@ -56,10 +56,6 @@ In part:
 - [QUICK HATCH](party.md#quick-hatch): only in GBA games.
 - [WILD PIN](guide.md#pin-your-next-wild-encounter): only in GBA games.
 - [BOSS RETRY](controls.md#boss-retry): only in GBA games.
-- [SAVE EDITOR](save-trade.md#save-editor): only in GBA and DS games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in GBA and DS games.
-- [MISSING](save-trade.md): only in GBA and DS games.
-- [COLLECTION](save-trade.md#collection): only in GBA and DS games.
 
 ### Linux PC and Steam Deck
 
