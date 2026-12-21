@@ -204,14 +204,16 @@ Target the **New 3DS / New 3DS XL / New 2DS XL** first; the original 3DS / 3DS X
   The top screen shows the Pokémon (its stats with IVs / EVs on its page), the item or the trainer. Every value only one
   `Gen3Legal` allows (`core/pd_save_tables_gen.c`, `tools/gen_save_tables.py` from the app's generated tables). Written the
   game's way (the other slot, counter + 1, read back before it's handed out), backed up first and checked again on the SD
-  card before it replaces the file. Retail English / European FireRed, LeafGreen, Ruby, Sapphire and Emerald saves, as in the
-  app (no DS saves: the 3DS can't play them).
+  card before it replaces the file. Retail English / European FireRed, LeafGreen, Ruby, Sapphire and Emerald saves, and the Game
+  Boy's (`core/pd_save_gb.c`, `core/pd_library_saves_gb.c`: Red to Crystal, `make test-save-gb`), as in the app (no DS saves: the
+  3DS can't play them).
 - **TRADE SAVES**: two games' saves, party or PC, by the games' own rules (`Gen3Trade`: FireRed / LeafGreen only after the
   Sevii Islands, no National Dex = no eggs or Pokémon outside the regional dex, Mew / Deoxys from an event only, no mail, a
   party keeps one that isn't an egg; trade evolutions, the Pokédex, Ruby / Sapphire's National Dex). A tab per side over its
   party or a box, a Pokémon (or an empty place) picked on each, Y trades - a trade evolution asks EVOLVE / DON'T first, as
   the app does - and trades pile up in both saves until SAVE (SELECT) writes the two together, both or neither; UNDO ALL drops
-  them, and leaving or START with trades not saved asks first. `make test-save`
+  them, and leaving or START with trades not saved asks first. Game Boy saves trade with each other, between Gen 1 and Gen 2 through
+  the Time Capsule's rules. `make test-save`
   runs `core/pd_save.c` on real saves (every edit, then written and read back).
 - **Battle controls**: FIGHT / BAG / RUN / POKéMON, the moves, the party to send in (BEST / OUT), ONE-TAP MOVES,
   on the GBA games with their handlers known and on every Game Boy game (its 2x2 menu in the cart's own words).

@@ -2006,11 +2006,20 @@ ios = [
     { since = "1.7.0", systems = ["gba", "ds"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-desktop = { since = "1.6.2", systems = ["gba"] }
+desktop = [
+    { since = "1.6.2", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
-homebrew = { since = "yes", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = [
+    { since = "yes", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
+vita = [
+    { since = "1.7.2", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 
 [[feature]]
 id = "trade-saves"
@@ -2032,11 +2041,20 @@ ios = [
     { since = "1.7.0", systems = ["gba", "ds"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-desktop = { since = "1.6.2", systems = ["gba"] }
+desktop = [
+    { since = "1.6.2", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
-homebrew = { since = "yes", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = [
+    { since = "yes", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
+vita = [
+    { since = "1.7.2", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 
 [[feature]]
 id = "missing"
@@ -2058,11 +2076,20 @@ ios = [
     { since = "1.7.0", systems = ["gba", "ds"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-desktop = { since = "1.6.2", systems = ["gba"] }
+desktop = [
+    { since = "1.6.2", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
-homebrew = { since = "yes", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = [
+    { since = "yes", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
+vita = [
+    { since = "1.7.2", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 
 [[feature]]
 id = "collection"
@@ -2084,11 +2111,20 @@ ios = [
     { since = "1.7.0", systems = ["gba", "ds"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-desktop = { since = "1.7.1", systems = ["gba"] }
+desktop = [
+    { since = "1.7.1", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
-homebrew = { since = "1.7.2", systems = ["gba"] }
-vita = { since = "1.7.2", systems = ["gba"] }
+homebrew = [
+    { since = "1.7.2", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
+vita = [
+    { since = "1.7.2", systems = ["gba"] },
+    { since = "1.7.3", systems = ["gb"] },
+]
 
 [[feature]]
 id = "pal-park"

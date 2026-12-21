@@ -2831,7 +2831,12 @@ game (TRADE FROM) and then the partner (TRADE WITH), the same list PC BOXES > TR
   (`GbTrade.toGen1` / `toGen2`). `GbSaveRealTest` (needs the carts and saves, each part by an environment variable) writes edited and
   traded copies to boot in `mgba_dump` and reads them back after an in-game save; `GB_LINK` compares the Time Capsule's
   records with the ones Crystal's code makes (151 species both ways). iPhone / iPad read them through `IosSaveFile.Ready.GameBoy`
-  (`IosGameBoySaveTest`, the carts by `PK_GB_DIR`). Only English Red, Blue, Gold, Silver, Crystal and
+  (`IosGameBoySaveTest`, the carts by `PK_GB_DIR`).
+  The 3DS, Vita, computer and Switch apps have the same rules in C: `3ds/core/pd_save_gb.c` (its edited and traded files are the app's
+  byte for byte, `make -C 3ds test-save-gb`), shown by the DS saves' pages (`pd_library_saves_gb.c` answers `lib_dsed_*` for a Game Boy
+  save, `lib_dsed_traits` says which rows it has). They know the carts tried here: English, Yellow in five languages, German Gold /
+  Silver / Crystal (`pd_gbs_known`). The preview's `gb_shots` draws every page (`PD_GB_DIR` / `PD_GB_OUT`). A change to a rule goes in
+  `GbSave.kt` / `GbTrade.kt` and `pd_save_gb.c` together. Only English Red, Blue, Gold, Silver, Crystal and
   Yellow in five languages were on hand for that.
 - **Round two (2026-11-15; players' asks: natures / abilities / IVs, trading from the party, a FireRed save refused for
   a party slot it had emptied)**. The editor has three pages (`PcBoxesState.Page`: POKéMON, BAG, TRAINER) and a

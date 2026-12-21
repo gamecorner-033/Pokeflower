@@ -1,7 +1,9 @@
 # Game Boy saves: SAVE EDITOR, TRADE SAVES, MISSING, COLLECTION
 
-A plan, nothing built yet (2026-12-21). Today no save tool opens a Game Boy or Game Boy Color save on any platform
-(`Gen3SaveReader.formatFor` returns null for one). It's the save tools' most asked for gap in the project hub.
+**Phases 1 to 6 are built** (2026-12-21): Android, iPhone / iPad, computers, Switch, 3DS and PS Vita (docs/DEVELOPMENT.md's "Game Boy
+saves"). Left: phase 7 (the hacks), a try on real devices, and the carts that weren't at hand (Red, Blue, Gold, Silver and Crystal in
+the other European languages: read by the app from their tables' shape, untried; not yet known to the C core). What follows is the
+plan as it was written, when no save tool opened a Game Boy save anywhere.
 
 **Goal**: Red, Blue, Yellow, Gold, Silver and Crystal saves open in the same four tools as the GBA and DS ones, only ever
 holding what the games could, and trade with each other the way the games did, the Time Capsule included.

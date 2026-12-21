@@ -11510,7 +11510,8 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11523,7 +11524,8 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11536,7 +11538,8 @@
     },
     "windows": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11549,7 +11552,8 @@
     },
     "mac": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11562,7 +11566,8 @@
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11575,7 +11580,8 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes"
@@ -11583,7 +11589,8 @@
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11689,7 +11696,8 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11702,7 +11710,8 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11715,7 +11724,8 @@
     },
     "windows": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11728,7 +11738,8 @@
     },
     "mac": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11741,7 +11752,8 @@
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11754,7 +11766,8 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes"
@@ -11762,7 +11775,8 @@
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11870,7 +11884,8 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11883,7 +11898,8 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11896,7 +11912,8 @@
     },
     "windows": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11909,7 +11926,8 @@
     },
     "mac": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11922,7 +11940,8 @@
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -11935,7 +11954,8 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes"
@@ -11943,7 +11963,8 @@
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -12051,7 +12072,8 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -12064,7 +12086,8 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -12077,7 +12100,8 @@
     },
     "windows": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -12090,7 +12114,8 @@
     },
     "mac": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -12103,7 +12128,8 @@
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -12116,7 +12142,8 @@
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
@@ -12125,7 +12152,8 @@
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",

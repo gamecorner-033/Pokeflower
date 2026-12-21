@@ -103,10 +103,6 @@ In part:
 - [SHADERS](screen.md#shaders): LCD only.
 - [OVERLAY](screen.md#overlay-a-frame-around-the-game): only in DS games.
 - [SIDE BARS](screen.md#side-bars): only in Game Boy and GBA games.
-- [SAVE EDITOR](save-trade.md#save-editor): only in GBA and DS games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in GBA and DS games.
-- [MISSING](save-trade.md): only in GBA and DS games.
-- [COLLECTION](save-trade.md#collection): only in GBA and DS games.
 - [PATCH A ROM](library.md#patch-a-rom-hack): X Legacy and Y Legacy are built in the Android app.
 - [GAME KITS](game-kits.md): only in GBA games.
 - [COMPANION VIEW](devices.md#single-screen-handhelds): only in Game Boy and GBA and DS games.
@@ -163,10 +159,6 @@ In part:
 - [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music): only in Game Boy and GBA games.
 - [SCENE SPEEDS](fast-forward.md#battles-text-and-menus-at-their-own-speed-scene-speeds): only in Game Boy and GBA games.
 - [BIKE AND SURF SPEED](fast-forward.md#battles-text-and-menus-at-their-own-speed-scene-speeds): only in Game Boy and GBA games.
-- [SAVE EDITOR](save-trade.md#save-editor): only in GBA and DS games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in GBA and DS games.
-- [MISSING](save-trade.md): only in GBA and DS games.
-- [COLLECTION](save-trade.md#collection): only in GBA and DS games.
 - [GAME KITS](game-kits.md): only in GBA games.
 - [CHEATS](cheats.md): only in GBA games.
 - [COMPANION VIEW](devices.md#single-screen-handhelds): only in Game Boy and GBA games.
@@ -218,10 +210,6 @@ In part:
 - [SHADERS](screen.md#shaders): LCD only.
 - [OVERLAY](screen.md#overlay-a-frame-around-the-game): only in DS games.
 - [SIDE BARS](screen.md#side-bars): only in Game Boy and GBA games.
-- [SAVE EDITOR](save-trade.md#save-editor): only in GBA and DS games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in GBA and DS games.
-- [MISSING](save-trade.md): only in GBA and DS games.
-- [COLLECTION](save-trade.md#collection): only in GBA and DS games.
 - [PATCH A ROM](library.md#patch-a-rom-hack): X Legacy and Y Legacy are built in the Android app.
 - [GAME KITS](game-kits.md): only in GBA games.
 - [COMPANION VIEW](devices.md#single-screen-handhelds): only in Game Boy and GBA and DS games.
@@ -273,10 +261,6 @@ In part:
 - [SHADERS](screen.md#shaders): LCD only.
 - [OVERLAY](screen.md#overlay-a-frame-around-the-game): only in DS games.
 - [SIDE BARS](screen.md#side-bars): only in Game Boy and GBA games.
-- [SAVE EDITOR](save-trade.md#save-editor): only in GBA and DS games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in GBA and DS games.
-- [MISSING](save-trade.md): only in GBA and DS games.
-- [COLLECTION](save-trade.md#collection): only in GBA and DS games.
 - [PATCH A ROM](library.md#patch-a-rom-hack): X Legacy and Y Legacy are built in the Android app.
 - [GAME KITS](game-kits.md): only in GBA games.
 - [COMPANION VIEW](devices.md#single-screen-handhelds): only in Game Boy and GBA and DS games.
@@ -327,10 +311,6 @@ In part:
 - [SHADERS](screen.md#shaders): LCD only.
 - [OVERLAY](screen.md#overlay-a-frame-around-the-game): only in DS games.
 - [SIDE BARS](screen.md#side-bars): only in Game Boy and GBA games.
-- [SAVE EDITOR](save-trade.md#save-editor): only in GBA and DS games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in GBA and DS games.
-- [MISSING](save-trade.md): only in GBA and DS games.
-- [COLLECTION](save-trade.md#collection): only in GBA and DS games.
 - [GAME KITS](game-kits.md): only in GBA games.
 - [TURBO A AND B](controls.md#turbo-a-and-b): only in Game Boy and GBA games.
 
@@ -363,10 +343,6 @@ In part:
 - [WILD PIN](guide.md#pin-your-next-wild-encounter): only in GBA games.
 - [SHINY ODDS](controls.md#shiny-odds): only in GBA games.
 - [GAME CLOCK](controls.md#game-clock): Gold, Silver and Crystal only.
-- [SAVE EDITOR](save-trade.md#save-editor): only in GBA games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in GBA games.
-- [MISSING](save-trade.md): only in GBA games.
-- [COLLECTION](save-trade.md#collection): only in GBA games.
 - [GAME KITS](game-kits.md): only in GBA games.
 
 ### PS Vita
@@ -397,8 +373,4 @@ In part:
 - [WILD PIN](guide.md#pin-your-next-wild-encounter): only in GBA games.
 - [SHINY ODDS](controls.md#shiny-odds): only in GBA games.
 - [GAME CLOCK](controls.md#game-clock): Gold, Silver and Crystal only.
-- [SAVE EDITOR](save-trade.md#save-editor): only in GBA games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in GBA games.
-- [MISSING](save-trade.md): only in GBA games.
-- [COLLECTION](save-trade.md#collection): only in GBA games.
 - [GAME KITS](game-kits.md): only in GBA games.

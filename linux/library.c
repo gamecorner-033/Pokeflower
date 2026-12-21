@@ -59,6 +59,7 @@
 #ifdef PD_RETROACHIEVEMENTS
 #include "ra.h"
 #endif
+#include "pd_save_gb.h"
 #include "pd_sha1.h"
 #include "pd_style.h"
 #include "pd_tr.h"
@@ -471,7 +472,9 @@ static void link_draw(struct pd_canvas *c) {
             "Put them in your ROMs folder, then come back.", "Player 1 first, then player 2, and so on", false, b, 2);
 }
 
-/* COLLECTION: every Pokémon this host can read, from each GBA, Gen 4 and Gen 5 save's party and boxes. */
+static bool is_gb(const struct game *g) { return g->console == C_GB || g->console == C_GBC; }
+
+/* COLLECTION: every Pokémon this host can read, from each Game Boy, GBA, Gen 4 and Gen 5 save's party and boxes. */
 struct collection_mon {
   char game[42], name[28], where[10];
   int level;
@@ -583,6 +586,69 @@ static void collection_gba(const struct game *g, const char *sav) {
   free(save);
 }
 
+/* A Game Boy cart's bytes and SHA-1, out of its .zip too: what the save tools need of it. NULL = not read; free() it. */
+#define GB_ROM_MAX (4 * 1024 * 1024)
+struct gb_rom { uint8_t *bytes; long at, len, max; };
+static bool gb_rom_take(void *user, const void *data, size_t n) {
+  struct gb_rom *r = user;
+  long from = r->at < 0 ? -r->at : 0; // what's before the part wanted
+  r->at += (long)n;
+  if (from >= (long)n)
+    return true;
+  long k = (long)n - from;
+  if (k > r->max - r->len)
+    k = r->max - r->len;
+  memcpy(r->bytes + r->len, (const uint8_t *)data + from, (size_t)k);
+  r->len += k;
+  return r->len < r->max;
+}
+static uint8_t *gb_rom_read(const char *path, long *len, char sha1[41]) {
+  struct gb_rom r = {malloc(GB_ROM_MAX), 0, 0, GB_ROM_MAX};
+  if (!r.bytes)
+    return NULL;
+  rom_read(path, gb_rom_take, &r);
+  struct pd_sha1 h;
+  pd_sha1_init(&h);
+  pd_sha1_update(&h, r.bytes, (size_t)r.len);
+  pd_sha1_hex(&h, sha1);
+  *len = r.len;
+  if (r.len > 0)
+    return r.bytes;
+  free(r.bytes);
+  return NULL;
+}
+
+static void collection_gb(const struct game *g, const char *sav) {
+  if (g->sha1Known && !pd_gbs_known(g->sha1))
+    return;
+  uint8_t bytes[PD_GBS_SIZE + 0x1000];
+  FILE *f = fopen(sav, "rb");
+  size_t n = f ? fread(bytes, 1, sizeof bytes, f) : 0;
+  if (f)
+    fclose(f);
+  char sha1[41];
+  long romLen = 0;
+  uint8_t *rom = n ? gb_rom_read(g->path, &romLen, sha1) : NULL;
+  struct pd_gbs_cart *cart = calloc(1, sizeof *cart);
+  struct pd_gbs *save = calloc(1, sizeof *save);
+  if (rom && cart && save && pd_gbs_cart_read(cart, sha1, rom, (size_t)romLen) && !pd_gbs_parse(save, cart, bytes, n)) {
+    for (int i = 0; i < PD_GBS_PARTY + pd_gbs_boxes(save) * PD_GBS_BOX_SLOTS; i++) {
+      int k = i - PD_GBS_PARTY;
+      struct pd_gbm m;
+      if (!pd_gbs_mon(save, k < 0 ? PD_AT_PARTY(i) : PD_AT_BOX(k / PD_GBS_BOX_SLOTS, k % PD_GBS_BOX_SLOTS), &m) || pd_gbm_egg(cart, &m) || pd_gbm_bad(cart, &m))
+        continue;
+      char name[48], where[16] = "PARTY";
+      pd_gbm_nickname(cart, &m, name, sizeof name);
+      if (k >= 0)
+        snprintf(where, sizeof where, "BOX %d", k / PD_GBS_BOX_SLOTS + 1);
+      collection_add(g->title, name, pd_gbm_level(cart, &m), pd_gbm_shiny(cart, &m), where);
+    }
+  }
+  free(save);
+  free(cart);
+  free(rom);
+}
+
 /* Every game's save, wherever the game plays with it, then the DS saves in the folder that no game here goes with. */
 static void collection_open(void) {
   collCount = 0;
@@ -591,7 +657,7 @@ static void collection_open(void) {
   for (int gi = 0; gi < gameCount; gi++) {
     const struct game *g = &games[gi];
     char sav[PATH_MAX * 2];
-    if ((g->console != C_GBA && g->console != C_DS) || !save_path(g, sav, sizeof sav))
+    if ((g->console != C_GBA && g->console != C_DS && !is_gb(g)) || !save_path(g, sav, sizeof sav))
       continue;
     uint64_t key = 1469598103934665603ull;
     for (const char *k = sav; *k; k++)
@@ -605,6 +671,8 @@ static void collection_open(void) {
       seen[seenCount++] = key;
     if (g->console == C_GBA && !g->hack) // a hack's save is its own layout: read as retail's it would be someone else's Pokémon
       collection_gba(g, sav);
+    else if (is_gb(g))
+      collection_gb(g, sav);
     else if (g->console == C_DS)
       collection_ds(sav, g->title);
   }
@@ -667,7 +735,7 @@ static void collection_draw(struct pd_canvas *c) {
   const struct tool_button b[2] = {{ORDERS[collOrder], 1, false, false}, {"SHINY ONLY", 2, collShiny, false}};
   tool_page(c, "POKéMON IN YOUR SAVES", right, collShownCount, collection_row,
             collCount ? "No shiny Pokémon in your saves." : "None of your games has a save with Pokémon yet.",
-            collCount ? NULL : "Play a game and save, then come back. GBA, Gen 4 and Gen 5 saves are read.", NULL, false, b, 2);
+            collCount ? NULL : "Play a game and save, then come back. Game Boy, GBA, Gen 4 and Gen 5 saves are read.", NULL, false, b, 2);
 }
 
 /* ---- TOOLS: the 3DS library's SAVE EDITOR and TRADE SAVES, drawn as a page of this window ----
@@ -687,6 +755,12 @@ static const char *file_name_of(const char *path) {
 
 static long tool_read_rom(void *ctx, const char *file, long offset, void *buf, long len) {
   (void)ctx;
+  const char *dot = strrchr(file, '.');
+  if (dot && !strcasecmp(dot, ".zip")) { // a Game Boy cart in one
+    struct gb_rom r = {buf, -offset, 0, len};
+    rom_read(file, gb_rom_take, &r);
+    return r.len;
+  }
   FILE *f = fopen(file, "rb");
   if (!f)
     return -1;
@@ -1724,7 +1798,16 @@ static void tool_fill_game(struct pd_library_game *out, const struct game *g) {
   out->size = g->size;
   out->hack = g->hack;
   out->named = true;
-  if (g->console == C_GBA) {
+  if (is_gb(g)) {
+    // Which cart it is goes by its SHA-1 alone: worked out here if the list hasn't got to it yet.
+    if (g->sha1Known)
+      snprintf(out->sha1, sizeof out->sha1, "%s", g->sha1);
+    else {
+      long len;
+      free(gb_rom_read(g->path, &len, out->sha1));
+    }
+    out->hack = !pd_gbs_known(out->sha1);
+  } else if (g->console == C_GBA) {
     // The editor needs the game code (BPRE, BPEE, ...). It isn't read while the library only lists games.
     FILE *f = fopen(g->path, "rb");
     if (f) {
@@ -1765,7 +1848,7 @@ static void tools_open(int page) {
   toolLib.pickRow = toolLib.picked = -1;
   for (int i = 0; i < gameCount && toolLib.count < PD_LIBRARY_MAX; i++) {
     char path[PATH_MAX * 2];
-    if ((games[i].console != C_GBA && games[i].console != C_DS) || !save_path(&games[i], path, sizeof path))
+    if ((games[i].console != C_GBA && games[i].console != C_DS && !is_gb(&games[i])) || !save_path(&games[i], path, sizeof path))
       continue; // only a game with a save has anything to open
     tool_fill_game(&toolLib.games[toolLib.count], &games[i]);
     toolLib.list.items[toolLib.count] = toolLib.count;
@@ -6424,7 +6507,7 @@ static int toolsTotal;
 static void draw_tools(struct pd_canvas *c) {
   static const char *const BLURBS[TOOL_COUNT] = {
       "Party, PC boxes, bag, money and the Pokédex.", "Trade Pokémon between two of your saves.",
-      "Pick a .bps, then its ROM, then where the patched copy goes.", "Every Pokémon across your GBA, Gen 4 and Gen 5 saves.",
+      "Pick a .bps, then its ROM, then where the patched copy goes.", "Every Pokémon across your Game Boy, GBA and DS saves.",
       "Move GBA Pokémon into a Gen 4 save.", "Move Gen 4 Pokémon into a Gen 5 save.",
       "Play two to four GBA games linked by a cable."};
   const struct pd_art *art[TOOL_COUNT] = {&LIB_ICON_EDIT, &LIB_ICON_TRADE, &LIB_ICON_GAMES, &LIB_ICON_SETTINGS,
