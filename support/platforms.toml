@@ -193,7 +193,7 @@ hacks = "none"
 keeps = ["battle-buttons", "expand"]
 note = "Most DS hacks still get the battle buttons and the floating menus."
 # The hacks they do read (linux/dsperate/boundless.cpp): [has] is every feature that asks the companion and works in one there,
-# [without] what a build lacks of those. Anything else that needs the companion isn't there yet.
+# [later] what a newer release added, [without] what a build lacks of those. Anything else that needs the companion isn't there yet.
 [ds-companion.reads."Boundless Black 2"]
 since = "1.7.2"
 has = [
@@ -201,4 +201,5 @@ has = [
     "nuzlocke", "hunt", "hud", "status-bar", "auto-run", "wild-encounters", "field-items", "pc", "shiny-alert", "game-clock",
     "low-hp-beep", "boss-retry", "auto-refill", "scene-speeds", "expand", "zoom", "look-around",
 ]
-without = { ds-dsperate = ["pc"] }
+later = { "1.7.3" = ["dex", "map", "fly", "flight-area"] }
+without = { ds-dsperate = ["pc", "fly", "flight-area"] }

@@ -35,9 +35,9 @@ static_assert(HIT_OPTION>HIT_ACH_FILTER && HIT_OPTION+DsCompanionUi::Rows+DsComp
 namespace {
 constexpr int dsTabs=(1<<PD_TAB_PARTY)|(1<<PD_TAB_BAG)|(1<<PD_TAB_MAP)|(1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|
                       (1<<PD_TAB_BOXES)|(1<<PD_TAB_NUZLOCKE)|(1<<PD_TAB_ACHIEVEMENTS)|(1<<PD_TAB_HUNT);
-// Boundless Black 2 has a dex and a map of its own that nothing here reads yet, no GUIDE anywhere, and its boxes aren't read.
+// Boundless Black 2 has no GUIDE anywhere, and its boxes aren't read.
 int tabs_of(DsGame game){
-  return game==DsGame::Boundless?dsTabs&~((1<<PD_TAB_MAP)|(1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|(1<<PD_TAB_BOXES)):dsTabs;
+  return game==DsGame::Boundless?dsTabs&~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_BOXES)):dsTabs;
 }
 using Companion=DsCompanionUi;
 // The app's nine SETTINGS groups, in its order. The first two rows hide the list's descriptions and group tabs on Android;
@@ -1285,15 +1285,21 @@ void DsCompanionUi::draw_settings(pd_canvas* c){
     ds_touch_add(&hits,4,gy,84,gh-1,HIT_SETTINGS_GROUP+i);
   }
 }
+// The same cell in the other half of a map drawn half at a time (DsMapViewport::half).
+static int other_half(const DsMapArt& art,int x){
+  const int cells=art.width/16;
+  x=std::max(x,0);
+  return x>=cells?x-cells:x+cells;
+}
 const std::vector<int>* DsCompanionUi::dex_order() const{
   if(dexArt.regional.empty() || !snapshot)return nullptr;
   if(dexMode>=0)return dexMode?nullptr:&dexArt.regional;
   if(snapshot->nationalDex)return nullptr;
   if(ds_unova(game)){
     // Android infers the National Dex from seeing a species outside Unova.
-    std::array<bool,650> member{};
-    for(int species:dexArt.regional)member[species]=true;
-    for(size_t i=1;i<snapshot->dexSeen.size() && i<member.size();++i)
+    std::vector<bool> member(snapshot->dexSeen.size());
+    for(int species:dexArt.regional)if(size_t(species)<member.size())member[species]=true;
+    for(size_t i=1;i<member.size();++i)
       if(snapshot->dexSeen[i] && !member[i])return nullptr;
   }
   return &dexArt.regional;
@@ -1407,6 +1413,7 @@ void DsCompanionUi::draw_body(pd_ui* u,pd_canvas* c){
     if(pocket!=visible.active){pocket=visible.active;scroll=0;details=false;}
   }
   if(u->tab==PD_TAB_DEX){
+    if(!(ds_dex_sections(game)>>int(dexSection)&1))dexSection=DsDexSection::Info; // left open in another game
     const auto* regional=dex_order();
     if(dexEntry){
       const auto entries=ds_dex_rows(*snapshot,filter,regional);
@@ -1813,7 +1820,9 @@ bool DsCompanionUi::control(unsigned pressed){
     if(dexEntry){
       if(hit(RETRO_DEVICE_ID_JOYPAD_B)){dexEntry=0;return false;}
       if(hit(RETRO_DEVICE_ID_JOYPAD_SELECT)){
-        dexSection=static_cast<DsDexSection>((int(dexSection)+1)%int(DsDexSection::Count));dexDetailRow=0;
+        do dexSection=static_cast<DsDexSection>((int(dexSection)+1)%int(DsDexSection::Count));
+        while(!(ds_dex_sections(game)>>int(dexSection)&1));
+        dexDetailRow=0;
       }
       const int machineRow=pd_ui_dex_machine_row(int(dexPage.moves.size()));
       int rows=0;
@@ -1881,7 +1890,7 @@ bool DsCompanionUi::control(unsigned pressed){
       }
       return false;
     }
-    switch(pd_ui_map_control(&mapAction,2,dx,dy,hit(RETRO_DEVICE_ID_JOYPAD_A),
+    switch(pd_ui_map_control(&mapAction,art && mapView.half(*art)?3:2,dx,dy,hit(RETRO_DEVICE_ID_JOYPAD_A),
                              hit(RETRO_DEVICE_ID_JOYPAD_B),hit(RETRO_DEVICE_ID_JOYPAD_SELECT))){
       case PD_MAP_CLOSE:
         mapAction=-1;
@@ -1894,6 +1903,7 @@ bool DsCompanionUi::control(unsigned pressed){
       case PD_MAP_OPEN_PLACES: openPlaces(); break;
       case PD_MAP_CHOOSE:
         if(mapAction==0)openPlaces();
+        else if(mapAction==2)mapX=other_half(*art,mapX);
         else{recenter();mapAction=-1;}
         break;
       case PD_MAP_CENTER: recenter(); break;
@@ -2073,6 +2083,8 @@ void DsCompanionUi::tap_act(int id){
     if(art){const auto cell=ds_map_cell_at(game,*art,mapView,tapX,tapY);mapX=cell.x;mapY=cell.y;mapAction=-1;}
   }else if(id==DS_HIT_MAP_PLACES){
     if(snapshot){mapPlaces=ds_map_places(*snapshot);if(!mapPlaces.empty())placeRow=0;mapAction=0;}
+  }else if(id==DS_HIT_MAP_REGION){
+    if(art){mapX=other_half(*art,mapX);mapAction=2;}
   }else if(id==DS_HIT_MAP_ME){
     if(snapshot){mapX=snapshot->mapX;mapY=snapshot->mapY;}mapAction=1;
   }
