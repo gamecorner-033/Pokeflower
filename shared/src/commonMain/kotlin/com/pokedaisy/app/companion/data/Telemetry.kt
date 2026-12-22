@@ -129,6 +129,8 @@ data class Telemetry(
     // synthetic button presses (bottom-screen touch battle control).
     val battleActiveBattler: Int = 0,
     val battleInputState: Int = BATTLE_INPUT_NONE,
+    /** In doubles, the first battler's switch target in [party] after unreadable slots are removed, or -1. */
+    val battleSwitchPick: Int = -1,
     /** Native reads of games with a [NativeConfig.pokedex] only. */
     val pokedex: PokedexState? = null,
     /** Event flags / vars, for games with [NativeConfig.guideTables]. */
