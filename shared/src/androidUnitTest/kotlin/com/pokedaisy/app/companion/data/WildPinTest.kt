@@ -140,6 +140,8 @@ class WildPinTest {
         assertTrue(WildPin.offered(GUIDE_TABLES_RUBY))
         assertTrue(WildPin.offered(GUIDE_TABLES_SAPPHIRE))
         assertTrue(WildPin.offered(GUIDE_TABLES_ROYAL_SAPPHIRE))
+        // Phoenix Red v2.0: rev 0's code, its own moved gWildMonHeaders, played headless.
+        assertTrue(WildPin.offered(GUIDE_TABLES_PHOENIX_RED))
         // A language port's tables are copies of these at other addresses: not proven, not offered.
         assertFalse(WildPin.offered(GUIDE_TABLES_RUBY.copy(wildHeaders = 0x083A8C5CL)))
         assertFalse(WildPin.offered(null))
@@ -362,6 +364,24 @@ class WildPinTest {
         assertNull(HEARTGOLD_WORLD.pinWrites(99, null, WildPin.Method.LAND, 1))
         assertNull(PLATINUM_WORLD.pinWrites(254, null, WildPin.Method.ROCK_SMASH, 74))
         assertNull(gen4World("IRBO"))
+    }
+
+    /**
+     * Phoenix Red v2.0's Route 1 pin as the app makes it from the ROM (its own moved gWildMonHeaders), for the headless
+     * check: the `romblocks` file goes to build/wild-pin/, and that run met the pinned species on that grass.
+     */
+    @Test
+    fun phoenixRedRoute1PinFromItsRom() {
+        val rom = RomFileReader.load(RETAIL_ROM_DIR + "Pokemon Phoenix Red (v2.0).gba")
+        assumeTrue("Phoenix Red v2.0 ROM not on this machine", rom != null)
+        PokedexSource.reader = rom!!
+        val slots = must(GuideRomSource.pinSlots(GUIDE_TABLES_PHOENIX_RED, WildPin.Method.LAND, 3, 19))
+        assertEquals(0x0871AC00L, slots.addr)
+        // Route 1's 12 slots hold 8 species; 133 is one slot at Lv 3-4.
+        val pin = must(WildPin.pin(133, 3, 19, 0, slots))
+        assertEquals(3..4, pin.minLevel..pin.maxLevel)
+        File("build/wild-pin").apply { mkdirs() }.resolve("phoenix_red_route1.txt").writeText(pin.toText())
+        assertNull(WildPin.pin(16, 3, 19, 0, slots))
     }
 
     private fun <T> must(v: T?): T = requireNotNull(v)

@@ -128,7 +128,7 @@ written here by hand.
 | Clover | 1.3.3 | ✅ ⁴¹ | ✅ | ✅ ⁴¹ | — | — ⁴¹ | — ⁴¹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — ⁴¹ | — | — | — | — | — | ✅ | — |
 | Elysium (Part A) | 2.5.0 | ✅ ⁴² | ✅ | ✅ ⁴² | — | ◐ ⁹ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | — | — | — | ✅ | — |
 | Elysium (Part B) | 2.5.0 | ✅ ⁴² | ✅ | ✅ ⁴² | — | ◐ ⁹ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | — | — | — | ✅ | — |
-| Phoenix Red | 2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹³⁰ | — ¹³⁰ | ✅ ¹⁹ ¹³⁰ | ✅ | ✅ | ✅ | — |
+| Phoenix Red | 2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹³⁰ | — ¹³⁰ | ✅ ¹⁹ ¹³⁰ | ✅ | ✅ | ✅ | ✅ ¹³⁰ |
 | Crystal Advance Redux | 22-11-25 build | ✅ ⁶⁸ | ✅ | ✅ ⁶⁸ | — | — | — | — | ✅ ⁶⁸ | — | — | — | — | — | — | — | — | — | — |
 | Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ◐ ³⁶ | — |
 | GS Chronicles | 2.7.6 | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ ⁹ ³⁴ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | — ³⁶ | — |
@@ -2660,3 +2660,5 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     Town, WILD ENCOUNTERS (160 grass steps with none, a battle within 8 at NORMAL), the bike from SELECT, QUICK HATCH (an Egg given, the
     counter at 254, one step: the scene, IS_EGG 1 to 0), the PC's moves (`verify_box_swap.py`), the TM screen and FLASH
     (`verify_tm_flash.py`), the shiny icon and rewrite (`verify_shiny.py`) and EXPAND (`verify_wide.py`, every frame exact). No card.
+    WILD PIN (note 63) reads its own moved gWildMonHeaders (`WildPin.offered` takes `GUIDE_TABLES_PHOENIX_RED`): warped onto Route 1's
+    grass (x 15, y 9: rev 0's spot is the fence here) on that save, TYROGUE unpinned and EEVEE, one slot, Lv3 pinned (2026-12-21).

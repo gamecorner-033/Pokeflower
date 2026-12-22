@@ -64,7 +64,7 @@ A pin never changes your game file or your progress. While you play, it changes 
 
 `PIN` is greyed out during a battle, and while the [Nuzlocke](nuzlocke.md) tracker is on (a picked first encounter isn't a fair one), and turning the tracker on takes a pin off; a line under the first list with `PIN` buttons says why. Achievements pause while a pin is on and until the battle with the pinned Pokémon is over, the same way they do for cheats. `WILD PIN` is in the companion's SETTINGS, under GAMEPLAY > QUALITY OF LIFE: `ONE BATTLE` (the default) or `UNTIL UNPINNED` as above, and `OFF` hides every `PIN`.
 
-It works in the English FireRed (Rev 1), LeafGreen, Emerald, Ruby and Sapphire (Rev 1 and 2), randomized FireRed, LeafGreen and Emerald too, and in Royal Sapphire, Monomyth 1.0 and 1.1, and the later release of Light Platinum+.
+It works in the English FireRed (Rev 1), LeafGreen, Emerald, Ruby and Sapphire (Rev 1 and 2), randomized FireRed, LeafGreen and Emerald too, and in Royal Sapphire, Monomyth 1.0 and 1.1, the later release of Light Platinum+ and Phoenix Red 2.0.
 
 On the Game Boy it works in Red, Blue, Yellow and Crystal, and in the English Gold and Silver, on the `GRASS / CAVE` and `SURFING` rows (the rods, headbutt and rock smash have no `PIN` there). The pinned Pokémon comes at one of the levels it has that way on this map, as in the game's own list. In Gold, Silver and Crystal it holds whatever the time of day, but if a swarm is on that map, the swarm wins. This is in the Android app only for now.
 

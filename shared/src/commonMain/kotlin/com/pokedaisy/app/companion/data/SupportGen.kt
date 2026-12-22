@@ -203,7 +203,7 @@ internal val SUPPORT_GAMES: List<SupportGame> by lazy { listOf(
     SupportGame("Clover", 1, "yyyypynnyyyvnyyypyynyvpnvpnnnnnnvnvppvpvnvvvvnvvnnnvyvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyypyyyyynnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Elysium (Part A)", 1, "yyyypynnyyyvnyyypyynyvpnvppnpnpnvnvppvpvnvvvvnvvnnnvyvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyypyyyyynnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Elysium (Part B)", 1, "yyyypynnyyyvnyyypyynyvpnvppnpnpnvnvppvpvnvvvvnvvnnnvyvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyypyyyyynnyynyyvyyyyyyyyyyyyy"),
-    SupportGame("Phoenix Red", 1, "yyyyyyynyyyvnyyypyyyyvpnvpyyyyyyyyvyyvyvyvvvvnvynnyvyyvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),
+    SupportGame("Phoenix Red", 1, "yyyyyyynyyyvnyyypyyyyvpnvpyyyyyyyyvyyvyvyvvvvnvyynyvyyvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Crystal Advance Redux", 1, "ynpnnynnyyyvnyyypyynyvpnvpnnnnnnvnvyyvnvnvvvvnvvnnnvnyvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Sword and Shield Ultimate Plus", 1, "yyypyyynyyyvnyyypyyyyvpnvpyyynyyyyvyyvyvnvvvvnvvnnyvyvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),
     SupportGame("GS Chronicles", 1, "yyynyyynyyyvnyyypyyyyvpnvpyypnpyyyvppvpvnvvvvnvvnnyvyvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyypyyyyynnyynyyvyyyyyyyyyyyyy"),
