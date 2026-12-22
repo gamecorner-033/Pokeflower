@@ -302,6 +302,11 @@ class DsFormsTest {
         assertEquals(gen3Stats(rotom[4], intArrayOf(50, 65, 107, 86, 105, 107), st.ivs, st.evs, st.nature, boxed.level), st.stats)
         assertEquals(listOf(50, 65, 107, 86, 105, 107), game.baseStats(rotom[4]).toList())
         assertEquals(listOf(50, 50, 77, 91, 95, 77), game.baseStats(479).toList())
+        // The SAVE EDITOR writes a party form's stats as the game works them out: the form's, not plain Rotom's.
+        val mon = com.pokedaisy.app.companion.data.save.Gen4BoxMon.read(record, 0, game)
+        assertEquals(479 to 5, mon.species to mon.form)
+        assertEquals(st.stats, game.stats(mon, boxed.level).toList())
+        assertFalse(game.stats(mon, boxed.level).contentEquals(game.stats(479, boxed.level, mon.ivs, mon.evs, mon.nature)))
     }
 
     @Test

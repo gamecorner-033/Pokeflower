@@ -125,3 +125,8 @@ past `g` - the game froze and the core lock deadlocked the next close (an ANR on
 **3DS games' save work before the boot** (`N3dsSaves.importIfNewer`, `prepare`: the backup, the format file) runs on the game
 thread through `N3dsSession.beforeBoot`, after the game before it has stopped. Never on the UI thread: a slow SD card froze
 the app as Y Legacy opened (an ANR in 1.7.2 beta 5, Retroid Pocket Flip 2).
+
+**A DS form's stats in the editor** (`Gen4GameData.stats` / `Gen5GameData.stats`, 2026-12-22): a party Pokemon's stats are worked out
+from its form's own base stats (`formSpecies` + `formPersonal`, the game's GetMonBaseStat_HandleAlternateForm), falling back to the
+species' where the cart has no record for the form. Before, a Rotom or Deoxys form put in the party got plain Rotom's / Deoxys's stats
+until the game redid them (a box, a level up). `DsFormsTest`'s Platinum party test checks it.

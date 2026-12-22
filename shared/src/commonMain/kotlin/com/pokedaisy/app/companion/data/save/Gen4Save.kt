@@ -649,6 +649,13 @@ class Gen4GameData(
     }
     override fun genderRatio(species: Int): Int = p(species)?.let { it[0x10].toInt() and 0xFF } ?: 255
     override fun baseStats(species: Int): IntArray = p(species)?.let { r -> IntArray(6) { r[it].toInt() and 0xFF } } ?: IntArray(6)
+    /** CalculateMonStats takes a form's own base stats (GetMonBaseStat_HandleAlternateForm): a Rotom's, a Deoxys's. The
+     * species' were written for a form put in the party, until the game worked them out again (a box, a level up). */
+    override fun stats(mon: SaveMon, level: Int): IntArray {
+        val form = (mon as? Gen4BoxMon)?.form ?: 0
+        val id = formSpecies?.takeIf { form != 0 }?.invoke(mon.species, form)?.takeIf { it != mon.species && p(it) != null } ?: mon.species
+        return stats(id, level, mon.ivs, mon.evs, mon.nature)
+    }
     override fun expForLevel(species: Int, level: Int): Long {
         val rate = p(species)?.let { it[0x13].toInt() and 0xFF } ?: return 0
         return gen3ExperienceTables.getOrNull(rate)?.getOrNull(level)?.toLong() ?: 0
