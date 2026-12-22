@@ -266,21 +266,25 @@ const char* lib_dsed_page_editable(int at) {
 // The level the file had (the save as read: ed.orig), found by its personality and trainer: the page never takes a
 // Pokémon below it (Gen4Save.levelAsRead). Kept for the last Pokémon asked.
 static int level_as_read(const struct pd_ds_mon* m, bool party) {
+    enum { SHEDINJA = 292 }; // shares its Ninjask's personality, and only ever was one (SaveMon.sameAs)
     static uint32_t forPid, forOt;
+    static bool forShell;
     static int level;
-    if (forPid == m->pid && forOt == m->otId && level) return level;
+    const bool shell = m->species == SHEDINJA;
+    if (forPid == m->pid && forOt == m->otId && forShell == shell && level) return level;
     forPid = m->pid;
     forOt = m->otId;
+    forShell = shell;
     level = level_of(m, party);
     static struct pd_ds_save was;
     if (!ed.orig || pd_ds_open(&was, ed.orig, ed.origLen)) return level;
     struct pd_ds_mon o;
     bool found = false;
     for (int i = 0; i < pd_ds_party_count(&was) && !found; i++)
-        if (pd_ds_party_mon(&was, i, &o) && o.pid == m->pid && o.otId == m->otId) found = true, level = o.level;
+        if (pd_ds_party_mon(&was, i, &o) && o.pid == m->pid && o.otId == m->otId && (o.species == SHEDINJA) == shell) found = true, level = o.level;
     for (int b = 0; b < was.l.boxes && !found; b++)
         for (int k = 0; k < 30 && !found; k++)
-            if (pd_ds_box_mon(&was, b, k, &o) && o.pid == m->pid && o.otId == m->otId) found = true, level = level_of(&o, false);
+            if (pd_ds_box_mon(&was, b, k, &o) && o.pid == m->pid && o.otId == m->otId && (o.species == SHEDINJA) == shell) found = true, level = level_of(&o, false);
     pd_ds_close(&was);
     return level;
 }

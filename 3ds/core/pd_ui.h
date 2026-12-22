@@ -815,6 +815,7 @@ struct pd_ui {
     int64_t huntPicked;
     int nuzEdit, nuzArea, nuzValue;
     uint32_t nuzPersonality;
+    int nuzSpecies; // tells it from another with that personality
     char nuzTitle[48], nuzMessage[128], nuzWhere[32];
     int dexFilter, dexPage, dexDetailRow, dexLevelCount, dexMachineCount, dexLinkCount, dexSpotCount;
     // SPOILERS: the MOVES row under the cursor is a move still to come (??? until A shows it); dexRevealMove 0 = none.

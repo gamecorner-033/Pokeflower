@@ -745,8 +745,8 @@ void DsCompanionUi::nuz_action(bool toggle){
   switch((enum pd_nuz_edit)frame.nuzEdit){
     case PD_NUZ_EDIT_OUTCOME:pd_nuz_set_outcome(r,frame.nuzArea,frame.nuzValue);break;
     case PD_NUZ_EDIT_DEAD:{const char* where=snapshot?ds_place(snapshot->map,game):nullptr;
-      pd_nuz_set_dead(r,frame.nuzPersonality,true,where?where:"");break;}
-    case PD_NUZ_EDIT_ALIVE:pd_nuz_set_dead(r,frame.nuzPersonality,false,"");break;
+      pd_nuz_set_dead(r,frame.nuzPersonality,frame.nuzSpecies,true,where?where:"");break;}
+    case PD_NUZ_EDIT_ALIVE:pd_nuz_set_dead(r,frame.nuzPersonality,frame.nuzSpecies,false,"");break;
     case PD_NUZ_EDIT_NEW_RUN:pd_nuz_new_run(r);break;
     case PD_NUZ_EDIT_DUPES:r->dupes=!r->dupes;break;
     case PD_NUZ_EDIT_WARNINGS:r->warnings=!r->warnings;break;

@@ -819,8 +819,8 @@ static void nuz_edit(struct pd_session* s) {
     struct pd_nuz_run* r = &s->nuz.run;
     switch ((enum pd_nuz_edit) ui->nuzEdit) {
     case PD_NUZ_EDIT_OUTCOME: pd_nuz_set_outcome(r, ui->nuzArea, ui->nuzValue); break;
-    case PD_NUZ_EDIT_DEAD: pd_nuz_set_dead(r, ui->nuzPersonality, true, s->host.nuzAreaName); break;
-    case PD_NUZ_EDIT_ALIVE: pd_nuz_set_dead(r, ui->nuzPersonality, false, ""); break;
+    case PD_NUZ_EDIT_DEAD: pd_nuz_set_dead(r, ui->nuzPersonality, ui->nuzSpecies, true, s->host.nuzAreaName); break;
+    case PD_NUZ_EDIT_ALIVE: pd_nuz_set_dead(r, ui->nuzPersonality, ui->nuzSpecies, false, ""); break;
     case PD_NUZ_EDIT_NEW_RUN: pd_nuz_new_run(r); break;
     case PD_NUZ_EDIT_DUPES: r->dupes = !r->dupes; break;
     case PD_NUZ_EDIT_WARNINGS: r->warnings = !r->warnings; break;
