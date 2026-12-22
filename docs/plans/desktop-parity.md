@@ -321,7 +321,7 @@ asked for:
         meanwhile stays the game's), and shows pk_wide.c a copy of the game's own colours, so EXPAND's margins tint as
         before; seen headless on Route 114 at night. Left: the DS cores (the app has none for them either).
   - [x] FOLLOWER (2026-12-15), the mGBA core: `3ds/core/pd_mon_art.c` = MonArt.kt's four readers (Heart and Soul,
-        R.O.W.E., Recharged Yellow, Seaglass), kept in the app's layout under `<pokedaisy>/look/mon/<TAG>/`; `make -C 3ds
+        R.O.W.E., Recharged Yellow, Seaglass), kept in the app's layout under `<pokedaisy>/look/mon/<TAG>.bin` (one file a source, 2026-12-21); `make -C 3ds
         test-mon-art` keeps the app's counts (381 / 379 / 386 / 386). The core keeps the running game's (a source) and the
         GBA ROMs beside it on a thread at load (`follow_scan`, once per file in `look/scanned.txt`, until all four are
         there), the lead's sprite through `pk_follower_set` / `pk_follower_show` (GameFollower.step's field: not surfing,
