@@ -6,6 +6,7 @@
 #include "shared_save.h"
 #include "pc_json.h"
 #include "screenscraper.h"
+#include "usrcheat.h"
 
 // Names and paths are cut to their buffers on purpose.
 #pragma GCC diagnostic ignored "-Wformat-truncation"
@@ -4816,7 +4817,7 @@ static bool import_write(const char *src, int gi) {
 /* ---- CHEATS (the game's menu > CHEATS): the app's own .cheats file for this ROM, in the same
  * <saves>/pokedaisy/cheats/<CRC32>.cheats the core reads. The codes are listed and flipped here, and ADD / EDIT
  * write the file back, so armGBA and the mGBA GBA core both pick the change up on the next game start. ---- */
-#define CHEAT_MAX 64
+#define CHEAT_MAX 256 // an imported database brings dozens; a file the app wrote may hold more than 64, and a save writes back only what was read
 #define CHEAT_NAME 64
 #define CHEAT_CODE 2048
 struct cheat_entry {
@@ -4825,6 +4826,11 @@ struct cheat_entry {
 };
 static struct cheat_entry cheats[CHEAT_MAX];
 static int cheatCount, cheatCursor, cheatScroll;
+// IMPORT FILE, the list's last row: a DS game's cheat database (usrcheat.dat) where this computer has a file window.
+// cheatCursor runs from -1 (ALL CHEATS) to cheats_rows() - 1.
+static bool cheatImport;
+static int cheatGame;
+static int cheats_rows(void) { return cheatCount + (cheatImport ? 1 : 0); }
 static bool cheatFormEdit;
 static char cheatFormName[CHEAT_NAME], cheatFormCode[CHEAT_CODE], cheatPath[PATH_MAX];
 static int cheatFormField;
@@ -4945,6 +4951,9 @@ static bool cheats_save(void) {
 
 static void cheats_open(int gi) {
   cheats_load(gi);
+  cheatGame = gi;
+  cheatImport = games[gi].console == C_DS && strlen(games[gi].code) == 4 && host && host->pickAny && host->hasPickers &&
+                host->hasPickers();
   cheatsOpen = true;
   cheatFormOpen = false;
   cheatCursor = cheatCount ? 0 : -1; // no codes yet: the cursor starts on the master switch
@@ -5011,6 +5020,70 @@ static void cheatsFormCancel(void) {
 #else
   SDL_StopTextInput();
 #endif
+}
+
+struct cheat_import {
+  int added, duplicates, full;
+};
+static bool cheat_take(void *ctx, const char *name, const char *code) {
+  struct cheat_import *r = ctx;
+  for (int i = 0; i < cheatCount; i++)
+    if (!strcmp(cheats[i].code, code)) {
+      r->duplicates++;
+      return true;
+    }
+  if (cheatCount >= CHEAT_MAX) {
+    r->full++;
+    return true;
+  }
+  struct cheat_entry *e = &cheats[cheatCount++];
+  memset(e, 0, sizeof *e);
+  snprintf(e->name, sizeof e->name, "%s", name);
+  snprintf(e->code, sizeof e->code, "%s", code);
+  e->on = false; // they start OFF, as the app's
+  r->added++;
+  return true;
+}
+
+/* IMPORT FILE: this game's codes from a usrcheat.dat (GitLab #18: on Windows codes could only be typed in). The whole
+ * database is read (DeadSkullzJr's, every game's, is ~40 MB), as the app does. */
+static void cheats_import(void) {
+  if (!cheatImport || cheatGame < 0 || cheatGame >= gameCount)
+    return;
+  const char *path = host->pickAny(pd_tr("IMPORT FILE"), LIB_PICK_CHEATS, NULL);
+  if (!path || !*path)
+    return;
+  FILE *f = fopen(path, "rb");
+  long size = -1;
+  if (f && !fseek(f, 0, SEEK_END))
+    size = ftell(f), rewind(f);
+  uint8_t *db = size > 0 && size <= (96L << 20) ? malloc((size_t)size) : NULL;
+  bool ok = db && fread(db, 1, (size_t)size, f) == (size_t)size;
+  if (f)
+    fclose(f);
+  struct cheat_import r = {0};
+  int n = ok ? pd_usrcheat_read(db, (size_t)size, games[cheatGame].code, CHEAT_CODE, cheat_take, &r) : -1;
+  free(db);
+  if (n < 0) {
+    say("CAN'T READ THAT FILE");
+    return;
+  }
+  if (!n) {
+    say("NO CHEATS FOUND");
+    return;
+  }
+  if (!r.added) {
+    say(r.full ? "No room for more cheats" : "NO CHEATS ADDED");
+    return;
+  }
+  if (!cheats_save()) {
+    say("Couldn't write the cheat file");
+    return;
+  }
+  char num[16], text[96];
+  snprintf(num, sizeof num, "%d", r.added);
+  PD_TRF1(text, "{0} CHEATS ADDED", num);
+  say_for(text, 3500);
 }
 
 static void cheats_remove(void) {
@@ -5539,18 +5612,25 @@ void library_keys(unsigned down) {
     return;
   }
   if (cheatsOpen) {
+    // From ALL CHEATS (-1) to IMPORT FILE: up stopped at the first code, so the master switch was out of reach, and A
+    // on it (the cursor's place with no codes) flipped a code before the list's start.
     if (down & LIB_UP) {
-      if (cheatCursor > 0)
+      if (cheatCursor > -1)
         cheatCursor--;
     }
     if (down & LIB_DOWN) {
-      if (cheatCursor + 1 < cheatCount)
+      if (cheatCursor + 1 < cheats_rows())
         cheatCursor++;
     }
-    if (down & LIB_A && cheatCursor < cheatCount) {
-      cheats[cheatCursor].on = !cheats[cheatCursor].on;
-      if (!cheats_save())
-        say("Couldn't write the cheat file");
+    if (down & LIB_A) {
+      if (cheatCursor < 0)
+        settings.cheats = !settings.cheats, look_save();
+      else if (cheatCursor < cheatCount) {
+        cheats[cheatCursor].on = !cheats[cheatCursor].on;
+        if (!cheats_save())
+          say("Couldn't write the cheat file");
+      } else
+        cheats_import();
     }
     if (down & LIB_X)
       cheats_begin_edit();
@@ -7032,17 +7112,22 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
     int visible = (h - (top - y) - footer - 8) / rowH;
     if (visible < 1) visible = 1;
     if (cheatCursor < -1) cheatCursor = -1;
-    if (cheatCursor >= cheatCount) cheatCursor = cheatCount - 1;
+    if (cheatCursor >= cheats_rows()) cheatCursor = cheats_rows() - 1;
     int line = cheatCursor + 1; // the master switch is line 0
     if (line * rowH < cheatScroll) cheatScroll = line * rowH;
     if (line * rowH + rowH > cheatScroll + visible * rowH) cheatScroll = line * rowH + rowH - visible * rowH;
     if (cheatScroll < 0) cheatScroll = 0;
     for (int i = 0; i < visible; i++) {
       int n = i + cheatScroll / rowH;
-      if (n > cheatCount) break;
+      if (n > cheats_rows()) break;
       int ry = top + i * rowH;
       bool cur = n - 1 == cheatCursor;
       if (cur) pd_fill(c, x + f + 2, ry, w - 2 * f - 4, rowH - 2, PD_ROW_SELECTED);
+      if (n - 1 == cheatCount) { // IMPORT FILE
+        pd_text_fit(c, x + f + 10, pd_text_y(ry, rowH - 2), w - 2 * f - 80, pd_tr("IMPORT FILE"), PD_VALUE, PD_VALUE_SHADOW);
+        hit_add(x + f + 2, ry, w - 2 * f - 4, rowH - 2, LIB_HIT_CHEAT, n - 1);
+        continue;
+      }
       const char *label = n == 0 ? "ALL CHEATS" : (cheats[n - 1].name[0] ? cheats[n - 1].name : "CHEAT");
       bool on = n == 0 ? settings.cheats : cheats[n - 1].on;
       pd_text_fit(c, x + f + 10, pd_text_y(ry, rowH - 2), w - 2 * f - 80, label, PD_LABEL, PD_LABEL_SHADOW);
@@ -7050,7 +7135,7 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
       hit_add(x + f + 2, ry, w - 2 * f - 4, rowH - 2, LIB_HIT_CHEAT, n - 1);
     }
     if (!cheatCount)
-      pd_text_fit(c, x + f + 10, top + rowH + 12, w - 2 * f - 20, "No cheats yet. Y adds a code.", PD_LABEL, PD_LABEL_SHADOW);
+      pd_text_fit(c, x + f + 10, top + (cheatImport ? 2 : 1) * rowH + 12, w - 2 * f - 20, "No cheats yet. Y adds a code.", PD_LABEL, PD_LABEL_SHADOW);
     pd_text(c, x + f + 10, y + h - f - 38, "A ON/OFF   X EDIT   Y ADD", PD_LABEL, PD_LABEL_SHADOW);
     pd_text(c, x + f + 10, y + h - f - 20, "SELECT REMOVE   B DONE", PD_LABEL, PD_LABEL_SHADOW);
   }
@@ -7485,17 +7570,18 @@ void library_pointer(int x, int y, bool click, int wheel) {
         cheatCursor = h->arg;
         if (cheatCursor < 0)
           settings.cheats = !settings.cheats, look_save();
-        else {
+        else if (cheatCursor < cheatCount) {
           cheats[cheatCursor].on = !cheats[cheatCursor].on;
           if (!cheats_save())
             say("Couldn't write the cheat file");
-        }
+        } else
+          cheats_import();
       }
       return;
     }
     if (wheel) {
       int line = cheatCursor + 1; // the master switch is the first
-      cursor_wheel(&line, wheel, cheatCount + 1);
+      cursor_wheel(&line, wheel, cheats_rows() + 1);
       cheatCursor = line - 1;
     }
     return;

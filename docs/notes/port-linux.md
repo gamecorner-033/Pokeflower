@@ -40,3 +40,8 @@ gets two (FireRed on an H700 handheld: 1.7.2-beta.2 to beta.6 ran it at 1x with 
 **The DS touch panel's ring** (`PD_ENV_SET_TOUCH_PANEL`): the host rings a panel in white only when `active` is 1 (a panel over
 the game: ONE SCREEN's floating one, PICTURE IN PICTURE). The DS core sends 2 for one beside the top screen (SIDE BY SIDE, STACKED,
 LARGE + SMALL, the game's two-screen pages such as the bag): there the ring covered the top screen's edge.
+
+**Game list CHEATS** (`library.c`): `cheatCursor` runs from -1 (ALL CHEATS) to `cheats_rows() - 1`; a DS game with a cart
+code, where the computer has a file window (`host->hasPickers`), ends with IMPORT FILE, which reads a usrcheat.dat
+through `usrcheat.h` (header only, the app's `UsrCheat.kt` in C; `linux-usrcheat-test`) and adds the codes OFF. A save
+writes back only the entries it read, so `CHEAT_MAX` (256) must stay above what the app's own files hold.
