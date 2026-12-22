@@ -194,6 +194,9 @@ bool pd_look_scan_save(const struct pd_look_scan* s, const char* path) {
             }
     ok = ok && fwrite(s->refs, sizeof *s->refs, (size_t) s->nrefs, f) == (size_t) s->nrefs;
     if (fclose(f) != 0) ok = false;
+#if defined(__3DS__) || defined(_WIN32)
+    if (ok) remove(path); // rename won't replace a file there
+#endif
     if (ok) ok = rename(tmp, path) == 0;
     if (!ok) remove(tmp);
     return ok;

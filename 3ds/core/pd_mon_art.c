@@ -382,6 +382,9 @@ int pd_mon_art_keep(const uint8_t* rom, size_t size, const char* dir) {
         FILE* f = fopen(tmp, "wb");
         bool wrote = f && fwrite(pack, 1, PACK_SIZE, f) == PACK_SIZE;
         if (f && fclose(f) != 0) wrote = false;
+#if defined(__3DS__) || defined(_WIN32)
+        if (wrote) remove(file); // rename won't replace a file there
+#endif
         if (!wrote || rename(tmp, file) != 0) {
             remove(tmp);
             kept = 0;
