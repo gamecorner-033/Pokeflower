@@ -134,6 +134,7 @@ written here by hand.
 | Super Dark Worship | 2.0.3 (English) ⁷⁷ | ✅ ⁸⁶ | ✅ | ✅ ⁷⁷ | — | — | — | — | ✅ ⁸⁶ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
 | Azoth | Beta 32, Beta 33 (English) ⁸¹ ¹²⁵ | ✅ ⁸⁶ | ✅ | ✅ ⁸¹ | ✅ ⁸¹ | — | — | — | ✅ ⁸⁶ | — | ◐ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
 | FireRed & LeafGreen+ | 1.5.1 ⁷⁸ | ✅ ⁸⁸ | ✅ | ✅ ⁷⁸ | ✅ ⁷⁸ | — | — | — | ✅ ⁸⁸ | — | — | — | — ⁷⁸ | — | — | — | — | ✅ | — |
+| FireRed Reignited | 2.19.5 ¹³⁵ | ✅ ¹³⁵ | ✅ | ✅ | ✅ | ✅ | ✅ | — ¹³⁵ | ✅ | ✅ | ✅ | ✅ | ✅ | — ¹³⁵ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ |
 | Pisces | 1.5.4 ⁷⁹ | ✅ ⁸⁷ | ✅ | ✅ ⁷⁹ | ✅ ⁷⁹ | — | — | — | ✅ ⁸⁷ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
 | Platinum Emerald | 0.52.1, 0.54.8 ⁸² ¹²⁴ | ✅ ⁸⁹ ¹²⁴ | ✅ | ✅ ⁸² | ✅ ⁸² | — | ✅ ¹²⁸ | — | ◐ ⁶ | — | — | ✅ ¹²⁸ | — | — | — | — | — | ◐ ³⁶ | — |
 | Ceruleum | 1.1.1 (2 builds) | ✅ ⁹² | ✅ ⁴⁶ | ✅ ⁴⁶ | ✅ ⁴⁶ | — | — | — | ◐ ⁶ | — | ✅ ⁹⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
@@ -2664,3 +2665,33 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     (`verify_tm_flash.py`), the shiny icon and rewrite (`verify_shiny.py`) and EXPAND (`verify_wide.py`, every frame exact). No card.
     WILD PIN (note 63) reads its own moved gWildMonHeaders (`WildPin.offered` takes `GUIDE_TABLES_PHOENIX_RED`): warped onto Route 1's
     grass (x 15, y 9: rev 0's spot is the fence here) on that save, TYROGUE unpinned and EEVEE, one slot, Lv3 pinned (2026-12-21).
+135. FireRed Reignited v2.19.5 (`NATIVE_FIRERED_REIGNITED`, 2026-12-21; Bruhcation's pokefireredlegacy, FireRed rev 0 rebuilt with
+    agbcc, 16 MB BPRE): its tag V2.19.5 builds the release byte for byte once `midi.cfg` has FireRed's `se_contest_heart.mid` line,
+    so every address is that build's ELF symbol and every struct offset its headers'. Found by hash in the small-BPRE check, run
+    as `GameKind.FIRERED` with its own names, moves, items, map sections and growth rates (`fireRedHackFireRedReignited`,
+    `gen_firered_hack_tables.py firered_reignited`). The game shows no version on its screens (its title says 2025): v2.19.5 is
+    the release's tag. Its own shapes, each a field: the Items pocket holds 120 (SaveBlock1 moves 0x138 bytes from the Key
+    Items pocket on; its two seen copies at 0x730 / 0x39D8), the summary's mon index sits 0x34 past its struct
+    (`summaryMonIndexOff`), struct Trainer is 0x18 bytes with the name behind a pointer and the party size in its low 7 bits
+    (`GuideTables.trainerSizeMask`), its ObjectEvent is the expansion's (u16 graphicsId, spriteId at +0x23) and a Pokemon
+    follows the player (FREE FLIGHT's `followerRemove` / `followerUpdate`), the day care's offspring personality is a u32
+    (QUICK HATCH's counter at 0x31D0), ShowPokemonStorageSystemPC is special 61, and its HealPlayerParty skips a Nuzlocke
+    run's dead Pokemon (POKéMON CENTER's finder knows that build). No save of its own: retail FireRed's (Raheem 34h,
+    projectpokemon 5883) rewritten to its layout by `scripts/convert_save_firered_reignited.py` (the bag, object events and
+    templates converted, the quest log cleared); the game's own party screen and bag show it as retail did. Checked headless on
+    that save: the one-press picks (move cell 1 + A used the second move, its PP 15 to 14; action cell 2 + A opened the party),
+    the POKéMON switch (FireRed's list, DOWN 0 to 1, A, SHIFT, gBattlerPartyIndexes[0] 0 to 1), a Potion from the bag (HP 10 to
+    30) and a held item given (both kept through an in-game save and a reboot), PC anywhere, FLY to Pallet Town, WILD ENCOUNTERS
+    (160 grass steps on Route 1 with none, a battle within 20 at NORMAL), the field reads (bike from GetOnOffBike, a battle),
+    POKéMON CENTER's HEAL (HP 5 to full), TRADE EVOS (an Onix holding a Metal Coat to Steelix), QUICK HATCH (an Egg given, one
+    step: "Huh?", IS_EGG 1 to 0), the PC's moves (`verify_box_swap.py`), the TM screen and FLASH (`verify_tm_flash.py`), the
+    shiny icon and rewrite (`verify_shiny.py`), WILD PIN (Route 1's grass pinned, the next wild Pokemon the pinned one) and
+    EXPAND (`verify_wide.py`, every map and battle frame exact). EXPAND's far-off people aren't drawn: its object graphics are
+    compressed and its templates the expansion's shape. The QoL finders (INSTANT TEXT, EXP SHARE, LEVEL CAP, REUSABLE TMS, LOW
+    HP BEEP, FIELD POISON, ALWAYS CATCH, LAST BALL) find retail's agbcc code, its source being FireRed's there. NO HMS NEEDED goes
+    the other way (`HmFree.locateNewer`): its checkpartymove also asks about a Nuzlocke run's dead Pokemon, so the two tests'
+    branches are changed in place (headless: a WATERFALL check nobody in the party passes answered 6, patched 0).
+    Left out: CATCH chances (its Safari Ball's bonus is its own and its ball throw builds to another shape, so the finder
+    refuses it), the QUICK MENU's BIKE and ROD (SELECT opens its own menu of 16 registered items, with no single register to
+    write), the trainer card and PLAYER LOOK (not mapped for its longer SaveBlock1 and compressed overworld sprites) and the
+    save editor (no save format for its layout yet).

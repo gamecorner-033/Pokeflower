@@ -40,6 +40,7 @@ class LevelCapTest {
             "Pokemon Emerald Kaizo (v2.0).gba" to true,
             "Pokemon Glazed (v9.2.0).gba" to true,
             "Pokemon Ultra Violet (v1.22).gba" to true,
+            "Pokemon FireRed Reignited (v2.19.5).gba" to true,
             "Pokemon Let's Go Pikachu.gba" to true,
             // CFRU: the old getexp is there, but the game runs its own.
             "Pokemon Radical Red (v4.1).gba" to false,

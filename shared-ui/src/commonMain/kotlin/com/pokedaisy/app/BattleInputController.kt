@@ -1240,6 +1240,11 @@ private fun builtInSwitchAddrs(
     game == com.pokedaisy.app.companion.data.GameKind.FIRERED &&
         com.pokedaisy.app.companion.data.activeNativeConfig === com.pokedaisy.app.companion.data.NATIVE_FRLG_PLUS ->
         BattleInputController.SwitchAddrs(partyMenu = 0x0203AE90L, party = 0x02024204L)
+    // FireRed Reignited: a rebuild, FireRed's list at its own gPartyMenu (NATIVE_FIRERED_REIGNITED; firered_reignited_battle's
+    // README: a written POKéMON cell + A opened it, DOWN, A, SHIFT sent slot 1 in).
+    game == com.pokedaisy.app.companion.data.GameKind.FIRERED &&
+        com.pokedaisy.app.companion.data.activeUnmarkedNativeConfig === com.pokedaisy.app.companion.data.NATIVE_FIRERED_REIGNITED ->
+        BattleInputController.SwitchAddrs(partyMenu = 0x0203B1E4L, party = 0x02024284L)
     // So are Ultra Violet, Rocket Edition, Ash Gray and Ghost Grey (FireRed 1.0 edited in place, ActiveTables' fireRedHack;
     // their fixtures' READMEs: a written POKéMON cell + DOWN, A, SHIFT sent party slot 1 in).
     game == com.pokedaisy.app.companion.data.GameKind.FIRERED && com.pokedaisy.app.companion.data.runningFireRedHack != null ->

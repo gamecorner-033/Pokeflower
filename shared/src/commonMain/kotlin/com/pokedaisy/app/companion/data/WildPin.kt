@@ -232,7 +232,7 @@ object WildPin {
      * its own moved table of vanilla's shape: played headless), Phoenix Red v2.0 (retail FireRed rev 0's code, its own
      * moved table: played headless), Modern Emerald v3.6 (vanilla's headers, the one its ENCOUNTERS
      * var picks: [GuideTables.wildSetOf]), Monomyth v1.0 / v1.1 (vanilla's 20-byte wild headers and 12
-     * land slots), and `pokeemerald-expansion` ROMs with standard multi-time-of-day tables
+     * land slots), FireRed Reignited (vanilla's headers in its own build: played headless), and `pokeemerald-expansion` ROMs with standard multi-time-of-day tables
      * (`wildSets > 1`, `wildLayout == null`, `wildHeaders != 0`), by their GUIDE tables (the Poller drops them where
      * the ROM doesn't match). */
     fun offered(t: GuideTables?): Boolean = t != null && t.wildLayout == null && t.wildHeaders != 0L && (
@@ -242,7 +242,7 @@ object WildPin {
             t === GUIDE_TABLES_RUBY || t === GUIDE_TABLES_SAPPHIRE || t === GUIDE_TABLES_ROYAL_SAPPHIRE ||
             t === GUIDE_TABLES_MODERN_EMERALD || t === GUIDE_TABLES_LIGHT_PLATINUM_B ||
             t === GUIDE_TABLES_FIRERED_REV0 || t === rev0Tables("AXVE0") || t === rev0Tables("AXPE0") ||
-            t === GUIDE_TABLES_PHOENIX_RED
+            t === GUIDE_TABLES_PHOENIX_RED || t === GUIDE_TABLES_FIRERED_REIGNITED
         )
 
     /** English Ruby / Sapphire rev 0's tables: their port configs' own (`port_axve0` / `port_axpe0`), by identity. */

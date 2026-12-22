@@ -3902,6 +3902,55 @@ val NATIVE_EPSILON_EMERALD_V1_0_6 = NATIVE_EPSILON_EMERALD_V1_0_5.copy(
     fieldItems = FIELD_ITEMS_EPSILON_EMERALD_V1_0_6,
 )
 
+// ---- gamedata/gen3/hacks/firered_reignited.toml ----
+
+// Pokémon FireRed Reignited v2.19.5 (Bruhcation's pokefireredlegacy; BPRE rev 0, 16 MB, sha1 b7d14d9f…): a pret/pokefirered
+// fork built with agbcc, its source public. Its tag V2.19.5 builds the release byte for byte (with midi.cfg's line for
+// se_contest_heart.mid added), so every address is that build's ELF symbol and every struct offset agbcc's own:
+// - RAM: gMain (+0x20), the save-block pointers (+0x24), gMapHeader / gObjectEvents, gBagPockets and gPartyMenu moved;
+//   the party and the battle globals are retail rev 0's. Money (+0x290) and the key (SaveBlock2 +0xF20) are retail's, but
+//   its item pocket holds 120 slots (retail 42), so SaveBlock1 is 0x138 longer from the key items on: flags +0x1018,
+//   vars +0x1138, the game stats +0x1338, the daycare's step counter +0x31D0 (its offspring's personality a u32).
+// - Its ObjectEvent is the expansion's (u16 graphicsId at +4, spriteId at +0x23) and a Pokemon follows the player.
+// - Its struct Trainer is 0x18 bytes (a pointer to the name, the size's top bit doubleBattle), TrainerMon 0x20.
+// - Two map sections added (0xC5 SOUTHSIDE ROCK, 0xC6 SOUTHSIDE CAVE), MAPSEC_NONE 0xC7.
+// Retail FireRed's save doesn't fit it (the moved SaveBlock1): scripts/convert_save_firered_reignited.py rewrites one.
+val NATIVE_FIRERED_REIGNITED = NATIVE_FIRERED_REV0.copy(
+    monPalettes = 0x0825EAA0L,
+    itemDescs = vanillaItems(0x0849AF8CL),
+    gMain = 0x03003110L,
+    saveBlock1Ptr = 0x0300502CL,
+    saveBlock2Ptr = 0x03005030L,
+    objectEvents = 0x02036F74L,
+    mapHeader = 0x02036F38L,
+    bagPockets = 0x020399C8L,
+    bagPocketOrder = FIRERED_REIGNITED_BAG_POCKET_ORDER,
+    battlerControllerFuncs = 0x03005000L,
+    handleInputChooseAction = 0x0802EBB0L,
+    handleInputChooseMove = 0x0802F224L,
+    completeWhenChoseItem = 0x08030FE0L,
+    waitForMonSelection = 0x08030F28L,
+    handleInputChooseTarget = 0x0802EE88L,
+    monIconTable = 0x084936E8L,
+    monIconPaletteIndices = 0x08493DC8L,
+    monIconPaletteTable = 0x08493F80L,
+    itemIconTable = 0x084941DCL,
+    enemyParty = 0x0202402CL,
+    battlerPartyIndexes = 0x02023BCEL,
+    battleStructPtr = 0x02023FE8L,
+    monToSwitchIntoOff = 0x5C,
+    actionCursor = 0x02023FF8L,
+    moveCursor = 0x02023FFCL,
+    partyMenu = 0x0203B1E4L,
+    summaryScreen = 0x0203B284L,
+    summaryFireRed = true,
+    summaryMonIndexOff = 0x34L,
+    pokemonStoragePtr = 0x03005034L,
+    fieldItems = FIELD_ITEMS_FIRERED_REIGNITED,
+    pokedex = POKEDEX_FIRERED_REIGNITED,
+    guideTables = GUIDE_TABLES_FIRERED_REIGNITED,
+)
+
 // ---- gamedata/gen3/hacks/frlg_plus.toml ----
 
 // Pokémon FireRed & LeafGreen+ v1.5.1 (Deokishisu; BPRE rev 0, 16 MB, sha1 c34a4401…): a pokefirered fork built with agbcc,
@@ -7920,6 +7969,7 @@ internal fun kitBaseConfig(key: String): NativeConfig? = when (key) {
     "epsilon_emerald_v1_0_4" -> NATIVE_EPSILON_EMERALD_V1_0_4
     "epsilon_emerald_v1_0_5" -> NATIVE_EPSILON_EMERALD_V1_0_5
     "epsilon_emerald_v1_0_6" -> NATIVE_EPSILON_EMERALD_V1_0_6
+    "firered_reignited" -> NATIVE_FIRERED_REIGNITED
     "frlg_plus" -> NATIVE_FRLG_PLUS
     "gaia_v3_2" -> NATIVE_GAIA_V3_2
     "gen3_evolved" -> NATIVE_GEN3_EVOLVED
@@ -8090,6 +8140,7 @@ internal val KIT_BASE_KEYS: List<String> = listOf(
     "epsilon_emerald_v1_0_4",
     "epsilon_emerald_v1_0_5",
     "epsilon_emerald_v1_0_6",
+    "firered_reignited",
     "frlg_plus",
     "gaia_v3_2",
     "gen3_evolved",

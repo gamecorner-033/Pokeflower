@@ -28,6 +28,7 @@ class ReusableTmsTest {
         "Pokemon Emerald Legacy (v1.1.4).gba" to 1,
         "Pokemon Orange Islands (Beta 5.7).gba" to 3,
         "Pokemon FireRed Rocket Edition.gba" to 3,
+        "Pokemon FireRed Reignited (v2.19.5).gba" to 3,
         "Pokemon Ultra Violet (v1.22).gba" to 3,
         "Pokemon Celia's Stupid Romhack (v1.1.4).gba" to 3,
         "Pokemon Royal Sapphire (v1.7).gba" to 1,

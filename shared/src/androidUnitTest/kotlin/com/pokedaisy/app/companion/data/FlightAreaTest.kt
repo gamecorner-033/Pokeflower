@@ -137,6 +137,7 @@ class FlightAreaTest {
             "Pokemon Emerald Kaizo (v2.0).gba" to FLIGHT_EMERALD_KAIZO,
             "Pokemon FireRed Rocket Edition.gba" to FLIGHT_ROCKET_EDITION,
             "Pokemon Ash Gray (v4.5.3).gba" to FLIGHT_ASH_GRAY,
+            "Pokemon FireRed Reignited (v2.19.5).gba" to FLIGHT_FIRERED_REIGNITED,
             "Pokemon Emerald Imperium (v1.3.1).gba" to FLIGHT_IMPERIUM,
             "Pokemon Lazarus (v2.0).gba" to FLIGHT_LAZARUS,
             "Pokemon Heart and Soul (v2.0.6).gba" to FLIGHT_HEART_AND_SOUL,

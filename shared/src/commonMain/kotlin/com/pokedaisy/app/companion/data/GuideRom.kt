@@ -40,6 +40,8 @@ data class GuideTables(
     /** The record holds a POINTER to the name at [trainerNameOff], not the name (Elite Redux). */
     val trainerNamePtr: Boolean = false,
     val trainerSizeOff: Int = 0x20,
+    /** The size byte's bits that hold the party size (FireRed Reignited keeps doubleBattle in its top bit: 0x7F). */
+    val trainerSizeMask: Int = 0xFF,
     val trainerPartyOff: Int = 0x24,
     /** pokeemerald-expansion's struct TrainerMon (always custom moves); null = vanilla's party structs. */
     val trainerMon: TrainerMonLayout? = null,
@@ -593,7 +595,7 @@ object GuideRomSource {
                 ?.takeIf { it[0].toInt() != 0 || u32le(it, t.trainerPartyOff) != 0L }
                 ?: rd(t.trainers + local * t.trainerStride, t.trainerStride)
             val flags = rec[0].toInt() and 0xFF
-            val sizeByte = rec[t.trainerSizeOff].toInt() and 0xFF
+            val sizeByte = rec[t.trainerSizeOff].toInt() and t.trainerSizeMask
             val hard = t.trainerHardPartyOff >= 0 && id shr TRAINER_TABLE_SHIFT == 1
             val size = when {
                 t.trainerHardPartyOff < 0 -> sizeByte

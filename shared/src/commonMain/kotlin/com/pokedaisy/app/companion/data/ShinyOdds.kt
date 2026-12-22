@@ -102,6 +102,7 @@ object ShinyOdds {
         "79ee6df0869c1773c8c6a5f764afc1f8d833d8bb" to 8, // Heart and Soul v2.0.6 (its box's shinyModifier: HNS_PARTY_MON)
         "033d05374ae34eb84fae62c693ca8f3da23dd1bd" to 8, // FireRed Rocket Edition
         "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9" to 8, // Ash Gray v4.5.3
+        "b7d14d9f01a3a6ba502a9927c61dd0ccca1e469b" to 8, // FireRed Reignited v2.19.5
         "92ed82145c013069472153391c7aab1cfbf37b75" to 8, // Ash Gray Fork Bug Fix v1.0
         "32deb6855a9893d10a0bf8136c113de738b4c83a" to 255, // Phoenix Red v2.0 (its own odds: a shiny value up to 254, 1 in about 257)
         "be5033598e91d0e80fa93e551406f02a7876d7c2" to 8, // Recharged Yellow v1.8.0, the original rule (*)

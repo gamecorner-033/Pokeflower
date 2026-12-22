@@ -38,6 +38,7 @@ class HackGuidesTest {
     private val letsGoEevee = Game("Pokemon Let's Go Eevee.gba", GameKind.FIRERED, NATIVE_LETS_GO_EEVEE, "lets_go_eevee")
     private val frlgPlus = Game("Pokemon FireRed & LeafGreen+ (v1.5.1).gba", GameKind.FIRERED, NATIVE_FRLG_PLUS, "frlg_plus")
     private val phoenixRed = Game("Pokemon Phoenix Red (v2.0).gba", GameKind.FIRERED, NATIVE_PHOENIX_RED, "phoenix_red")
+    private val reignited = Game("Pokemon FireRed Reignited (v2.19.5).gba", GameKind.FIRERED, NATIVE_FIRERED_REIGNITED, "firered_reignited")
     private val all = listOf(odyssey, gaia, amethyst, amethyst141, amethyst143, celia, uvGame, swordShield, gsChronicles, rocket, ashGray, ashGrayFork, ghostGrey, ghostGreyV101,
         letsGoPikachu, letsGoEevee, phoenixRed)
 
@@ -272,6 +273,25 @@ class HackGuidesTest {
         val p = readSaveProgress(FixtureMemoryReader.load("phoenix_red"), NATIVE_PHOENIX_RED, phoenixRed.t)!!
         println("phoenix red next boss: " + GUIDE_PHOENIX_RED.bosses.firstOrNull { !it.isDone(p) }?.title)
         assertTrue(GUIDE_PHOENIX_RED.bosses.any { !it.isDone(p) } && GUIDE_PHOENIX_RED.bosses.any { it.isDone(p) })
+    }
+
+    /** FireRed Reignited: FireRed's bosses over its own gTrainers (0x18-byte records, the name behind a pointer, the party
+     * size in the low 7 bits), its own wild headers. The converted save at Cinnabar: some leaders beaten, some not. */
+    @Test fun `firered reignited`() {
+        val rom = load(reignited)
+        assumeTrue(rom != null)
+        assertTrue(guideTablesMatchRom(rom!!, reignited.t))
+        assertEquals(BOSSES_FIRERED, GUIDE_FIRERED_REIGNITED.bosses)
+        val brock = GuideRomSource.party(reignited.t, 414)!!
+        assertEquals(listOf(74 to 12, 95 to 14, 140 to 13), brock.take(3).map { it.species to it.level })
+        for (boss in GUIDE_FIRERED_REIGNITED.bosses) for ((label, id) in boss.teams(noProgress)) {
+            val team = GuideRomSource.party(reignited.t, id)
+            assertTrue("${boss.title} $label ($id)", team != null && team.size in 1..6 && team.all { it.species in 1..411 && it.level in 1..100 && it.moves.isNotEmpty() })
+        }
+        assertTrue(GuideRomSource.wildMapKeys(reignited.t).size > 50)
+        val p = readSaveProgress(FixtureMemoryReader.load("firered_reignited"), NATIVE_FIRERED_REIGNITED, reignited.t)!!
+        println("reignited next boss: " + GUIDE_FIRERED_REIGNITED.bosses.firstOrNull { !it.isDone(p) }?.title)
+        assertTrue(GUIDE_FIRERED_REIGNITED.bosses.any { !it.isDone(p) } && GUIDE_FIRERED_REIGNITED.bosses.any { it.isDone(p) })
         fireRedHack = null
     }
 

@@ -71,6 +71,7 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     GuideId.LIGHT_PLATINUM, GuideId.LIGHT_PLATINUM_B -> emptyList()
     GuideId.CLOVER -> emptyList()
     GuideId.FRLG_PLUS -> emptyList()
+    GuideId.FIRERED_REIGNITED -> emptyList()
     GuideId.ELYSIUM -> emptyList()
     GuideId.DREAMSTONE -> emptyList()
     GuideId.EMERALD_EX -> emptyList()

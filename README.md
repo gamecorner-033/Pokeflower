@@ -334,6 +334,7 @@ ROM hacks, **in the exact version listed** (another version shows a "not support
 | Super Dark Worship | 2.0.3 (English) | ✅ | ✅ | ◐ | ✅ | — | — |
 | Azoth | Beta 32, Beta 33 (English) | ✅ | ✅ | ◐ | ✅ | — | — |
 | FireRed & LeafGreen+ | 1.5.1 | ✅ | ✅ | ◐ | ✅ | ✅ | ◐ |
+| FireRed Reignited | 2.19.5 | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ |
 | Pisces | 1.5.4 | ✅ | ✅ | ◐ | ◐ | — | — |
 | Platinum Emerald | 0.52.1, 0.54.8 | ✅ | ✅ | ◐ | ◐ | — | — |
 | Ceruleum | 1.1.1 (2 builds) | ✅ | ✅ | ◐ | ◐ | — | — |

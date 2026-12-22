@@ -2697,6 +2697,239 @@ val FLIGHT_LEAFGREEN_REV1: FlightFns by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/firered_reignited.toml ----
+
+val FIELD_ITEMS_FIRERED_REIGNITED: FieldItemFns by lazy {
+    FieldItemFns(
+        varGet = 0x08073A84L,
+        varSet = 0x08073AA0L,
+        checkBagHasItem = 0x080A1E40L,
+        removeBagItem = 0x080A20D8L,
+        fieldControlsLocked = 0x0806EAE0L,
+        repelVar = 0x4020,
+        items = 0x0849AF8CL,
+        codeCrcs = listOf(0x849B717BL, 0x8DBE72F7L, 0xF87A52F5L, 0x3EA08195L, 0x9C26CCA4L),
+        itemNameLen = 14,
+        party = PARTY_ITEMS_FIRERED_REIGNITED,
+        pc = PC_FIRERED_REIGNITED,
+        fly = FLY_FIRERED_REIGNITED,
+        flight = FLIGHT_FIRERED_REIGNITED,
+        tm = TM_FIRERED_REIGNITED,
+        flash = FLASH_FIRERED_REIGNITED,
+        tradeEvo = TRADE_EVO_FIRERED_REIGNITED,
+    )
+}
+
+val PARTY_ITEMS_FIRERED_REIGNITED: PartyItemFns by lazy {
+    PartyItemFns(
+        getMonData = 0x08041150L,
+        setMonData = 0x08041924L,
+        itemNoEffect = 0x08043E84L,
+        itemEffect = 0x08042D9CL,
+        addBagItem = 0x080A1F84L,
+        party = 0x02024284L,
+        partyCount = 0x02024029L,
+        scratch = 0x0203FFF0L,
+        itemCount = 375,
+        unholdablePockets = setOf(2, 4),
+        codeCrcs = listOf(0x38B1AF42L, 0x89849A09L, 0x788AB547L, 0xEADAC6C9L, 0x3216C5C6L),
+        useFuncs = setOf(0x080A9830L, 0x080A984CL, 0x080A9868L, 0x080A9B14L),
+    )
+}
+
+val PC_FIRERED_REIGNITED: PcFns by lazy {
+    PcFns(
+        setupScript = 0x0806EC6CL,
+        special = 61, // SPECIAL_ShowPokemonStorageSystemPC: one more special ahead of it than retail
+        specials = 0x0816E178L,
+        pcFn = 0x08094481L,
+        codeCrcs = listOf(0x20357617L, 0x96D050D1L),
+    )
+}
+
+val FLY_FIRERED_REIGNITED: FlyFns by lazy {
+    FlyFns(
+        flagGet = 0x08073BECL,
+        badgeFlag = 0x822,
+        setUpFieldMoveFly = 0x08130EB8L,
+        getMapsecType = 0x080CB7FCL,
+        fadeScreen = 0x0807FD28L,
+        lockControls = 0x0806EAC8L,
+        unlockControls = 0x0806EAD4L,
+        setFlyWarpDestination = 0x080CD4ACL,
+        partyMenuSlotId = 0x0203B1EDL,
+        destinations = 0x084B2E90L,
+        firstMapsec = 0x58,
+        count = 111, // sMapFlyDestinations: its two added sections (0xC5, 0xC6) after retail's 108
+        codeCrcs = listOf(0x07BEBC3AL, 0x0EB1F136L, 0x72E60C1AL, 0xF9959006L, 0x0111A86EL, 0xBAB654BAL, 0x24483A01L),
+    )
+}
+
+val FLIGHT_FIRERED_REIGNITED: FlightFns by lazy {
+    FlightFns(
+        objectEvents = 0x02036F74L,
+        playerAvatar = 0x020371B4L,
+        sprites = 0x0202063CL,
+        vmap = 0x03005060L,
+        connectionFlags = 0x02036F60L,
+        saveBlock1Ptr = 0x0300502CL,
+        saveBlock2Ptr = 0x03005030L,
+        main = 0x03003110L,
+        cb2Overworld = 0x08058D8CL,
+        lockByte = 0x03000F9CL,
+        paletteFade = 0x02037BF4L,
+        lockControls = 0x0806EAC8L,
+        unlockControls = 0x0806EAD4L,
+        createSprite = 0x08006FB4L,
+        destroySprite = 0x080072A8L,
+        startSpriteAnim = 0x08008414L,
+        birdTemplate = 0x08460DFCL,
+        behaviorAt = 0x0805B780L,
+        collisionAt = 0x0805B5CCL,
+        elevationAt = 0x0805B54CL,
+        objectAt = 0x08060884L,
+        playSe = 0x080777C0L,
+        seFly = 0x97,
+        seFailure = 0x1A,
+        walkFast = 0x1D,
+        walkFaster = 0x35,
+        spriteOffset = 0x02021BC8L,
+        walkCurrent = 0x31,
+        walkSlide = 0x39,
+        mapHeader = 0x02036F38L,
+        drawMetatileAt = 0x0805D0F0L,
+        mapGroups = 0x0838B86CL,
+        healLocations = 0x084AEB64L,
+        landOk = setOf(0, 2, 8, 0xA, 0xC, 0x16, 0x17, 0x21, 0x28, 0x2A, 0x2B),
+        mapGroupSizes = listOf(5, 128, 61, 67, 4, 7, 8, 10, 6, 8, 21, 0xA, 8, 2, 0xA, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 5, 5, 1, 1, 1, 2, 1),
+        healLocationSize = 8,
+        healLocationCount = 0x14,
+        noFly = listOf(0x30B),
+        objSpriteId = 0x23,
+        followerRemove = 0x080620DCL,
+        followerUpdate = 0x08061F34L,
+        codeCrcs = listOf(0x0111A86EL, 0xBAB654BAL, 0x4585C55FL, 0xC22D4D5FL, 0xC1C72DBEL, 0x9EDE7CCCL, 0x4963D7D2L, 0x4963D7D2L, 0x44A073D8L, 0x5A580440L, 0x11B905BAL, 0x0F68A257L, 0xDCD3360EL, 0x86330D04L),
+        drawView = 0x0805CE8CL,
+        setAvatarTransition = 0x0805E650L,
+        flagGet = 0x08073BECL,
+        surfBadgeFlag = 0x824,
+        partyHasSurf = 0x0805F0A4L,
+        musicChangeTo = 0x08058728L,
+        musicDefault = 0x080586FCL,
+        musicCanOverride = 0x080588FCL,
+        musSurf = 0x131,
+        waterOk = setOf(0x10, 0x12, 0x15, 0x1B),
+        surfCrcs = listOf(0xC7824444L, 0x07BEBC3AL, 0xD6EE8B15L, 0xE549EB03L, 0x1C439EBEL, 0x3618D37FL),
+    )
+}
+
+val TM_FIRERED_REIGNITED: TmFns by lazy {
+    TmFns(
+        specialVarItemId = 0x0203AE74L,
+        itemUseCb = 0x03005EB8L,
+        itemUseCbTmhm = 0x08132000L,
+        showPartyMenuForItemUse = 0x081310B8L,
+        partyMenu = 0x0203B1E4L,
+        partyMenuSlotOff = 9,
+        initPartyMenu = 0x0812AF24L,
+        mainCallback2 = 0x03003114L,
+        setMainCallback2 = 0x08000558L,
+        returnToField = 0x08058FB4L,
+        cleanupOverworld = 0x08058BC8L,
+        fadeScreen = 0x0807FD28L,
+        lockControls = 0x0806EAC8L,
+        unlockControls = 0x0806EAD4L,
+        codeCrcs = listOf(0x8DA3C98BL, 0xAA3B20FFL, 0x783F539CL, 0xA39387BBL, 0x886BA56BL, 0x51C80E8EL, 0xF9959006L, 0x0111A86EL, 0xBAB654BAL),
+    )
+}
+
+val FLASH_FIRERED_REIGNITED: FlashFns by lazy {
+    FlashFns(
+        flagGet = 0x08073BECL,
+        badgeFlag = 0x820,
+        litFlag = 0x806,
+        setUpFieldMoveFlash = 0x080D1FB8L,
+        menuFieldCallback = 0x03005048L,
+        postMenuFieldCallback = 0x0203B208L,
+        fieldCallbacks = listOf(0x080D2000L),
+        partyMenuSlotId = 0x0203B1EDL,
+        mapHeader = 0x02036F38L,
+        codeCrcs = listOf(0x07BEBC3AL, 0xC0A494B6L, 0x215748D0L),
+        badgeCheck = 0x08130A34L,
+        badgeCheckCrc = 0x3CCFA5CBL, // its own BL to FlagGet, the rest retail's
+    )
+}
+
+val TRADE_EVO_FIRERED_REIGNITED: TradeEvoFns by lazy {
+    TradeEvoFns(
+        getEvolutionTarget = 0x08044954L,
+        beginEvolutionScene = 0x080D6AD0L,
+        afterEvolution = 0x0300539CL,
+        returnToField = 0x08058FB4L,
+        lockControls = 0x0806EAC8L,
+        codeCrcs = listOf(0xBE5892F7L, 0x25B26F4BL, 0x886BA56BL, 0x0111A86EL),
+    )
+}
+
+val FIRERED_REIGNITED_BAG_POCKET_ORDER: List<Int> by lazy { listOf(POCKET_ITEMS, POCKET_KEY_ITEMS, POCKET_POKE_BALLS, POCKET_TM_HM, POCKET_BERRIES) }
+
+// SaveBlock2's Pokedex is retail's; SaveBlock1's two seen copies moved with its 120-slot item pocket.
+val FIRERED_REIGNITED_DEX_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_2,
+        seen = 0x5CL,
+        caught = 0x28L,
+        bytes = 52,
+        seenCopies = listOf(0x730L, 0x39D8L),
+    )
+}
+
+val POKEDEX_FIRERED_REIGNITED: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0x0850EC3CL,
+        frontPics = 0x0825C840L,
+        palettes = 0x0825EAA0L,
+        speciesInfo = 0x08289440L,
+        speciesToNational = 0x08286B5EL,
+        abilityNames = 0x08284740L,
+        footprints = 0x084FFEA0L,
+        evolutions = 0x0828ED94L,
+        tmhmLearnsets = 0x08287874L,
+        tmhmMoves = 0x0851B308L,
+        flags = FIRERED_REIGNITED_DEX_FLAGS,
+    )
+}
+
+val FIRERED_REIGNITED_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x20,
+        movesOff = 0x12,
+        speciesOff = 0x0E,
+        itemOff = 0x10,
+        levelOff = 4,
+    )
+}
+
+// struct Trainer is 0x18 bytes: partySize:7 + doubleBattle:1, class, music, pic, a pointer to the name, the party at +0x14.
+val GUIDE_TABLES_FIRERED_REIGNITED: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x08274D10L,
+        learnsets = 0x08292DF4L,
+        wildHeaders = 0x08489710L,
+        mapGroups = 0x0838B86CL,
+        guide = GuideId.FIRERED_REIGNITED,
+        sb1FlagsOff = 0x1018L,
+        sb1VarsOff = 0x1138L,
+        trainerStride = 0x18,
+        trainerNameOff = 4,
+        trainerNamePtr = true,
+        trainerSizeOff = 0,
+        trainerSizeMask = 0x7F,
+        trainerPartyOff = 0x14,
+        trainerMon = FIRERED_REIGNITED_TRAINER_MON,
+    )
+}
+
 // ---- gamedata/gen3/records/gen3_evolved.toml ----
 
 // Gen 3 records (Generation 3 Evolved: pokeemerald-expansion 1.16.3's FireRed build, gcc, no source): PC anywhere and FLY

@@ -65,6 +65,7 @@ class MoneyTest {
         // Retail FireRed's save, booted in FireRed Rocket Edition and Ash Gray.
         assertEquals(246468L, money("rocket_edition", NATIVE_ROCKET_EDITION))
         assertEquals(246468L, money("clover", NATIVE_CLOVER)) // the same save, booted in Clover
+        assertEquals(334498L, money("firered_reignited", NATIVE_FIRERED_REIGNITED)) // a retail FireRed save, rewritten to its layout
         assertEquals(3000L, money("elysium_a", NATIVE_ELYSIUM_A))
         assertEquals(198199L, money("elysium_b", NATIVE_ELYSIUM_B))
         assertEquals(334498L, money("phoenix_red", NATIVE_PHOENIX_RED)) // a retail FireRed save, booted in Phoenix Red

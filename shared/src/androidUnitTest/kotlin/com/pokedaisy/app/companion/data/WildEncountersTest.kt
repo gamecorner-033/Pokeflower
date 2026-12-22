@@ -37,6 +37,7 @@ class WildEncountersTest {
         "Pokemon Emerald Legacy (v1.1.4).gba" to 0x02038D8CL,
         "Pokemon Gaia (v3.2).gba" to 0x020386DCL,
         "Pokemon Ultra Violet (v1.22).gba" to 0x020386DCL,
+        "Pokemon FireRed Reignited (v2.19.5).gba" to 0x02038818L,
         "Pokemon Celia's Stupid Romhack (v1.1.4).gba" to 0x020388D8L,
         "Pokemon Unbound (v2.1.1.1).gba" to 0x020386DCL,
         "Pokemon Unbound (v2.1.1.1) (Spanish v1.25).gba" to 0x020386DCL,

@@ -201,6 +201,17 @@ HACKS = [
     dict(name="FireRed & LeafGreen+ v1.5.1", sha1="c34a4401f2fe86c515fc6d9a6d231224a98f55d5", family="FR", mapped=True,
          save="frlg_plus", boot_file="frlg_plus.txt", script=0x0806D0C4, script_ram=0x0203F400,
          a=dict(SPRITE_ORDER=0x02021780)),
+    # FireRed Reignited v2.19.5: pokefireredlegacy (agbcc), its tag built byte for byte, so every address is the build's ELF
+    # symbol. FireRed's map with the expansion's objects (u16 graphicsId, spriteId +0x23, the template's kind at +1) and a
+    # longer SaveBlock1 (templates 0xA18, flags after them, vars 0x1138). Its overworld sprites are compressed in the ROM
+    # (OW_GFX_COMPRESS): far-off people not drawn.
+    dict(name="FireRed Reignited v2.19.5", sha1="b7d14d9f01a3a6ba502a9927c61dd0ccca1e469b", family="FR_EX",
+         save="firered_reignited", boot_file="firered_reignited.txt", script=0x0806EC6C, script_ram=0x0203FF80, a=dict(
+             VMAP=0x03005060, MAP_HEADER=0x02036F38, MAP_GROUPS=0x0838B86C, SAVE_BLOCK1_PTR=0x0300502C,
+             CAMERA_OFFSET=0x03000E90, OBJECT_EVENTS=0x02036F74, SPRITES=0x0202063C, COORD_OFFSET=0x02021BC8,
+             COORD_OFFSET_Y=0x02021BCA, SPRITE_ORDER=0x02021800, GMAIN=0x03003110, CONTROLS_LOCKED=0x03000F9C,
+             SPRITE_PAL_TAGS=0x03000DE8, TRANSITION_PTR=0x02039B68, QUEST_LOG=0x0203AF3E, TEMPLATE_KIND_AT=1,
+             SB1_OFFSETS=0xA18 | 0x1138 << 16)),
     dict(name="Ultra Violet v1.22", sha1="3b6c51d8fb6b513bdd01b7bda3ed8965bc985d58", family="FR", mapped=True,
          save="ultra_violet", a=dict(MAP_GROUPS=0x0872AF04, OBJ_GFX_INFO=0x08741100)),
     # FireRed Rocket Edition and Ash Gray: FireRed rev 0 edited in place, booted with retail FireRed's save (their own

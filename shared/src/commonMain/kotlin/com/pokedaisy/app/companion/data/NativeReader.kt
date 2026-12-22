@@ -161,6 +161,8 @@ data class NativeConfig(
     // learned in moveIds[4], sLastViewedMonIndex 0x2C past the pointer. summaryModeOff / CurMonOff / NewMoveOff /
     // SelectMode are unused then.
     val summaryFireRed: Boolean = false,
+    // With summaryFireRed: how far past the pointer sLastViewedMonIndex sits (0x2C in retail; FireRed Reignited: 0x34).
+    val summaryMonIndexOff: Long = 0x2C,
     // Where SaveBlock1 keeps a PARTY MENU option that changes the battle party menu's shape (SoulGold's byte: 0 = its
     // own one-column list, 1 = BW, 2 = HGSS, both a two-column grid - BattleInputController.SwitchAddrs.gridOption);
     // -1 = none, the shape is fixed.
@@ -548,7 +550,6 @@ private const val FRLG_SUMMARY_MODE_OFF = 0x3208
 private const val FRLG_SUMMARY_PAGE_OFF = 0x3214
 private const val FRLG_SUMMARY_NEW_MOVE_OFF = 0x3260
 private const val FRLG_SUMMARY_INPUT_STATE_OFF = 0x3288
-private const val FRLG_SUMMARY_MON_INDEX_OFF = 0x2C
 private const val FRLG_SUMMARY_MODE_SELECT_MOVE = 2
 private const val FRLG_SUMMARY_PAGE_MOVES_INFO = 3
 // Select-move input states 0-5 are on the page (5 is the passing "HM moves can't be forgotten" note); 6 starts the
@@ -795,7 +796,7 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig, moveWatch: Move
         else SummarySelect(
             // In the watch's terms (cfg.summarySelectMode), not the game's 2.
             mode = cfg.summarySelectMode,
-            mon = client.readCoreMemory(cfg.summaryScreen + FRLG_SUMMARY_MON_INDEX_OFF, 1)[0].toInt() and 0xFF,
+            mon = client.readCoreMemory(cfg.summaryScreen + cfg.summaryMonIndexOff, 1)[0].toInt() and 0xFF,
             newMove = u16le(raw, FRLG_SUMMARY_NEW_MOVE_OFF - FRLG_SUMMARY_MODE_OFF),
         )
     }.getOrNull() else runCatching {
