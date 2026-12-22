@@ -1521,11 +1521,12 @@ static void gen5Wild(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), void
     uint32_t w0 = read32(table), w1 = read32(table + 4);
     if (holding5 && (table != heldTable || zone != heldZone5)) holding5 = 0;   // a new zone loaded its own table
     if (wildOff) {
-        if (!holding5) {
-            heldTable = table;
-            heldZone5 = zone;
+        if (!holding5 || w0 || (w1 & 0x00FFFFFFu)) {
+            // Rates back while held are the game's: the zone's table loaded again (as in Gen 4's hold), what goes back.
             heldRates[0] = w0;
             heldRates[1] = w1 & 0x00FFFFFFu;
+            heldTable = table;
+            heldZone5 = zone;
             holding5 = 1;
         }
         checked = 0;
@@ -2157,6 +2158,12 @@ int pk_nds_field_state(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), vo
                 heldGrass = grass;
                 heldSurf = surf;
                 holding = 1;
+            } else {
+                // Rates back while held are the game's: it loaded the map's table again (the map's id can change a frame
+                // before its table does, and the hold then began on the last map's zeros). They're what goes back, else
+                // WILD ENCOUNTERS ON put zeros back and the map stayed without wild Pokémon (players' reports, Origin
+                // HeartGold and Boundless Black 2).
+                if (grass || surf) heldGrass = grass, heldSurf = surf;
             }
             checked = 0;
             if (grass) rateWrite(g, read32, write32, data + g->offGrassRate, 0);
