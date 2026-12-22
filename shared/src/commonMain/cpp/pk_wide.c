@@ -180,14 +180,15 @@ static const uint8_t* mem(uint32_t a, uint32_t n) {
     return NULL;
 }
 
-/** The running game's object events are Wild Indigo's (set beside C and F, by its CRC): 0x28 bytes, a u16 of its own at +4
- * that moves expansion's fields from graphicsId on by 2, and the ones from initialCoords on by 4. */
-static bool grownObjects = false;
+/** The running game's object events are Wild Indigo's (by its CRC): 0x28 bytes, a u16 of its own at +4 that moves
+ * expansion's fields from graphicsId on by 2, and the ones from initialCoords on by 4. One beside C and one beside F: EXPAND
+ * turned off sets up C alone (pk_wide_configure(0)), and the field's reads go on. */
+static bool grownWide = false, grownField = false;
 #define WILD_INDIGO_CRC 0x21f7c396u
 
 /** gObjectEvents[k] (at `base`) in the 0x24-byte shape everything here reads; good until the next call. */
-static const uint8_t* objectMem(uint32_t base, int k) {
-    if (!grownObjects) return mem(base + 0x24u * (uint32_t) k, 0x24);
+static const uint8_t* objectMem(uint32_t base, int k, bool grown) {
+    if (!grown) return mem(base + 0x24u * (uint32_t) k, 0x24);
     static uint8_t shaped[0x24];
     const uint8_t* oe = mem(base + 0x28u * (uint32_t) k, 0x28);
     if (!oe) return NULL;
@@ -612,7 +613,7 @@ static void take(struct Snap* s) {
     if ((p = mem((uint32_t) C[PK_WIDE_SPRITES], nspr * 0x44))) memcpy(s->sprites, p, nspr * 0x44);
     if ((p = mem((uint32_t) C[PK_WIDE_SPRITE_ORDER], nspr))) memcpy(s->order, p, nspr);
     for (int k = 0; k < 16; k++)
-        if ((p = objectMem((uint32_t) C[PK_WIDE_OBJECT_EVENTS], k))) memcpy(s->objects + 0x24 * k, p, 0x24);
+        if ((p = objectMem((uint32_t) C[PK_WIDE_OBJECT_EVENTS], k, grownWide))) memcpy(s->objects + 0x24 * k, p, 0x24);
     s->coordX = s16((uint32_t) C[PK_WIDE_COORD_OFFSET]);
     s->coordY = s16((uint32_t) C[PK_WIDE_COORD_OFFSET_Y]);
     bool ok = !badRead;
@@ -2886,7 +2887,7 @@ int pk_wide_configure(uint32_t crc) {
     }
     const struct PkWideRom* rom = lookup(crc);
     configured = rom != NULL;
-    grownObjects = crc == WILD_INDIGO_CRC;
+    grownWide = crc == WILD_INDIGO_CRC;
     if (configured) {
         memcpy(C, rom->a, sizeof(rom->a));
         memcpy(C + PK_WIDE_ADDRS, FAMILIES[rom->family], sizeof(FAMILIES[0]));
@@ -2949,7 +2950,7 @@ int pk_field_configure(uint32_t crc) {
     memset(&selfTrack, 0, sizeof(selfTrack));
     wildOwned = false;
     partnerReset();
-    grownObjects = crc == WILD_INDIGO_CRC;
+    grownField = crc == WILD_INDIGO_CRC;
     if (!rom) return 0;
     F.locked = (uint32_t) rom->a[PK_WIDE_CONTROLS_LOCKED];
     F.main = (uint32_t) rom->a[PK_WIDE_GMAIN];
@@ -2986,7 +2987,7 @@ int pk_field_configure(uint32_t crc) {
 /** The player's object event (localId 0xFF among the 16): its index, or -1. */
 static int playerObject(void) {
     for (int k = 0; F.objects && k < 16; k++) {
-        const uint8_t* oe = objectMem(F.objects, k);
+        const uint8_t* oe = objectMem(F.objects, k, grownField);
         if (oe && (oe[0] & 1) && oe[8] == 0xFF) return k;
     }
     return -1;
@@ -2996,7 +2997,7 @@ static int playerObject(void) {
  * everyone else's a u8 at +5. */
 static int playerGraphics(void) {
     int k = playerObject();
-    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k);
+    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k, grownField);
     if (!oe) return -1;
     bool wide = F.family == PK_WIDE_FAMILY_EX || F.family == PK_WIDE_FAMILY_FR_EX || F.family == PK_WIDE_FAMILY_EX32 || F.family == PK_WIDE_FAMILY_EX80;
     return wide ? (int) le16(oe + 4) : oe[5];
@@ -3015,7 +3016,7 @@ int pk_look_refresh(struct mCore* core, const uint8_t* pal) {
     if (F.family == PK_WIDE_FAMILY_EX || F.family == PK_WIDE_FAMILY_FR_EX || F.family == PK_WIDE_FAMILY_EX32 || F.family == PK_WIDE_FAMILY_EX80) return 0;
     G = (struct GBA*) core->board;
     int k = playerObject();
-    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k);
+    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k, grownField);
     if (!oe) return 0;
     uint32_t spriteId = oe[4], gfx = oe[5];
     if (spriteId >= 64) return 0;
@@ -3085,7 +3086,7 @@ int pk_look_refresh(struct mCore* core, const uint8_t* pal) {
 static bool followPlayer(int* cx, int* cy, int* px, int* py, uint32_t* spriteId) {
     if (!F.objects) return false;
     int k = playerObject();
-    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k);
+    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k, grownField);
     if (!oe) return false;
     *spriteId = oe[F.spriteIdOff];   // 4, expansion 0x23
     *cx = (int16_t) le16(oe + 0x10); *cy = (int16_t) le16(oe + 0x12);
@@ -4092,7 +4093,7 @@ static void rideBegin(struct GBAVideoRenderer* r) {
     G = hookGba;
     if (!onBike()) { rideWhy = 2; return; }
     int k = playerObject();
-    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k);
+    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k, grownField);
     if (!oe) { rideWhy = 3; return; }
     uint32_t spriteId = oe[F.spriteIdOff];
     if (spriteId >= 64) { rideWhy = 3; return; }
@@ -4565,7 +4566,7 @@ int pk_partner_self(struct mCore* core, int32_t out[PK_PARTNER_SELF_N]) {
     G = (struct GBA*) core->board;
     memset(out, 0, sizeof(int32_t) * PK_PARTNER_SELF_N);
     int k = playerObject();
-    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k);
+    const uint8_t* oe = k < 0 ? NULL : objectMem(F.objects, k, grownField);
     uint32_t sb1 = F.saveStatic ? F.saveBlock1 : r32(F.saveBlock1);
     const uint8_t* loc = sb1 ? mem(sb1 + F.sb1Pos + 4, 2) : NULL;
     if (!oe || !loc) {

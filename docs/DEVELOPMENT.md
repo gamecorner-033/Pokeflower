@@ -1332,7 +1332,7 @@ ROM and the `radical_red_1636` / `radical_red_battle` fixtures (`RadicalRedMoves
 move whose shared number tells only part of it (by the game's own move descriptions).
 
 The same table gives each move's accuracy, PP, priority and the game's own description (`ExpansionMoveFacts`, read beside
-it; `moveStats` / `moveDescription`): accuracy in the low 7 bits at +0x0C, PP at +0x0E, the priority's four signed bits found
+it; `moveStats` / `MoveTexts`): accuracy in the low 7 bits at +0x0C, PP at +0x0E, the priority's four signed bits found
 by moves whose sign never changes (their place moves with the build). It's taken on its shape, every accuracy up to 100 and
 every PP up to 64, since hacks rebalance the values. `MoveStats.effect` stays empty there: the numbers come from
 `ExpansionMoveEffects`, the words from the ROM.
