@@ -8865,8 +8865,8 @@ int main(int argc, char **argv) {
   }
   if (getenv("POCKET_TEST_BUG_SEND") && !strcmp(getenv("POCKET_TEST_BUG_SEND"), "1")) {
     // linux/test_bug_report.py: SEND A BUG REPORT as the game list's YES would (a crash's when the last session had
-    // one), to the test's POCKET_BUG_URL, and its outcome on stdout.
-    pd_bug_send(pd_bug_crash_pending());
+    // one), to the test's POCKET_BUG_URL, and its outcome on stdout; POCKET_TEST_BUG_NOTE: the words typed after YES.
+    pd_bug_send_note(pd_bug_crash_pending(), getenv("POCKET_TEST_BUG_NOTE"));
     while (pd_bug_sending())
       SDL_Delay(20);
     char code[16];

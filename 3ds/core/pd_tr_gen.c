@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1490] = {
+const struct pd_tr_entry pd_tr_table[1492] = {
     { "  HACK", { "  HACK", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL, NULL } },
     { "  SHINY", { "  SHINY", "  CHROMATIQUE", "  SCHILLERND", "  CROMATICO", "  VARIOCOLOR", "  BRILHANTE", "  BRILHANTE", NULL, NULL, NULL } },
@@ -329,6 +329,7 @@ const struct pd_tr_entry pd_tr_table[1490] = {
     { "ENCOUNTERS", { "ENCOUNTERS", "RENCONTRES", "BEGEGNUNGEN", "INCONTRI", "ENCUENTROS", "ENCONTROS", "ENCONTROS", "であい", "만남", "遭遇" } },
     { "ENTER NEXT   ESC CANCEL", { "ENTER NEXT   ESC CANCEL", "ENTRÉE SUIVANT   ÉCHAP ANNULER", "ENTER WEITER   ESC ABBRECHEN", "INVIO AVANTI   ESC ANNULLA", "INTRO SIGUIENTE   ESC CANCELAR", "ENTER AVANÇAR   ESC CANCELAR", "ENTER AVANÇAR   ESC CANCELAR", "ENTER つぎへ   ESC やめる", "ENTER 다음   ESC 취소", "ENTER 下一步   ESC 取消" } },
     { "ENTER SAVE   ESC CANCEL", { "ENTER SAVE   ESC CANCEL", "ENTRÉE ENREGISTRER   ÉCHAP ANNULER", "ENTER SPEICHERN   ESC ABBRECHEN", "INVIO SALVA   ESC ANNULLA", "INTRO GUARDAR   ESC CANCELAR", "ENTER SALVAR   ESC CANCELAR", "ENTER GUARDAR   ESC CANCELAR", "ENTER ほぞん   ESC やめる", "ENTER 저장   ESC 취소", "ENTER 保存   ESC 取消" } },
+    { "ENTER SEND   ESC CANCEL", { "ENTER SEND   ESC CANCEL", "ENTRÉE ENVOYER   ÉCHAP ANNULER", "ENTER SENDEN   ESC ABBRECHEN", "INVIO INVIA   ESC ANNULLA", "INTRO ENVIAR   ESC CANCELAR", "ENTER ENVIAR   ESC CANCELAR", "ENTER ENVIAR   ESC CANCELAR", "ENTER おくる   ESC やめる", "ENTER 보내기   ESC 취소", "ENTER 发送   ESC 取消" } },
     { "ENTER SIGN IN   ESC CANCEL", { "ENTER SIGN IN   ESC CANCEL", "ENTRÉE CONNEXION   ÉCHAP ANNULER", "ENTER ANMELDEN   ESC ABBRECHEN", "INVIO ACCEDI   ESC ANNULLA", "INTRO ENTRAR   ESC CANCELAR", "ENTER ENTRAR   ESC CANCELAR", "ENTER ENTRAR   ESC CANCELAR", "ENTER ログイン   ESC やめる", "ENTER 로그인   ESC 취소", "ENTER 登录   ESC 取消" } },
     { "EV", { "EV", NULL, "FP", NULL, NULL, NULL, NULL, "どりょくち", "노력치", "努力值" } },
     { "EV TOTAL  %d", { "EV TOTAL  %d", NULL, "EV GESAMT  %d", "EV TOTALI  %d", NULL, NULL, NULL, NULL, NULL, NULL } },
@@ -1386,6 +1387,7 @@ const struct pd_tr_entry pd_tr_table[1490] = {
     { "WEAK", { "WEAK", "FAIBLE", "SCHWACH", "DEBOLE", "DÉBIL", "FRACO", "FRACO", "よわい", "약점", NULL } },
     { "WEAK TO", { "WEAK TO", "FAIBLE CONTRE", "SCHWACH GEGEN", "DEBOLE CONTRO", "DÉBIL CONTRA", "FRACO CONTRA", "FRACO CONTRA", "じゃくてん", "약점", "弱于" } },
     { "WEAR IT", { "WEAR IT", "LE PORTER", "ANWENDEN", "USALO", "USARLO", "USAR", "USAR", "つかう", "쓰기", "使用" } },
+    { "WHAT WENT WRONG?", { "WHAT WENT WRONG?", "QUEL EST LE PROBLÈME ?", "WAS IST FALSCH?", "COSA NON VA?", "¿QUÉ FALLA?", "O QUE DEU ERRADO?", "O QUE CORREU MAL?", "なにが おかしい?", "무엇이 문제인가요?", "出了什么问题？" } },
     { "WHERE IS", { "WHERE IS", "OÙ TROUVER", "FUNDORTE", "DOV'È", "DÓNDE ESTÁ", "ONDE ESTÁ", "ONDE ESTÁ", "どこに ある", "어디에?", "在哪里" } },
     { "WHICH GAME IS THIS?", { "WHICH GAME IS THIS?", "QUEL JEU EST-CE ?", "WELCHES SPIEL IST DAS?", "CHE GIOCO È?", "¿QUÉ JUEGO ES?", "QUAL É ESTE JOGO?", "QUAL É ESTE JOGO?", "これは どの ゲーム?", "어떤 게임인가요?", "这是哪个游戏？" } },
     { "WHICH SAVE?", { "WHICH SAVE?", "QUELLE SAUVEGARDE ?", "WELCHER SPIELSTAND?", "QUALE SALVATAGGIO?", "¿QUÉ PARTIDA?", "QUAL SAVE?", "QUAL GRAVAÇÃO?", "どの セーブ?", "어느 세이브?", NULL } },
@@ -1494,4 +1496,4 @@ const struct pd_tr_entry pd_tr_table[1490] = {
     { "{0}'s Time Capsule isn't open: meet Bill in Ecruteak City, then come back the next day", { "{0}'s Time Capsule isn't open: meet Bill in Ecruteak City, then come back the next day", "La Capsule Temps de {0} n'est pas ouverte : rencontrez Léo à Rosalia, puis revenez le lendemain", "Die Zeitkapsel von {0} ist nicht offen: triff Bill in Teak City und komm am nächsten Tag wieder", "La Capsula del Tempo di {0} non è aperta: incontra Bill ad Amarantopoli e torna il giorno dopo", "La Cápsula del Tiempo de {0} no está abierta: conoce a Bill en Ciudad Iris y vuelve al día siguiente", "A Cápsula do Tempo de {0} não está aberta: encontre Bill em Ecruteak City e volte no dia seguinte", "A Cápsula do Tempo de {0} não está aberta: encontra o Bill em Ecruteak City e volta no dia seguinte", "{0}の タイムカプセルは まだ つかえません。 エンジュシティで マサキに あって、 つぎの ひに きてください", "{0}: 타임캡슐이 아직 열리지 않았어요. 인주시티에서 이수재를 만나고 다음 날 다시 오세요", "{0} 的时间胶囊还没开放：先在圆朱市见过正辉，第二天再来" } },
     { "{0}'s party is full", { "{0}'s party is full", "L'équipe de {0} est pleine", "Das Team von {0} ist voll", "La squadra di {0} è piena", "El equipo de {0} está lleno", "A equipe de {0} está cheia", "A equipe de {0} está cheia", "{0}の てもちは いっぱいです", "{0}의 파티가 가득 찼어요", "{0} 的队伍已满" } },
 };
-const int pd_tr_table_count = 1490;
+const int pd_tr_table_count = 1492;
