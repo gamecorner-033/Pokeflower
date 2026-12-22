@@ -87,12 +87,25 @@ static void zip(const char *path) {
   assert(!memcmp(buf + 30 + strlen("report.txt"), report, strlen(report)));
 }
 
+static void game_from_log(void) {
+  char f[64], c[64];
+  assert(!pd_bug_game_from_log("PokeDaisy 1.7.2 started\nFrame: 683x384\n", f, sizeof f, c, sizeof c));
+  assert(pd_bug_game_from_log("PokeDaisy started\r\n[bug] game: Emberpup (USA).gba, core pokedaisy_gba_libretro.dll\r\nFrame\n"
+                              "[bug] game: Odd, core name.nds, core pokedaisy_ds_libretro.dll\n",
+                              f, sizeof f, c, sizeof c));
+  assert(!strcmp(f, "Odd, core name.nds") && !strcmp(c, "pokedaisy_ds_libretro.dll"));
+  // Only at a line's start: a game's own text that quotes the tag isn't one.
+  assert(pd_bug_game_from_log("[bug] game: A.gb, core gb\nsays [bug] game: B.gb, core x", f, sizeof f, c, sizeof c));
+  assert(!strcmp(f, "A.gb") && !strcmp(c, "gb"));
+}
+
 int main(int argc, char **argv) {
   b64();
   codes();
   secrets();
   redaction();
   json();
+  game_from_log();
   zip(argc > 1 ? argv[1] : "bug-report-test.zip");
   puts("bug report: ok");
   return 0;

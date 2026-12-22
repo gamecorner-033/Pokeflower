@@ -249,3 +249,9 @@ Bridge's outside, zone 255), so a job that only took `Gen5Fns.eventCheck` refuse
 Definitive, 1.7.2-beta.6; retail the same). The wrapper is told by its code (its BL at +0x14 lands on the field's check), and every
 job puts back the check it found, never `eventCheck` by default. Headless: `action 3 0 255` (FLY's job to a zone with no FLY spot
 lands in the trees, fine for this), then `action 1`.
+
+**DS WILD ENCOUNTERS' hold** (`pk_nds_field.cpp`, Gen 4 `holding`, Gen 5 `holding5`): rates the game writes into the held table
+are taken as the ones to put back (it loaded the zone's table again). A hold that began on a frame when the table still read 0
+(a zone's id comes in before its table) otherwise put zeros back at ON, and only the cart's rates (`pk_nds_field_set_rates`)
+could heal it: a hack whose tables aren't known stayed without wild Pokemon on that map. `pk_nds_field_test`'s
+`testWildRatesLoadedDuringTheHoldGoBack` (it builds without melonDS: the test, `pk_nds_field.cpp`, `pk_nds_call.cpp`).
