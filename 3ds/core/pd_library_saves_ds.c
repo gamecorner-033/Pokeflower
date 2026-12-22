@@ -145,14 +145,15 @@ static bool mon_at(int at, struct pd_ds_mon* m) {
     return ok && !m->empty;
 }
 
-// The species' data from the cart (base stats, growth): what a box Pokémon needs to join the party, and its level.
-static bool species_data(int species, struct pd_ds_species_data* d) {
-    return ed.cart && pd_ds_cart_base(ed.cart, species, d->base, &d->growth);
+// The Pokémon's data from the cart (its form's base stats, its growth): what a box Pokémon needs to join the party, and its
+// level. A Rotom or Deoxys form took its plain species' stats into the party until the game worked them out again.
+static bool species_data(const struct pd_ds_mon* m, struct pd_ds_species_data* d) {
+    return ed.cart && pd_ds_cart_base_form(ed.cart, m->species, m->form, d->base, &d->growth);
 }
 
 static int level_of(const struct pd_ds_mon* m, bool party) {
     struct pd_ds_species_data d;
-    if (!party && !m->egg && species_data(m->species, &d)) {
+    if (!party && !m->egg && species_data(m, &d)) {
         int lv = pd_ds_level_for(d.growth, m->exp);
         if (lv > 0) return lv;
     }
@@ -231,13 +232,13 @@ const char* lib_dsed_move(int from, int to) {
         if (pd_ds_slot_empty(s, box, slot)) return pd_ds_deposit_at(s, PD_AT_PARTY_INDEX(from), box, slot);
         struct pd_ds_species_data d;
         if (!pd_ds_box_mon(s, box, slot, &m)) return "There's no POKéMON there";
-        return pd_ds_live_swap(s, PD_AT_PARTY_INDEX(from), box, slot, species_data(m.species, &d) ? &d : NULL);
+        return pd_ds_live_swap(s, PD_AT_PARTY_INDEX(from), box, slot, species_data(&m, &d) ? &d : NULL);
     }
     int box = from / PD_SAVE_BOX_SLOTS, slot = from % PD_SAVE_BOX_SLOTS;
     if (PD_AT_IS_PARTY(to)) {
         struct pd_ds_species_data d;
         if (!pd_ds_box_mon(s, box, slot, &m)) return "There's no POKéMON there";
-        const struct pd_ds_species_data* data = species_data(m.species, &d) ? &d : NULL;
+        const struct pd_ds_species_data* data = species_data(&m, &d) ? &d : NULL;
         int p = PD_AT_PARTY_INDEX(to);
         if (p >= count) return pd_ds_live_withdraw(s, box, slot, data);
         return pd_ds_live_swap(s, p, box, slot, data);
@@ -319,7 +320,7 @@ static void page_place(int at, int* box, int* slot) {
 
 static const struct pd_ds_species_data* page_data(int at, struct pd_ds_species_data* d) {
     struct pd_ds_mon m;
-    return mon_at(at, &m) && species_data(m.species, d) ? d : NULL;
+    return mon_at(at, &m) && species_data(&m, d) ? d : NULL;
 }
 
 const char* lib_dsed_set_level(int at, int level) {

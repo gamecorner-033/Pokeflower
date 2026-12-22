@@ -130,3 +130,6 @@ the app as Y Legacy opened (an ANR in 1.7.2 beta 5, Retroid Pocket Flip 2).
 from its form's own base stats (`formSpecies` + `formPersonal`, the game's GetMonBaseStat_HandleAlternateForm), falling back to the
 species' where the cart has no record for the form. Before, a Rotom or Deoxys form put in the party got plain Rotom's / Deoxys's stats
 until the game redid them (a box, a level up). `DsFormsTest`'s Platinum party test checks it.
+The desktop hosts' editor does the same (`pd_ds_cart_base_form`, `form_record`): Gen 5 by the record's own 0x1C / 0x20, Gen 4 by
+pret's fixed numbers only on a cart with retail's 508 / 501 records (hg-engine hacks have 1,300+ numbered their own way and keep the
+species' stats). `make -C 3ds test-ds-art` with `PD_DS_ROM` / `PD_DS_GAME` checks it per cart.
