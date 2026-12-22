@@ -137,6 +137,7 @@ static int importGame;
 enum { ASK_NONE, ASK_BUG, ASK_CRASH, ASK_SS }; // ... or SCREENSCRAPER's choices for a signed-in account
 static int bugAsk;
 #define bugAskCrash (bugAsk == ASK_CRASH)
+static int bugTyping; // the report's words being typed in RENAME's field (bug_note_open): 1, 2 for a crash's
 /* CRASH REPORTS: asked after a crash, sent without asking, or never mentioned. */
 enum { CRASH_ASK, CRASH_ALWAYS, CRASH_OFF };
 static int crashReports;
@@ -3970,6 +3971,7 @@ void library_close(void) {
   // A closed library starts fresh if a host opens it again: no page or overlay left from the last one.
   toolNow = TOOL_NONE;
   toolTyping = false;
+  bugTyping = 0;
   ds_close_saves();
   dsStage = DS_OFF;
   menuOpen = closeAsk = importAsk = seasonalAsk = cheatsOpen = cheatFormOpen = renameOpen = restoreOpen = packOpen = false;
@@ -4455,6 +4457,24 @@ static void setting_step_of(int row, int dir) {
 
 static void setting_step(int i, int dir) { setting_step_of(setting_at(i), dir); }
 
+/* SEND A BUG REPORT's words: after YES, RENAME's field asks what went wrong (1, 2 after a crash); Enter sends the
+ * report with them (or none: the field may stay empty), Esc sends nothing. Players sent report after empty report. */
+static void bug_note_open(bool crash) {
+  bugTyping = crash ? 2 : 1;
+  renameText[0] = 0;
+  renameOpen = true;
+}
+static void bug_note_typed(bool keep) {
+  const bool crash = bugTyping == 2;
+  bugTyping = 0;
+  renameOpen = false;
+  if (keep) {
+    pd_bug_send_note(crash, renameText);
+    say_for("Sending the bug report...", 60000);
+  }
+  memset(renameText, 0, sizeof renameText);
+}
+
 /* The question's rows, and what each does: a bug report (YES / NO), one after a crash, or a ScreenScraper account's. */
 static int ask_rows(const char *rows[3]) {
   if (bugAsk == ASK_SS) {
@@ -4490,7 +4510,9 @@ static void ask_choose(int i) { // -1: B, or a click beside it
     return;
   }
   const bool crash = asked == ASK_CRASH;
-  if (i == 0 || (crash && i == 1)) {
+  if (i == 0) {
+    bug_note_open(crash);
+  } else if (crash && i == 1) {
     pd_bug_send(crash);
     say_for("Sending the bug report...", 60000);
   }
@@ -5400,6 +5422,10 @@ static void rename_done(bool keep) {
   }
   if (ssTyping) {
     ss_typed(keep);
+    return;
+  }
+  if (bugTyping) {
+    bug_note_typed(keep);
     return;
   }
   renameOpen = false;
@@ -7238,7 +7264,7 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
   }
   if (renameOpen) {
     int w = c->w * 3 / 4 < 360 ? c->w * 3 / 4 : 360, h = 116, x = (c->w - w) / 2, y = (c->h - h) / 2;
-    const int f = window(c, x, y, w, h, pd_tr(ssTyping == 1 ? "SCREENSCRAPER USERNAME" : ssTyping ? "SCREENSCRAPER PASSWORD" : toolTyping ? toolTypeHint : "RENAME"), NULL, 0, -1);
+    const int f = window(c, x, y, w, h, pd_tr(ssTyping == 1 ? "SCREENSCRAPER USERNAME" : ssTyping ? "SCREENSCRAPER PASSWORD" : bugTyping ? "WHAT WENT WRONG?" : toolTyping ? toolTypeHint : "RENAME"), NULL, 0, -1);
     int fx = x + f + 8, fw = w - 2 * f - 16, fy = y + f + 32;
     pd_round_rect(c, fx, fy, fw, 20, 3, PD_ROW_SELECTED);
     char shown_[100];
@@ -7257,9 +7283,11 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
 #else
     if (ssTyping)
       pd_text_fit(c, fx, y + h - f - 38, fw, pd_tr("Your free account from screenscraper.fr"), PD_LABEL, PD_LABEL_SHADOW);
-    else if (!toolTyping)
+    else if (!toolTyping && !bugTyping)
       pd_text_fit(c, fx, y + h - f - 38, fw, pd_tr("EMPTY: THE GAME'S OWN NAME"), PD_LABEL, PD_LABEL_SHADOW);
-    pd_text_fit(c, fx, y + h - f - 20, fw, pd_tr(ssTyping == 1 ? "ENTER NEXT   ESC CANCEL" : ssTyping ? "ENTER SIGN IN   ESC CANCEL" : "ENTER SAVE   ESC CANCEL"), PD_LABEL, PD_LABEL_SHADOW);
+    pd_text_fit(c, fx, y + h - f - 20, fw,
+                pd_tr(ssTyping == 1 ? "ENTER NEXT   ESC CANCEL" : ssTyping ? "ENTER SIGN IN   ESC CANCEL" : bugTyping ? "ENTER SEND   ESC CANCEL" : "ENTER SAVE   ESC CANCEL"),
+                PD_LABEL, PD_LABEL_SHADOW);
 #endif
   }
   if (licensesOpen)

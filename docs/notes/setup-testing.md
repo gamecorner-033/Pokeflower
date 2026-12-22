@@ -49,6 +49,9 @@ of every change). The user runs several agents at once, and the full suites abou
   `gen-check`. Several at once with `./gradlew :shared:testDebugUnitTest -Pquick --tests '*Foo*' --tests '*Bar*'` (`:app:` for the
   app's). `BestEffortTest` runs by name too: do that when detection or `BestEffort` changed.
 - **`make gen-check`** (~10 s): every generator's `--check` but gen_gamedata's.
+- **`:app:` tests build the 3DS cores' natives** in a worktree that has none yet: about 6 GB in `n3ds/` and `n3dsrf/` (`.cxx`, `build`),
+  which filled the disk on 2026-12-22. `-Ppokedaisy.n3dsRf=false` skips the second core; a test that needs no native code doesn't need
+  them, and they can be deleted after.
 - **`make test-quick`** (1 to 2 min warm): `gen-check`, then every module's unit tests with `-Pquick`. It drops the Paparazzi renders
   (`*ScreenshotTest`: they assert nothing and were 86% of the full run's ~10 min) and `BestEffortTest` (26 whole ROMs, ~45 s), and runs
   the forks side by side. Fixture decodes, ROM-backed tests and guards still run. companion/data and companion/i18n are compiled and

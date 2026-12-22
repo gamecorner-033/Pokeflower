@@ -100,6 +100,37 @@ char *pd_bug_redact(const char *text, size_t len, const char *home, const char *
   return out;
 }
 
+void pd_bug_clean_note(const char *note, char *out, size_t cap) {
+  if (!cap)
+    return;
+  size_t o = 0;
+  const unsigned char *p = (const unsigned char *)(note ? note : "");
+  for (; *p && o + 1 < cap; p++) {
+    unsigned char ch = *p;
+    if (ch == '\n' || ch == '\r' || ch == '\t')
+      ch = ' ';
+    else if (ch < 0x20 || ch == 0x7F)
+      continue;
+    if (ch == ' ' && (o == 0 || out[o - 1] == ' '))
+      continue; // no spaces at the start, none doubled
+    out[o++] = (char)ch;
+  }
+  if (*p) { // cut short: never half a letter
+    size_t lead = o;
+    while (lead && ((unsigned char)out[lead - 1] & 0xC0) == 0x80)
+      lead--;
+    if (lead) {
+      const unsigned char b = (unsigned char)out[lead - 1];
+      const size_t need = b >= 0xF0 ? 4 : b >= 0xE0 ? 3 : b >= 0xC0 ? 2 : 1;
+      if (o - (lead - 1) < need)
+        o = lead - 1;
+    }
+  }
+  while (o && out[o - 1] == ' ')
+    o--;
+  out[o] = 0;
+}
+
 void pd_bug_json_escape(const char *s, char *out, size_t cap) {
   size_t o = 0;
   for (; s && *s && o + 7 < cap; s++) {
@@ -831,14 +862,20 @@ static const char *user_name(void) {
 #endif
 }
 
+/* The player's words for the report being sent (pd_bug_send_note): set before its thread starts, read by it alone. */
+static char sendNote[PD_BUG_NOTE_MAX];
+
 /* The report's zip, DATA/logs/report.zip; the meta header's fields into meta. */
 static bool make_report(bool crash, const char *zipPath, char *meta, size_t mcap) {
   struct text t = {0};
   char device[300] = "", os[160] = "", made[32];
   time_t now = time(NULL);
   strftime(made, sizeof made, "%Y-%m-%d %H:%M:%S", localtime(&now));
-  add(&t, "PokeDaisy bug report\napp: %s (build %d, %s)\nmade: %s\nwhat: %s\n\n== Device\n", appVersion, appBuild,
-      PD_PLATFORM, made, crash ? "crash" : "other");
+  add(&t, "PokeDaisy bug report\napp: %s (build %d, %s)\nmade: %s\nwhat: %s\n", appVersion, appBuild, PD_PLATFORM, made,
+      crash ? "crash" : "other");
+  if (sendNote[0]) // what the player typed, under the same title as the app's (BugReport.text)
+    add(&t, "\n== The player's words\n%s\n", sendNote);
+  add(&t, "\n== Device\n");
   device_os(device, sizeof device, os, sizeof os, &t);
   add(&t, "%s", sdlInfo);
   // A crash report goes out from the session after the crash: the game is the crashed session's, from its own log.
@@ -1070,9 +1107,12 @@ static void sdl_info(void) {
   free(t.s);
 }
 
-void pd_bug_send(bool crash) {
+void pd_bug_send(bool crash) { pd_bug_send_note(crash, NULL); }
+
+void pd_bug_send_note(bool crash, const char *note) {
   if (!started || SDL_AtomicGet(&state) == PD_BUG_SENDING)
     return;
+  pd_bug_clean_note(note, sendNote, sizeof sendNote);
   sdl_info();
   fprintf(stderr, "[bug] sending a report (%s)\n", crash ? "crash" : "other");
   SDL_AtomicSet(&taken, PD_BUG_IDLE);

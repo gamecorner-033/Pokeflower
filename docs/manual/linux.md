@@ -501,7 +501,7 @@ games or saves folder the other device doesn't have is left as it was. Your Retr
 and cover key never go in it, nor your games, saves or save states. It isn't the app's settings file: the Android app
 and this program each read their own.
 
-`SEND A BUG REPORT` sends us the log of your last sessions. `CRASH REPORTS` says what happens after a crash: on `ASK`
+`SEND A BUG REPORT` sends us the log of your last sessions, with a few words you type about what went wrong. `CRASH REPORTS` says what happens after a crash: on `ASK`
 (how it starts) the game list asks once when you open PokeDaisy again, and `ALWAYS SEND THEM` there turns it to `ALWAYS`,
 which sends the report by itself. `OFF` never asks or sends. What's in a report: see [Bug reports](troubleshooting.md#on-steam-deck-linux-and-windows).
 
