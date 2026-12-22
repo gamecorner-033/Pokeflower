@@ -354,7 +354,8 @@ int pd_mon_art_keep(const uint8_t* rom, size_t size, const char* dir) {
     struct raw* m = malloc(sizeof *m);
     uint8_t* pack = calloc(1, PACK_SIZE);
     int kept = 0;
-    for (int n = 1; m && pack && n <= PD_MON_ART_LAST && !pd_romart_stop; n++) {
+    int n = 1;
+    for (; m && pack && n <= PD_MON_ART_LAST && !pd_romart_stop; n++) {
         uint8_t* out = pack + (long) (n - 1) * PD_MON_ART_SIZE;
         memset(m, 0, sizeof *m);
         if (!read_mon(&r, &rd, n, m)) continue;
@@ -370,7 +371,7 @@ int pd_mon_art_keep(const uint8_t* rom, size_t size, const char* dir) {
         kept++;
     }
     free(m);
-    if (kept && !pd_romart_stop) { // stopped half way: the source is read again next time
+    if (kept && n > PD_MON_ART_LAST) { // stopped half way: the source is read again next time
         char file[1200], tmp[1210];
         snprintf(file, sizeof file, "%s/look", dir);
         mkdir(dir, 0755);

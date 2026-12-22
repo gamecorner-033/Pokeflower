@@ -4820,8 +4820,11 @@ static void follower_stop(void) {
   gbFollowLead = 0;
 #ifdef FOLLOW_THREADS
   // A folder of hundreds of ROMs takes the scan half a minute or more: it stops here, the rest is read in the next game.
+  // The look's scan stops with it, before the flag goes down: one that broke off on it and then found it down would keep its
+  // half as the whole ROM's.
   pd_romart_stop = true;
   bg_join(&followThread);
+  bg_join(&lookThread);
   pd_romart_stop = false;
   if (followSent > 0 || followShown) {
     pk_follower_show(core, 0);
