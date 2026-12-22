@@ -172,6 +172,9 @@ written here by hand.
 | Mercury | DE Beta 28 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Homestead | 1.0.1 ¹⁰⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Super Emerald | 1.8 ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | — | ✅ ¹²⁸ | — | ✅ ¹²³ | ◐ ¹²³ | — | ✅ ¹²⁸ | — | — | — | — | — | — | — |
+| Light and Shadow | 2.0.4 | ✅ ¹³⁷ | ✅ ¹³⁷ | ✅ ¹³⁷ | ✅ ¹³⁷ | — | ✅ ¹³⁷ | — | ✅ ¹³⁷ | ◐ ¹³⁷ | ✅ ¹³⁷ | ✅ ¹³⁷ | ✅ ¹³⁷ | — | — | — | — | ✅ | — |
+| Fire of Sky | 1.0.3 | ✅ ¹³⁸ | ✅ ¹³⁸ | ✅ ¹³⁸ | ✅ ¹³⁸ | — | — ¹³⁸ | — | ✅ ¹³⁸ | ◐ ¹³⁸ | — | ✅ ¹³⁸ | — | — | — | — | — | ✅ | — |
+| Wild Indigo | 1.0.2 | ✅ ¹³⁹ | ✅ ¹³⁹ | ✅ ¹³⁹ | ✅ ¹³⁹ | — | — ¹³⁹ | — | ✅ ¹³⁹ | ◐ ¹³⁹ | ✅ ¹³⁹ | ✅ ¹³⁹ | — | — | — | — | — | ✅ | — |
 | RougeRogue | 1.0.2 ¹²⁹ | n/a ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | n/a ¹²⁹ | n/a ¹²⁹ | — | n/a ¹²⁹ | n/a | n/a ¹²⁹ | n/a ¹²⁹ | — | — | — | — | — | — | — |
 | Dreamstone Mysteries | the one release | ✅ ⁹⁶ | ✅ | ✅ | ✅ | — | ✅ ²² | — | ✅ ²² | ✅ ²² | ✅ ²² | ✅ ²² | — | — | ✅ ²² | — | — | ✅ | — |
 | Emerald Ex | 1.0.5 | ✅ ¹¹⁶ | ✅ | ✅ ¹¹⁶ | ✅ ¹¹⁶ | — ¹¹⁶ | ✅ ¹¹⁶ | — | ✅ | ✅ | ✅ ¹¹⁶ | ✅ ¹¹⁶ | ✅ ¹⁵ | — | — ¹¹⁶ | — | — | ✅ | — |
@@ -2733,3 +2736,65 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     FLASH (`verify_tm_flash.py`), the shiny rewrite (`verify_shiny.py`) and EXPAND (`verify_wide.py`, every frame exact). The
     other code helpers (INSTANT TEXT, NO HMS NEEDED, EXP SHARE, LEVEL CAP, LOW HP BEEP, FIELD POISON) are retail's code at retail's
     places (`RiverTealDecodeTest` compares their patches with retail Emerald's).
+137. Light and Shadow v2.0.4 (`NATIVE_LIGHT_AND_SHADOW`, `GameKind.LIGHT_AND_SHADOW`, 2026-12-19; sha1 `369aca7d…`, CRC32
+    `7648783e`): pokeemerald-expansion 1.15.2 (32 MB BPEE, gcc, no source), on Homestead's path (note 105): its names, its own
+    types and its own type chart read from the ROM (`LIGHT_AND_SHADOW_ROM_TEXT`). No save of its own existed, so a new game was
+    played headless, its party, bag and Pokédex given by the game's own script commands, then saved in game. Addresses from a
+    build of expansion's 1.15.2 tag, each then read live. Battle input: the cursors walked by the D-pad and written (a written
+    move cell + A used that move), the five handlers read at the action menu, moves, bag, party and target screens (a wild
+    battle, a double and a three-Pokémon trainer), the switch on Emerald's list (DOWN, A, SHIFT sent slot 1 in). EXPAND by
+    Wishes of Tomorrow's recipe (note 90): 440 of 440 map and 1079 of 1079 battle frames exact, from the house and from Route
+    101, far-off people drawn. WILD ENCOUNTERS: the switch 0x02037818, about 3,800 frames of pacing in grass with none, a
+    battle at once without it. REUSABLE TMS: its 41 TMs are named after their moves ("Swift") and only the spare ones "TM42",
+    so note 15's search also takes every item on the TMs' routine; played headless with `rompatch`, its one Body Slam TM gone
+    from the bag without, still there with. INSTANT TEXT, EXP SHARE and LOW HP BEEP find their code in the ROM (not played
+    through here); NO HMS NEEDED, FIELD POISON and ALWAYS CATCH don't. PC anywhere is special 63. FLY was checked to be the
+    game's own before it was mapped: a script hands the HM out and sets flag 0x6E, the one its party menu asks (no badge;
+    without it the menu has no FLY), all sixteen Hoenn towns have a landing spot on their own map and town scripts that mark
+    them visited (its system flags sit 0x84 above Emerald's). Its Fly map opened and refused an unvisited town; the shortcut
+    landed at Littleroot, Oldale, Rustboro, Ever Grande and the Battle Frontier with the controls free. Its own places past
+    Hoenn's (0xD1 to 0xDD) aren't on its map: there HOME, the HUD and MAP show the place's own map (AREA) alone, and
+    elsewhere MAP opens on it first (`regionMapAt`, `areaMapFirst`). Left out: NEXT BOSS (its story's order isn't known), the
+    card, bag USE / GIVE / TAKE, BIKE / ROD, FREE FLIGHT and AREA's forms.
+138. Fire of Sky v1.0.3 (`NATIVE_FIRE_OF_SKY`, `GameKind.FIRE_OF_SKY`, 2026-12-19; sha1 `b9a94b4d…`, CRC32 `989e7d4b`):
+    pokeemerald-expansion 1.13.4 (32 MB BPEE, gcc with link-time optimization, so its EWRAM and code sit in an order of their
+    own; no source), on Light and Shadow's path (note 137): its names, its Shadow type and its chart read from the ROM
+    (`FIRE_OF_SKY_ROM_TEXT`). No save of its own existed, so a new game was played headless, its party, bag and Pokédex given by
+    the game's own script commands, then saved in game. Battle input: the cursors walked by the D-pad and written (a written move
+    cell + A used that move), the four handlers read at the action menu, moves, bag and party (a wild battle and a three-Pokémon
+    trainer), the switch on its two-column grid (A, SHIFT sent slot 3 in). No target handler: a double battle stops dead in the
+    game itself, and its story has none. EXPAND by Wishes of Tomorrow's recipe (note 90), triple-layer metatiles: 440 of 440 map
+    and 1099 of 1099 battle frames exact, from TOWN SQUARE and from the MOUNTAIN PATH, far-off people drawn. PC anywhere is
+    special 63. **FLY isn't the game's own, so there's no button**: its story is 12 maps (group 35 and 34.0) whose scripts hand out
+    no HM and no badge and mark no town visited, and with Fly taught by hand its party menu answers that a new badge is needed.
+    WILD ENCOUNTERS and the code helpers (INSTANT TEXT, REUSABLE TMS, NO HMS NEEDED...) don't find their code in this build.
+    STEADY music has a song call of its own shape there (`M4aSongs`: 0x0817E7CC, gSongTable 0x08ED39AC; song 350 played through it
+    headless). Battle INFO's damage ranges were held against the game: ten plain hits of one move all inside the range, the one past
+    it called a critical hit (`ExpansionMoveFactsTest`).
+    Its places took over Hoenn's section numbers and its PokéNav still shows Emerald's Hoenn map with their names on Hoenn's
+    spots (opened headless), which isn't its world: left out, so MAP is the place's own map (AREA), the player on it a
+    red arrow of ours (`PlayerArrow`: its hero is its own, so no head of ours fits). The bike and surf flags are read (gPlayerAvatar, 0x260 past gObjectEvents), never seen set. Left out: NEXT BOSS (its story hasn't
+    been followed), the card, bag USE / GIVE / TAKE.
+139. Wild Indigo v1.0.2 (`NATIVE_WILD_INDIGO`, `GameKind.WILD_INDIGO`, 2026-12-19; sha1 `f6229466…`, CRC32 `21f7c396`):
+    pokeemerald-expansion 1.16.0 (32 MB BPEE, gcc, no source), on Light and Shadow's path (note 137): its names read from the ROM
+    (`WILD_INDIGO_ROM_TEXT`), Pokémon of its own among them. No save of its own existed, so a new game was played headless, its party,
+    bag and Pokédex given by the game's own script commands, then saved in game (a reloaded save always starts aboard the SHIP).
+    Battle input: the cursors walked by the D-pad and written (a written move cell + A used that move), the five handlers read at
+    the action menu, moves, bag, party and target screens (a wild battle, a double and a three-Pokémon trainer), the switch on
+    Emerald's list (A, SHIFT sent slot 1 in). Its fourth command says Scan in a wild battle and gets away all the same: RUN. EXPAND
+    by Wishes of Tomorrow's recipe (note 90): 440 of 440 map and 1133 of 1133 battle frames exact, from the SHIP and from the
+    TWILIGHT PLATEAU (its walks differ with the clock: on some, a few frames differ only in the game's own stale column at the
+    screen's edge, which `widecheck` doesn't count). Its object events are 0x28 bytes, 4 more than any other game's (`pk_wide.c`'s `objectMem` puts them in the
+    usual shape), and the far-off ones aren't drawn (most are roaming Pokémon, whose graphics ids aren't in the graphics table).
+    WILD ENCOUNTERS: the switch 0x02037648, 3,900 frames of pacing in grass with none from it, a battle in the first steps without
+    it; **the Pokémon you see walking about still start a battle when they touch you** (the engine's overworld encounters, not its
+    grass roll). Its Oxygen gauge (8 x 2 tiles on BG0 at the top right, up all the time away from the SHIP) read as an open window and
+    stopped AUTO-RUN and the HUD outdoors: `pk_wide.c`'s `oxygenTile` leaves it out (253 of 253 frames walked on the TWILIGHT PLATEAU
+    read as the free field, START and text boxes still as themselves), and the HUD's corners keep off it (`fieldGaugeRect`). PC
+    anywhere is special 63: its world has one PC tile group, in the MYSTERIOUS CAVE (map 77.11, opened there headless), and a catch
+    with a full party sends a Pokémon to it from the first battle on. **FLY isn't the game's own, so there's no button**: no script of its world (groups 75 to
+    77) hands out the HM or marks a place visited, and with Fly taught by hand its party menu says it can't be used here. INSTANT
+    TEXT, NO HMS NEEDED, EXP SHARE and LOW HP BEEP find their code in the ROM (not played through here); REUSABLE TMS doesn't. Its
+    PokéNav still shows Emerald's Hoenn map, the SHIP in the middle of it (opened headless), which isn't its world: left out, so
+    MAP is the place's own map (AREA). Left out: NEXT BOSS (its story hasn't been followed), the
+    card, bag USE / GIVE / TAKE.

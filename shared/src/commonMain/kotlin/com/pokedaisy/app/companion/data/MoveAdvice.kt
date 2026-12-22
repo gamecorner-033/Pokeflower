@@ -96,6 +96,8 @@ fun moveStats(id: Int): MoveStats? = if (activeGame.isN3ds) ownMoveFacts?.stats?
     // table stands in for retail's, as a randomized cart's does. Its moves aren't vanilla, so the check below would
     // otherwise drop it and the advice, the categories and the damage ranges would all go quiet.
     else hackMoveStats?.let { it.getOrNull(id)?.takeIf { id > 0 } }
+    // A pokeemerald-expansion game's own, read from its move table.
+    ?: ExpansionMoveFacts.current?.stats(id)
     ?: if (!movesAreVanilla) null
     else runningRandomized?.moveStats?.let { it.getOrNull(id)?.takeIf { id > 0 } }
     // Emerald Legacy rebalanced ~130 moves (accuracy, PP, a few effects): its own table, read from its ROM.

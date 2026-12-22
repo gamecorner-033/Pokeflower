@@ -217,6 +217,7 @@ internal fun kitBuildNativeConfig(t: KitNode, base: NativeConfig?): NativeConfig
         moveCursor = t.long("moveCursor", b.moveCursor, null),
         saveBlock1PosOff = t.long("saveBlock1PosOff", b.saveBlock1PosOff, null),
         playerGenderOff = t.long("playerGenderOff", b.playerGenderOff, null),
+        objectFacingOff = t.long("objectFacingOff", b.objectFacingOff, null),
         moneyOff = t.long("moneyOff", b.moneyOff, null),
         battleMonLayout = t.record("battleMonLayout", b.battleMonLayout, false, ::kitRefNativeConfigBattleMonLayout) { node, base, current -> kitBuildBattleMonLayout(node, base?.let { kitBaseBattleMonLayout(it) } ?: current) },
         partyMonLayout = t.record("partyMonLayout", b.partyMonLayout, false, ::kitRefNativeConfigPartyMonLayout) { node, base, current -> kitBuildPartyMonLayout(node, base?.let { kitBasePartyMonLayout(it) } ?: current) },
@@ -306,6 +307,9 @@ internal fun kitBaseDexFlags(name: String): DexFlags = when (name) {
     "EMERALD_DEX_FLAGS" -> EMERALD_DEX_FLAGS
     "FIRERED_DEX_FLAGS" -> FIRERED_DEX_FLAGS
     "FIRERED_REIGNITED_DEX_FLAGS" -> FIRERED_REIGNITED_DEX_FLAGS
+    "POKEDEX_FIRE_OF_SKY_FLAGS" -> POKEDEX_FIRE_OF_SKY_FLAGS
+    "POKEDEX_LIGHT_AND_SHADOW_FLAGS" -> POKEDEX_LIGHT_AND_SHADOW_FLAGS
+    "POKEDEX_WILD_INDIGO_FLAGS" -> POKEDEX_WILD_INDIGO_FLAGS
     "RUBY_DEX_FLAGS" -> RUBY_DEX_FLAGS
     else -> kitUnknown("base", name)
 }
@@ -793,6 +797,7 @@ internal fun kitBaseGuideTables(name: String): GuideTables = when (name) {
     "GUIDE_TABLES_FIRERED_REIGNITED" -> GUIDE_TABLES_FIRERED_REIGNITED
     "GUIDE_TABLES_FIRERED_REV0" -> GUIDE_TABLES_FIRERED_REV0
     "GUIDE_TABLES_FIRERED_REV1" -> GUIDE_TABLES_FIRERED_REV1
+    "GUIDE_TABLES_FIRE_OF_SKY" -> GUIDE_TABLES_FIRE_OF_SKY
     "GUIDE_TABLES_FRLG_PLUS" -> GUIDE_TABLES_FRLG_PLUS
     "GUIDE_TABLES_GAIA" -> GUIDE_TABLES_GAIA
     "GUIDE_TABLES_GLAZED" -> GUIDE_TABLES_GLAZED
@@ -804,6 +809,7 @@ internal fun kitBaseGuideTables(name: String): GuideTables = when (name) {
     "GUIDE_TABLES_LEAFGREEN_REV1" -> GUIDE_TABLES_LEAFGREEN_REV1
     "GUIDE_TABLES_LETS_GO_EEVEE" -> GUIDE_TABLES_LETS_GO_EEVEE
     "GUIDE_TABLES_LETS_GO_PIKACHU" -> GUIDE_TABLES_LETS_GO_PIKACHU
+    "GUIDE_TABLES_LIGHT_AND_SHADOW" -> GUIDE_TABLES_LIGHT_AND_SHADOW
     "GUIDE_TABLES_LIGHT_PLATINUM" -> GUIDE_TABLES_LIGHT_PLATINUM
     "GUIDE_TABLES_LIGHT_PLATINUM_B" -> GUIDE_TABLES_LIGHT_PLATINUM_B
     "GUIDE_TABLES_MARIOMON_V1_2_1" -> GUIDE_TABLES_MARIOMON_V1_2_1
@@ -848,6 +854,7 @@ internal fun kitBaseGuideTables(name: String): GuideTables = when (name) {
     "GUIDE_TABLES_UNBOUND" -> GUIDE_TABLES_UNBOUND
     "GUIDE_TABLES_UNBOUND_FR" -> GUIDE_TABLES_UNBOUND_FR
     "GUIDE_TABLES_UNBOUND_ZA" -> GUIDE_TABLES_UNBOUND_ZA
+    "GUIDE_TABLES_WILD_INDIGO" -> GUIDE_TABLES_WILD_INDIGO
     "GUIDE_TABLES_WISHES" -> GUIDE_TABLES_WISHES
     else -> kitUnknown("base", name)
 }
@@ -1247,7 +1254,7 @@ internal fun kitBuildPokedexTables(t: KitNode, base: PokedexTables?): PokedexTab
         categorySeparator = t.string("categorySeparator", b.categorySeparator, null),
         decimalPoint = t.char("decimalPoint", b.decimalPoint, null),
         unitSpace = t.bool("unitSpace", b.unitSpace, null),
-        evoLayout = t.evoLayout("evoLayout", b.evoLayout, null),
+        evoLayout = t.evoLayout("evoLayout", b.evoLayout, ::kitRefPokedexTablesEvoLayout),
         levelUpLearnsets = t.long("levelUpLearnsets", b.levelUpLearnsets, null),
         levelUpVanilla = t.long("levelUpVanilla", b.levelUpVanilla, null),
         tmhmLearnsets = t.long("tmhmLearnsets", b.tmhmLearnsets, null),
@@ -1288,6 +1295,7 @@ internal fun kitBasePokedexTables(name: String): PokedexTables = when (name) {
     "POKEDEX_FIRERED_REIGNITED" -> POKEDEX_FIRERED_REIGNITED
     "POKEDEX_FIRERED_REV0" -> POKEDEX_FIRERED_REV0
     "POKEDEX_FIRERED_REV1" -> POKEDEX_FIRERED_REV1
+    "POKEDEX_FIRE_OF_SKY" -> POKEDEX_FIRE_OF_SKY
     "POKEDEX_FRLG_PLUS" -> POKEDEX_FRLG_PLUS
     "POKEDEX_GAIA" -> POKEDEX_GAIA
     "POKEDEX_GS_CHRONICLES" -> POKEDEX_GS_CHRONICLES
@@ -1297,6 +1305,7 @@ internal fun kitBasePokedexTables(name: String): PokedexTables = when (name) {
     "POKEDEX_LEAFGREEN_REV0" -> POKEDEX_LEAFGREEN_REV0
     "POKEDEX_LEAFGREEN_REV1" -> POKEDEX_LEAFGREEN_REV1
     "POKEDEX_LETS_GO" -> POKEDEX_LETS_GO
+    "POKEDEX_LIGHT_AND_SHADOW" -> POKEDEX_LIGHT_AND_SHADOW
     "POKEDEX_MARIOMON_V1_2_1" -> POKEDEX_MARIOMON_V1_2_1
     "POKEDEX_MARIOMON_V1_2_2" -> POKEDEX_MARIOMON_V1_2_2
     "POKEDEX_MARIOMON_V1_3" -> POKEDEX_MARIOMON_V1_3
@@ -1338,6 +1347,7 @@ internal fun kitBasePokedexTables(name: String): PokedexTables = when (name) {
     "POKEDEX_UNBOUND_FR" -> POKEDEX_UNBOUND_FR
     "POKEDEX_UNBOUND_IT" -> POKEDEX_UNBOUND_IT
     "POKEDEX_UNBOUND_ZA" -> POKEDEX_UNBOUND_ZA
+    "POKEDEX_WILD_INDIGO" -> POKEDEX_WILD_INDIGO
     "POKEDEX_WISHES" -> POKEDEX_WISHES
     else -> kitUnknown("base", name)
 }
@@ -1483,6 +1493,9 @@ internal fun kitBuildTrainerMonLayout(t: KitNode, base: TrainerMonLayout?): Trai
 /** What a spelled-out [TrainerMonLayout]'s `base` may name. */
 internal fun kitBaseTrainerMonLayout(name: String): TrainerMonLayout = when (name) {
     "FIRERED_REIGNITED_TRAINER_MON" -> FIRERED_REIGNITED_TRAINER_MON
+    "GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON" -> GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON
+    "GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON" -> GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON
+    "GUIDE_TABLES_WILD_INDIGO_TRAINER_MON" -> GUIDE_TABLES_WILD_INDIGO_TRAINER_MON
     else -> kitUnknown("base", name)
 }
 
@@ -1546,6 +1559,9 @@ private fun kitRefTrainerCardSaveDexFlags(name: String): DexFlags = when (name) 
     "EMERALD_DEX_FLAGS" -> EMERALD_DEX_FLAGS
     "FIRERED_DEX_FLAGS" -> FIRERED_DEX_FLAGS
     "FIRERED_REIGNITED_DEX_FLAGS" -> FIRERED_REIGNITED_DEX_FLAGS
+    "POKEDEX_FIRE_OF_SKY_FLAGS" -> POKEDEX_FIRE_OF_SKY_FLAGS
+    "POKEDEX_LIGHT_AND_SHADOW_FLAGS" -> POKEDEX_LIGHT_AND_SHADOW_FLAGS
+    "POKEDEX_WILD_INDIGO_FLAGS" -> POKEDEX_WILD_INDIGO_FLAGS
     "RUBY_DEX_FLAGS" -> RUBY_DEX_FLAGS
     else -> kitUnknown("dexFlags", name)
 }
@@ -1568,6 +1584,7 @@ private fun kitRefNativeConfigBagPocketOrder(name: String): List<Int> = when (na
     "EMERALD_BAG_POCKET_ORDER" -> EMERALD_BAG_POCKET_ORDER
     "FIRERED_BAG_POCKET_ORDER" -> FIRERED_BAG_POCKET_ORDER
     "FIRERED_REIGNITED_BAG_POCKET_ORDER" -> FIRERED_REIGNITED_BAG_POCKET_ORDER
+    "FIRE_OF_SKY_BAG_POCKET_ORDER" -> FIRE_OF_SKY_BAG_POCKET_ORDER
     "FRLG_PLUS_BAG_POCKET_ORDER" -> FRLG_PLUS_BAG_POCKET_ORDER
     "GEN3_EVOLVED_BAG_POCKET_ORDER" -> GEN3_EVOLVED_BAG_POCKET_ORDER
     "HNS_BAG_POCKET_ORDER" -> HNS_BAG_POCKET_ORDER
@@ -1658,6 +1675,7 @@ private fun kitRefNativeConfigPokedex(name: String): PokedexTables? = when (name
     "POKEDEX_FIRERED_REIGNITED" -> POKEDEX_FIRERED_REIGNITED
     "POKEDEX_FIRERED_REV0" -> POKEDEX_FIRERED_REV0
     "POKEDEX_FIRERED_REV1" -> POKEDEX_FIRERED_REV1
+    "POKEDEX_FIRE_OF_SKY" -> POKEDEX_FIRE_OF_SKY
     "POKEDEX_FRLG_PLUS" -> POKEDEX_FRLG_PLUS
     "POKEDEX_GAIA" -> POKEDEX_GAIA
     "POKEDEX_GS_CHRONICLES" -> POKEDEX_GS_CHRONICLES
@@ -1667,6 +1685,7 @@ private fun kitRefNativeConfigPokedex(name: String): PokedexTables? = when (name
     "POKEDEX_LEAFGREEN_REV0" -> POKEDEX_LEAFGREEN_REV0
     "POKEDEX_LEAFGREEN_REV1" -> POKEDEX_LEAFGREEN_REV1
     "POKEDEX_LETS_GO" -> POKEDEX_LETS_GO
+    "POKEDEX_LIGHT_AND_SHADOW" -> POKEDEX_LIGHT_AND_SHADOW
     "POKEDEX_MARIOMON_V1_2_1" -> POKEDEX_MARIOMON_V1_2_1
     "POKEDEX_MARIOMON_V1_2_2" -> POKEDEX_MARIOMON_V1_2_2
     "POKEDEX_MARIOMON_V1_3" -> POKEDEX_MARIOMON_V1_3
@@ -1708,6 +1727,7 @@ private fun kitRefNativeConfigPokedex(name: String): PokedexTables? = when (name
     "POKEDEX_UNBOUND_FR" -> POKEDEX_UNBOUND_FR
     "POKEDEX_UNBOUND_IT" -> POKEDEX_UNBOUND_IT
     "POKEDEX_UNBOUND_ZA" -> POKEDEX_UNBOUND_ZA
+    "POKEDEX_WILD_INDIGO" -> POKEDEX_WILD_INDIGO
     "POKEDEX_WISHES" -> POKEDEX_WISHES
     else -> kitUnknown("pokedex", name)
 }
@@ -1742,6 +1762,7 @@ private fun kitRefNativeConfigGuideTables(name: String): GuideTables? = when (na
     "GUIDE_TABLES_FIRERED_REIGNITED" -> GUIDE_TABLES_FIRERED_REIGNITED
     "GUIDE_TABLES_FIRERED_REV0" -> GUIDE_TABLES_FIRERED_REV0
     "GUIDE_TABLES_FIRERED_REV1" -> GUIDE_TABLES_FIRERED_REV1
+    "GUIDE_TABLES_FIRE_OF_SKY" -> GUIDE_TABLES_FIRE_OF_SKY
     "GUIDE_TABLES_FRLG_PLUS" -> GUIDE_TABLES_FRLG_PLUS
     "GUIDE_TABLES_GAIA" -> GUIDE_TABLES_GAIA
     "GUIDE_TABLES_GLAZED" -> GUIDE_TABLES_GLAZED
@@ -1753,6 +1774,7 @@ private fun kitRefNativeConfigGuideTables(name: String): GuideTables? = when (na
     "GUIDE_TABLES_LEAFGREEN_REV1" -> GUIDE_TABLES_LEAFGREEN_REV1
     "GUIDE_TABLES_LETS_GO_EEVEE" -> GUIDE_TABLES_LETS_GO_EEVEE
     "GUIDE_TABLES_LETS_GO_PIKACHU" -> GUIDE_TABLES_LETS_GO_PIKACHU
+    "GUIDE_TABLES_LIGHT_AND_SHADOW" -> GUIDE_TABLES_LIGHT_AND_SHADOW
     "GUIDE_TABLES_LIGHT_PLATINUM" -> GUIDE_TABLES_LIGHT_PLATINUM
     "GUIDE_TABLES_LIGHT_PLATINUM_B" -> GUIDE_TABLES_LIGHT_PLATINUM_B
     "GUIDE_TABLES_MARIOMON_V1_2_1" -> GUIDE_TABLES_MARIOMON_V1_2_1
@@ -1797,6 +1819,7 @@ private fun kitRefNativeConfigGuideTables(name: String): GuideTables? = when (na
     "GUIDE_TABLES_UNBOUND" -> GUIDE_TABLES_UNBOUND
     "GUIDE_TABLES_UNBOUND_FR" -> GUIDE_TABLES_UNBOUND_FR
     "GUIDE_TABLES_UNBOUND_ZA" -> GUIDE_TABLES_UNBOUND_ZA
+    "GUIDE_TABLES_WILD_INDIGO" -> GUIDE_TABLES_WILD_INDIGO
     "GUIDE_TABLES_WISHES" -> GUIDE_TABLES_WISHES
     else -> kitUnknown("guideTables", name)
 }
@@ -1936,6 +1959,7 @@ private fun kitRefNativeConfigMissions(name: String): MissionTable? = when (name
 }
 
 private fun kitRefDexFlagsBlock(name: String): DexFlagBlock = when (name) {
+    "DexFlagBlock.SAVE_BLOCK_1" -> DexFlagBlock.SAVE_BLOCK_1
     "DexFlagBlock.SAVE_BLOCK_2" -> DexFlagBlock.SAVE_BLOCK_2
     else -> kitUnknown("block", name)
 }
@@ -2113,12 +2137,18 @@ private fun kitRefFlyFnsWithoutMove(name: String): FlyWithoutMove? = when (name)
 private fun kitRefGuideTablesGuide(name: String): GuideId = when (name) {
     "GuideId.EMERALD" -> GuideId.EMERALD
     "GuideId.FIRERED_REIGNITED" -> GuideId.FIRERED_REIGNITED
+    "GuideId.FIRE_OF_SKY" -> GuideId.FIRE_OF_SKY
     "GuideId.LEAFGREEN" -> GuideId.LEAFGREEN
+    "GuideId.LIGHT_AND_SHADOW" -> GuideId.LIGHT_AND_SHADOW
+    "GuideId.WILD_INDIGO" -> GuideId.WILD_INDIGO
     else -> kitUnknown("guide", name)
 }
 
 private fun kitRefGuideTablesTrainerMon(name: String): TrainerMonLayout? = when (name) {
     "FIRERED_REIGNITED_TRAINER_MON" -> FIRERED_REIGNITED_TRAINER_MON
+    "GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON" -> GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON
+    "GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON" -> GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON
+    "GUIDE_TABLES_WILD_INDIGO_TRAINER_MON" -> GUIDE_TABLES_WILD_INDIGO_TRAINER_MON
     else -> kitUnknown("trainerMon", name)
 }
 
@@ -2140,8 +2170,17 @@ private fun kitRefPokedexTablesFlags(name: String): DexFlags = when (name) {
     "EMERALD_DEX_FLAGS" -> EMERALD_DEX_FLAGS
     "FIRERED_DEX_FLAGS" -> FIRERED_DEX_FLAGS
     "FIRERED_REIGNITED_DEX_FLAGS" -> FIRERED_REIGNITED_DEX_FLAGS
+    "POKEDEX_FIRE_OF_SKY_FLAGS" -> POKEDEX_FIRE_OF_SKY_FLAGS
+    "POKEDEX_LIGHT_AND_SHADOW_FLAGS" -> POKEDEX_LIGHT_AND_SHADOW_FLAGS
+    "POKEDEX_WILD_INDIGO_FLAGS" -> POKEDEX_WILD_INDIGO_FLAGS
     "RUBY_DEX_FLAGS" -> RUBY_DEX_FLAGS
     else -> kitUnknown("flags", name)
+}
+
+private fun kitRefPokedexTablesEvoLayout(name: String): EvoLayout? = when (name) {
+    "EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 37)" -> EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 37)
+    "EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39)" -> EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39)
+    else -> kitUnknown("evoLayout", name)
 }
 
 /** A number an item_descs table names (`count = { ref = ... }`). */
@@ -2201,6 +2240,7 @@ internal fun kitConfigField(c: NativeConfig, name: String): Any? = when (name) {
     "moveCursor" -> c.moveCursor
     "saveBlock1PosOff" -> c.saveBlock1PosOff
     "playerGenderOff" -> c.playerGenderOff
+    "objectFacingOff" -> c.objectFacingOff
     "moneyOff" -> c.moneyOff
     "battleMonLayout" -> c.battleMonLayout
     "partyMonLayout" -> c.partyMonLayout

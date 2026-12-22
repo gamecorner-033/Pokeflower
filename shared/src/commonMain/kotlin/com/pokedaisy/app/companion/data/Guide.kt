@@ -189,6 +189,12 @@ enum class GuideId {
     ULTRA_VIOLET, SWORD_SHIELD, ROCKET_EDITION, ASH_GRAY, GHOST_GREY, ELITE_REDUX, TEAM_ROCKET, WISHES, DREAMSTONE, MONOMYTH,
     // Pokémon Emerald Ex: HERE only.
     EMERALD_EX,
+    // Pokémon Light and Shadow: HERE only.
+    LIGHT_AND_SHADOW,
+    // Pokémon Fire of Sky: HERE only.
+    FIRE_OF_SKY,
+    // Pokémon Wild Indigo: HERE only.
+    WILD_INDIGO,
     // Monomyth v1.2: v1.0's guide, its own area data.
     MONOMYTH_V1_2,
     // Pokémon Light Platinum+ (Ruby rev 0 edited in place): HERE only.
@@ -344,6 +350,9 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.PHOENIX_RED -> GUIDE_PHOENIX_RED
     GuideId.DREAMSTONE -> GUIDE_DREAMSTONE
     GuideId.EMERALD_EX -> GUIDE_EMERALD_EX
+    GuideId.LIGHT_AND_SHADOW -> GUIDE_LIGHT_AND_SHADOW
+    GuideId.FIRE_OF_SKY -> GUIDE_FIRE_OF_SKY
+    GuideId.WILD_INDIGO -> GUIDE_WILD_INDIGO
     GuideId.MONOMYTH, GuideId.MONOMYTH_V1_2 -> GUIDE_MONOMYTH
     GuideId.EPSILON_EMERALD -> GUIDE_EPSILON_EMERALD
     GuideId.SWORD_SHIELD -> GUIDE_SWORD_SHIELD

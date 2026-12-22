@@ -1100,6 +1100,57 @@ manual = [
   no = ["Field items", "Trainer card", "Wild encounters", "Reusable TMs", "Player look", "Shiny odds", "TMs from the bag", "FLASH", "Area map", "Wild pin"]
 
 [[game]]
+name = "Light and Shadow"
+manual = [
+  ["Pokémon Light and Shadow", "2.0.4 (its own types and type chart are in every matchup)"],
+]
+
+  [[game.tabs]]
+  versions = "2.0.4"
+  yes = ["Party", "Bag", "Map", "Dex"]
+  part = ["Battle", "Guide"]
+
+  [[game.features]]
+  versions = "2.0.4"
+  yes = ["EXPAND 137", "Battle buttons 137", "One-press picks 137", "POKéMON switch 137", "FLY 137", "Field reads 137", "Wild encounters 137", "PC anywhere 137", "Reusable TMs 137", "Area map"]
+  part = ["Bike / surf 137"]
+  no = ["Field items", "Trainer card", "Player look", "Shiny odds", "TMs from the bag", "FLASH", "Wild pin"]
+
+[[game]]
+name = "Fire of Sky"
+manual = [
+  ["Pokémon Fire of Sky", "1.0.3 (its own type and type chart are in every matchup; no `FLY` button, since the game has no flying)"],
+]
+
+  [[game.tabs]]
+  versions = "1.0.3"
+  yes = ["Party", "Bag", "Dex"]
+  part = ["Battle", "Map", "Guide"]
+
+  [[game.features]]
+  versions = "1.0.3"
+  yes = ["EXPAND 138", "Battle buttons 138", "One-press picks 138", "POKéMON switch 138", "Field reads 138", "PC anywhere 138", "Area map"]
+  part = ["Bike / surf 138"]
+  no = ["Field items", "FLY 138", "Trainer card", "Wild encounters", "Reusable TMs", "Player look", "Shiny odds", "TMs from the bag", "FLASH", "Wild pin"]
+
+[[game]]
+name = "Wild Indigo"
+manual = [
+  ["Pokémon Wild Indigo", "1.0.2 (no `FLY` button, since the game has no flying)"],
+]
+
+  [[game.tabs]]
+  versions = "1.0.2"
+  yes = ["Party", "Bag", "Dex"]
+  part = ["Battle", "Map", "Guide"]
+
+  [[game.features]]
+  versions = "1.0.2"
+  yes = ["EXPAND 139", "Battle buttons 139", "One-press picks 139", "POKéMON switch 139", "Field reads 139", "Wild encounters 139", "PC anywhere 139", "Area map"]
+  part = ["Bike / surf 139"]
+  no = ["Field items", "FLY 139", "Trainer card", "Reusable TMs", "Player look", "Shiny odds", "TMs from the bag", "FLASH", "Wild pin"]
+
+[[game]]
 name = "RougeRogue"
 manual = [
   ["Pokémon RougeRogue", "1.0.2 (party, bag, battle information, battle buttons and the switch in battle; the game has no overworld)"],

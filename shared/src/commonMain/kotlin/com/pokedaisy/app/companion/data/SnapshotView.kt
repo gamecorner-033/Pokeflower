@@ -415,7 +415,7 @@ fun lookupLocation(regionMapSectionId: Int): LocationView {
     // A FireRed-engine hack's own map, read from its ROM, over the bundled
     // tables; FireRed itself keeps those (they carry its title-cased names).
     val rom = romMap
-    if (rom == null && (activeGame in gamesWithoutRegionData || activeGame.usesMappedExpansion)) return LocationView("", null, 0, 0, 0, 0)
+    if (rom == null && (activeGame in gamesWithoutRegionData || activeGame.usesMappedExpansion && activeRegionMapImages.isEmpty())) return LocationView("", null, 0, 0, 0, 0)
     val images = rom?.images ?: activeRegionMapImages
     val info = (rom?.sections ?: activeMapSecData)[regionMapSectionId]
         ?: return LocationView(
@@ -436,6 +436,11 @@ fun lookupLocation(regionMapSectionId: Int): LocationView {
         highlightH = info.h * REGION_MAP_TILE_SIZE,
     )
 }
+
+/** Section [mapsec]'s name, for a list of places rather than where the player stands: [lookupLocation]'s, else (a game
+ * with no region map) the one its ROM gives it. Blank = none known. */
+fun sectionName(mapsec: Int): String =
+    lookupLocation(mapsec).mapSecName.ifBlank { mappedExpansionText?.mapSecs?.get(mapsec).orEmpty() }
 
 /** An item's picture for a game that numbers its pictures apart from its items (a 3DS cart: the session sets it while
  * its game runs, and takes it away after); null = by item id under [activeItemSpriteDir]. */

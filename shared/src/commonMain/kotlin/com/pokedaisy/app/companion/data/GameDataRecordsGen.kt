@@ -1679,6 +1679,92 @@ val FLASH_SOULGOLD_V1_2_1: FlashFns by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/fire_of_sky.toml ----
+
+val POKEDEX_FIRE_OF_SKY_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x3598L,
+        caught = 0x3619L,
+        bytes = 129,
+    )
+}
+
+// The page from gSpeciesInfo (0x108-byte entries: expansion's fields, but four bytes more before evolutions, at +0xA4),
+// gAbilitiesInfo 0x08924448 (its RHHEXP block's). Its dex screen opens on expansion's own Hoenn list (214 u32 national
+// numbers at 0x08A8A4C0): with every flag set, TREECKO No001 to DEOXYS No214, SEEN 214 / OWN 214. Flags at the GF header's
+// SaveBlock1 + 0x3598, caught right after.
+val POKEDEX_FIRE_OF_SKY: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x08959574L,
+        speciesToNational = 0,
+        abilityNames = 0x08924448L,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1525,
+        nationalCount = 1025,
+        regionalCount = 214,
+        regionName = "HOENN",
+        regionalOrder = 0x08A8A4C0L,
+        regionalOrderStride = 4,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 37),
+        flags = POKEDEX_FIRE_OF_SKY_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x108,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA4,
+        ),
+    )
+}
+
+// HERE only. gTrainers 0x089308DC (0x30-byte records: party +8, an 11-byte name +0x17, its party size +0x24; 265 is ROXANNE,
+// whose three the headless battle met), expansion's 0x24-byte TrainerMons. gWildMonHeaders 0x08AACDC8 (129 headers of 84 bytes;
+// its own maps fill only the first of their four time-of-day sets). SaveBlock1's flags / vars at +0x1270 / +0x139C (its header).
+val GUIDE_TABLES_FIRE_OF_SKY: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x089308DCL,
+        learnsets = 0x08959608L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x108,
+        learnsetPairs = true,
+        wildHeaders = 0x08AACDC8L,
+        sb1FlagsOff = 0x1270L,
+        sb1VarsOff = 0x139CL,
+        flagBytes = 0x12C,
+        probeTrainer = 265,
+        probeName = "ROXANNE",
+        guide = GuideId.FIRE_OF_SKY,
+        trainerStride = 0x30,
+        trainerNameOff = 0x17,
+        trainerNameLen = 11,
+        trainerSizeOff = 0x24,
+        trainerPartyOff = 8,
+        trainerMon = GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON,
+        wildSets = 4,
+        wildSet = 0,
+        mapGroups = 0x08E4D280L,
+    )
+}
+
+val GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
 // ---- gamedata/gen3/records/firered.toml ----
 
 // FireRed's own gBagPockets[] index order (item.c: gBagPockets[POCKET_X-1] =
@@ -3243,6 +3329,92 @@ val FLY_WITHOUT_MOVE_GEN3_EVOLVED_V1_1_7: FlyWithoutMove by lazy {
     )
 }
 
+// ---- gamedata/gen3/records/light_and_shadow.toml ----
+
+val POKEDEX_LIGHT_AND_SHADOW_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x35D8L,
+        caught = 0x3659L,
+        bytes = 129,
+    )
+}
+
+// The page from gSpeciesInfo (0x104-byte entries, Wishes of Tomorrow's field offsets), gAbilitiesInfo 0x08D09B34 (its RHHEXP
+// block's). Its dex opens on expansion's own Hoenn list (214 u32 national numbers at 0x08D094E0), as the game's screen does:
+// SEEN 3 / OWN 3 there with the headless party of six. Seen flags at the GF header's SaveBlock1 + 0x35D8, caught right after.
+val POKEDEX_LIGHT_AND_SHADOW: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x086C8BD0L,
+        speciesToNational = 0,
+        abilityNames = 0x08D09B34L,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1746,
+        nationalCount = 1025,
+        regionalCount = 214,
+        regionName = "HOENN",
+        regionalOrder = 0x08D094E0L,
+        regionalOrderStride = 4,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39),
+        flags = POKEDEX_LIGHT_AND_SHADOW_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x104,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA0,
+        ),
+    )
+}
+
+// HERE only. gTrainers' NORMAL array 0x0841D510 (992 records of 0x34 bytes: party +8, an 11-byte name +0x1F, its party size
+// +0x2B; 989 is MIST, whose three the headless double battle met), expansion's 0x24-byte TrainerMons (moves 0 = the level-up
+// ones). gWildMonHeaders 0x08EF5980 (166 headers of 84 bytes, only the first of their four time-of-day sets filled).
+// SaveBlock1's flags / vars at +0x1270 / +0x13DA (its GF ROM header).
+val GUIDE_TABLES_LIGHT_AND_SHADOW: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x0841D510L,
+        learnsets = 0x086C8C64L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x104,
+        learnsetPairs = true,
+        wildHeaders = 0x08EF5980L,
+        sb1FlagsOff = 0x1270L,
+        sb1VarsOff = 0x13DAL,
+        flagBytes = 0x16A,
+        probeTrainer = 989,
+        probeName = "MIST",
+        guide = GuideId.LIGHT_AND_SHADOW,
+        trainerStride = 0x34,
+        trainerNameOff = 0x1F,
+        trainerNameLen = 11,
+        trainerSizeOff = 0x2B,
+        trainerPartyOff = 8,
+        trainerMon = GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON,
+        wildSets = 4,
+        wildSet = 0,
+        mapGroups = 0x08FED4DCL,
+    )
+}
+
+val GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
+    )
+}
+
 // ---- gamedata/gen3/records/missions.toml ----
 
 val MISSIONS_UNBOUND: MissionTable by lazy {
@@ -4015,5 +4187,92 @@ val FLY_WITHOUT_MOVE_SUPER_EMERALD: FlyWithoutMove by lazy {
         canLearnCrc = 0xE6202136L,
         itemOnly = true,
         fieldMove = 5,
+    )
+}
+
+// ---- gamedata/gen3/records/wild_indigo.toml ----
+
+val POKEDEX_WILD_INDIGO_FLAGS: DexFlags by lazy {
+    DexFlags(
+        block = DexFlagBlock.SAVE_BLOCK_1,
+        seen = 0x35D8L,
+        caught = 0x3659L,
+        bytes = 129,
+    )
+}
+
+// The page from gSpeciesInfo (0x108-byte entries, expansion's field offsets), gAbilitiesInfo 0x08C89F20 (its RHHEXP block's).
+// Its dex screen opens on a list of its own (40 u32 national numbers at 0x08C89B8C): with every flag set, MAGNEZONE No001 to
+// DEOXYS No040, SEEN 40 / OWN 40. It put a Pokémon of its own in at national number 380, so those after it are one higher.
+// The screen gives the list no name. Flags at the GF header's SaveBlock1 + 0x35D8, caught right after.
+val POKEDEX_WILD_INDIGO: PokedexTables by lazy {
+    PokedexTables(
+        entries = 0,
+        frontPics = 0,
+        palettes = 0,
+        speciesInfo = 0x086F8684L,
+        speciesToNational = 0,
+        abilityNames = 0x08C89F20L,
+        footprints = 0,
+        abilityNameLength = 17,
+        abilityNameStride = 0x1C,
+        categorySuffix = "Pokémon",
+        speciesCount = 1574,
+        nationalCount = 1026,
+        regionalCount = 40,
+        regionName = "REGIONAL",
+        regionalOrder = 0x08C89B8CL,
+        regionalOrderStride = 4,
+        evoLayout = EvoLayout(EvoScheme.EXPANSION_PARAMS, record = 12, conditionsEnd = 39),
+        flags = POKEDEX_WILD_INDIGO_FLAGS,
+        nationalMagicOff = 2,
+        nationalMagic = 0xDA,
+        expansion = SpeciesInfoDex(
+            stride = 0x108,
+            paletteOff = 0x60,
+            footprintOff = 0x80,
+            levelUpOff = 0x94,
+            teachableOff = 0x98,
+            evolutionsOff = 0xA0,
+        ),
+    )
+}
+
+// HERE only. gTrainers' NORMAL array 0x0846CA70 (0x34-byte records: party +8, an 11-byte name +0x20; 260 is CELL). 1.16 packs the
+// party's size into bits 3-5 of +0x1E, which nothing here asks for: no NEXT BOSS. gWildMonHeaders 0x08DDC3BC (125 headers of 84
+// bytes, only the first of their four time-of-day sets filled; its own are the FOREST's and the SHORELINE CAVERNS').
+// SaveBlock1's flags / vars at +0x12B0 / +0x13DC (its GF ROM header).
+val GUIDE_TABLES_WILD_INDIGO: GuideTables by lazy {
+    GuideTables(
+        trainers = 0x0846CA70L,
+        learnsets = 0x086F8718L, // gSpeciesInfo[0].levelUpLearnset
+        learnsetStride = 0x108,
+        learnsetPairs = true,
+        wildHeaders = 0x08DDC3BCL,
+        sb1FlagsOff = 0x12B0L,
+        sb1VarsOff = 0x13DCL,
+        flagBytes = 0x12C,
+        probeTrainer = 260,
+        probeName = "CELL",
+        guide = GuideId.WILD_INDIGO,
+        trainerStride = 0x34,
+        trainerNameOff = 0x20,
+        trainerNameLen = 11,
+        trainerSizeOff = 0x1E,
+        trainerPartyOff = 8,
+        trainerMon = GUIDE_TABLES_WILD_INDIGO_TRAINER_MON,
+        wildSets = 4,
+        wildSet = 0,
+        mapGroups = 0x08EB4AC8L,
+    )
+}
+
+val GUIDE_TABLES_WILD_INDIGO_TRAINER_MON: TrainerMonLayout by lazy {
+    TrainerMonLayout(
+        stride = 0x24,
+        movesOff = 0x0C,
+        speciesOff = 0x14,
+        itemOff = 0x16,
+        levelOff = 0x1A,
     )
 }

@@ -157,6 +157,9 @@ They play from a decrypted `.3ds`, `.cci` or `.cxi` dump of your own cart. The c
 | Pokémon Mercury | DE Beta 28 (party, bag, battle information and place names) |
 | Pokémon Homestead | 1.0.1 (party, bag, battle information and place names) |
 | Pokémon Super Emerald | 1.8 (party, bag, battle information, battle buttons, place names, EXPAND, in-game PC and FLY; a save from Emerald loads in it) |
+| Pokémon Light and Shadow | 2.0.4 (its own types and type chart are in every matchup) |
+| Pokémon Fire of Sky | 1.0.3 (its own type and type chart are in every matchup; no `FLY` button, since the game has no flying) |
+| Pokémon Wild Indigo | 1.0.2 (no `FLY` button, since the game has no flying) |
 | Pokémon RougeRogue | 1.0.2 (party, bag, battle information, battle buttons and the switch in battle; the game has no overworld) |
 | Pokémon Dreamstone Mysteries | its one release (the game shows no version) |
 | Pokémon Emerald Ex | 1.0.5 |

@@ -820,9 +820,9 @@ manual = "fast-forward.md#instant-text"
 labels = ["INSTANT TEXT"]
 new = ["INSTANT_TEXT"]
 flag = { app = "instantTextSupported", core = "textSupported" }
-games = ["gba", "gen1", "gen2", "gen4", "Wishes of Tomorrow", "Heart and Soul", "Generation 3 Evolved", "Brown", "Yellow Legacy", "Crystal Clear", "Crystal Legacy", "Ambrosia", "Green (Translated)"]
+games = ["gba", "gen1", "gen2", "gen4", "Wishes of Tomorrow", "Heart and Soul", "Generation 3 Evolved", "Brown", "Yellow Legacy", "Crystal Clear", "Crystal Legacy", "Ambrosia", "Green (Translated)", "Light and Shadow", "Wild Indigo"]
 some = ["gen5"]
-without = ["Lazarus", "Emerald Seaglass"]
+without = ["Lazarus", "Emerald Seaglass", "Fire of Sky"]
 others = "varies"
 [feature.on]
 android = "yes"
@@ -886,9 +886,9 @@ manual = "controls.md#no-hms-needed"
 labels = ["NO HMS NEEDED"]
 new = ["HM_FREE"]
 flag = { app = "hmFreeSupported", core = "noHmsSupported", ds = "hasHmFree" }
-games = ["gba", "gen1", "gen2", "HeartGold", "SoulSilver", "Heart and Soul", "Lazarus", "SoulGold", "Emerald Imperium", "Emerald Seaglass", "Wishes of Tomorrow", "Too Many Types 2", "Dreamstone Mysteries", "Ceruleum", "Quetzal", "Monomyth", "Super Mariomon", "Renegade Platinum", "Sacred Gold", "Storm Silver", "Blaze Black 2 Redux", "Volt White 2 Redux", "Heartfelt Gold", "HG Reloaded"]
+games = ["gba", "gen1", "gen2", "HeartGold", "SoulSilver", "Heart and Soul", "Lazarus", "SoulGold", "Emerald Imperium", "Emerald Seaglass", "Wishes of Tomorrow", "Too Many Types 2", "Dreamstone Mysteries", "Ceruleum", "Quetzal", "Monomyth", "Super Mariomon", "Renegade Platinum", "Sacred Gold", "Storm Silver", "Blaze Black 2 Redux", "Volt White 2 Redux", "Heartfelt Gold", "HG Reloaded", "Wild Indigo"]
 some = ["Platinum", "gen5"]
-without = ["Generation 3 Evolved"]
+without = ["Generation 3 Evolved", "Light and Shadow", "Fire of Sky"]
 others = "varies"
 [feature.on]
 android = "1.6.0"
@@ -909,7 +909,7 @@ manual = "controls.md#exp-share"
 labels = ["EXP SHARE"]
 new = ["EXP_SHARE"]
 flag = { app = "expShareSupported", core = "expShareSupported", ds = "hasExpShare" }
-games = ["gba", "gen1", "gen2", "HeartGold", "SoulSilver", "Green (Translated)", "SoulGold", "Lazarus", "Emerald Seaglass", "Wishes of Tomorrow", "Unbound", "Radical Red", "Amethyst", "Renegade Platinum", "Sacred Gold", "Storm Silver", "Blaze Black 2 Redux", "Volt White 2 Redux"]
+games = ["gba", "gen1", "gen2", "HeartGold", "SoulSilver", "Green (Translated)", "SoulGold", "Lazarus", "Emerald Seaglass", "Wishes of Tomorrow", "Unbound", "Radical Red", "Amethyst", "Renegade Platinum", "Sacred Gold", "Storm Silver", "Blaze Black 2 Redux", "Volt White 2 Redux", "Light and Shadow", "Wild Indigo"]
 some = ["Platinum", "gen5", "Boundless Black 2"]
 others = "varies"
 [feature.on]
@@ -1227,7 +1227,7 @@ manual = "controls.md#low-hp-beep-and-field-poison"
 labels = ["LOW HP BEEP"]
 new = ["LOW_HP_BEEP", "IOS_LOW_HP_BEEP"]
 flag = { app = "lowHpBeepSupported", core = "lowHpBeepSupported" }
-games = ["gba", "gen1", "gen2", "Green (Translated)", "Heart and Soul"]
+games = ["gba", "gen1", "gen2", "Green (Translated)", "Heart and Soul", "Light and Shadow", "Wild Indigo"]
 some = ["gen4", "gen5", "Boundless Black 2"]
 others = "varies"
 [feature.on]

@@ -5011,7 +5011,9 @@
     "Crystal Clear",
     "Crystal Legacy",
     "Ambrosia",
-    "Green (Translated)"
+    "Green (Translated)",
+    "Light and Shadow",
+    "Wild Indigo"
    ],
    "some": [
     "Black",
@@ -5021,7 +5023,8 @@
    ],
    "without": [
     "Lazarus",
-    "Emerald Seaglass"
+    "Emerald Seaglass",
+    "Fire of Sky"
    ],
    "on": {
     "android": {
@@ -5479,7 +5482,8 @@
     "Blaze Black 2 Redux",
     "Volt White 2 Redux",
     "Heartfelt Gold",
-    "HG Reloaded"
+    "HG Reloaded",
+    "Wild Indigo"
    ],
    "some": [
     "Platinum",
@@ -5489,7 +5493,9 @@
     "White 2"
    ],
    "without": [
-    "Generation 3 Evolved"
+    "Generation 3 Evolved",
+    "Light and Shadow",
+    "Fire of Sky"
    ],
    "on": {
     "android": {
@@ -5644,7 +5650,9 @@
     "Sacred Gold",
     "Storm Silver",
     "Blaze Black 2 Redux",
-    "Volt White 2 Redux"
+    "Volt White 2 Redux",
+    "Light and Shadow",
+    "Wild Indigo"
    ],
    "some": [
     "Platinum",
@@ -7514,7 +7522,9 @@
     "Gold / Silver",
     "Crystal",
     "Green (Translated)",
-    "Heart and Soul"
+    "Heart and Soul",
+    "Light and Shadow",
+    "Wild Indigo"
    ],
    "some": [
     "Platinum",
@@ -14667,6 +14677,9 @@
     "Pokémon Petalburg Dynasty|v1.9.1",
     "Pokémon RougeRogue",
     "Pokémon Super Emerald",
+    "Pokémon Light and Shadow",
+    "Pokémon Fire of Sky",
+    "Pokémon Wild Indigo",
     "Pokémon Wishes of Tomorrow|v1.3.0",
     "Pokémon Wishes of Tomorrow|v1.3.2"
    ]

@@ -26,6 +26,7 @@ class TelemetrySampler {
         RomMissionText.clear()
         MoveSplit.use(null)
         ExpansionMoveEffects.use(null)
+        ExpansionMoveFacts.use(null)
         CfruMoves.use(null)
     }
 
@@ -645,6 +646,9 @@ class TelemetrySampler {
                     GameKind.HOMESTEAD -> HOMESTEAD_ROM_TEXT
                     GameKind.SUPER_EMERALD -> SUPER_EMERALD_ROM_TEXT
                     GameKind.ROUGEROGUE -> ROUGEROGUE_ROM_TEXT
+                    GameKind.LIGHT_AND_SHADOW -> LIGHT_AND_SHADOW_ROM_TEXT
+                    GameKind.FIRE_OF_SKY -> FIRE_OF_SKY_ROM_TEXT
+                    GameKind.WILD_INDIGO -> WILD_INDIGO_ROM_TEXT
                     GameKind.HEART_AND_SOUL -> HEART_AND_SOUL_DE_ROM_TEXT
                     GameKind.EXPANSION -> auto?.rom?.text()
                     else -> if (nativeCfg === NATIVE_PETALBURG_DYNASTY_V1_9_1) PETALBURG_DYNASTY_V1_9_1_ROM_TEXT else PETALBURG_DYNASTY_ROM_TEXT
@@ -676,6 +680,10 @@ class TelemetrySampler {
                 // ... and each move's effect, learned from the same table (only where its categories checked out).
                 ExpansionMoveEffects.use(
                     if (cfg != null && split != null) ExpansionMoveEffects.read(reader, cfg.movesInfoBase, cfg.movesInfoStride, split.size) else cfru?.effects
+                )
+                // ... and its accuracy, PP and priority (its words are MoveTexts').
+                ExpansionMoveFacts.use(
+                    if (cfg != null && split != null) ExpansionMoveFacts.read(reader, cfg.movesInfoBase, cfg.movesInfoStride, split.size) else null
                 )
             }
 
@@ -1015,6 +1023,9 @@ class TelemetrySampler {
                 CRESTFALL_V2_0_0_SHA1 -> { kind = GameKind.CRESTFALL; nativeCfg = NATIVE_CRESTFALL }
                 CRESTFALL_V2_1_0_SHA1 -> { kind = GameKind.CRESTFALL; nativeCfg = NATIVE_CRESTFALL_V2_1_0 }
                 HOMESTEAD_V1_0_1_SHA1 -> { kind = GameKind.HOMESTEAD; nativeCfg = NATIVE_HOMESTEAD }
+                LIGHT_AND_SHADOW_V2_0_4_SHA1 -> { kind = GameKind.LIGHT_AND_SHADOW; nativeCfg = NATIVE_LIGHT_AND_SHADOW }
+                FIRE_OF_SKY_V1_0_3_SHA1 -> { kind = GameKind.FIRE_OF_SKY; nativeCfg = NATIVE_FIRE_OF_SKY }
+                WILD_INDIGO_V1_0_2_SHA1 -> { kind = GameKind.WILD_INDIGO; nativeCfg = NATIVE_WILD_INDIGO }
                 SUPER_EMERALD_V1_8_SHA1 -> { kind = GameKind.SUPER_EMERALD; nativeCfg = NATIVE_SUPER_EMERALD }
                 // Its battle cursors: a written cell + A checked headless (gamedata/gen3/hacks/rougerogue.toml).
                 ROUGEROGUE_V1_0_2_SHA1 -> { kind = GameKind.ROUGEROGUE; nativeCfg = NATIVE_ROUGEROGUE; ramVerified = true }
@@ -1838,6 +1849,12 @@ class TelemetrySampler {
         const val SUPER_EMERALD_V1_8_SHA1 = "9c0715a0958de697bcb12a052bc6adb244fccf39"
         // Pokémon RougeRogue v1.0.2 (DigiThorn; the xdelta over Emerald): pokeemerald-expansion 1.16.4, 32 MB BPEE.
         const val ROUGEROGUE_V1_0_2_SHA1 = "1b9d105a039b942d99a9ee0012d830f6fd425b89"
+        // Pokémon Light and Shadow v2.0.4: pokeemerald-expansion 1.15.2, 32 MB BPEE (a plain shasum).
+        const val LIGHT_AND_SHADOW_V2_0_4_SHA1 = "369aca7dca71596f8e6e9098c3c6e4faed86f329"
+        // Pokémon Fire of Sky v1.0.3: pokeemerald-expansion 1.13.4, 32 MB BPEE (a plain shasum).
+        const val FIRE_OF_SKY_V1_0_3_SHA1 = "b9a94b4d07b149ec3227ce763d15e83445241bd6"
+        // Pokémon Wild Indigo v1.0.2: pokeemerald-expansion 1.16.0, 32 MB BPEE (a plain shasum).
+        const val WILD_INDIGO_V1_0_2_SHA1 = "f6229466c9a3276b0781351b2e456bd2f3fcc71c"
 
         // Pokémon Oops All Eevees! v1.3.2 Alpha (the author's BPS over FireRed 1.0): Kanto on CFRU, 32 MB.
         const val OOPS_ALL_EEVEES_V1_3_2_SHA1 = "4234507f92101a322aa5c0518a6aa1f1fe807832"
@@ -2144,7 +2161,7 @@ class TelemetrySampler {
             LETS_GO_PIKACHU_UNVERSIONED_SHA1, LETS_GO_PIKACHU_TRANSLATION_ONLY_UNVERSIONED_SHA1, CLOVER_V1_3_3_SHA1,
             ELYSIUM_V2_5_0_A_SHA1, ELYSIUM_V2_5_0_B_SHA1, PHOENIX_RED_V2_0_SHA1, CRYSTAL_ADVANCE_REDUX_22_11_25_UNVERSIONED_SHA1, RHYTHM_V1_4_0_SHA1, RHYTHM_V1_6_0_SHA1, RHYTHM_V1_7_1_SHA1, OOPS_ALL_EEVEES_V1_3_2_SHA1, SUPER_DARK_WORSHIP_V2_0_3_EN_SHA1,
             FRLG_PLUS_V1_5_1_SHA1, FIRERED_REIGNITED_V2_19_5_SHA1, AZOTH_BETA_33_EN_SHA1, AZOTH_BETA_32_EN_SHA1,
-            GEN3_EVOLVED_V1_0_0_SHA1, GEN3_EVOLVED_V1_0_22_SHA1, GEN3_EVOLVED_V1_0_17_SHA1, GEN3_EVOLVED_V1_0_26_SHA1, GEN3_EVOLVED_V1_1_6_SHA1, GEN3_EVOLVED_V1_1_7_SHA1, JOURNEY_V1_0_3_SHA1, JOURNEY_V1_0_4_SHA1, HOMESTEAD_V1_0_1_SHA1, SUPER_EMERALD_V1_8_SHA1, ROUGEROGUE_V1_0_2_SHA1,
+            GEN3_EVOLVED_V1_0_0_SHA1, GEN3_EVOLVED_V1_0_22_SHA1, GEN3_EVOLVED_V1_0_17_SHA1, GEN3_EVOLVED_V1_0_26_SHA1, GEN3_EVOLVED_V1_1_6_SHA1, GEN3_EVOLVED_V1_1_7_SHA1, JOURNEY_V1_0_3_SHA1, JOURNEY_V1_0_4_SHA1, HOMESTEAD_V1_0_1_SHA1, SUPER_EMERALD_V1_8_SHA1, LIGHT_AND_SHADOW_V2_0_4_SHA1, FIRE_OF_SKY_V1_0_3_SHA1, WILD_INDIGO_V1_0_2_SHA1, ROUGEROGUE_V1_0_2_SHA1,
             LETS_GO_EEVEE_UNVERSIONED_SHA1, LETS_GO_EEVEE_TRANSLATION_ONLY_UNVERSIONED_SHA1,
             ELITE_REDUX_V2_65_3B_SHA1, ELITE_REDUX_V2_65_4_1B_SHA1, ELITE_REDUX_V2_65_5_2B_SHA1, TEAM_ROCKET_DRAGONSDEN_V1_5_SHA1,
             TEAM_ROCKET_2026_V3_0_9_ES_SHA1, TEAM_ROCKET_2026_V3_1_ES_SHA1,

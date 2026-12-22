@@ -161,7 +161,8 @@ builds = ["desktop", "homebrew", "vita"]
 state = "basic"
 games = [
     "Pokémon Crestfall|v2.1.0", "Pokémon Generation 3 Evolved|v1.1.7", "Pokémon Homestead", "Pokémon Journey",
-    "Pokémon Petalburg Dynasty|v1.9.1", "Pokémon RougeRogue", "Pokémon Super Emerald",
+    "Pokémon Petalburg Dynasty|v1.9.1", "Pokémon RougeRogue", "Pokémon Super Emerald", "Pokémon Light and Shadow",
+    "Pokémon Fire of Sky", "Pokémon Wild Indigo",
     "Pokémon Wishes of Tomorrow|v1.3.0", "Pokémon Wishes of Tomorrow|v1.3.2",
 ]
 

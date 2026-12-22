@@ -441,6 +441,8 @@ object RomArt {
         // Emerald's region map, and Seaglass's / Lazarus's / SoulGold's / Glazed's / Imperium's own (same region_map.c, their own art).
         listOf(
             "hoenn" to Triple(RomBlob.EM_REGION_GFX, RomBlob.EM_REGION_PAL, RomBlob.EM_REGION_MAP),
+            // The same map as the newer expansion packs it (smol: Light and Shadow).
+            "hoenn" to Triple(RomBlob.LAS_REGION_GFX, RomBlob.EM_REGION_PAL, RomBlob.LAS_REGION_MAP),
             // Seaglass redrew the tiles, keeping Emerald's tilemap and palette.
             "seaglass" to Triple(RomBlob.SGL_REGION_GFX, RomBlob.EM_REGION_PAL, RomBlob.EM_REGION_MAP),
             "lazarus" to Triple(RomBlob.LZ_REGION_GFX, RomBlob.LZ_REGION_PAL, RomBlob.LZ_REGION_MAP),

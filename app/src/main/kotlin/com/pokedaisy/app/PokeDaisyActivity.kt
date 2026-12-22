@@ -6372,6 +6372,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 dsRoom = hudDsRoom.value.takeIf { hudAvoid.value.isEmpty() },
                 frame = hudFrame.value ?: hudTouchFrame.value,
                 avoid = hudAvoid.value,
+                // (Read as the HUD is drawn again, with each sample: a ZOOM press moves the game's gauge within a second.)
+                zoom = if (view.wide) view.camera.factor(view.camera.level) else 1f,
                 closePanels = hudCloseTick.intValue,
                 openPanel = hudOpenPanel.value, openTick = hudOpenTick.intValue,
                 onTap = { com.pokedaisy.app.companion.FeatureTips.used(TipId.HUD) },

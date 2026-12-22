@@ -116,6 +116,9 @@ class FieldHudScreenshotTest {
 
     @Test fun cornersGlass() = shot(FieldHudStyle())
 
+    /** Wild Indigo's own Oxygen gauge at the top right: the minimap steps under it (`build/field-hud/wi.png`, else drawn). */
+    @Test fun cornersOxygenGauge() = shot(FieldHudStyle(), snap = snapshot.copy(game = GameKind.WILD_INDIGO), frame = "wi")
+
     @Test fun cornersWindow() = shot(FieldHudStyle(look = FieldHudLook.WINDOW))
 
     /** In a building with its own map (Silph Co. 5F, from the ROM): the minimap is its AREA map around the player, the

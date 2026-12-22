@@ -105,7 +105,6 @@ import com.pokedaisy.app.companion.data.PokedexState
 import com.pokedaisy.app.companion.data.SlotVerdict
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.activeGame
-import com.pokedaisy.app.companion.data.activeRegionMap
 import com.pokedaisy.app.companion.data.gameCase
 import com.pokedaisy.app.companion.data.speciesName
 import com.pokedaisy.app.companion.data.spriteAsset
@@ -616,6 +615,8 @@ fun FieldHud(
     /** The touch controls' buttons (px, this box's): CORNERS' party, minimap and balls / buttons each move off them, the
      * least way that's clear, and stay in their corners where nothing's there (GitHub #493). */
     avoid: List<Rect> = emptyList(),
+    /** EXPAND's ZOOM step (1 = 1x): where the game's own gauge is, if it has one ([fieldGaugeRect]). */
+    zoom: Float = 1f,
     wild: List<HudWild>? = null,
     initialPanel: FieldHudPanel? = null,
     /** Bumped to close whatever panel is open (the QUICK MENU opening over it). */
@@ -774,7 +775,8 @@ fun FieldHud(
                             ) {
                                 // The buttons in the layout's own space: from the padded box's corner, before the scale.
                                 val oy = inT + padT
-                                val obstacles = avoid.map { Rect((it.left - inL) / scale, (it.top - oy) / scale, (it.right - inL) / scale, (it.bottom - oy) / scale) }
+                                val inTheWay = avoid + listOfNotNull(fieldGaugeRect(snapshot.game, boxW, boxH, frame, zoom))
+                                val obstacles = inTheWay.map { Rect((it.left - inL) / scale, (it.top - oy) / scale, (it.right - inL) / scale, (it.bottom - oy) / scale) }
                                 Box(Modifier.fillMaxSize().hudScale(scale)) {
                                     when (style.layout) {
                                         // (WINGS whose wings have no room between the touch controls' rows: CORNERS, clear of them.)
@@ -1822,10 +1824,7 @@ internal class MiniMap(
 
 @Composable
 internal fun rememberMiniMap(snapshot: SnapshotView): MiniMap {
-    val gen = rememberArtGeneration()
-    // A PC fan game's Town Map follows the region its player is in (PcTownMap.version).
-    val pcVersion = if (snapshot.game.isPcGame) com.pokedaisy.app.companion.data.PcTownMap.version else 0
-    val model = remember(snapshot.game, gen, pcVersion) { activeRegionMap() }
+    val model = rememberRegionMap(snapshot)
     val region = model?.sections?.get(snapshot.regionMapSectionId)?.region?.takeIf { it in model.images.indices }
     val bitmap = regionMapBitmap(region?.let { model.images[it] })
     val labelStyle = MapLabelStyle.of(snapshot.game)
@@ -1837,7 +1836,7 @@ internal fun rememberMiniMap(snapshot: SnapshotView): MiniMap {
     )
     // In a town, a route, a cave or a building with its own map (AreaMapView.kt), that map unless the player chose the region's.
     val near = rememberPlayerArea(snapshot)
-    val area = if (rememberShowsArea(near, snapshot)) near else null
+    val area = if (rememberShowsArea(near, snapshot, hasRegionMap = model != null)) near else null
     return MiniMap(model, bitmap, head, labelStyle.cursorColor, black, area)
 }
 
@@ -2029,8 +2028,7 @@ private fun HudMapPanel(snapshot: SnapshotView, m: GbaTextMetrics, fly: FlyActio
     val u = m.u
     val titleM = rememberGbaTextMetrics()
     // The map's own shape (its screen without the border), so the title above it lines up with it.
-    val gen = rememberArtGeneration()
-    val model = remember(snapshot.game, gen) { activeRegionMap() }
+    val model = rememberRegionMap(snapshot)
     val region = model?.sections?.get(snapshot.regionMapSectionId)?.region?.takeIf { it in model.images.indices } ?: 0
     val bitmap = regionMapBitmap(model?.images?.getOrNull(region))
     val aspect = remember(bitmap) { bitmap?.let { regionMapContentBounds(it) }?.let { it.width.toFloat() / it.height } ?: 1.5f }
