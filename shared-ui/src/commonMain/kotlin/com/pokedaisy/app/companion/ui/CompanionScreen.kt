@@ -1624,7 +1624,7 @@ internal fun TabChip(label: String, selected: Boolean, modifier: Modifier = Modi
                     GbaText(
                         label, tint,
                         if (nav != null) NAV_SHADOW else if (modernButtons) Color.Transparent else if (rainbow != null) rainbow.shadow else key?.shadow ?: if (selected) OptionColors.valueShadow else OptionColors.labelShadow,
-                        m, bold = gameBoldLabels(), modifier = Modifier.weight(1f, fill = false).narrowToFit(m),
+                        m, bold = gameBoldLabels(), modifier = Modifier.weight(1f, fill = false).narrowToFit(m, start = true),
                     )
                 }
             }
