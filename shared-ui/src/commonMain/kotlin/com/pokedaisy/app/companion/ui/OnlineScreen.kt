@@ -320,6 +320,7 @@ fun OnlineScreen(
     modifier: Modifier = Modifier,
     itemUse: ItemUse? = null,
     onOpenWorld: (() -> Unit)? = null,
+    onOpenGuide: (() -> Unit)? = null,
 ) {
     val m = rememberGbaTextMetrics()
     val small = rememberGbaTextMetrics(1f)
@@ -933,6 +934,14 @@ fun OnlineScreen(
                     }
                 },
             )
+            if (onOpenGuide != null) {
+                OptionButton(
+                    label = "GUIDE",
+                    m = small,
+                    emphasis = false,
+                    onClick = onOpenGuide,
+                )
+            }
         }
 
         if (notice != null) {

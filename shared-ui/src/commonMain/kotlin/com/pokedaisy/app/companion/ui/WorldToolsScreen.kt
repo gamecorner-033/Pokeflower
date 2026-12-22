@@ -141,6 +141,7 @@ fun WorldToolsScreen(
     selectedSpriteTag: Int,
     onToggleJoin: () -> Unit,
     onSpriteSelected: (Int) -> Unit,
+    onOpenGuide: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val m = rememberGbaTextMetrics()
@@ -246,6 +247,14 @@ fun WorldToolsScreen(
                     emphasis = subTab == tab,
                     modifier = Modifier.weight(1f).focusStart(subTab == tab),
                     onClick = { subTab = tab },
+                )
+            }
+            if (onOpenGuide != null) {
+                OptionButton(
+                    label = "GUIDE",
+                    m = small,
+                    emphasis = false,
+                    onClick = onOpenGuide,
                 )
             }
         }

@@ -1752,6 +1752,9 @@ private fun homeRows(
         SettingRow(
             "HACKDEX", null, subtitle = "HeartGold Reloaded on HackDex",
         ) { s.openUrl(AppLinks.HACKDEX_URL) },
+        SettingRow(
+            "ONLINE GUIDE", null, subtitle = "Walkthrough, Pokédex, Quests, DexNav & WFC",
+        ) { s.openUrl(AppLinks.GUIDE_URL) },
         // Something went wrong: what the app noted, to us, for a code to paste (docs/plans/bug-reports.md).
         SettingRow(
             tk("SEND A BUG REPORT"), null, opensPage = true, subtitle = "What the app noted, so we can fix what went wrong",

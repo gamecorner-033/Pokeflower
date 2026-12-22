@@ -1183,9 +1183,15 @@ private fun CompanionScreenBody(
                                 selectedSpriteTag = selectedSpriteTag,
                                 onToggleJoin = { owJoined = !owJoined },
                                 onSpriteSelected = { selectedSpriteTag = it },
+                                onOpenGuide = settings?.let { st -> { st.openUrl(AppLinks.GUIDE_URL) } },
                             )
                         } else if (tab == "ONLINE") {
-                            OnlineScreen(snapshot, itemUse = itemUse, onOpenWorld = { openTab("WORLD") })
+                            OnlineScreen(
+                                snapshot,
+                                itemUse = itemUse,
+                                onOpenWorld = { openTab("WORLD") },
+                                onOpenGuide = settings?.let { st -> { st.openUrl(AppLinks.GUIDE_URL) } },
+                            )
                         } else if (tab == "STATES") {
                             // Same: its own OPTION-style windows over the backdrop.
                             StatesScreen(slots, snapshot.frameCounter)
