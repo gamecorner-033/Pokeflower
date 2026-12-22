@@ -627,6 +627,9 @@ fun OptionLine(
     labelFont: com.pokedaisy.app.companion.ui.theme.FontChoice? = null,
     /** A label longer than its line wraps, the row growing past [height] to fit it. */
     labelWraps: Boolean = false,
+    /** Something at the row's right end, [trailingCells] font pixels wide (a [RowDrag]'s handle): the value moves left for it. */
+    trailing: (@Composable () -> Unit)? = null,
+    trailingCells: Int = 0,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -640,7 +643,8 @@ fun OptionLine(
     val self = remember { FocusRequester() }
     if (enabled) LocalOverlayStart.current?.register(self, current = selected)
     val chevronCell = with(androidx.compose.ui.platform.LocalDensity.current) { m.fontPixel.toDp() }
-    val chevronRoom = if (chevron || marker) chevronCell * (PixelIcons.chevronRight.maxOf { it.length } + 1) + m.u * 4 else 0.dp
+    val chevronRoom = if (trailing != null) chevronCell * (trailingCells + 1) + m.u * 4
+        else if (chevron || marker) chevronCell * (PixelIcons.chevronRight.maxOf { it.length } + 1) + m.u * 4 else 0.dp
     val style = OptionColors.style
     val lit = selected || focused
     val subtitleLine = if (subtitle != null) subtitleMetrics(m).lineHeight else 0.dp
@@ -752,6 +756,7 @@ fun OptionLine(
                 m, cell = chevronCell, modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
+        if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
         if (chevron) {
             ShadowedPixelIcon(
                 PixelIcons.chevronRight,

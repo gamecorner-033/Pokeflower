@@ -153,7 +153,7 @@ class FakeSlots : StateSlots {
     override fun requestUndoLoad() {}
 }
 
-class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>? = null, oneTap: Boolean = false, expandOffer: Boolean = false,
+class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>? = null, initialShortcuts: List<String>? = null, oneTap: Boolean = false, expandOffer: Boolean = false,
                    expand: Boolean = false, battleFocus: Boolean = false,
                    coop: com.pokedaisy.app.companion.coop.CoopState? = null,
                    coopPairList: List<com.pokedaisy.app.companion.coop.CoopPair> = emptyList(),
@@ -475,7 +475,7 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     override val companionTabs get() = tabs
     override fun setCompanionTabs(tabs: List<String>) { this.tabs = tabs }
     private var cards = com.pokedaisy.app.companion.HomeTab.DEFAULT_CARDS
-    private var places = com.pokedaisy.app.companion.HomeTab.DEFAULT_SHORTCUTS
+    private var places = initialShortcuts ?: com.pokedaisy.app.companion.HomeTab.DEFAULT_SHORTCUTS
     override val homeCards get() = cards
     override fun setHomeCards(cards: List<String>) { this.cards = cards }
     override val homeShortcuts get() = places
@@ -659,6 +659,8 @@ fun companion(
     style: com.pokedaisy.app.companion.BattleStyle = com.pokedaisy.app.companion.BattleStyle.GEN4,
     /** SETTINGS > TAB BAR's pick (null: the default five). */
     barTabs: List<String>? = null,
+    /** HOME's shortcut places ([com.pokedaisy.app.companion.HomeTab.DEFAULT_SHORTCUTS] when null). */
+    shortcuts: List<String>? = null,
     /** SETTINGS > BATTLE FOCUS. */
     battleFocus: Boolean = false,
     /** CO-OP: the link's state and the pairings SETTINGS shows. */
@@ -675,6 +677,8 @@ fun companion(
     tabIcons: Boolean = false,
     /** SHOW AS PLAIN ICONS (with [tabIcons]). */
     plainIcons: Boolean = false,
+    /** SHOW AS ICONS + NAMES (with [tabIcons]). */
+    namedIcons: Boolean = false,
     tabPlace: com.pokedaisy.app.companion.ui.theme.TabBarPlace = com.pokedaisy.app.companion.ui.theme.TabBarPlace.BOTTOM,
     tabCompact: Boolean = false,
     /** The MAP's FLY ([PreviewFly]). */
@@ -687,14 +691,14 @@ fun companion(
     snap: () -> SnapshotView = ::snapshot,
 ): () -> (@Composable () -> Unit) = {
     previewCapture = com.pokedaisy.app.companion.KeyCapture()
-    com.pokedaisy.app.companion.ui.theme.CustomLook.changeTabIcons(tabIcons, plainIcons)
+    com.pokedaisy.app.companion.ui.theme.CustomLook.changeTabIcons(tabIcons, plainIcons, namedIcons)
     com.pokedaisy.app.companion.ui.theme.CustomLook.changeTabBar(tabPlace, tabCompact)
     DeviceBattery.status.value = battery
     val sv = snap().let { s -> if (pcItems) s.copy(pcItems = s.items.take(3).map { it.copy(quantity = 7) }) else s }
     val back = com.pokedaisy.app.companion.ui.CompanionBack().also { previewBack = it }
     val content: @Composable () -> Unit = {
         CompanionScreen(
-            sv, FakeSlots(), FakeSettings(hints, initialTabs = barTabs, oneTap = oneTap, expandOffer = expandOffer, expand = expand, battleFocus = battleFocus, coop = coop, coopPairList = coopPairList, lock = lock, style = style, dsperate = dsperate, n3ds = n3ds), FakeBattleInput(busy, doubles, target), initialTab = tab,
+            sv, FakeSlots(), FakeSettings(hints, initialTabs = barTabs, initialShortcuts = shortcuts, oneTap = oneTap, expandOffer = expandOffer, expand = expand, battleFocus = battleFocus, coop = coop, coopPairList = coopPairList, lock = lock, style = style, dsperate = dsperate, n3ds = n3ds), FakeBattleInput(busy, doubles, target), initialTab = tab,
             initialMonIndex = mon, initialCardBack = cardBack, back = back, keys = keys, initialSettingsRow = settingsRow, itemUse = if (items) PreviewItemUse(sv.party, bagFull, partyStorage, pcItems) else null, fly = fly,
             quickActions = PreviewQuick(),
         )
@@ -2666,6 +2670,10 @@ fun main(args: Array<String>) {
     val all = pmdShots + pbr + real + listOf(
         // HOME (docs/plans/companion-home.md): the cards and shortcuts at this size; -PcompanionW/H/Density for the others.
         Shot("$g-home", bw, bh, bd, companion("HOME")),
+        // The bag's key items as shortcuts: the game's item pictures, the menu's own drawings on a Game Boy game.
+        Shot("$g-home-key-items", bw, bh, bd, companion("HOME", shortcuts = listOf("BIKE", "ROD", "REPEL", "PC", "FF", "WILD").map {
+            com.pokedaisy.app.companion.HomeTab.idOf(com.pokedaisy.app.companion.QuickAction.valueOf(it))
+        })),
         // HOME over the real save (the <game>_vanilla fixture; -Prom for its map and art).
         Shot("$g-home-real", bw, bh, bd, companion("HOME", snap = ::realSnapshot)),
         // SETTINGS > HOME TAB, and a card's pick-list.
@@ -2690,6 +2698,11 @@ fun main(args: Array<String>) {
         },
         // EDIT opens SETTINGS > HOME TAB; BACK from it is HOME.
         Shot("$g-home-edit", bw, bh, bd, companion("HOME")) { onNodeWithTag("home-edit").performClick() },
+        // RESET TO DEFAULTS asks first.
+        Shot("$g-home-edit-reset", bw, bh, bd, companion("HOME")) {
+            onNodeWithTag("home-edit").performClick()
+            onNodeWithText("RESET TO DEFAULTS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
         Shot("$g-home-edit-back", bw, bh, bd, companion("HOME")) {
             onNodeWithTag("home-edit").performClick()
             waitForIdle()
@@ -2705,6 +2718,11 @@ fun main(args: Array<String>) {
         Shot("$g-party-tab-icons", bw, bh, bd, companion("PARTY", tabIcons = true)),
         // SHOW AS PLAIN ICONS: the same drawings in the tab's one colour.
         Shot("$g-party-tab-icons-plain", bw, bh, bd, companion("PARTY", tabIcons = true, plainIcons = true)),
+        // ICONS + NAMES: the picture and the word side by side; along the bottom, compact and in a rail.
+        Shot("$g-party-tab-icons-named", bw, bh, bd, companion("PARTY", tabIcons = true, namedIcons = true)),
+        Shot("$g-party-tab-icons-plain-named", bw, bh, bd, companion("PARTY", tabIcons = true, plainIcons = true, namedIcons = true)),
+        Shot("$g-party-tab-icons-named-compact", bw, bh, bd, companion("PARTY", tabIcons = true, namedIcons = true, tabCompact = true)),
+        Shot("$g-party-tab-icons-named-left", bw, bh, bd, companion("PARTY", tabIcons = true, namedIcons = true, tabPlace = com.pokedaisy.app.companion.ui.theme.TabBarPlace.LEFT)),
         // TAB BAR > POSITION / SIZE: a rail down the left with icons, the top bar compact, a rail on the right with names.
         Shot("$g-party-tabs-left", bw, bh, bd, companion("PARTY", tabIcons = true, tabPlace = com.pokedaisy.app.companion.ui.theme.TabBarPlace.LEFT)),
         Shot("$g-party-tabs-top-compact", bw, bh, bd, companion("PARTY", tabPlace = com.pokedaisy.app.companion.ui.theme.TabBarPlace.TOP, tabCompact = true)),
@@ -3070,6 +3088,11 @@ fun main(args: Array<String>) {
             onNodeWithText("CLOSE GAME").performScrollTo().performSemanticsAction(SemanticsActions.OnClick); pressBack()
         },
         Shot("$g-battle", bw, bh, bd, companion("PARTY") { battle(BATTLE_INPUT_ACTION_SELECT) }),
+        // Six tabs on the bar (MAX_BAR_TABS): the usual names, the longest ones, and a battle's BATTLE in the last place.
+        Shot("$g-party-tabs-six", bw, bh, bd, companion("PARTY", barTabs = listOf("HOME", "PARTY", "DEX", "MAP", "ITEMS", "GUIDE"))),
+        Shot("$g-party-tabs-six-long", bw, bh, bd, companion("PARTY", barTabs = listOf("HOME", "PARTY", "NUZLOCKE", "ACHIEVEMENTS", "MISSIONS", "STATES"))),
+        Shot("$g-party-tabs-six-named", bw, bh, bd, companion("PARTY", tabIcons = true, namedIcons = true, barTabs = listOf("HOME", "PARTY", "DEX", "MAP", "ITEMS", "GUIDE"))),
+        Shot("$g-battle-tabs-six", bw, bh, bd, companion("PARTY", barTabs = listOf("HOME", "PARTY", "DEX", "MAP", "ITEMS", "GUIDE")) { battle(BATTLE_INPUT_ACTION_SELECT) }),
         Shot("$g-battle-trainer", bw, bh, bd, companion("PARTY") { trainerBattle(BATTLE_INPUT_ACTION_SELECT, six = true).withBench() }),
         // BATTLE FOCUS: the foe's page, then yours.
         Shot("$g-battle-focus", bw, bh, bd, companion("PARTY", battleFocus = true) { trainerBattle(BATTLE_INPUT_ACTION_SELECT, six = true).withBench() }) {

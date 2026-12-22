@@ -881,6 +881,8 @@ class LibraryActivity : ComponentActivity() {
 
     private var renaming by mutableStateOf<File?>(null)
     private var deleting by mutableStateOf<File?>(null)
+    /** RESET COVER asks first: the cover the player picked is gone after it. */
+    private var resettingCover by mutableStateOf<File?>(null)
 
     @Composable
     private fun LibraryScreen() {
@@ -1318,6 +1320,17 @@ class LibraryActivity : ComponentActivity() {
                 )
             }
 
+            resettingCover?.let { rom ->
+                OptionConfirm(
+                    title = tr("RESET COVER?"),
+                    message = tr("{0}: the cover you picked goes, and the automatic one comes back.", romLabel(rom)),
+                    confirmLabel = tr("RESET"),
+                    m = m,
+                    onDismiss = { resettingCover = null },
+                    onConfirm = { resettingCover = null; resetCover(rom) },
+                )
+            }
+
             deleting?.let { rom ->
                 OptionConfirm(
                     title = tr("DELETE ROM?"),
@@ -1633,7 +1646,7 @@ class LibraryActivity : ComponentActivity() {
             add(RomMenuItem(tr("REPLACE COVER"), Icons.Filled.Search, opens = true) { coverError = null; coverPickerFor = rom })
             add(RomMenuItem(tr("SET COVER"), LibraryIcons.Image, opens = true) { pendingCoverTarget = rom; pickCoverImage.launch("image/*") })
             if (prefs.romCoverManual(rom)) {
-                add(RomMenuItem(tr("RESET COVER"), Icons.Filled.Refresh) { resetCover(rom) })
+                add(RomMenuItem(tr("RESET COVER"), Icons.Filled.Refresh, opens = true) { resettingCover = rom })
             }
             // Two to four GBA games on one link cable (LinkActivity): trades, battles, record mixing between them.
             if (rom.extension.lowercase() !in setOf("gb", "gbc", "nds") && !is3dsRom(rom)) {
@@ -2412,7 +2425,7 @@ class LibraryActivity : ComponentActivity() {
 
     /** Every window over the main screen (pass keys to them, not the launcher). */
     private val libraryDialogOpen
-        get() = searching || library.dialog != null || suspectKit != null || kitBlockNotice != null || addMenu || renaming != null || deleting != null || gameInfo != null || coverPickerFor != null ||
+        get() = searching || library.dialog != null || suspectKit != null || kitBlockNotice != null || addMenu || renaming != null || deleting != null || resettingCover != null || gameInfo != null || coverPickerFor != null ||
             pendingImport != null || patcher.flow.step != null || randomizer.step != null || texturePack != null || wiiKeysFor != null || encryptedDs != null || cutShortDs != null || encrypted3ds != null || packView != null || saveImports.pending != null || saveImports.importing != null || backupPick != null || updates.release != null || crashAsk ||
             (expandIntro && !crashAsk) || customizeIntroShown || battleStyleIntroShown || ssIntroShown || whatsNewShown || supportShown || seasonalShown ||
             raProxyAskShown || saveToolsFor != null

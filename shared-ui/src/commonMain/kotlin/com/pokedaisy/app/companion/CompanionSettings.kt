@@ -700,9 +700,9 @@ val COMPANION_TABS: List<String> get() = listOfNotNull(
 val DEFAULT_COMPANION_TABS: List<String> get() =
     if (FlaggedFeatures.homeTab) listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS") else listOf("PARTY", "DEX", "MAP", "ITEMS", "GUIDE")
 
-/** Tabs next to SETTINGS: six chips in all is as many as fit. During a
- * battle BATTLE takes the last chosen tab's place. */
-const val MAX_BAR_TABS = 5
+/** Tabs next to SETTINGS (HOME counts; MORE and the gear don't): six fit on every companion size, the RG DS's 640x480
+ * and a docked side panel too, long names narrowing their letters. During a battle BATTLE takes the last chosen tab's place. */
+const val MAX_BAR_TABS = 6
 
 /** Where fast-forward applies, in the order SETTINGS lists them. [label] stays English (the
  * selectors match by it); the rows translate it where they draw it. */

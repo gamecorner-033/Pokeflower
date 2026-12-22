@@ -448,7 +448,7 @@ private fun CompanionScreenBody(
         val battle = snapshot.showsBattle
         val room = if (battle) MAX_BAR_TABS - 1 else MAX_BAR_TABS
         // The chosen tabs this game has, then - while there's room - its others: a game without a DEX or GUIDE still
-        // fills the bar. In the tabs' own order.
+        // fills the bar. In the player's order, then the tabs' own.
         // NUZLOCKE switched off isn't a filler: it waits under MORE unless the player put it on the bar.
         // Mystery Dungeon's STATES / ACHIEVEMENTS wait under MORE too: its four own tabs fill the bar (six chips, none squeezed).
         // ACHIEVEMENTS never fills a gap (the user's call: many games have no set, and the tab is there for every one):
@@ -461,8 +461,9 @@ private fun CompanionScreenBody(
         // Fillers only stand in for chosen tabs this game lacks: a bar the player picked shorter stays shorter (the wizard's
         // ON THE BAR showed no change otherwise: a tab taken off came straight back as a filler; the user's report, 2026-11-29).
         val want = chosenTabs.size.coerceAtMost(room)
-        val picked = available.filter { it in chosenTabs }.take(room).let { c -> c + fillers.filter { it !in c }.take(want - c.size) }
-        val bar = available.filter { it in picked }
+        // In the player's order (TAB BAR's handles), the fillers after them in the tabs' own.
+        val picked = chosenTabs.filter { it in available }.distinct().take(room).let { c -> c + fillers.filter { it !in c }.take(want - c.size) }
+        val bar = picked
         // The rest open from MORE, left of the gear (still tabs, just without a chip); no MORE chip with none.
         // Tabs go by id ("ITEMS"); the bar shows each game's own word (companionTabLabel).
         val hiddenTabs = available.filter { it !in bar }
@@ -714,8 +715,8 @@ private fun CompanionScreenBody(
             val barCompact = com.pokedaisy.app.companion.ui.theme.CustomLook.tabBarCompact
             val sideRail: @Composable () -> Unit = {
                 val tight = OptionColors.joined
-                val icons = com.pokedaisy.app.companion.ui.theme.CustomLook.tabIcons
-                // As wide as an icon chip with icons; with names, room for the longest (they narrow their letters past it).
+                val icons = com.pokedaisy.app.companion.ui.theme.CustomLook.tabIcons && !com.pokedaisy.app.companion.ui.theme.CustomLook.tabIconsNamed
+                // As wide as an icon chip with icons; with names (ICONS + NAMES too), room for the longest (they narrow their letters past it).
                 val railW = if (icons) (if (barCompact) 44.dp else 56.dp) else (if (barCompact) 92.dp else 112.dp)
                 val gap = if (tight) 3.dp else 4.dp
                 CompositionLocalProvider(LocalTabBarCompact provides barCompact) {
@@ -1597,17 +1598,34 @@ internal fun TabChip(label: String, selected: Boolean, modifier: Modifier = Modi
         val pixel = if (!modern) TabIcons.forTab(id) else null
         if (glyph != null || pixel != null) {
             val tint = tabTextColor(selected, nav, rainbow)
+            // ICONS + NAMES (PLAIN ICONS + NAMES: the icon in the word's colour): the icon a step smaller, its name beside
+            // it (narrowed, never cut, on a full bar).
+            val named = com.pokedaisy.app.companion.ui.theme.CustomLook.tabIconsNamed
+            val compact = LocalTabBarCompact.current
             TabChipShell(selected, m, modifier.fillMaxHeight().alpha(if (enabled) 1f else 0.4f).semantics { contentDescription = label }, onClick, enabled, rainbow, nav) {
                 // A GBA pixel an icon pixel in RETRO (crisp); MODERN's glyph a little larger than a capital, in its own colours
                 // with no tile behind it, or PLAIN ICONS: the glyph / the pixel drawing in the label's one colour.
-                val side = m.u * if (LocalTabBarCompact.current) 15 else 22
+                val side = m.u * if (named) (if (compact) 12 else 16) else if (compact) 15 else 22
+                val pixelSide = m.u * if (compact) 12 else if (named) 14 else TabIcons.SIZE
                 // The open tab's icon in its chip's own text colour (white on the blue key): the colours turned over, so it
                 // stands out of the coloured chip (the user's call, 2026-11-29).
-                when {
-                    glyph != null && (plain || selected) -> ModernIcon(glyph, tint, Modifier.size(side))
-                    glyph != null -> ModernColorIcon(glyph, Modifier.size(side))
-                    plain || selected -> PixelArt(pixel!!.bitmap, plainPalette(pixel.palette, tint), Modifier.size(m.u * if (LocalTabBarCompact.current) 12 else TabIcons.SIZE))
-                    else -> PixelArt(pixel!!.bitmap, pixel.palette, Modifier.size(m.u * if (LocalTabBarCompact.current) 12 else TabIcons.SIZE))
+                val icon = @Composable {
+                    when {
+                        glyph != null && (plain || selected) -> ModernIcon(glyph, tint, Modifier.size(side))
+                        glyph != null -> ModernColorIcon(glyph, Modifier.size(side))
+                        plain || selected -> PixelArt(pixel!!.bitmap, plainPalette(pixel.palette, tint), Modifier.size(pixelSide))
+                        else -> PixelArt(pixel!!.bitmap, pixel.palette, Modifier.size(pixelSide))
+                    }
+                }
+                if (!named) icon()
+                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    icon()
+                    Spacer(Modifier.width(m.u * 3))
+                    GbaText(
+                        label, tint,
+                        if (nav != null) NAV_SHADOW else if (modernButtons) Color.Transparent else if (rainbow != null) rainbow.shadow else key?.shadow ?: if (selected) OptionColors.valueShadow else OptionColors.labelShadow,
+                        m, bold = gameBoldLabels(), modifier = Modifier.weight(1f, fill = false).narrowToFit(m),
+                    )
                 }
             }
             return@KeepCaps

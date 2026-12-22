@@ -257,13 +257,14 @@ fun CompanionSettingsScreen(
                         .map { r -> r.setting?.let(settings::rowBadge)?.let(r::withLabelBadge) ?: r } + homeExtras
                     Page.TABS -> listOf(
                         // SHOW AS: the chips' names, or each tab's icon (RETRO's pixel tiles, MODERN's glyphs).
-                        // SHOW AS: NAMES, ICONS (their own colours) or PLAIN ICONS (the tab's one colour) - a pick-list, three choices.
+                        // SHOW AS: NAMES, ICONS (their own colours), PLAIN ICONS (the tab's one colour) or ICONS + NAMES - a pick-list.
                         com.pokedaisy.app.companion.ui.theme.CustomLook.let { look ->
-                            val now = if (!look.tabIcons) tk("NAMES") else if (look.tabIconsPlain) tk("PLAIN ICONS") else tk("ICONS")
+                            val now = look.tabShowLabel()
                             SettingRow(tk("SHOW AS"), now,
-                                labelBadge = NewFeatures.badge(NewFeatures.TAB_ICONS), subtitle = "The tabs' names, or their icons") {
-                                selector = Selector(tk("SHOW AS"), listOf(tk("NAMES"), tk("ICONS"), tk("PLAIN ICONS")), now) { pick ->
-                                    look.changeTabIcons(on = pick != tk("NAMES"), plain = pick == tk("PLAIN ICONS"))
+                                labelBadge = NewFeatures.badge(NewFeatures.TAB_ICONS_NAMED) ?: NewFeatures.badge(NewFeatures.TAB_ICONS),
+                                subtitle = "The tabs' names, their icons, or both") {
+                                selector = Selector(tk("SHOW AS"), look.tabShowOptions, now) { pick ->
+                                    look.changeTabShow(pick)
                                     tick++
                                 }
                             }
@@ -286,12 +287,25 @@ fun CompanionSettingsScreen(
                         },
                         groupTitle(tk("TABS")),
                     // DUNGEON / JOBS are Mystery Dungeon's alone: no N/A row for them in every other game.
-                    ) + COMPANION_TABS.filter { (it != "DUNGEON" && it != "JOBS") || it in availableTabs }.map { id ->
+                    ) + COMPANION_TABS.filter { (it != "DUNGEON" && it != "JOBS") || it in availableTabs }.let { listed ->
+                        // The bar's tabs first, in the bar's order (HOME always leads it), then the others: a shown tab drags.
+                        val chosen = settings.companionTabs.filter { it in listed }
+                        val home = com.pokedaisy.app.companion.HomeTab.ID
+                        val movable = chosen.filter { it != home }
+                        (listOfNotNull(home.takeIf { it in chosen }) + movable + listed.filter { it !in chosen }).map { id -> id to movable }
+                    }.map { (id, movable) ->
                         val shown = id in settings.companionTabs
+                        val drag = movable.indexOf(id).takeIf { it >= 0 }?.let { at ->
+                            RowDrag("tab:$id", at, movable.size) { from, to ->
+                                val home = settings.companionTabs.filter { it == com.pokedaisy.app.companion.HomeTab.ID }
+                                setTabs(settings, home + moved(movable, from, to) + settings.companionTabs.filter { it !in movable && it !in home }, onTabsChanged)
+                                tick++
+                            }
+                        }
                         // A tab this game doesn't have (DEX, GUIDE) keeps its setting for the games that do.
-                        if (id !in availableTabs) return@map SettingRow(companionTabLabel(id), tk("N/A")) {}
+                        if (id !in availableTabs) return@map SettingRow(companionTabLabel(id), tk("N/A"), drag = drag) {}
                         SettingRow(
-                            companionTabLabel(id), if (shown) tk("SHOWN") else tk("HIDDEN"),
+                            companionTabLabel(id), if (shown) tk("SHOWN") else tk("HIDDEN"), drag = drag,
                             labelBadge = when (id) {
                                 "BOXES" -> NewFeatures.badge(NewFeatures.BOXES_TAB)
                                 "HUNT" -> NewFeatures.badge(NewFeatures.SHINY_HUNT)
@@ -305,7 +319,7 @@ fun CompanionSettingsScreen(
                                     else -> null
                                 }
                                 else -> null
-                            },
+                            } ?: NewFeatures.badge(NewFeatures.REORDER_TABS).takeIf { drag?.index == 0 },
                         ) {
                             val now = settings.companionTabs
                             when {
@@ -320,7 +334,7 @@ fun CompanionSettingsScreen(
                             tick++
                         }
                     } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
-                    Page.HOME_TAB -> homeTabRows(settings, availableTabs, { tick++ }) { selector = it } + SettingRow(if (ui.homeEdit) tk("DONE") else tk("CANCEL"), null) { up() }
+                    Page.HOME_TAB -> homeTabRows(settings, availableTabs, { tick++ }, { confirm = it }) { selector = it } + SettingRow(if (ui.homeEdit) tk("DONE") else tk("CANCEL"), null) { up() }
                     // Every game's buttons, then the game running's own group (TO COMPANION only with two screens).
                     Page.BUTTONS -> GbaControls.Group.entries.filter { it == GbaControls.Group.ALL || settings.buttonGroup.let { g -> g == null || g == it } }.flatMap { group ->
                         val btns = GbaControls.Btn.entries.filter {
@@ -669,34 +683,23 @@ class SettingsUiState(initialPage: String? = null, initialRow: String? = null) {
 
 /** How many chips the player's pick puts in this game's tab bar. */
 /**
- * SETTINGS > HOME TAB: CARDS (each SHOWN / HIDDEN, MOVE UP / DOWN, from one pick-list; the shown ones first, in their
- * order) and SHORTCUTS (a place each, a pick-list of the QUICK MENU's actions and the tabs, or EMPTY), RESET TO DEFAULTS.
+ * SETTINGS > HOME TAB: CARDS (each SHOWN / HIDDEN on a tap; HOME places them by kind) and SHORTCUTS (a place each, a pick-list of the QUICK MENU's actions and the tabs, or EMPTY), RESET TO DEFAULTS.
  */
-private fun homeTabRows(s: CompanionSettings, available: List<String>, changed: () -> Unit, select: (Selector) -> Unit): List<SettingRow> {
+private fun homeTabRows(
+    s: CompanionSettings, available: List<String>, changed: () -> Unit, ask: (Confirm) -> Unit, select: (Selector) -> Unit,
+): List<SettingRow> {
     val home = com.pokedaisy.app.companion.HomeTab
     val on = home.cards(s.homeCards)
-    val order = on + com.pokedaisy.app.companion.HomeCard.entries.filter { it !in on }
-    val cards = order.map { card ->
+    val cards = com.pokedaisy.app.companion.HomeCard.entries.map { card ->
         val shown = card in on
         SettingRow(card.label, if (shown) tk("SHOWN") else tk("HIDDEN"), subtitle = when (card) {
             com.pokedaisy.app.companion.HomeCard.PARTY -> "Tap a POKéMON for its summary"
             com.pokedaisy.app.companion.HomeCard.MAP -> "The map round you and where you are"
             com.pokedaisy.app.companion.HomeCard.TRAINER -> "Play time, badges, the POKéDEX"
         }) {
-            val ids = on.map { it.id }
-            val options = listOfNotNull(
-                if (shown) tk("HIDE") else tk("SHOW"),
-                tk("MOVE UP").takeIf { shown && ids.indexOf(card.id) > 0 },
-                tk("MOVE DOWN").takeIf { shown && ids.indexOf(card.id) < ids.size - 1 },
-            )
-            select(Selector(card.label, options, "") { pick ->
-                s.setHomeCards(when (pick) {
-                    tk("MOVE UP") -> home.move(ids, card.id, -1)
-                    tk("MOVE DOWN") -> home.move(ids, card.id, 1)
-                    else -> home.toggle(ids, card.id)
-                })
-                changed()
-            })
+            // A tap shows or hides it: HOME places its cards by their kind, so there's no order to pick.
+            s.setHomeCards(home.toggle(on.map { it.id }, card.id))
+            changed()
         }
     }
     val places = home.places(s.homeShortcuts)
@@ -709,15 +712,28 @@ private fun homeTabRows(s: CompanionSettings, available: List<String>, changed: 
         SettingRow(
             tr("SHORTCUT {0}", i + 1), if (id.isEmpty()) tk("EMPTY") else if (here) label(id) else tk("N/A"),
             labelBadge = if (i == 0) NewFeatures.badge(NewFeatures.HOME_ACTIONS) else null,
+            // A place with a shortcut drags to another (an empty one has nothing to move); the places swap round it.
+            drag = if (id.isEmpty()) null else RowDrag("shortcut:$id", i, places.size) { from, to ->
+                s.setHomeShortcuts(moved(places, from, to)); changed()
+            },
         ) {
             // Mystery Dungeon's own tabs only where the game has them, as in TAB BAR; the actions this device's quick menu has.
             val labels = home.shortcutTargets.filter { t ->
                 home.actionOf(t)?.let { it in actions } ?: ((t != "DUNGEON" && t != "JOBS") || t in available)
             }.associateBy(label)
+            // MOVE UP / DOWN for the D-pad (a finger drags the handle).
+            val moves = listOfNotNull(
+                tk("MOVE UP").takeIf { id.isNotEmpty() && i > 0 },
+                tk("MOVE DOWN").takeIf { id.isNotEmpty() && i < places.size - 1 },
+            )
             select(Selector(
-                tr("SHORTCUT {0}", i + 1), listOf(tk("EMPTY")) + labels.keys, if (id.isEmpty()) tk("EMPTY") else label(id),
+                tr("SHORTCUT {0}", i + 1), moves + listOf(tk("EMPTY")) + labels.keys, if (id.isEmpty()) tk("EMPTY") else label(id),
                 icon = { l -> labels[l]?.let { t -> { ShortcutIcon(t, Modifier.size(rememberGbaTextMetrics(1f).u * 16)) } } },
             ) { pick ->
+                if (pick == tk("MOVE UP") || pick == tk("MOVE DOWN")) {
+                    s.setHomeShortcuts(moved(places, i, if (pick == tk("MOVE UP")) i - 1 else i + 1)); changed()
+                    return@Selector
+                }
                 val to = labels[pick].orEmpty()
                 // One already in another place moves here (each once).
                 s.setHomeShortcuts(places.mapIndexed { j, old -> if (j == i) to else if (to.isNotEmpty() && old == to) "" else old })
@@ -727,15 +743,22 @@ private fun homeTabRows(s: CompanionSettings, available: List<String>, changed: 
     }
     return listOf(groupTitle(tk("CARDS"))) + cards + listOf(groupTitle(tk("SHORTCUTS"))) + shortcuts +
         SettingRow(tk("RESET TO DEFAULTS"), null) {
-            s.setHomeCards(home.DEFAULT_CARDS); s.setHomeShortcuts(home.DEFAULT_SHORTCUTS); changed()
+            // A tap too quick to take back: it asks first, like GAME BUTTONS' and HOTKEYS'.
+            ask(Confirm(tk("RESET HOME TAB?"), tr("The cards and shortcuts go back to how they were at first."), tk("RESET")) {
+                s.setHomeCards(home.DEFAULT_CARDS); s.setHomeShortcuts(home.DEFAULT_SHORTCUTS); changed()
+            })
         }
 }
 
 private fun barCount(s: CompanionSettings, available: List<String>) = s.companionTabs.count { it in available }
 
-/** Saves [tabs] in [COMPANION_TABS] order and tells the tab bar. */
+/** [list] with its item at [from] moved to [to] (a [RowDrag]'s move). */
+private fun <T> moved(list: List<T>, from: Int, to: Int): List<T> =
+    if (from !in list.indices || to !in list.indices) list else list.toMutableList().apply { add(to, removeAt(from)) }
+
+/** Saves [tabs] in the player's order (a tab shown goes at the end; TAB BAR's handles move them) and tells the tab bar. */
 private fun setTabs(s: CompanionSettings, tabs: List<String>, changed: (List<String>) -> Unit) {
-    val ordered = COMPANION_TABS.filter { it in tabs }
+    val ordered = tabs.distinct().filter { it in COMPANION_TABS }
     s.setCompanionTabs(ordered)
     changed(ordered)
 }

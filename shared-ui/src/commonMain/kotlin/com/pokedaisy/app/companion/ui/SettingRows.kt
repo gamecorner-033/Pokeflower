@@ -41,6 +41,10 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Color
 import com.pokedaisy.app.companion.ui.theme.gbaFocusRing
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.composed
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.key
@@ -79,15 +83,23 @@ class SettingRow(
     val requiresGameSupport: Boolean = false,
     /** The [subtitle] stays with DESCRIPTIONS hidden: a row that can't be understood without it (MY LOOK's SIDE BARS). */
     val alwaysSubtitle: Boolean = false,
+    /** The row can be dragged to another place among its own (a handle at its right end): TAB BAR's tabs, HOME TAB's cards. */
+    val drag: RowDrag? = null,
     val onClick: () -> Unit,
 ) {
     /** The same row with another [subtitle] (SETTINGS FOR's "Set for this game only"). */
     fun withSubtitle(subtitle: String?) = SettingRow(label, value, badge, header, enabled, labelBadge, labelIcon, iconPixels,
-        subtitle, keywords, opensPage, featured, slider, labelWeight, labelWraps, setting, requiresGameSupport, alwaysSubtitle, onClick)
+        subtitle, keywords, opensPage, featured, slider, labelWeight, labelWraps, setting, requiresGameSupport, alwaysSubtitle, drag, onClick)
     /** The same row with another [labelBadge] (a host's own NEW date: CompanionSettings.rowBadge). */
     fun withLabelBadge(labelBadge: String?) = SettingRow(label, value, badge, header, enabled, labelBadge, labelIcon, iconPixels,
-        subtitle, keywords, opensPage, featured, slider, labelWeight, labelWraps, setting, requiresGameSupport, alwaysSubtitle, onClick)
+        subtitle, keywords, opensPage, featured, slider, labelWeight, labelWraps, setting, requiresGameSupport, alwaysSubtitle, drag, onClick)
 }
+
+/**
+ * A [SettingRow] the player drags by its handle to another place among the rows of one list ([key] names the row, unique in
+ * the page; [index] of [count] is its place there): [onMove] moves it one place, from -> to, and the page is built again.
+ */
+class RowDrag(val key: String, val index: Int, val count: Int, val onMove: (from: Int, to: Int) -> Unit)
 
 /** A cheat's row: its name has the width [value] leaves, and more lines when it needs them. */
 fun cheatRow(name: String, value: String, enabled: Boolean = true, onClick: () -> Unit) =
@@ -907,10 +919,9 @@ private fun GroupedRowsList(
         } else if (row.header) {
             val track = if (tops == null) Modifier else Modifier.onGloballyPositioned { tops[i] = it.positionInParent().y.toInt() }
             GroupTitleLine(row.label, m, first = i == 0, modifier = track)
-        } else {
-            OptionLine(
+        } else DraggableRow(row.drag, m) { lift, handle -> OptionLine(
                 row.label, row.value, selected = i == cursor, m,
-                modifier = (if (i == reveal) Modifier.revealOnce(onRevealed) else Modifier)
+                modifier = lift.then(if (i == reveal) Modifier.revealOnce(onRevealed) else Modifier)
                     .then(if (i == firstRow && firstRowFocus != null) Modifier.focusRequester(firstRowFocus) else Modifier)
                     // The companion's window: the D-pad starts on the cursor row.
                     .focusStart(i == cursor)
@@ -926,8 +937,8 @@ private fun GroupedRowsList(
                 // A menu style's bands: every other row of a group.
                 stripe = (i - (rows.subList(0, i).indexOfLast { it.header } + 1)) % 2 == 1,
                 onFocus = onFocused?.let { f -> { f(i) } },
-            ) { onClick(i) }
-        }
+                trailing = handle, trailingCells = if (handle != null) DRAG_HANDLE_CELLS else 0,
+            ) { onClick(i) } }
     }
     // A list of hundreds (an imported cheat file: RetroArch's Platinum one has 2321) is composed only where it's on
     // screen: all of them at once held the UI thread for seconds, and the app stopped answering (GitHub #786). Its
@@ -953,9 +964,63 @@ private fun GroupedRowsList(
         return
     }
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
-        rows.forEachIndexed { i, row -> RowAt(i, row) }
+        // A draggable row keeps its own slot as it moves (its drag goes on in it), by its key.
+        rows.forEachIndexed { i, row -> androidx.compose.runtime.key(row.drag?.key ?: i) { RowAt(i, row) } }
         footer()
     }
+}
+
+/** [PixelIcons.dragHandle]'s width in font pixels. */
+private val DRAG_HANDLE_CELLS = PixelIcons.dragHandle.maxOf { it.length }
+
+/**
+ * A row with a [RowDrag]: [content] gets the modifier that lifts it while it's dragged and the handle for its right end.
+ * Past half a row's height up or down it moves one place ([RowDrag.onMove]); the next move waits for the page built again.
+ */
+@Composable
+private fun DraggableRow(drag: RowDrag?, m: GbaTextMetrics, content: @Composable (Modifier, (@Composable () -> Unit)?) -> Unit) {
+    if (drag == null) return content(Modifier, null)
+    val current by androidx.compose.runtime.rememberUpdatedState(drag)
+    var offset by remember { mutableStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    var height by remember { mutableStateOf(1) }
+    // The place asked for: no second move until the rows say it's there.
+    val waiting = remember { intArrayOf(-1) }
+    val cell = with(androidx.compose.ui.platform.LocalDensity.current) { m.fontPixel.toDp() }
+    val handle: @Composable () -> Unit = {
+        androidx.compose.foundation.layout.Box(
+            Modifier.testTag("drag-${drag.key}").pointerInput(Unit) {
+                detectVerticalDragGestures(
+                    onDragStart = { dragging = true; offset = 0f; waiting[0] = -1 },
+                    onDragEnd = { dragging = false; offset = 0f },
+                    onDragCancel = { dragging = false; offset = 0f },
+                ) { change, dy ->
+                    change.consume()
+                    offset += dy
+                    val d = current
+                    if (waiting[0] >= 0 && d.index != waiting[0]) return@detectVerticalDragGestures
+                    waiting[0] = -1
+                    val h = height.toFloat()
+                    val to = when {
+                        offset > h / 2 && d.index < d.count - 1 -> d.index + 1
+                        offset < -h / 2 && d.index > 0 -> d.index - 1
+                        else -> return@detectVerticalDragGestures
+                    }
+                    offset += if (to > d.index) -h else h
+                    waiting[0] = to
+                    d.onMove(d.index, to)
+                }
+            }.padding(start = m.u * 6, top = m.u * 3, bottom = m.u * 3),
+        ) {
+            ShadowedPixelIcon(PixelIcons.dragHandle, OptionColors.label, OptionColors.labelShadow, m, cell = cell)
+        }
+    }
+    content(
+        Modifier.onSizeChanged { height = it.height.coerceAtLeast(1) }
+            .zIndex(if (dragging) 1f else 0f)
+            .graphicsLayer { translationY = offset },
+        handle,
+    )
 }
 
 /** Past this many rows a [GroupedRows] list is lazy. */

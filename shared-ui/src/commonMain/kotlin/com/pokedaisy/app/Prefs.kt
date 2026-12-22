@@ -1390,6 +1390,11 @@ class Prefs(
         get() = com.pokedaisy.app.companion.FlaggedFeatures.modernLook && p.getBoolean("tab_icons_plain", false)
         set(v) = p.edit().putBoolean("tab_icons_plain", v).apply()
 
+    /** SHOW AS ICONS + NAMES: with [tabIcons], each tab's icon with its name beside it. */
+    var tabIconsNamed: Boolean
+        get() = com.pokedaisy.app.companion.FlaggedFeatures.modernLook && p.getBoolean("tab_icons_named", false)
+        set(v) = p.edit().putBoolean("tab_icons_named", v).apply()
+
     /** The font RETRO wore before VIEW MODERN put on its own (AppViews.set gives it back). */
     var appFontRetro: Int
         get() = p.getInt("app_font_retro", 4)
