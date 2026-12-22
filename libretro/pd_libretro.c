@@ -592,6 +592,9 @@ static void draw_game_fast(void) {
     const int ws = canvasScale; // wide_window's pixels: 1:1 (ZOOM's canvas is shown smaller by the frontend)
     int wx = (CW - (int)wideW * ws) / 2, wy = (CH - (int)wideH * ws) / 2;
     side_bars_fill(wx, wy, (int)wideW, (int)wideH, out565);
+    // The canvas can have shrunk since this view was made (ASPECT to ORIGINAL): only the columns that are on it.
+    const unsigned x0 = wx < 0 ? (unsigned)((-wx + ws - 1) / ws) : 0;
+    const unsigned x1 = wx + (int)wideW * ws > CW ? (unsigned)((CW - wx) / ws) : wideW;
     for (unsigned y = 0; y < wideH; y++) {
       int cy = wy + (int)y * ws;
       if (cy < 0 || cy + ws > CH)
@@ -599,13 +602,13 @@ static void draw_game_fast(void) {
       uint16_t *row = out565 + (size_t)cy * CW + wx;
       const uint32_t *src = wideFrame + (size_t)y * wideW;
       if (ws == 1) {
-        row_to565(row, src, wideW);
+        row_to565(row + x0, src + x0, x1 - x0);
       } else {
-        for (unsigned x = 0; x < wideW; x++)
+        for (unsigned x = x0; x < x1; x++)
           for (int j = 0; j < ws; j++)
             row[x * ws + j] = xbgr_to565(src[x]);
         for (int k = 1; k < ws; k++)
-          memcpy(row + (size_t)k * CW, row, (size_t)wideW * ws * sizeof *row);
+          memcpy(row + (size_t)k * CW + x0 * ws, row + x0 * ws, (size_t)(x1 - x0) * ws * sizeof *row);
       }
     }
     return;
