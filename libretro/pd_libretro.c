@@ -4151,12 +4151,52 @@ static void day_night_tick(void) {
 #define FOLLOW_THREADS 1
 #ifdef _WIN32
 #include <windows.h>
-static HANDLE followThread;
 #else
 #include <pthread.h>
-static pthread_t followThread;
 #endif
-static bool followThreadOn;
+// A thread of the companion's own (the ROMs' scan, the looks' scan): started, then joined once.
+struct bg_thread {
+#ifdef _WIN32
+  HANDLE id;
+#else
+  pthread_t id;
+#endif
+  void (*run)(void);
+  bool on;
+};
+#ifdef _WIN32
+static DWORD WINAPI bg_main(LPVOID arg) {
+  ((struct bg_thread *)arg)->run();
+  return 0;
+}
+#else
+static void *bg_main(void *arg) {
+  ((struct bg_thread *)arg)->run();
+  return NULL;
+}
+#endif
+static bool bg_start(struct bg_thread *t, void (*run)(void)) {
+  t->run = run;
+#ifdef _WIN32
+  t->id = CreateThread(NULL, 0, bg_main, t, 0, NULL);
+  t->on = t->id != NULL;
+#else
+  t->on = pthread_create(&t->id, NULL, bg_main, t) == 0;
+#endif
+  return t->on;
+}
+static void bg_join(struct bg_thread *t) {
+  if (!t->on)
+    return;
+#ifdef _WIN32
+  WaitForSingleObject(t->id, INFINITE);
+  CloseHandle(t->id);
+#else
+  pthread_join(t->id, NULL);
+#endif
+  t->on = false;
+}
+static struct bg_thread followThread;
 static volatile int followScanDone; // the thread's done: the row and the sprite look again
 static bool followOwn;              // this game is a source (its own followers)
 static int followSent = -1;         // the national number whose sprite pk_wide.c has; 0 none, -1 nothing sent yet
@@ -4164,20 +4204,40 @@ static bool followShown;
 static int followFrames;
 
 #ifdef FOLLOW_THREADS
-static bool follow_scanned(const char* list, const char* id) {
-  FILE *f = fopen(list, "r");
-  char line[1200];
-  bool seen = false;
-  while (f && !seen && fgets(line, sizeof line, f)) {
-    line[strcspn(line, "\r\n")] = 0;
-    seen = !strcmp(line, id);
-  }
-  if (f)
-    fclose(f);
-  return seen;
-}
-
 static char followRomsDir[1050]; // the host's ROMs folder (PD_ENV_GET_ROMS_DIR), "" = beside the game only
+
+// The files already read (look/scanned.txt): "4|name|size|time" a line. NULL when there are none.
+static char *follow_list_read(const char *list) {
+  FILE *f = fopen(list, "rb");
+  if (!f)
+    return NULL;
+  fseek(f, 0, SEEK_END);
+  const long n = ftell(f);
+  rewind(f);
+  char *text = n > 0 ? malloc((size_t)n + 1) : NULL;
+  if (text)
+    text[fread(text, 1, (size_t)n, f)] = 0;
+  fclose(f);
+  return text;
+}
+static bool follow_listed(const char *text, const char *id) {
+  const size_t n = strlen(id);
+  for (const char *at = text; at && (at = strstr(at, id)); at += n)
+    if ((at == text || at[-1] == '\n') && (at[n] == '\n' || at[n] == '\r' || !at[n]))
+      return true;
+  return false;
+}
+static void follow_list_add(const char *list, const char *id) {
+  FILE *out = fopen(list, "a");
+  if (out) {
+    fprintf(out, "%s\n", id);
+    fclose(out);
+  }
+}
+static void follow_id(char *id, size_t len, const char *name, const struct stat *st) {
+  // 4: FOLLOWER's sprites as one file a source (files read for less are read once more).
+  snprintf(id, len, "4|%s|%lld|%lld", name, (long long)st->st_size, (long long)st->st_mtime);
+}
 
 // Every source is kept: nothing left to read.
 static bool follow_all_kept(void) {
@@ -4185,12 +4245,25 @@ static bool follow_all_kept(void) {
          pd_look_kept(pdDir) == 0xFFu;
 }
 
-// The GBA ROMs in [folder] (and its folders, [depth] more levels), each read once (by name, size and time).
-static void follow_scan_dir(const char *folder, char sep, const char *list, int depth) {
+// FOLLOWER's sprites, TEXT LOOK's boxes and PLAYER LOOK's heroes of one ROM, those not kept yet.
+static void follow_keep(const uint8_t *rom, size_t size) {
+  if (pd_mon_art_sources(pdDir) < 4)
+    pd_mon_art_keep(rom, size, pdDir);
+  pd_text_look_keep(rom, size, pdDir);
+  if (pd_look_kept(pdDir) != 0xFFu)
+    pd_look_keep_rom(rom, size, pdDir);
+}
+
+// The GBA ROMs in [folder] (and its folders, [depth] more levels), each read once (by name, size and time); true once every
+// source is kept. Everything looked for comes from a game with one of the main games' codes (the hacks keep theirs), so any
+// other game is passed over by its header.
+static bool follow_scan_dir(const char *folder, char sep, const char *list, int depth) {
   char path[2200], id[1300];
   DIR *d = opendir(folder);
+  char *seen = d ? follow_list_read(list) : NULL;
   struct dirent *e;
-  while (d && !pd_romart_stop && (e = readdir(d)) && !follow_all_kept()) {
+  bool all = false;
+  while (d && !all && !pd_romart_stop && (e = readdir(d))) {
     if (e->d_name[0] == '.')
       continue;
     snprintf(path, sizeof path, "%s%c%s", folder, sep, e->d_name);
@@ -4199,7 +4272,7 @@ static void follow_scan_dir(const char *folder, char sep, const char *list, int 
       continue;
     if (S_ISDIR(st.st_mode)) {
       if (depth > 0)
-        follow_scan_dir(path, sep, list, depth - 1);
+        all = follow_scan_dir(path, sep, list, depth - 1);
       continue;
     }
     const char *dot = strrchr(e->d_name, '.');
@@ -4211,45 +4284,38 @@ static void follow_scan_dir(const char *folder, char sep, const char *list, int 
       continue;
     if (!strcmp(path, pdGamePath) || st.st_size < 0x800000 || st.st_size > 0x2000000)
       continue;
-    // 3: FOLLOWER's sprites, TEXT LOOK's boxes and PLAYER LOOK's heroes (files read for less are read once more).
-    snprintf(id, sizeof id, "3|%s|%lld|%lld", e->d_name, (long long)st.st_size, (long long)st.st_mtime);
-    if (follow_scanned(list, id))
+    follow_id(id, sizeof id, e->d_name, &st);
+    if (follow_listed(seen, id))
       continue;
     FILE *f = fopen(path, "rb");
-    uint8_t *bytes = f ? malloc((size_t)st.st_size) : NULL;
-    size_t got = 0, n = 0;
-    while (bytes && !pd_romart_stop && got < (size_t)st.st_size &&
-           (n = fread(bytes + got, 1, (size_t)st.st_size - got < 1u << 20 ? (size_t)st.st_size - got : 1u << 20, f)) > 0)
-      got += n;
-    if (bytes && got == (size_t)st.st_size) {
-      pd_mon_art_keep(bytes, (size_t)st.st_size, pdDir);
-      pd_text_look_keep(bytes, (size_t)st.st_size, pdDir);
-      pd_look_keep_rom(bytes, (size_t)st.st_size, pdDir);
+    char head[0xB0];
+    if (f && fread(head, 1, sizeof head, f) == sizeof head && pd_look_engine(head + 0xAC) != PD_LOOK_NONE) {
+      uint8_t *bytes = malloc((size_t)st.st_size);
+      size_t got = 0, n = 0;
+      rewind(f);
+      while (bytes && !pd_romart_stop && got < (size_t)st.st_size &&
+             (n = fread(bytes + got, 1, (size_t)st.st_size - got < 1u << 20 ? (size_t)st.st_size - got : 1u << 20, f)) > 0)
+        got += n;
+      if (bytes && got == (size_t)st.st_size) {
+        follow_keep(bytes, got);
+        all = follow_all_kept();
+      }
+      free(bytes);
     }
-    free(bytes);
     if (f)
       fclose(f);
     if (pd_romart_stop)
       break; // the game is closing: this file is read again next time
-    FILE *out = fopen(list, "a");
-    if (out) {
-      fprintf(out, "%s\n", id);
-      fclose(out);
-    }
+    follow_list_add(list, id);
   }
+  free(seen);
   if (d)
     closedir(d);
+  return all;
 }
 
-// The GBA ROMs beside the game, then in the host's ROMs folder (four levels down), until all four sources are kept.
-static void *follow_scan(void *arg) {
-  (void)arg;
-  if (followOwn && game.rom)
-    pd_mon_art_keep(game.rom, game.romSize, pdDir);
-  if (game.rom && pd_text_look_host(&game)) // TEXT LOOK's own look of this game, for the other one
-    pd_text_look_keep(game.rom, game.romSize, pdDir);
-  if (game.rom && (pd_look_engine(game.code) != PD_LOOK_NONE || strstr(game.title ? game.title : "", "Heart and Soul")))
-    pd_look_keep_rom(game.rom, game.romSize, pdDir); // PLAYER LOOK: this game's heroes, for the others
+// The game itself, then the GBA ROMs beside it and in the host's ROMs folder (four levels down), until every source is kept.
+static void follow_scan(void) {
   char folder[1050], list[1100];
   snprintf(folder, sizeof folder, "%s", pdGamePath);
   char *slash = strrchr(folder, '/');
@@ -4261,39 +4327,29 @@ static void *follow_scan(void *arg) {
   const char sep = slash ? *slash : '/';
   if (slash)
     *slash = 0;
+  snprintf(list, sizeof list, "%s/look", pdDir);
+  pd_mkdir(list); // for the list, when nothing is found to keep
   snprintf(list, sizeof list, "%s/look/scanned.txt", pdDir);
-  if (slash)
-    follow_scan_dir(folder, sep, list, 0);
-  if (followRomsDir[0] && (!slash || strcmp(followRomsDir, folder)))
+  bool all = follow_all_kept();
+  struct stat st;
+  if (!all && stat(pdGamePath, &st) == 0) {
+    char id[1300];
+    follow_id(id, sizeof id, slash ? slash + 1 : folder, &st);
+    char *seen = follow_list_read(list);
+    if (!follow_listed(seen, id)) {
+      follow_keep(game.rom, game.romSize);
+      if (!pd_romart_stop) {
+        follow_list_add(list, id);
+        all = follow_all_kept();
+      }
+    }
+    free(seen);
+  }
+  if (!all && slash)
+    all = follow_scan_dir(folder, sep, list, 0);
+  if (!all && followRomsDir[0] && (!slash || strcmp(followRomsDir, folder)))
     follow_scan_dir(followRomsDir, sep, list, 4);
   followScanDone = 1;
-  return NULL;
-}
-
-#ifdef _WIN32
-static DWORD WINAPI follow_scan_win(LPVOID arg) {
-  follow_scan(arg);
-  return 0;
-}
-#endif
-
-static bool follow_thread_start(void) {
-#ifdef _WIN32
-  followThread = CreateThread(NULL, 0, follow_scan_win, NULL, 0, NULL);
-  return followThread != NULL;
-#else
-  return pthread_create(&followThread, NULL, follow_scan, NULL) == 0;
-#endif
-}
-
-static void follow_thread_join(void) {
-#ifdef _WIN32
-  WaitForSingleObject(followThread, INFINITE);
-  CloseHandle(followThread);
-  followThread = NULL;
-#else
-  pthread_join(followThread, NULL);
-#endif
 }
 #endif
 
@@ -4405,6 +4461,68 @@ static bool rideShown;
 static bool dressSupported; // PLAYER LOOK / RIDE ON's carts (pd_ride_supported)
 static int lookEngine = PD_LOOK_NONE, lookSent = -1, lookRivalSent = -1, lookRefreshFrames;
 static struct pd_look_scan *lookScan;
+/* A look is built from a pass over the whole ROM (once a game) and the kept art, a second or more on a handheld, and a resume
+ * asks for one whenever a look could be worn: on a thread, the game playing on, the patch put in when it's done. */
+struct look_want { int me, look, rival, vehicle, mons[6], monCount; };
+static struct look_want lookJob;       // what the thread builds
+static struct pd_look_patch lookPatch; // and what came of it
+static bool lookBuilt, lookScanned;
+static volatile bool lookJobEnded;
+static struct bg_thread lookThread;
+static void look_job(void) {
+  const struct look_want w = lookJob;
+  if (!lookScanned)
+    lookScan = pd_look_scan_rom(game.rom, game.romSize);
+  lookScanned = true;
+  if (w.look >= PD_LOOK_MON) {
+    // The Pokémon, the party's others for the palettes a state may hold; no vehicle under a Pokémon (the app's).
+    static uint8_t recs[6][PD_MON_ART_SIZE];
+    const uint8_t *party[6];
+    int np = 0, mine = -1;
+    for (int k = 0; k < w.monCount; k++)
+      if (pd_mon_art_record(pdDir, w.mons[k], recs[k])) {
+        if (PD_LOOK_MON + w.mons[k] == w.look)
+          mine = k;
+        else
+          party[np++] = recs[k];
+      }
+    lookBuilt = mine >= 0 && pd_look_build_mon(lookScan, w.me, recs[mine], party, np, pdDir, &lookPatch);
+  } else {
+    lookBuilt = pd_look_build(lookScan, w.me, w.look, w.rival, w.vehicle, pdDir, &lookPatch);
+  }
+  lookJobEnded = true;
+}
+static void look_patch_drop(void) {
+  if (lookBuilt)
+    pd_look_patch_free(&lookPatch);
+  lookBuilt = false;
+}
+// Whether [w]'s patch is there (lookBuilt, lookPatch: the caller's now); asked again each frame until it is.
+static bool look_ready(const struct look_want *w) {
+  if (lookThread.on) {
+    if (!lookJobEnded)
+      return false;
+    bg_join(&lookThread);
+    if (!memcmp(w, &lookJob, sizeof *w))
+      return true;
+    look_patch_drop(); // changed meanwhile
+  }
+  lookJob = *w;
+  lookJobEnded = false;
+  if (bg_start(&lookThread, look_job))
+    return false;
+  look_job(); // no thread to be had: here
+  return true;
+}
+static void look_job_stop(void) {
+  pd_romart_stop = true;
+  bg_join(&lookThread);
+  pd_romart_stop = false;
+  look_patch_drop();
+  pd_look_scan_free(lookScan);
+  lookScan = NULL;
+  lookScanned = false;
+}
 static struct pd_look_pal lookPals[4];
 static int lookPalCount;
 static uint8_t lookPlayerPal[32];
@@ -4509,8 +4627,7 @@ static void ride_stop(void) {
   rideSentGender = -2;
   rideShown = false;
   host.rideSupported = dressSupported = false;
-  pd_look_scan_free(lookScan);
-  lookScan = NULL;
+  look_job_stop();
   pd_map_head_worn(NULL, NULL);
   lookEngine = PD_LOOK_NONE;
   host.playerLooks = 0;
@@ -4560,34 +4677,19 @@ static void ride_tick(void) {
     if (settings.playerLook == PD_LOOK_MON + host.lookMons[k])
       look = settings.playerLook;
   const int rival = look >= 0 && look < PD_LOOK_CHARS && host.rivalLookSupported && settings.rivalLook ? 1 : 0;
-  if (want != rideSentVehicle || gender != rideSentGender || look != lookSent || rival != lookRivalSent) {
+  // Their own look and the bike needs nothing, unless a look was worn: then its palettes go back.
+  const bool build = me >= 0 && (want || look >= 0 || lookWorn);
+  struct look_want job = {me, look, rival, want, {0}, look >= PD_LOOK_MON ? host.lookMonCount : 0};
+  for (int k = 0; k < job.monCount; k++)
+    job.mons[k] = host.lookMons[k];
+  if ((want != rideSentVehicle || gender != rideSentGender || look != lookSent || rival != lookRivalSent) && (!build || look_ready(&job))) {
     ride_unblock();
     static uint8_t frames[PD_RIDE_SPRITE_BYTES], pal[32];
     int width = 32;
     bool sprite = false;
-    struct pd_look_patch patch;
-    // Their own look and the bike needs nothing, unless a look was worn: then its palettes go back.
-    const bool build = me >= 0 && (want || look >= 0 || lookWorn);
-    if (build && !lookScan)
-      lookScan = pd_look_scan_rom(game.rom, game.romSize);
-    bool built = false;
-    if (build && look >= PD_LOOK_MON) {
-      // The Pokémon, the party's others for the palettes a state may hold; no vehicle under a Pokémon (the app's).
-      static uint8_t recs[6][PD_MON_ART_SIZE];
-      const uint8_t *party[6];
-      int np = 0, mine = -1;
-      for (int k = 0; k < host.lookMonCount; k++)
-        if (pd_mon_art_record(pdDir, host.lookMons[k], recs[k])) {
-          if (PD_LOOK_MON + host.lookMons[k] == look)
-            mine = k;
-          else
-            party[np++] = recs[k];
-        }
-      built = mine >= 0 && pd_look_build_mon(lookScan, me, recs[mine], party, np, pdDir, &patch);
-    } else if (build) {
-      built = pd_look_build(lookScan, me, look, rival, want, pdDir, &patch);
-    }
-    if (built) {
+    if (build && lookBuilt) {
+      struct pd_look_patch patch = lookPatch;
+      lookBuilt = false; // freed below
       bool all = true;
       for (int i = 0; i < patch.n && all; i++) {
         const uint32_t addr = 0x08000000u + patch.blocks[i].off;
@@ -4681,7 +4783,7 @@ static void follower_setup(uint32_t crc) {
   followRomsDir[0] = 0;
   if (realEnv && realEnv(PD_ENV_GET_ROMS_DIR, (void *)&roms) && roms && *roms)
     snprintf(followRomsDir, sizeof followRomsDir, "%s", roms);
-  followThreadOn = follow_thread_start();
+  bg_start(&followThread, follow_scan);
 #endif
 }
 
@@ -4697,10 +4799,8 @@ static void follower_stop(void) {
 #ifdef FOLLOW_THREADS
   // A folder of hundreds of ROMs takes the scan half a minute or more: it stops here, the rest is read in the next game.
   pd_romart_stop = true;
-  if (followThreadOn)
-    follow_thread_join();
+  bg_join(&followThread);
   pd_romart_stop = false;
-  followThreadOn = false;
   if (followSent > 0 || followShown) {
     pk_follower_show(core, 0);
     pk_follower_set(NULL, NULL);
