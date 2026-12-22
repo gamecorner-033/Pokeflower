@@ -150,7 +150,7 @@ internal val SUPPORT_GAMES: List<SupportGame> by lazy { listOf(
     SupportGame("LeafGreen", 1, "yyyyyyymyyyynyyypyyyyypnypyyyyyyyyyyyvyyyyyyynypmnyyyyyvyyyynynyyyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyyyyyyyyyyyyyyyyyyy"),
     SupportGame("Emerald", 1, "yyyyyyymyyyynyyyyyyyyyynyyyyyyyyyyyyyvyyyyyyynyymnyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyyyyyyyyyyyyyyyyyyy"),
     SupportGame("Emerald, MWisBest's RTC + RNG fix", 1, "yyyyyyyyyyyynyyyyyyyyyynyyyyyyyyyyyyyvyyyyyyynvvynyyyyyvyyyyvyvvyyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyyyyyyyyyyyyyyy"),
-    SupportGame("FireRed / Emerald, randomized", 1, "yyyypyymyyyynyyyyyyyyyynyyyyyyyyyyyyyvyyyyyyynvvmnyyyyyvyyyyvyvvyyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyyyyyyyyyyyyyyy"),
+    SupportGame("FireRed / Emerald, randomized", 1, "yyyypyyyyyyynyyyyyyyyyynyyyyyyyyyyyyyvyyyyyyynvvynyyyyyvyyyyvyvvyyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyyyyyyyyyyyyyyy"),
     SupportGame("Ruby", 1, "yyyyyyymyyyynyyypyymyypnypymyyyyyyyppvyyyyyyynvpmnyyyyyyyyyyyyynyyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyyyyyyyyyyyyyyyyyyy"),
     SupportGame("Sapphire", 1, "yyyyyyymyyyynyyypyymyypnypymyyyyyyyppvyyyyyyynvpmnyyyyyyyyyyyyynyyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyyyyyyyyyyyyyyyyyyy"),
     SupportGame("Mystery Dungeon: Red Rescue Team", 1, "ynpanynayyyvnyyynaaaavnnvnaaananvavnnvavavvvvnvvanavnvvvvyvvvavvvnynnnnyyyyyyyyyyyyyyvnyyyyyyyaynnnnnnyynyyvyyyyyyyyyyyyy"),

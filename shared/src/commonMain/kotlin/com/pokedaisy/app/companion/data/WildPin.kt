@@ -227,7 +227,7 @@ object WildPin {
         return Pin(species, group, num, set, unique, ranges.minOf { it.first }, ranges.maxOf { it.last })
     }
 
-    /** The games so far: retail English FireRed rev 1, LeafGreen rev 0 / 1, Emerald and Ruby / Sapphire rev 1 / 2, Royal
+    /** The games so far: retail English FireRed rev 0 / 1, LeafGreen rev 0 / 1, Emerald and Ruby / Sapphire rev 0 / 1 / 2, Royal
      * Sapphire (retail Sapphire's code, its own moved table), Light Platinum+'s later release (retail Ruby rev 0's code,
      * its own moved table of vanilla's shape: played headless), Modern Emerald v3.6 (vanilla's headers, the one its ENCOUNTERS
      * var picks: [GuideTables.wildSetOf]), Monomyth v1.0 / v1.1 (vanilla's 20-byte wild headers and 12
@@ -239,8 +239,12 @@ object WildPin {
             t === GUIDE_TABLES_FIRERED_REV1 || t === GUIDE_TABLES_LEAFGREEN_REV0 || t === GUIDE_TABLES_LEAFGREEN_REV1 ||
             t === GUIDE_TABLES_EMERALD || t === GUIDE_TABLES_MONOMYTH || t === GUIDE_TABLES_MONOMYTH_V1_1 ||
             t === GUIDE_TABLES_RUBY || t === GUIDE_TABLES_SAPPHIRE || t === GUIDE_TABLES_ROYAL_SAPPHIRE ||
-            t === GUIDE_TABLES_MODERN_EMERALD || t === GUIDE_TABLES_LIGHT_PLATINUM_B
+            t === GUIDE_TABLES_MODERN_EMERALD || t === GUIDE_TABLES_LIGHT_PLATINUM_B ||
+            t === GUIDE_TABLES_FIRERED_REV0 || t === rev0Tables("AXVE0") || t === rev0Tables("AXPE0")
         )
+
+    /** English Ruby / Sapphire rev 0's tables: their port configs' own (`port_axve0` / `port_axpe0`), by identity. */
+    private fun rev0Tables(port: String): GuideTables? = RETAIL_PORTS[port]?.invoke()?.guideTables
 
     /** Why PIN can't be tapped now, or null: the NUZLOCKE tracker on, co-op on, or a battle up. An English key (tr() draws it). */
     fun blocked(nuzlocke: Boolean, inBattle: Boolean, coop: Boolean = false): String? = when {

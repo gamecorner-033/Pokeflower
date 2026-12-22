@@ -37,8 +37,7 @@ written here by hand.
 | Crystal Clear (GBC) | 2.5.11, 2.6.0 (4 builds) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | ✅ ⁴⁸ | n/a | — | — | — | — ³⁶ | — |
 | Prism (GBC) | 0.95 build 254 | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
 | Polished Crystal (GBC) | 3.2.0 - 3.2.3 (16 builds) | ◐ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
-| FireRed | USA/Europe rev 1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
-| FireRed | USA/Europe rev 0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
+| FireRed | USA/Europe rev 0 and 1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
 | FireRed | ES | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ⁴⁹ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
 | FireRed | DE / FR / IT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ⁴⁹ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
 | FireRed | JP | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
@@ -50,14 +49,12 @@ written here by hand.
 | Emerald | JP | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
 | Emerald, MWisBest's RTC + RNG fix | 1.0 | ✅ ⁶⁰ | ✅ | ✅ ⁶⁰ | ✅ | ✅ ⁶⁰ | ✅ ³⁴ ⁶⁰ | ✅ | ✅ ⁶⁰ | ✅ | ✅ | ✅ ⁶⁰ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
 | FireRed / Emerald, randomized | FireRed USA/Europe rev 1 | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
-| FireRed / Emerald, randomized | FireRed USA/Europe rev 0 | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | — | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
+| FireRed / Emerald, randomized | FireRed USA/Europe rev 0 | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
 | FireRed / Emerald, randomized | Emerald USA/Europe | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
-| Ruby | USA rev 1 and 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | ✅ ⁶³ |
-| Ruby | USA rev 0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | — |
+| Ruby | USA rev 0, 1 and 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | ✅ ⁶³ |
 | Ruby | ES / DE / FR / IT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
 | Ruby | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
-| Sapphire | USA rev 1 and 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | ✅ ⁶³ |
-| Sapphire | USA rev 0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | — |
+| Sapphire | USA rev 0, 1 and 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | ✅ ⁶³ |
 | Sapphire | ES / DE / FR / IT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
 | Sapphire | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
 | Mystery Dungeon: Red Rescue Team | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
@@ -1561,12 +1558,17 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     guarded by the file's bytes' CRC32. One pin at a time. It goes out on the frame a battle starts with
     gBattleTypeFlags' TRAINER clear, on another map, on UNPIN, when NUZLOCKE goes on or co-op starts for the game (PIN is
     greyed in both), and with its core; RetroAchievements stay paused until that wild battle ends. Offered by the running GUIDE tables
-    (`WildPin.offered`): retail English FireRed rev 1, LeafGreen rev 0 / 1 and Emerald, so their randomized builds too
+    (`WildPin.offered`): retail English FireRed rev 0 / 1, LeafGreen rev 0 / 1 and Emerald, so their randomized builds too
     (the ROM's own species), and Monomyth v1.0 / v1.1 (vanilla's wild headers; every v1.1 water / rock smash / fishing
     table checked: 93 / 39 / 87, all valid 5 / 5 / 10 slots, like retail Emerald's 55 / 6 / 53; not v1.2 yet), English Ruby /
     Sapphire rev 1 / 2 and Royal Sapphire (2026-12-06: Sapphire rev 1's Route 101 grass gave ZIGZAGOON Lv2 unpinned and
     POOCHYENA Lv3 pinned, Royal Sapphire's Slateport grass SUNKERN Lv14 unpinned and SPEAROW, its 1% slot, Lv14 pinned;
-    Ruby rev 1 / 2 share the code and table shapes, not run; rev 0 and the other languages are port copies, left off). Headless:
+    Ruby rev 1 / 2 share the code and table shapes, not run), English FireRed rev 0 and Ruby / Sapphire rev 0 (2026-12-21: their
+    own tables, `GUIDE_TABLES_FIRERED_REV0` and the `port_axve0` / `port_axpe0` configs' by identity; a collected save of each
+    game warped onto the grass, Route 1 gave PIDGEY Lv3 unpinned and RATTATA Lv2 pinned, Route 101 WURMPLE Lv2 unpinned and
+    POOCHYENA Lv3 pinned in both; FireRed rev 0's randomized build reads on the same config and should behave as plain rev 0 does (the randomizer
+    rewrites the slot tables in place and leaves this code alone), not played on its own ROM; the
+    other languages are port copies, left off). Headless:
     mgba_dump `romblocks` takes `WildPin.Pin.toText()`'s line.
     On the DS (2026-12-13): English Black, White, Black 2 and White 2 (US / Europe) on every DS core (`WildPin.dsOffered`, `dsPin`), grass,
     surfing and fishing. No ROM block: the zone's encounter table is in RAM (the GameData's event data + 0x38: 8 rate bytes, then 56
