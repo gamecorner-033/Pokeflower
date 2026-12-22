@@ -276,6 +276,12 @@ class Gen5GameData(
         p(species)?.let { r -> listOf(r[0x18].toInt() and 0xFF, r[0x19].toInt() and 0xFF).filter { it != 0 }.distinct() }.orEmpty().ifEmpty { listOf(0) }
     override fun genderRatio(species: Int): Int = p(species)?.let { it[0x12].toInt() and 0xFF } ?: 127
     override fun baseStats(species: Int): IntArray = p(species)?.let { r -> IntArray(6) { r[it].toInt() and 0xFF } } ?: IntArray(6)
+    /** As [Gen4GameData.stats]: a form's own base stats (a Therian form's, Kyurem's). */
+    override fun stats(mon: SaveMon, level: Int): IntArray {
+        val form = (mon as? Gen5BoxMon)?.form ?: 0
+        val id = formSpecies?.takeIf { form != 0 }?.invoke(mon.species, form)?.takeIf { it != mon.species && p(it) != null } ?: mon.species
+        return stats(id, level, mon.ivs, mon.evs, mon.nature)
+    }
     override fun expForLevel(species: Int, level: Int): Long {
         val rate = p(species)?.let { it[0x15].toInt() and 0xFF }?.takeIf { it in gen3ExperienceTables.indices } ?: 0
         return gen3ExperienceTables[rate][level.coerceIn(1, 100)].toLong()
