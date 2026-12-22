@@ -21,6 +21,7 @@ data class DexNavStatus(
     val routeTimeOfDay: Int = 1, // 0=Morning, 1=Day, 2=Night
     val scanResult: Int = 0,     // 0=idle, 1=spawned, 2=no tile nearby, 3=not on route/ToD
     val scanSeq: Int = 0,
+    val romVersion: Int = 0,     // HGR_ROM_VERSION (e.g. 970 = v9.7, 0 = pre-9.7)
 ) {
     /** Effective shiny odds denominator based on HG Reloaded SHINY_ODDS (256/65536) + chain boost. */
     val effectiveShinyOddsDenom: Int
@@ -59,6 +60,20 @@ object OnlineDexNavBridge {
     private const val PFD_MAGIC = 0x50464431L // "PFD1"
     private const val PFD_VERSION = 2
     private const val PFD_SIZE = 0x40 // 64 bytes
+
+    /** Latest released HeartGold Reloaded ROM version code (major*100 + minor*10 + patch; 970 = v9.7). */
+    const val LATEST_HGR_ROM_VERSION = 970
+
+    fun formatRomVersion(code: Int): String {
+        if (code <= 0) return "9.6 or older"
+        val major = code / 100
+        val minor = (code / 10) % 10
+        val patch = code % 10
+        return if (patch == 0) "$major.$minor" else "$major.$minor.$patch"
+    }
+
+    fun isRomUpdateRecommended(detectedCode: Int, latestCode: Int = LATEST_HGR_ROM_VERSION): Boolean =
+        detectedCode in 0 until latestCode
 
     private fun putLe32(buf: ByteArray, off: Int, v: Long) {
         buf[off] = (v and 0xFF).toByte()
@@ -138,6 +153,7 @@ object OnlineDexNavBridge {
         val shinySp = if (buf.size >= 0x3C) getLe16(buf, 0x3A) else 0
         val scanResult = if (buf.size >= 0x3D) (buf[0x3C].toInt() and 0xFF) else 0
         val scanSeq = if (buf.size >= 0x3E) (buf[0x3D].toInt() and 0xFF) else 0
+        val romVersion = if (buf.size >= 0x40) getLe16(buf, 0x3E) else 0
 
         return DexNavStatus(
             active = (buf[0x05].toInt() and 0xFF) != 0,
@@ -157,6 +173,7 @@ object OnlineDexNavBridge {
             routeTimeOfDay = tod,
             scanResult = scanResult,
             scanSeq = scanSeq,
+            romVersion = romVersion,
         )
     }
 }

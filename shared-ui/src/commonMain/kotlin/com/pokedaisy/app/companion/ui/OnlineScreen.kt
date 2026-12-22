@@ -54,6 +54,7 @@ import com.pokedaisy.app.companion.HubTradeRoom
 import com.pokedaisy.app.companion.ItemUse
 import com.pokedaisy.app.companion.OnlineBattleBridge
 import com.pokedaisy.app.companion.OnlineBattlePhase
+import com.pokedaisy.app.companion.OnlineDexNavBridge
 import com.pokedaisy.app.companion.OnlineHubClient
 import com.pokedaisy.app.companion.badgeDefsForGame
 import com.pokedaisy.app.companion.data.BoundlessBlack2
@@ -359,6 +360,16 @@ fun OnlineScreen(
     var notice by remember { mutableStateOf<String?>(null) }
     var offlineError by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
+    var detectedHgrRomVer by remember(myGameId) { mutableIntStateOf(-1) }
+    var romBannerDismissed by remember(myGameId) { mutableStateOf(false) }
+
+    // Detect HeartGold Reloaded ROM version from PFD1 mailbox so PokeFlower can recommend ROM updates
+    LaunchedEffect(itemUse, myGameId) {
+        val use = itemUse ?: return@LaunchedEffect
+        if (HubGameId.isGen5(myGameId) || !use.canOnlineBattle()) return@LaunchedEffect
+        val st = OnlineDexNavBridge.readStatus(use)
+        detectedHgrRomVer = st?.romVersion ?: 0
+    }
 
     fun showNotice(msg: String) {
         notice = msg
@@ -856,12 +867,40 @@ fun OnlineScreen(
     }
 
     Column(modifier.fillMaxSize()) {
-        val onlineStr = health?.let { "${it.onlineCount} ONLINE" } ?: if (offlineError != null) "OFFLINE" else "..."
+        val latestRomVer = health?.latestHgrRomVersion ?: OnlineDexNavBridge.LATEST_HGR_ROM_VERSION
+        val romLabel = if (!HubGameId.isGen5(myGameId) && detectedHgrRomVer >= latestRomVer) {
+            " · v${OnlineDexNavBridge.formatRomVersion(detectedHgrRomVer)}"
+        } else ""
+        val onlineStr = (health?.let { "${it.onlineCount} ONLINE" } ?: if (offlineError != null) "OFFLINE" else "...") + romLabel
         OptionTitleWindow(
             title = "ONLINE HUB",
             m = m,
             trailing = onlineStr,
         )
+        if (!romBannerDismissed && !HubGameId.isGen5(myGameId) && detectedHgrRomVer >= 0 &&
+            OnlineDexNavBridge.isRomUpdateRecommended(detectedHgrRomVer, latestRomVer)
+        ) {
+            Spacer(Modifier.height(m.u * 2))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(m.u * 2))
+                    .background(OptionColors.rowSelected)
+                    .padding(horizontal = m.u * 4, vertical = m.u * 2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GbaText(
+                    "ROM UPDATE AVAILABLE: HeartGold Reloaded v${OnlineDexNavBridge.formatRomVersion(latestRomVer)} (you have v${OnlineDexNavBridge.formatRomVersion(detectedHgrRomVer)}) — update recommended!",
+                    OptionColors.value,
+                    OptionColors.valueShadow,
+                    small,
+                    Modifier.weight(1f),
+                    maxLines = 2,
+                )
+                Spacer(Modifier.width(m.u * 3))
+                OptionButton("OK", small, onClick = { romBannerDismissed = true })
+            }
+        }
         Spacer(Modifier.height(m.u * 3))
 
         // Sub-navigation bar matching PokeFlower's OPTION buttons

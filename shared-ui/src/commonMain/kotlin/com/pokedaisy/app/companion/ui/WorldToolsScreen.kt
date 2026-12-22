@@ -154,6 +154,7 @@ fun WorldToolsScreen(
     var dexNavSpeciesId by remember { mutableIntStateOf(16) }
     var notice by remember { mutableStateOf<String?>(null) }
     var scanning by remember { mutableStateOf(false) }
+    var romUpdateDismissed by remember { mutableStateOf(false) }
 
     // Always poll PFD1 DexNav mailbox locally (works 100% OFFLINE — pure emulator RAM bridge!)
     LaunchedEffect(itemUse, canBridge) {
@@ -197,11 +198,41 @@ fun WorldToolsScreen(
 
     Column(modifier.fillMaxSize()) {
         val locName = snapshot.location.mapSecName.ifBlank { "WORLD TOOLS" }.uppercase()
+        val romVer = dexNavStatus?.romVersion ?: -1
+        val verTag = if (romVer >= OnlineDexNavBridge.LATEST_HGR_ROM_VERSION) {
+            "HGR v${OnlineDexNavBridge.formatRomVersion(romVer)}"
+        } else {
+            locName.take(14)
+        }
         OptionTitleWindow(
             title = "WORLD TOOLS",
             m = m,
-            trailing = if (owJoined) "MP LIVE ($owNearbyCount)" else locName.take(14),
+            trailing = if (owJoined) "MP LIVE ($owNearbyCount)" else verTag,
         )
+        if (!romUpdateDismissed && canBridge && dexNavStatus != null &&
+            OnlineDexNavBridge.isRomUpdateRecommended(romVer)
+        ) {
+            Spacer(Modifier.height(m.u * 2))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(m.u * 2))
+                    .background(OptionColors.rowSelected)
+                    .padding(horizontal = m.u * 4, vertical = m.u * 2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GbaText(
+                    "ROM UPDATE RECOMMENDED: HeartGold Reloaded v${OnlineDexNavBridge.formatRomVersion(OnlineDexNavBridge.LATEST_HGR_ROM_VERSION)} is available (detected v${OnlineDexNavBridge.formatRomVersion(romVer)}).",
+                    OptionColors.value,
+                    OptionColors.valueShadow,
+                    small,
+                    Modifier.weight(1f),
+                    maxLines = 2,
+                )
+                Spacer(Modifier.width(m.u * 3))
+                OptionButton("OK", small, onClick = { romUpdateDismissed = true })
+            }
+        }
         Spacer(Modifier.height(m.u * 3))
 
         Row(

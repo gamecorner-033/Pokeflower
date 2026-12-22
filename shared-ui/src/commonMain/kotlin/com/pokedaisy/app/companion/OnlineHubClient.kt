@@ -257,6 +257,7 @@ data class HubHealth(
     val gtsOpen: Int,
     val wonderPool: Int,
     val activeTradeRooms: Int,
+    val latestHgrRomVersion: Int = OnlineDexNavBridge.LATEST_HGR_ROM_VERSION,
 )
 
 data class HubBattleSession(
@@ -426,12 +427,14 @@ object OnlineHubClient {
 
     suspend fun health(): HubHealth {
         val o = getJson("/api/v1/health")
+        val serverRomVer = o.int("latest_hgr_rom_version")
         return HubHealth(
             onlineCount = o.int("online_count"),
             totalTrainers = o.int("total_trainers"),
             gtsOpen = o.int("gts_open"),
             wonderPool = o.int("wonder_pool"),
             activeTradeRooms = o.int("active_trade_rooms"),
+            latestHgrRomVersion = if (serverRomVer > 0) serverRomVer else OnlineDexNavBridge.LATEST_HGR_ROM_VERSION,
         )
     }
 
