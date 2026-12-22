@@ -32,7 +32,7 @@ What each button does:
 Elite Redux has no bag in its battle menu, so there the tab shows `RUN` and `POKéMON` side by side under `FIGHT`, with no `BAG`.
 
 > [!NOTE]
-> The touch buttons work in FireRed and Emerald and a growing list of hacks, in single battles. In double battles they work in the DS games and the original GBA games (see [Double battles](#double-battles)). In other games, and in other games' double battles, use your controls as usual: `INFO` and `SUGGESTIONS` still work. The [Supported games](supported-games.md) page lists what each game has.
+> The touch buttons work in FireRed and Emerald and a growing list of hacks, in single battles. In double battles they work in the DS games, the original GBA games and a few ROM hacks (see [Double battles](#double-battles)). In other games, and in other games' double battles, use your controls as usual: `INFO` and `SUGGESTIONS` still work. The [Supported games](supported-games.md) page lists what each game has.
 
 ### Double battles
 
@@ -42,7 +42,9 @@ After you pick a move, the tab shows the game's own choice of who to hit: the tw
 
 In HeartGold and SoulSilver on Android, `POKéMON` opens your team on the tab in a double battle too, for either of your two: both that are out are tagged `OUT`, and on the second one's turn the Pokémon the first is switching to can't be picked either. With a partner battling beside you, it opens the game's own party screen. In the other games, and on other devices, `POKéMON` opens the game's own party screen in a double battle, so pick who comes in there. In Black, White, Black 2 and White 2, triple battles, rotation battles and battles with a partner beside you stay on the game's own menu.
 
-In the original FireRed, LeafGreen, Ruby, Sapphire and Emerald, in every language and in their randomized versions, the buttons work in a double battle the same way. On the second Pokémon's turn `RUN` becomes `BACK`, as on the DS. A move that needs a target opens the same choice of who to hit, with both foes and your partner lit, since the game lets a move like that reach any of them. A move that hits more than one at once needs no choice there, so the game goes straight on. `POKéMON` works as it does in a single battle. ROM hacks keep their own menus in a double battle for now.
+In the original FireRed, LeafGreen, Ruby, Sapphire and Emerald, in every language and in their randomized versions, the buttons work in a double battle the same way. On the second Pokémon's turn `RUN` becomes `BACK`, as on the DS. A move that needs a target opens the same choice of who to hit, with both foes and your partner lit, since the game lets a move like that reach any of them. A move that hits more than one at once needs no choice there, so the game goes straight on, and a move that can also be aimed at the Pokémon using it lights that one too. `POKéMON` works as it does in a single battle.
+
+A few ROM hacks work the same way in a double battle: both releases of Light Platinum+, Royal Sapphire, Elysium Part B, FireRed & LeafGreen+ and Rhythm 1.7.1. In Rhythm a move that can also be aimed at its user only lets you pick between your own two, as that game does. Other ROM hacks keep their own menus in a double battle for now.
 
 On the GBA and the DS alike, each move card grades the move against both foes, one short tag each: the first letters of each foe's name and how hard it hits (`CRAG ½x`, `MOTH 2x`).
 

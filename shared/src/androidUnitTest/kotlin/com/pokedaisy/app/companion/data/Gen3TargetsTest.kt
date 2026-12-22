@@ -35,4 +35,20 @@ class Gen3TargetsTest {
         assertEquals(TargetScreen(1, listOf(TARGET_FOE_RIGHT, TARGET_PLAYER_RIGHT), false), gen3TargetScreen(1, 0, players, one))
         assertEquals(-1, gen3TargetBattler(TARGET_FOE_LEFT, players, one))
     }
+
+    /** A move that may also hit its user (target bit 2): retail's cursor visits every battler, the one choosing too. */
+    @Test
+    fun theUserTooOnRetail() {
+        assertEquals(TargetScreen(102, listOf(0, 1, 2, 3), false),
+            gen3TargetScreen(102, 0, players, foes, Gen3TargetRule.RETAIL, GEN3_MOVE_TARGET_USER_OR_SELECTED))
+    }
+
+    /** CFRU's own handler: an ordinary move as retail, a may-hit-the-user one only the player's own two (Rhythm, headless). */
+    @Test
+    fun cfruKeepsAUserMoveOnItsOwnSide() {
+        assertEquals(TargetScreen(44, listOf(TARGET_FOE_LEFT, TARGET_FOE_RIGHT, TARGET_PLAYER_RIGHT), false),
+            gen3TargetScreen(44, 0, players, foes, Gen3TargetRule.CFRU, 0))
+        assertEquals(TargetScreen(483, listOf(TARGET_PLAYER_LEFT, TARGET_PLAYER_RIGHT), false),
+            gen3TargetScreen(483, 2, players, foes, Gen3TargetRule.CFRU, GEN3_MOVE_TARGET_USER_OR_SELECTED))
+    }
 }

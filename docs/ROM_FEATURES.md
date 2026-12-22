@@ -2801,13 +2801,15 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
 140. Battle buttons in GBA double battles (2026-12-21): the DS doubles' interface (`BattleInput.doubles` / `targetScreen` /
     `selectTarget`, the shared `TargetPicker`) on the original GBA games: retail FireRed, LeafGreen, Ruby, Sapphire and
     Emerald, every language and their randomized builds (`retailRom`) whose battle buttons carry action / move cursors and
-    a target handler (`knownCursorAddrs` + `handleInputChooseTarget`; the hacks stay off, their engines may offer other
-    boxes). The target screen's cursor (gMultiUsePlayerCursor) is found in the
+    a target handler (`knownCursorAddrs` + `handleInputChooseTarget`), and the hacks played headless in a double
+    (`gen3DoublesRuleFor`, by config identity: the rest stay off, their engines may offer other boxes). The target screen's cursor (gMultiUsePlayerCursor) is found in the
     handler's own literal pool (`TargetCursor.find`: the IWRAM word it loads most, 5+ times and twice the next; Emerald
     0x03005D74, FireRed rev 1 0x03004FF4, Ruby / Sapphire rev 1 0x03004344, as the decomps' symbols; every retail cart here
-    finds one). The original games open that screen only for a move with one target and let it reach every battler but the
-    chooser, so `gen3TargetScreen` lights both foes and the partner, never together, with no move data read (a spread move's
-    pick goes straight on). A box is steered with RIGHT until the cursor reads its battler, then A (one it can't reach in 6
+    finds one; a config's `targetCursor` names it where gcc's code doesn't load it plainly). The original games open that screen
+    only for a move with one target and let it reach every battler but the chooser, the chooser too for a move that may hit
+    its user (gBattleMoves' target byte, +6, bit 2: the table found from the handler's pool word whose second record is
+    POUND's, `TargetCursor.moveTable`), so `gen3TargetScreen` lights both foes and the partner (and the user then), never
+    together (a spread move's pick goes straight on). A box is steered with RIGHT until the cursor reads its battler, then A (one it can't reach in 6
     presses is left to the player); on the second battler's action menu RUN is BACK (B: the game's cancel to the first).
     POKéMON keeps the companion's party list (the game's switch works in a double, headless on Emerald). Checked headless,
     the save's own team each time: Emerald (TATE&LIZA, `emerald_double_battle` / `emerald_double_target` fixtures, cursor
@@ -2815,3 +2817,15 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     `firered_double_target.txt`: 1 -> 2 -> 3 from battler 0, RIGHT, RIGHT + A and the foe on the left fainted; B on
     battler 2's menu back to battler 0's) and Sapphire rev 1 (TATE&LIZA, `sapphire_double_target.txt`: the move aimed at
     battler 3, the game naming that foe). LeafGreen, Ruby, the other revisions and languages run the same code, unplayed.
+    The hacks (2026-12-21; `HackDoublesTest` over each one's `*_double_target` fixture, stopped at battler 0's target
+    screen: the sampler hands out the handler and rule, the cursor on battler 1): on retail's handler (`Gen3TargetRule.RETAIL`)
+    Light Platinum+ and its 2026-07-25 update (Ruby rev 0's code, DEZ & LUKE: A on battler 3 hit it), the Sapphire hack in
+    note 99 (GABBY & TY: battler 3 fainted, battler 1 untouched), Elysium Part B and FireRed & LeafGreen+ (FireRed rev 0's,
+    on a retail FireRed save: JIM & LARA, ELI & ANNE, battler 3 fainted; on Elysium a may-hit-the-user move walked all four);
+    on CFRU's own handler (`Gen3TargetRule.CFRU`, 0x0947D6ED, FireRed's cursor named by the config) Rhythm v1.7.1 (Nina &
+    Josh: battler 3 hit; a one-target move walks the three others, a may-hit-the-user one only battlers 0 and 2, starting on
+    the user; the other target kinds open no screen). Every one: RIGHT walks 1 -> 2 -> 3 -> 1, B on battler 2's action menu
+    back to battler 0's. Left off: Elysium Part A (no save of its own takes it past its intro), Pisces and R.O.W.E. (cursor
+    found, no save here), the gcc / expansion builds whose handler keeps the cursor in a register (Unbound, Amethyst,
+    Heart and Soul, Modern Emerald, Gen 3 Evolved, Emerald Ex, SoulGold, Ceruleum; their engines also offer other boxes,
+    unplayed), the games without battle cursors, and Ghost Grey (blocked).

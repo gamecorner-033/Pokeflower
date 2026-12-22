@@ -82,32 +82,45 @@ class GameBattleInput(
             BattleInputController.CursorAddrs(action, move,
                 if (snapshot.game == GameKind.ELITE_REDUX) BattleInputController.MenuCells.ELITE_REDUX
                 else BattleInputController.MenuCells.GEN3,
-                target = targetCursor(telemetry.knownTargetHandler()))
+                target = targetCursor(telemetry.knownDoubles()))
         }
         controller.doubles = snapshot.isDoubleBattle
         controller.switchAddrs = battleSwitchAddrsFor(telemetry, snapshot.game, romCode, romRev)
     }
 
-    // The target cursor, found once per handler (the ROM's code: TargetCursor).
-    private var targetFor = 0L
+    // The target cursor and the move table, found once per handler (the ROM's code: TargetCursor), and the engine's rule.
+    private var targetFor: Gen3Doubles? = null
     private var targetAt = 0L
-    private fun targetCursor(handler: Long?): Long {
-        val h = handler ?: return 0L
-        if (h != targetFor) {
-            targetFor = h
-            targetAt = com.pokedaisy.app.companion.data.TargetCursor.find(h) { addr, size ->
-                runCatching { reader.readCoreMemory(addr, size) }.getOrNull()
-            } ?: 0L
+    private var movesAt = 0L
+    private var rule = Gen3TargetRule.RETAIL
+    private fun targetCursor(doubles: Gen3Doubles?): Long {
+        val d = doubles ?: return 0L
+        if (d != targetFor) {
+            targetFor = d
+            rule = d.rule
+            val read = { addr: Long, size: Int -> runCatching { reader.readCoreMemory(addr, size) }.getOrNull() }
+            targetAt = d.cursor.takeIf { it != 0L } ?: TargetCursor.find(d.handler, read) ?: 0L
+            movesAt = TargetCursor.moveTable(d.handler, read) ?: 0L
+            // A hack's rule goes by its moves' target bytes: without the table its screen isn't known, so it keeps the game's.
+            if (movesAt == 0L && d.rule != Gen3TargetRule.RETAIL) targetAt = 0L
         }
         return targetAt
     }
 
-    /** A Gen 3 double battle's buttons: the game's target cursor was found ([BattleInputController.playsDoubles], retail carts:
-     * [TelemetrySampler.knownTargetHandler]), so its target screen is picked on the companion ([selectTarget]). */
+    /** [move]'s target byte in the game's move table ([TargetCursor.moveTable]), 0 (one target) where it isn't read. */
+    private fun moveTarget(move: Int): Int {
+        if (movesAt == 0L || move <= 0) return 0
+        val at = movesAt + move.toLong() * TargetCursor.MOVE_RECORD +
+            TargetCursor.MOVE_TARGET_OFF
+        return runCatching { reader.readCoreMemory(at, 1)[0].toInt() and 0xFF }.getOrDefault(0)
+    }
+
+    /** A Gen 3 double battle's buttons: the game's target cursor was found ([BattleInputController.playsDoubles], retail carts
+     * and the hacks proven: [TelemetrySampler.knownDoubles]), so its target screen is picked on the companion ([selectTarget]). */
     override val doubles get() = controller.playsDoubles
 
     /** The Gen 3 target screen up now: the asking Pokémon's move in the cell the game's move cursor holds, and the boxes the
-     * game's cursor can reach ([gen3TargetScreen]). */
+     * game's cursor can reach for it on this engine ([gen3TargetScreen]: the move's target byte, the engine's rule). */
     override val targetScreen: TargetScreen?
         get() {
             if (!doubles) return null
@@ -117,7 +130,7 @@ class GameBattleInput(
             val s = telemetry.snapshot.value
             val mon = s.battlePlayer.getOrNull(s.battlePlayerIds.indexOf(battler)) ?: return null
             val move = mon.moves.getOrNull(cell)?.id ?: return null
-            return gen3TargetScreen(move, battler, s.battlePlayerIds, s.battleOpponentIds)
+            return gen3TargetScreen(move, battler, s.battlePlayerIds, s.battleOpponentIds, rule, moveTarget(move))
         }
 
     /** The target screen's box [box]: steered there on the game's own cursor and taken ([BattleInputController.selectTarget]). */

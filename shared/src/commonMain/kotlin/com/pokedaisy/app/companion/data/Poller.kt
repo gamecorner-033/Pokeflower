@@ -1370,14 +1370,17 @@ class TelemetrySampler {
                 ?.takeIf { ramVerified && beMatch == null && it.actionCursor != 0L && it.moveCursor != 0L }
                 ?.let { it.actionCursor to it.moveCursor }
 
-    /** The target screen's handler (HandleInputChooseTarget) the battle state is read by, where [knownCursorAddrs] are
-     * known: [TargetCursor] finds a double battle's target cursor through it. Retail carts only ([retailRom], every language,
-     * randomized ones too): their engine opens the target screen for a one-target move alone and lets it pick either foe or
-     * the partner ([gen3TargetScreen]); a hack's engine may light other boxes (the expansion's partner-only and
-     * user-or-partner moves), unchecked. */
-    val knownTargetHandler: Long?
-        get() = knownCursorAddrs?.let { (if (kind == GameKind.UNBOUND) nativeCfg ?: NATIVE_UNBOUND else nativeCfg)?.handleInputChooseTarget }
-            ?.takeIf { it != 0L && retailRom }
+    /** What a double battle's buttons need ([Gen3Doubles]: the target screen's handler, its engine's rule and, where its code
+     * doesn't show it, the target cursor), where [knownCursorAddrs] are known: retail carts ([retailRom], every language,
+     * randomized ones too) on the original games' rule, and the hacks proven headless on their own engines' rules
+     * ([gen3DoublesRuleFor]); any other hack's engine may light other boxes, unchecked. */
+    val knownDoubles: Gen3Doubles?
+        get() {
+            if (knownCursorAddrs == null) return null
+            val cfg = nativeCfg?.takeIf { it.handleInputChooseTarget != 0L } ?: return null
+            val rule = if (retailRom) Gen3TargetRule.RETAIL else gen3DoublesRuleFor(cfg) ?: return null
+            return Gen3Doubles(cfg.handleInputChooseTarget, rule, cfg.targetCursor)
+        }
 
     /** The game kit the running game is read with ([useKit]), or null. */
     val readsKit: com.pokedaisy.app.companion.kits.GameKit?
