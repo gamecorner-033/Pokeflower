@@ -12,7 +12,7 @@ class GameBattleInput(
     private val romCode: String?,
     private val romRev: Int,
     input: ScriptInput? = null,
-    reader: MemoryReader = InProcessReader,
+    private val reader: MemoryReader = InProcessReader,
     writer: ((Long, ByteArray) -> Boolean)? = null,
     /** Calls a game function between frames (LAST BALL: [BattleInputController.throwBall]); null = no throws. */
     caller: ((fn: Long, a0: Int, a1: Int, a2: Int, a3: Int) -> Long)? = null,
@@ -81,12 +81,59 @@ class GameBattleInput(
         controller.cursorAddrs = telemetry.knownCursorAddrs()?.let { (action, move) ->
             BattleInputController.CursorAddrs(action, move,
                 if (snapshot.game == GameKind.ELITE_REDUX) BattleInputController.MenuCells.ELITE_REDUX
-                else BattleInputController.MenuCells.GEN3)
+                else BattleInputController.MenuCells.GEN3,
+                target = targetCursor(telemetry.knownTargetHandler()))
         }
+        controller.doubles = snapshot.isDoubleBattle
         controller.switchAddrs = battleSwitchAddrsFor(telemetry, snapshot.game, romCode, romRev)
     }
 
-    override fun selectAction(actionIndex: Int) = controller.selectAction(actionIndex)
+    // The target cursor, found once per handler (the ROM's code: TargetCursor).
+    private var targetFor = 0L
+    private var targetAt = 0L
+    private fun targetCursor(handler: Long?): Long {
+        val h = handler ?: return 0L
+        if (h != targetFor) {
+            targetFor = h
+            targetAt = com.pokedaisy.app.companion.data.TargetCursor.find(h) { addr, size ->
+                runCatching { reader.readCoreMemory(addr, size) }.getOrNull()
+            } ?: 0L
+        }
+        return targetAt
+    }
+
+    /** A Gen 3 double battle's buttons: the game's target cursor was found ([BattleInputController.playsDoubles], retail carts:
+     * [TelemetrySampler.knownTargetHandler]), so its target screen is picked on the companion ([selectTarget]). */
+    override val doubles get() = controller.playsDoubles
+
+    /** The Gen 3 target screen up now: the asking Pokémon's move in the cell the game's move cursor holds, and the boxes the
+     * game's cursor can reach ([gen3TargetScreen]). */
+    override val targetScreen: TargetScreen?
+        get() {
+            if (!doubles) return null
+            val cell = controller.targetMove
+            val battler = controller.targetBattler
+            if (cell < 0 || battler < 0) return null
+            val s = telemetry.snapshot.value
+            val mon = s.battlePlayer.getOrNull(s.battlePlayerIds.indexOf(battler)) ?: return null
+            val move = mon.moves.getOrNull(cell)?.id ?: return null
+            return gen3TargetScreen(move, battler, s.battlePlayerIds, s.battleOpponentIds)
+        }
+
+    /** The target screen's box [box]: steered there on the game's own cursor and taken ([BattleInputController.selectTarget]). */
+    override fun selectTarget(box: Int) {
+        if (targetScreen?.boxes?.contains(box) != true) return   // only a box the game's cursor can reach
+        val s = telemetry.snapshot.value
+        gen3TargetBattler(box, s.battlePlayerIds, s.battleOpponentIds).takeIf { it >= 0 }?.let(controller::selectTarget)
+    }
+    /** A double battle's second Pokémon choosing: its RUN is the companion's BACK (the buttons label it so), which is the
+     * game's B there - back to the first one's command (headless on retail Emerald; RUN would only be refused in a trainer's
+     * battle). */
+    override fun selectAction(actionIndex: Int) {
+        val s = telemetry.snapshot.value
+        if (actionIndex == 3 && doubles && s.isDoubleBattle && s.battleActiveBattler == BATTLE_POS_PLAYER_RIGHT) controller.back()
+        else controller.selectAction(actionIndex)
+    }
     override fun selectMove(moveIndex: Int) = controller.selectMove(moveIndex)
     override fun back() = controller.back()
     override fun switchTo(personality: Long) = controller.switchTo(personality)

@@ -659,13 +659,15 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             n3ds?.let { it.battleTaps.back(); return }
             if (::engine.isInitialized) engine.battleBack()
         }
-        // Where the DS game's target screen is mapped (NdsBattleTaps.Layout.targets); the GBA and 3DS games' isn't yet.
-        override val doubles get() = n3ds == null && romIsNds && ::engine.isInitialized && engine.dsTargetsMapped
+        // Where the DS game's target screen is mapped (NdsBattleTaps.Layout.targets) or the GBA game's target cursor was found
+        // (GameBattleInput.doubles); the 3DS games' isn't yet.
+        override val doubles get() = n3ds == null && ::engine.isInitialized && if (romIsNds) engine.dsTargetsMapped else engine.gbaDoubles
         override fun selectTarget(box: Int) {
             closeCompanionWindow()
-            if (::engine.isInitialized) engine.battleDsSelectTarget(box)
+            if (!::engine.isInitialized) return
+            if (romIsNds) engine.battleDsSelectTarget(box) else engine.battleGbaSelectTarget(box)
         }
-        override val targetScreen get() = if (doubles) telemetry.targetScreen() else null
+        override val targetScreen get() = if (!doubles) null else if (romIsNds) telemetry.targetScreen() else engine.gbaTargetScreen
         override val canSwitch get() = n3ds?.canSwitch ?: (::engine.isInitialized && (engine.battleSwitchAddrs != null || dsSwitchWorks()))
         override val lastBall get() = if (::engine.isInitialized) engine.playback.lastBall?.current else null
         override fun throwBall() { if (::engine.isInitialized) engine.playback.lastBall?.throwBall() }

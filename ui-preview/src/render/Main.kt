@@ -1046,6 +1046,18 @@ fun focusDouble(asking: Int, targeting: Boolean = false): SnapshotView {
 fun targetDouble(all: Boolean) = com.pokedaisy.app.companion.data.TargetScreen(
     trainerBattle(BATTLE_INPUT_ACTION_SELECT).party[0].moves.first { it.power > 0 }.id, listOf(0, 1, 3), all)
 
+/** A double battle in [state], the game asking about battler [asking] (0 the left one, 2 the right): two of yours, two foes,
+ * each move graded against both. */
+fun doubleBattle(state: Int, asking: Int): SnapshotView {
+    val t = trainerBattle(state)
+    val foes = t.enemyParty.drop(1)
+    val mine = listOf(t.party[0], t.party[1]).map { me ->
+        me.copy(moves = me.moves.map { mv -> mv.copy(vs = foes.flatMap { f -> me.withMovesVs(f).moves.first { it.name == mv.name }.vs }) })
+    }
+    return t.copy(isDoubleBattle = true, battlePlayer = mine, battleOpponent = foes, enemyParty = emptyList(), enemyActive = -1,
+        battleActiveBattler = asking, battlePlayerIds = listOf(0, 2), battleOpponentIds = listOf(1, 3))
+}
+
 /** The content description of [focusDouble]'s second foe's slot. */
 fun focusDoubleFoeLabel(): String = focusDouble(0).battleOpponent[1].let { com.pokedaisy.app.companion.i18n.tr("{0} Lv {1}", it.name, it.level) }
 
@@ -3199,14 +3211,21 @@ fun main(args: Array<String>) {
         Shot("$g-battle-info-nohints", bw, bh, bd, companion("PARTY", hints = false) { trainerBattle(BATTLE_INPUT_ACTION_SELECT) }) {
             onNodeWithText("INFO").performClick()
         },
-        Shot("$g-battle-info-double", bw, bh, bd, companion("PARTY") {
-            val t = trainerBattle(BATTLE_INPUT_ACTION_SELECT)
-            val foes = t.enemyParty.drop(1)
-            val mine = listOf(t.party[0], t.party[1]).map { me ->
-                me.copy(moves = me.moves.map { mv -> mv.copy(vs = foes.flatMap { f -> me.withMovesVs(f).moves.first { it.name == mv.name }.vs }) })
+        // A double battle the buttons don't play: INFO on the first of yours, on the second (its turn), then the other foe tapped.
+        Shot("$g-battle-info-double", bw, bh, bd, companion("PARTY") { doubleBattle(BATTLE_INPUT_ACTION_SELECT, 0) }),
+        Shot("$g-battle-info-double-second", bw, bh, bd, companion("PARTY") { doubleBattle(BATTLE_INPUT_ACTION_SELECT, 2) }),
+        Shot("$g-battle-info-double-foe", bw, bh, bd, companion("PARTY") { doubleBattle(BATTLE_INPUT_ACTION_SELECT, 0) }) {
+            onAllNodesWithText(doubleBattle(BATTLE_INPUT_ACTION_SELECT, 0).battleOpponent[1].name)[0].performClick()
+        },
+        // A GBA double's buttons (retail FireRed / Emerald): the second one's turn, its moves with a verdict chip per foe, then
+        // its first move's target screen as the game has it (both foes and the partner, one to pick: gen3TargetScreen).
+        Shot("$g-battle-controls-double", bw, bh, bd, companion("PARTY", doubles = true) { doubleBattle(BATTLE_INPUT_ACTION_SELECT, 2) }),
+        Shot("$g-battle-moves-double", bw, bh, bd, companion("PARTY", doubles = true) { doubleBattle(BATTLE_INPUT_MOVE_SELECT, 2) }),
+        Shot("$g-battle-target-double", bw, bh, bd, companion("PARTY", doubles = true, target = {
+            doubleBattle(BATTLE_INPUT_TARGET_SELECT, 2).let { t ->
+                com.pokedaisy.app.companion.data.gen3TargetScreen(t.battlePlayer[1].moves.first { it.power > 0 }.id, 2, t.battlePlayerIds, t.battleOpponentIds)
             }
-            t.copy(isDoubleBattle = true, battlePlayer = mine, battleOpponent = foes, enemyParty = emptyList(), enemyActive = -1)
-        }),
+        }) { doubleBattle(BATTLE_INPUT_TARGET_SELECT, 2) }),
         // A DS double's buttons: the second Pokemon's BACK in both styles, then who the move hits (one, all lit, a fainted foe's box dark).
         Shot("$g-battle-double-buttons", bw, bh, bd, companion("PARTY", doubles = true) { focusDouble(BATTLE_POS_PLAYER_RIGHT) }),
         Shot("$g-battle-double-buttons-gen5", bw, bh, bd, companion("PARTY", doubles = true, style = com.pokedaisy.app.companion.BattleStyle.GEN5) { focusDouble(BATTLE_POS_PLAYER_RIGHT) }),

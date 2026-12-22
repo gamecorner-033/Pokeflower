@@ -2798,3 +2798,20 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     PokéNav still shows Emerald's Hoenn map, the SHIP in the middle of it (opened headless), which isn't its world: left out, so
     MAP is the place's own map (AREA). Left out: NEXT BOSS (its story hasn't been followed), the
     card, bag USE / GIVE / TAKE.
+140. Battle buttons in GBA double battles (2026-12-21): the DS doubles' interface (`BattleInput.doubles` / `targetScreen` /
+    `selectTarget`, the shared `TargetPicker`) on the original GBA games: retail FireRed, LeafGreen, Ruby, Sapphire and
+    Emerald, every language and their randomized builds (`retailRom`) whose battle buttons carry action / move cursors and
+    a target handler (`knownCursorAddrs` + `handleInputChooseTarget`; the hacks stay off, their engines may offer other
+    boxes). The target screen's cursor (gMultiUsePlayerCursor) is found in the
+    handler's own literal pool (`TargetCursor.find`: the IWRAM word it loads most, 5+ times and twice the next; Emerald
+    0x03005D74, FireRed rev 1 0x03004FF4, Ruby / Sapphire rev 1 0x03004344, as the decomps' symbols; every retail cart here
+    finds one). The original games open that screen only for a move with one target and let it reach every battler but the
+    chooser, so `gen3TargetScreen` lights both foes and the partner, never together, with no move data read (a spread move's
+    pick goes straight on). A box is steered with RIGHT until the cursor reads its battler, then A (one it can't reach in 6
+    presses is left to the player); on the second battler's action menu RUN is BACK (B: the game's cancel to the first).
+    POKéMON keeps the companion's party list (the game's switch works in a double, headless on Emerald). Checked headless,
+    the save's own team each time: Emerald (TATE&LIZA, `emerald_double_battle` / `emerald_double_target` fixtures, cursor
+    1 -> 0 -> 3 from battler 2, RIGHT, RIGHT + A on battler 3, which fainted), FireRed rev 1 (the twins ELI & ANNE,
+    `firered_double_target.txt`: 1 -> 2 -> 3 from battler 0, RIGHT, RIGHT + A and the foe on the left fainted; B on
+    battler 2's menu back to battler 0's) and Sapphire rev 1 (TATE&LIZA, `sapphire_double_target.txt`: the move aimed at
+    battler 3, the game naming that foe). LeafGreen, Ruby, the other revisions and languages run the same code, unplayed.
