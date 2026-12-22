@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1485] = {
+const struct pd_tr_entry pd_tr_table[1490] = {
     { "  HACK", { "  HACK", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL, NULL } },
     { "  SHINY", { "  SHINY", "  CHROMATIQUE", "  SCHILLERND", "  CROMATICO", "  VARIOCOLOR", "  BRILHANTE", "  BRILHANTE", NULL, NULL, NULL } },
@@ -217,6 +217,7 @@ const struct pd_tr_entry pd_tr_table[1485] = {
     { "CAN'T KO", { "CAN'T KO", "PAS DE K.O.", "KEIN K.O.", "NIENTE KO", "NO DEBILITA", "NÃO NOCAUTEIA", "NÃO DERROTA", "たおせない", "기절 불가", "无法击倒" } },
     { "CAN'T MOVE IT", { "CAN'T MOVE IT", "DÉPLACEMENT IMPOSSIBLE", "LÄSST SICH NICHT BEWEGEN", "IMPOSSIBILE SPOSTARLO", "NO SE PUEDE MOVER", "NÃO DÁ PARA MOVER", "NÃO É POSSÍVEL MOVER", NULL, NULL, NULL } },
     { "CAN'T OPEN IT", { "CAN'T OPEN IT", "OUVERTURE IMPOSSIBLE", "LÄSST SICH NICHT ÖFFNEN", "IMPOSSIBILE APRIRLO", "NO SE PUEDE ABRIR", "NÃO DÁ PARA ABRIR", "NÃO É POSSÍVEL ABRIR", NULL, NULL, NULL } },
+    { "CAN'T READ THAT FILE", { "CAN'T READ THAT FILE", "FICHIER ILLISIBLE", "DATEI NICHT LESBAR", "FILE NON LEGGIBILE", "NO SE PUEDE LEER", "ARQUIVO ILEGÍVEL", "FICHEIRO ILEGÍVEL", "ファイルが よめません", "파일을 읽을 수 없음", "无法读取该文件" } },
     { "CANCEL", { "CANCEL", "ANNULER", "ABBRECHEN", "ANNULLA", "CANCELAR", "CANCELAR", "CANCELAR", "やめる", "취소", "取消" } },
     { "CAP", { "CAP", "MAX", "MAX", "MAX", "MÁX", "MÁX", "MÁX", "じょうげん", "상한", NULL } },
     { "CARD", { "CARD", "DRESSEUR", "PASS", "SCHEDA", "FICHA", "CARTÃO", "CARTÃO", "カード", "카드", "训练师卡" } },
@@ -507,6 +508,7 @@ const struct pd_tr_entry pd_tr_table[1485] = {
     { "IMMUNE", { "IMMUNE", "IMMUNISÉ", "IMMUN", NULL, "INMUNE", "IMUNE", "IMUNE", NULL, NULL, NULL } },
     { "IMMUNE TO", { "IMMUNE TO", "IMMUNISÉ CONTRE", "IMMUN GEGEN", "IMMUNE A", "INMUNE A", "IMUNE A", "IMUNE A", "むこう", "무효", "免疫" } },
     { "IMPORT", { "IMPORT", "IMPORTER", "IMPORTIEREN", "IMPORTA", "IMPORTAR", "IMPORTAR", "IMPORTAR", "よみこむ", "가져오기", "导入" } },
+    { "IMPORT FILE", { "IMPORT FILE", "IMPORTER FICHIER", "DATEI IMPORTIEREN", "IMPORTA FILE", "IMPORTAR ARCHIVO", "IMPORTAR ARQUIVO", "IMPORTAR FICHEIRO", "ファイルを よみこむ", "파일 가져오기", "导入文件" } },
     { "IMPORT SETTINGS FILE", { "IMPORT SETTINGS FILE", "IMPORTER UN FICHIER", "DATEI IMPORTIEREN", "IMPORTA UN FILE", "IMPORTAR ARCHIVO", "IMPORTAR ARQUIVO", "IMPORTAR FICHEIRO", "せってい ファイルを よみこむ", "설정 파일 가져오기", "导入设置文件" } },
     { "IN THE BAG", { "IN THE BAG", "DANS LE SAC", "IM BEUTEL", "NELLA BORSA", "EN LA MOCHILA", "NA MOCHILA", "NA MOCHILA", NULL, NULL, NULL } },
     { "INACTIVE", { "INACTIVE", "INACTIFS", "INAKTIV", "INATTIVE", "INACTIVAS", "INATIVOS", "INATIVAS", "ちょうせん していない", "비활성", "未进行" } },
@@ -698,6 +700,8 @@ const struct pd_tr_entry pd_tr_table[1485] = {
     { "NO BAG YET", { "NO BAG YET", "PAS ENCORE DE SAC", "NOCH KEIN BEUTEL", "ANCORA NESSUNA BORSA", "AÚN NO HAY MOCHILA", "AINDA SEM MOCHILA", "AINDA SEM MOCHILA", NULL, NULL, NULL } },
     { "NO BATTLE", { "NO BATTLE", "PAS DE COMBAT", "KEIN KAMPF", "NESSUNA LOTTA", "SIN COMBATE", "SEM BATALHA", "SEM COMBATE", NULL, NULL, NULL } },
     { "NO BOXES YET", { "NO BOXES YET", "PAS ENCORE DE BOÎTES", "NOCH KEINE BOXEN", "ANCORA NESSUN BOX", "AÚN NO HAY CAJAS", "AINDA SEM CAIXAS", "AINDA SEM CAIXAS", NULL, NULL, NULL } },
+    { "NO CHEATS ADDED", { "NO CHEATS ADDED", "AUCUNE TRICHE AJOUTÉE", "KEINE CHEATS HINZUGEFÜGT", "NESSUN TRUCCO AGGIUNTO", "NINGÚN TRUCO AÑADIDO", "NENHUMA TRAPAÇA ADICIONADA", "NENHUMA BATOTA ADICIONADA", "チートは ついか されませんでした", "추가된 치트 없음", "没有添加金手指" } },
+    { "NO CHEATS FOUND", { "NO CHEATS FOUND", "AUCUNE TRICHE TROUVÉE", "KEINE CHEATS GEFUNDEN", "NESSUN TRUCCO TROVATO", "NO HAY TRUCOS", "NENHUMA TRAPAÇA ENCONTRADA", "NENHUMA BATOTA ENCONTRADA", "チートが ありません", "치트를 찾지 못함", "没有找到金手指" } },
     { "NO EFFECT ON", { "NO EFFECT ON", "SANS EFFET SUR", "KEINE WIRKUNG GEGEN", "NESSUN EFFETTO SU", "SIN EFECTO EN", "SEM EFEITO EM", "SEM EFEITO EM", "こうかが ない", "효과가 없는 상대", "没有效果" } },
     { "NO EXPAND", { "NO EXPAND", "SANS ÉTENDRE", "OHNE ERWEITERN", "SENZA ESPANDERE", "SIN AMPLIAR", "SEM EXPANDIR", "SEM EXPANDIR", "ひろげない", "확장 안 함", "不扩展" } },
     { "NO FOE", { "NO FOE", "PAS D'ADVERSAIRE", "KEIN GEGNER", "NESSUN AVVERSARIO", "SIN RIVAL", "SEM OPONENTE", "SEM ADVERSÁRIO", NULL, NULL, NULL } },
@@ -1476,6 +1480,7 @@ const struct pd_tr_entry pd_tr_table[1485] = {
     { "the game.", { "the game.", "dans le jeu.", "im Spiel ab.", "nel gioco.", "en el juego.", "no jogo.", "no jogo.", NULL, NULL, NULL } },
     { "x%d  (a stack holds %d)", { "x%d  (a stack holds %d)", "x%d  (une pile en contient %d)", "x%d  (ein Stapel fasst %d)", "x%d  (una pila ne tiene %d)", "x%d  (un montón lleva %d)", "x%d  (uma pilha tem %d)", "x%d  (uma pilha tem %d)", NULL, NULL, NULL } },
     { "{0}  {1}/6 in the party", { "{0}  {1}/6 in the party", "{0}  {1}/6 dans l'équipe", "{0}  {1}/6 im Team", "{0}  {1}/6 in squadra", "{0}  {1}/6 en el equipo", "{0}  {1}/6 na equipe", "{0}  {1}/6 na equipa", "{0}  てもち {1}/6", "{0}  파티 {1}/6", NULL } },
+    { "{0} CHEATS ADDED", { "{0} CHEATS ADDED", "{0} TRICHES AJOUTÉES", "{0} CHEATS HINZUGEFÜGT", "{0} TRUCCHI AGGIUNTI", "{0} TRUCOS AÑADIDOS", "{0} TRAPAÇAS ADICIONADAS", "{0} BATOTAS ADICIONADAS", "チートを {0}こ ついか", "치트 {0}개 추가됨", "已添加 {0} 条金手指" } },
     { "{0} OF {1} DONE", { "{0} OF {1} DONE", "{0} SUR {1} FINIES", "{0} VON {1} ERLEDIGT", "{0} SU {1} FATTE", "{0} DE {1} HECHAS", "{0} DE {1} FEITAS", "{0} DE {1} FEITAS", "{1}こちゅう {0}こ クリア", "{1}개 중 {0}개 완료", "已完成 {0}/{1}" } },
     { "{0} can't trade yet: bring Prof. Elm the egg first", { "{0} can't trade yet: bring Prof. Elm the egg first", "{0} ne peut pas encore échanger : apportez d'abord l'Œuf au Prof. Orme", "{0} kann noch nicht tauschen: bring Prof. Lind zuerst das Ei", "{0} non può ancora scambiare: prima porta l'Uovo al Prof. Elm", "{0} aún no puede intercambiar: lleva antes el Huevo al Prof. Elm", "{0} ainda não pode trocar: leve primeiro o Ovo ao Prof. Elm", "{0} ainda não pode trocar: leva primeiro o Ovo ao Prof. Elm", "{0}は まだ こうかん できません。 さきに ウツギはかせに タマゴを とどけてください", "{0}: 아직 교환할 수 없어요. 먼저 공박사에게 알을 가져다주세요", "{0} 还不能交换：请先把蛋带给空木博士" } },
     { "{0} can't trade yet: get the Pokédex first", { "{0} can't trade yet: get the Pokédex first", "{0} ne peut pas encore échanger : obtenez d'abord le Pokédex", "{0} kann noch nicht tauschen: hol dir zuerst den Pokédex", "{0} non può ancora scambiare: prima ottieni il Pokédex", "{0} aún no puede intercambiar: consigue antes la Pokédex", "{0} ainda não pode trocar: consiga a Pokédex primeiro", "{0} ainda não pode trocar: obtém primeiro a Pokédex", "{0}は まだ こうかん できません。 さきに ポケモンずかんを もらってください", "{0}: 아직 교환할 수 없어요. 먼저 포켓몬도감을 받으세요", "{0} 还不能交换：请先拿到宝可梦图鉴" } },
@@ -1489,4 +1494,4 @@ const struct pd_tr_entry pd_tr_table[1485] = {
     { "{0}'s Time Capsule isn't open: meet Bill in Ecruteak City, then come back the next day", { "{0}'s Time Capsule isn't open: meet Bill in Ecruteak City, then come back the next day", "La Capsule Temps de {0} n'est pas ouverte : rencontrez Léo à Rosalia, puis revenez le lendemain", "Die Zeitkapsel von {0} ist nicht offen: triff Bill in Teak City und komm am nächsten Tag wieder", "La Capsula del Tempo di {0} non è aperta: incontra Bill ad Amarantopoli e torna il giorno dopo", "La Cápsula del Tiempo de {0} no está abierta: conoce a Bill en Ciudad Iris y vuelve al día siguiente", "A Cápsula do Tempo de {0} não está aberta: encontre Bill em Ecruteak City e volte no dia seguinte", "A Cápsula do Tempo de {0} não está aberta: encontra o Bill em Ecruteak City e volta no dia seguinte", "{0}の タイムカプセルは まだ つかえません。 エンジュシティで マサキに あって、 つぎの ひに きてください", "{0}: 타임캡슐이 아직 열리지 않았어요. 인주시티에서 이수재를 만나고 다음 날 다시 오세요", "{0} 的时间胶囊还没开放：先在圆朱市见过正辉，第二天再来" } },
     { "{0}'s party is full", { "{0}'s party is full", "L'équipe de {0} est pleine", "Das Team von {0} ist voll", "La squadra di {0} è piena", "El equipo de {0} está lleno", "A equipe de {0} está cheia", "A equipe de {0} está cheia", "{0}の てもちは いっぱいです", "{0}의 파티가 가득 찼어요", "{0} 的队伍已满" } },
 };
-const int pd_tr_table_count = 1485;
+const int pd_tr_table_count = 1490;

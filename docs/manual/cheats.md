@@ -63,7 +63,7 @@ PokeDaisy tells you how many cheats came in. Imported cheats start switched off,
 
 ### A cheat database for DS games
 
-Many DS players keep one big cheat database, a `usrcheat.dat` with codes for every game. For a DS game, pick that file with `IMPORT FILE` like any other: PokeDaisy takes only the codes for the game you're adding cheats to (it finds them by the cartridge's game code), keeps each folder's name in front of its cheats' names (`Money: Max money`), and adds them all switched off. Turn on just the ones you want. The database is your own file: PokeDaisy doesn't come with one or download it.
+Many DS players keep one big cheat database, a `usrcheat.dat` with codes for every game. For a DS game, pick that file with `IMPORT FILE` like any other: PokeDaisy takes only the codes for the game you're adding cheats to (it finds them by the cartridge's game code), keeps each folder's name in front of its cheats' names (`Money: Max money`), and adds them all switched off. Turn on just the ones you want. On Linux, the Steam Deck's desktop, Mac and Windows it's the last row of a DS game's `CHEATS` page in the game list. The database is your own file: PokeDaisy doesn't come with one or download it.
 
 ## Bad lines are reported
 
