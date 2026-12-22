@@ -375,4 +375,16 @@ static inline int pd_companion_size(int ow, int oh, int maxW, int maxH, int *sw,
  * with it. No [data]. */
 #define PD_ENV_RESTARTED 0x20024
 
+/* The second screen's picture as a part of the game's own frame, for a core that never holds that part as pixels (the 3DS
+ * core's touch screen, drawn by the GPU and read back by the host): [data] is a pd_second_frame, sent before the frame it
+ * goes with; sx, sy, sw, sh are fractions of the frame. While active the host crops that part of each frame it's handed into
+ * the second screen's picture, and PD_ENV_SET_SECOND_SCREEN (pixels NULL) still says its mode and buttons. active = 0 hands
+ * the picture back to PD_ENV_SET_SECOND_SCREEN. A NULL [data] is the probe: a host that does this answers true, and with
+ * any other the core keeps that part in the window as before. */
+#define PD_ENV_SET_SECOND_FROM_FRAME 0x20025
+struct pd_second_frame {
+  int active;
+  float sx, sy, sw, sh;
+};
+
 #endif
