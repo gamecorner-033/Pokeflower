@@ -381,7 +381,7 @@ static inline int pd_companion_size(int ow, int oh, int maxW, int maxH, int *sw,
  * the second screen's picture, and PD_ENV_SET_SECOND_SCREEN (pixels NULL) still says its mode and buttons. active = 0 hands
  * the picture back to PD_ENV_SET_SECOND_SCREEN. A NULL [data] is the probe: a host that does this answers true, and with
  * any other the core keeps that part in the window as before. */
-#define PD_ENV_SET_SECOND_FROM_FRAME 0x20025
+#define PD_ENV_SET_SECOND_FROM_FRAME 0x20029
 struct pd_second_frame {
   int active;
   float sx, sy, sw, sh;
