@@ -276,7 +276,7 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 | `RENAME` | Changes the name the library shows. |
 | `REPLACE COVER` | Opens the cover picker (see [Cover art](#cover-art)). |
 | `SET COVER` | Uses an image from your device as the cover. |
-| `RESET COVER` | Goes back to the automatic cover. Only shows after you picked one yourself. |
+| `RESET COVER` | Goes back to the automatic cover, after asking first. Only shows after you picked one yourself. |
 | `LINK PLAY` | Runs this GBA game with up to three others, joined as if by a link cable. See [Link play](link-play.md). |
 | `SAVE EDITOR` | Opens the game's save: move Pokémon, change them, the bag and the Pokédex, or trade with another game's save. See [Save editor and save trades](save-trade.md). |
 | `SAVE TOOLS` | Opens the game's save in one of the tools: `SAVE EDITOR`, `TRADE SAVES` (with this game as the first one), `COLLECTION`, and `PAL PARK` for a GBA game or `POKé TRANSFER` for Diamond, Pearl, Platinum, HeartGold or SoulSilver. Only shows when the game has a save the tools can read. |

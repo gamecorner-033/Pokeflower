@@ -89,6 +89,10 @@ interface ThemeStore {
     var tabIconsPlain: Boolean
         get() = false
         set(value) {}
+    /** TAB BAR > SHOW AS ICONS + NAMES ([CustomLook.tabIconsNamed]). */
+    var tabIconsNamed: Boolean
+        get() = false
+        set(value) {}
     /** TAB BAR > POSITION / SIZE and MENU BAR / MENU BAR SIZE ([CustomLook.tabBarPlace] and the rest). */
     var tabBarPlace: Int
         get() = 0

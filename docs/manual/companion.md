@@ -50,7 +50,7 @@ When you open a tab from HOME, BACK takes you back to HOME.
 
 ![The HOME tab: the status bar along the top, the party in six rows on the left, the map and the trainer card on the right, shortcuts and EDIT along the bottom](shots/companion-home.png "HOME")
 
-To choose what HOME shows, tap `EDIT` on it, or open SETTINGS and tap `HOME TAB` in the COMPANION group. Under CARDS, tap a card to show or hide it, or to move it up or down: the cards are placed in that order. Under SHORTCUTS, tap one of the eight places to pick what it does: any of the quick menu's actions your game has, a tab, or `EMPTY`. `RESET TO DEFAULTS` puts everything back. Like the tab bar, your choice is shared by every game.
+To choose what HOME shows, tap `EDIT` on it, or open SETTINGS and tap `HOME TAB` in the COMPANION group. Under CARDS, tap a card to show or hide it; HOME gives each card its own place. Under SHORTCUTS, tap one of the eight places to pick what it does: any of the quick menu's actions your game has, a tab, or `EMPTY`. Drag a shortcut by its bars to another place, or pick `MOVE UP` or `MOVE DOWN` in its list. `RESET TO DEFAULTS` puts everything back, after asking first. Like the tab bar, your choice is shared by every game.
 
 ![The HOME TAB page in the companion's SETTINGS](shots/companion-settings-home.png "SETTINGS > HOME TAB")
 
@@ -58,11 +58,11 @@ Don't want HOME? Hide it in `TAB BAR` like any other tab: it waits under `MORE`,
 
 ### Choosing your tabs
 
-Up to five tabs fit next to the gear. To pick them, open SETTINGS and tap `TAB BAR` in the COMPANION group, or tap the `TAB BAR` button at the bottom of `MORE`. Each tab there says `SHOWN` or `HIDDEN`; tap one to flip it. The title counts how many you've placed (for example `5/5`). If the bar is full, hide one first. Tabs always sit in the same order on the bar, whichever you pick. When the game you're playing doesn't have one of your tabs (a game with no DEX, say), its place goes to one of the game's other tabs, so the bar stays full whenever the game has enough.
+Up to six tabs fit next to the gear. To pick them, open SETTINGS and tap `TAB BAR` in the COMPANION group, or tap the `TAB BAR` button at the bottom of `MORE`. Each tab there says `SHOWN` or `HIDDEN`; tap one to flip it. The title counts how many you've placed (for example `6/6`). If the bar is full, hide one first. The tabs on the bar come first in the list, in the bar's order: drag one by the three bars at its right end to move it along the bar. A tab you show goes at the end. HOME always sits first. When the game you're playing doesn't have one of your tabs (a game with no DEX, say), its place goes to one of the game's other tabs, so the bar stays full whenever the game has enough.
 
 Your choice is shared by every game. A tab the running game doesn't have shows `N/A` and keeps its setting for the games that do.
 
-At the top of that page, `POSITION` puts the bar along the `BOTTOM` (the default) or the `TOP`, or makes it a rail down the `LEFT` or `RIGHT` side, which leaves the tabs the screen's full height. `SIZE` `COMPACT` makes the tabs lower, with smaller words, for more room above them. `SHOW AS` picks how the tabs look: `NAMES` (the default), `ICONS` or `PLAIN ICONS`. `ICONS` gives each tab its picture instead of its word, the same coloured pictures as on `MORE` (in `VIEW` `MODERN`, its smooth app tiles). `PLAIN ICONS` draws the same pictures in the tab's one colour, like its word, for a calmer bar. The gear, `MORE` and `HOME` are plain icons either way.
+At the top of that page, `POSITION` puts the bar along the `BOTTOM` (the default) or the `TOP`, or makes it a rail down the `LEFT` or `RIGHT` side, which leaves the tabs the screen's full height. `SIZE` `COMPACT` makes the tabs lower, with smaller words, for more room above them. `SHOW AS` picks how the tabs look: `NAMES` (the default), `ICONS`, `PLAIN ICONS`, `ICONS + NAMES` or `PLAIN ICONS + NAMES`. `ICONS` gives each tab its picture instead of its word, the same coloured pictures as on `MORE` (in `VIEW` `MODERN`, its smooth app tiles). `PLAIN ICONS` draws the same pictures in the tab's one colour, like its word, for a calmer bar. `ICONS + NAMES` puts each tab's coloured picture and its word side by side, `PLAIN ICONS + NAMES` the one-colour picture and its word. The gear, `MORE` and `HOME` are plain icons either way.
 
 ![The TAB BAR page in the companion's SETTINGS, listing each tab as SHOWN or HIDDEN](shots/companion-settings-tabs.png "SETTINGS > TAB BAR")
 
