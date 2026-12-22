@@ -146,6 +146,7 @@ IMPERIUM_GRASS = ["hold DOWN 40"] + ["hold LEFT 17", "hold RIGHT 17"] * 30 + ["w
 
 HACKS = [
     ("KAIZO", "BPEE", 0, "emerald_kaizo_battle", ("emerald_kaizo_battle.txt", True), 0x08098EF9, 0x0203FF00),
+    ("RIVERTEAL", "BPEE", 0, "riverteal", ("riverteal.txt", False), 0x08098EF9, 0x0203FF00),
     ("LEGACY", "BPEE", 0, "emerald_legacy_battle", ("emerald_legacy_battle.txt", True), 0x0809A295, 0x0203FF00),
     ("RE_V225", "BPEE", 0, "recharged_emerald_v225_battle", ("recharged_emerald_battle_v225.txt", True), 0x081AF031, 0x0203F800),
     ("RE_V228", "BPEE", 0, "recharged_emerald_battle", ("recharged_emerald_battle_v228.txt", True), 0x081B09D5, 0x0203F800),

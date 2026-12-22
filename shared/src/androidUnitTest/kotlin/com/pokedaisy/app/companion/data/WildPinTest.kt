@@ -149,6 +149,7 @@ class WildPinTest {
         assertFalse(WildPin.offered(RETAIL_PORTS.getValue("BPRF0")().guideTables))
         // Phoenix Red v2.0: rev 0's code, its own moved gWildMonHeaders, played headless.
         assertTrue(WildPin.offered(GUIDE_TABLES_PHOENIX_RED))
+        assertTrue(WildPin.offered(GUIDE_TABLES_RIVERTEAL))
         // A language port's tables are copies of these at other addresses: not proven, not offered.
         assertFalse(WildPin.offered(GUIDE_TABLES_RUBY.copy(wildHeaders = 0x083A8C5CL)))
         assertFalse(WildPin.offered(null))

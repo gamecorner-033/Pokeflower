@@ -43,6 +43,17 @@ style = 'CardStyle.GLAZED'
 regionalDex = 'GLAZED_REGIONAL_TO_NATIONAL'
 
 #
+# Pokémon RiverTeal: retail Emerald's SetPlayerCardData and card art, so retail's offsets, with its own regional order
+# (sHoennToNationalOrder at retail's 0x0831DFB8, rewritten in place: hoennToNationalRiverTeal, gen_emerald_lang_tables.py).
+#
+# From shared/src/commonMain/kotlin/com/pokedaisy/app/companion/data/TrainerCard.kt.
+[record.TRAINER_CARD_RIVERTEAL]
+schema = 'gen3_card'
+base = 'TRAINER_CARD_EMERALD'
+kotlin = false
+regionalDex = 'hoennToNationalRiverTeal'
+
+#
 # The European FireRed / LeafGreen / Emerald carts (German, French, Italian, Spanish): English's save, so English's offsets, and
 # their own card (CardStyle.KANTO_DE ...: its tiles, font and words from the cart, checked against the games' own cards).
 #
@@ -318,6 +329,18 @@ caught = 0x38D
 bytes = 125
 
 #
+# Pokémon RiverTeal (2026-12-07): retail Emerald's tables in place but gTrainers (0x08FF2000) and gWildMonHeaders
+# (0x08F91540), both moved in every literal pool.
+#
+# From shared/src/commonMain/kotlin/com/pokedaisy/app/companion/data/GuideRom.kt.
+[record.GUIDE_TABLES_RIVERTEAL]
+schema = 'gen3_guide'
+base = 'GUIDE_TABLES_EMERALD'
+kotlin = false
+trainers = 0x08FF2000
+wildHeaders = 0x08F91540
+guide = 'GuideId.RIVERTEAL'
+
 # Pokémon Emerald Legacy v1.1.4: retail's dex, rebuilt - every table moved (its own ELF: the release is its source built
 # with agbcc, byte for byte). Three Deoxys forms sit at species 412-414 (SPECIES_EGG 415), its Hoenn dex is retail's 202
 # plus eight (PONYTA .. HOUNDOOM after DEOXYS), and SaveBlock1 grew before seen1 / seen2 (a 120-slot ITEMS pocket, more

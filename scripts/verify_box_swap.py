@@ -62,6 +62,8 @@ HACKS = {"ultra_violet": ("default.txt", B_PRESSES), "rocket_edition": ("firered
 OWN = {"firered_reignited": dict(boot="firered_reignited.txt", after="", fieldControlsLocked=0x0806EAE0, getMonData=0x08041150,
                                  box=dict(boxMonToMon=0x0803FA04, boxMonRestorePP=0x08046100, getBoxMonData=0x080412AC,
                                           storage=0x03005034))}
+# Hacks on English Emerald's code (its tables, its own saves / boots): RiverTeal, with a retail Emerald save.
+EM_HACKS = {"riverteal": ("riverteal.txt", "")}
 # A save with nothing boxed: the game's own SendMonToPC (rev 0's) puts the party's lead into box 1 first, in both runs.
 PREP = {"ultra_violet": "call 0x08040B91 0x02024284\nwait 2\n"}
 
@@ -121,6 +123,11 @@ def targets(only):
     for key, e in OWN.items():
         rom, save = conf(key)
         out[key] = dict(rom=rom, save=save, **e)
+    em = ENGLISH["BPEE0"]
+    for key, (boot, after) in EM_HACKS.items():
+        rom, save = conf(key)
+        out[key] = dict(rom=rom, save=save, boot=boot, after=after, fieldControlsLocked=em["fieldControlsLocked"],
+                        getMonData=em["getMonData"], box=em["box"])
     return {k: v for k, v in out.items() if not only or k in only}
 
 

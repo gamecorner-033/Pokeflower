@@ -38,6 +38,7 @@ class MoneyTest {
         // Its Vanilla build keeps it there too: 12345 after the game's own addmoney, run headless.
         assertEquals(12345L, money("emerald_rogue_vanilla_money", NATIVE_EMERALD_ROGUE_VANILLA))
         assertEquals(3000L, money("glazed", NATIVE_GLAZED))
+        assertEquals(213524L, money("riverteal", NATIVE_RIVERTEAL))
         // Emerald Legacy: its SaveBlock1 grew past the bag, money is still at +0x490.
         assertEquals(3000L, money("emerald_legacy", NATIVE_EMERALD_LEGACY))
         assertEquals(3000L, money("imperium", NATIVE_IMPERIUM))

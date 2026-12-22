@@ -220,6 +220,7 @@ internal val SUPPORT_GAMES: List<SupportGame> by lazy { listOf(
     SupportGame("Generation 3 Evolved", 1, "ynpmnynnyyyvnyyypmmmmvpnvpnnmnmnvnvmmvmymvnvvnvvnnnvnvvvvyvvvnvvvnymmmmyyyyyyyyyyyyyyvnyyyyyyynynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Journey", 1, "ynpnnynnyyyvnyyypyyyyvpnvpnnynnnvnvyyvnvnvvvvnvvnnnvnvvvvyvvvnvvvnynnnnyyyyyyyyyyyyyyvnyyyyyyyyynnnnnnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Emerald Kaizo", 1, "yyyyyyyyyyyvnyyypyyyyvpnvpyyynyyyyvyyvyvyvvvvnvvnnyvyvvvvyvvvyvvvyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),
+    SupportGame("RiverTeal", 1, "yyyyyyyyyyyvnyyypyyyyvpnvpyyyyyyyyvyyvyvyvvvvnvyynyvyyvvvyvvvyvvvyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Emerald Legacy", 1, "yyyyyynyyyyvnyyypyyyyvpnvpyyynyyyyvyyvyvyvvvvnvvnnyvyvvvvyvvvyvvvyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Lazarus", 1, "yyyypynyyyyvyyyypyyyyvpnvpnnynyyyyvyyvynyvyyvnvvnnyvyvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),
     SupportGame("Emerald Seaglass", 1, "yyyypynnyyyvnyyypyyyyvpnvpnnynyyynvyyvynyvyyvnvvnnyvyvvvvyvvvnvvvnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyyyynnyynyyvyyyyyyyyyyyyy"),

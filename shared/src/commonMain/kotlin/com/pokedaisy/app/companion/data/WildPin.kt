@@ -242,7 +242,8 @@ object WildPin {
             t === GUIDE_TABLES_RUBY || t === GUIDE_TABLES_SAPPHIRE || t === GUIDE_TABLES_ROYAL_SAPPHIRE ||
             t === GUIDE_TABLES_MODERN_EMERALD || t === GUIDE_TABLES_LIGHT_PLATINUM_B ||
             t === GUIDE_TABLES_FIRERED_REV0 || t === rev0Tables("AXVE0") || t === rev0Tables("AXPE0") ||
-            t === GUIDE_TABLES_PHOENIX_RED || t === GUIDE_TABLES_FIRERED_REIGNITED
+            t === GUIDE_TABLES_PHOENIX_RED || t === GUIDE_TABLES_FIRERED_REIGNITED ||
+            t === GUIDE_TABLES_RIVERTEAL
         )
 
     /** English Ruby / Sapphire rev 0's tables: their port configs' own (`port_axve0` / `port_axpe0`), by identity. */

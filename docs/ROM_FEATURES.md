@@ -145,6 +145,7 @@ written here by hand.
 | Generation 3 Evolved | 1.0.0 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷⁴ | — | — | — | — | — | — | — |
 | Journey | 1.0.3, 1.0.4 ¹⁰² | — ¹⁰² | ✅ ¹⁰² | ✅ ¹⁰² | ✅ ¹⁰² | — | — | — | ✅ ¹⁰² | ✅ ¹⁰² | — ¹⁰² | ✅ ¹⁰² | — | — | — | — | — | — | — |
 | Emerald Kaizo | 2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ⁴ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
+| RiverTeal | 2026-12-07 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ ¹³⁶ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹³⁶ | ✅ ¹⁸ ¹³⁶ | ✅ ¹⁹ ¹³⁶ | ✅ | ✅ | ✅ | ✅ ¹³⁶ |
 | Emerald Legacy | 1.1.4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ³³ | ✅ ³³ | ✅ | — |
 | Lazarus | 2.0 | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | — | ✅ ³³ | ✅ | — |
 | Emerald Seaglass | 3.0 | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ | — | — | ✅ | — |
@@ -2695,3 +2696,29 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     refuses it), the QUICK MENU's BIKE and ROD (SELECT opens its own menu of 16 registered items, with no single register to
     write), the trainer card and PLAYER LOOK (not mapped for its longer SaveBlock1 and compressed overworld sprites) and the
     save editor (no save format for its layout yet).
+136. RiverTeal (`NATIVE_RIVERTEAL`, 2026-12-21; the build of 2026-12-07, the only version it carries: the title says RIVERTEAL VERSION,
+    the ROM the date): retail Emerald edited in place at 32 MB (BPEE), found by hash with the big BPEE hacks and run as
+    `GameKind.EMERALD` under its own text key (`RIVERTEAL_TEXT`, `EmeraldTextRiverTealGen.kt` / `MapSecDataRiverTealGen.kt` from
+    `gen_emerald_lang_tables.py riverteal`: its names, its moves' powers and types, growth rates, map sections and its own
+    regional Pokédex order written over retail's). Retail's RAM, code and save, so retail Emerald's save boots it. What moved:
+    gTrainers (0x08FF2000) and gWildMonHeaders (0x08F91540, `GUIDE_TABLES_RIVERTEAL`), the object palettes (EXPAND's row), the
+    region map's tilemap (`RT_REGION_*`); its gyms are retail's gym maps under its own towns' names, the leaders, Elite Four
+    and champion (GENESIS, trainer 335) its own teams on retail's flags (`GuideRiverTeal.kt`: NEXT BOSS and HERE). Three of
+    retail's routines lead to its own code first: GetMapsecType jumps to one (three sections by flags of its own, the rest
+    retail's: `RIVERTEAL_GET_MAPSEC_TYPE`, the FLY check's other CRC), and Cmd_handleballthrow's table entry to a wrapper that
+    catches with its own ball (item 52) and hands every other ball on to retail's routine (CATCH CHANCE and ALWAYS CATCH find
+    retail's routine behind it: `CatchChance.live`). REUSABLE TMS is built in: Emerald's one site compares with `#0x90`
+    (288) for `#0xA9`, so no TM is used up (`ReusableTms.keptInPlace`, the row ON, greyed). SHINY ODDS: its shiny test is a
+    value under 256 (`HACK_SHINY_BELOW`, probes from 8 to 256). TEXT LOOK gives the letters only: the ROM's last 2 KB aren't
+    free for FireRed's frame code. TRADE EVOS is n/a: every trade evolution was turned into a level or item one. Checked
+    headless on retail Emerald's save (`~/Documents/RetroArch/saves/mGBA/Pokemon RiverTeal (2026-12-07).sav`): the one-press
+    picks (move cell 1 + A used the second move), the POKéMON switch (SHIFT), a Potion from the bag (kept through an in-game save
+    and a reboot), PC anywhere (special 63), HEAL THE PARTY (special 0: HP 1 to full), the classic FLY (landed outside
+    Valleystone City's Pokémon Center), FREE FLIGHT and the scenic FLY (`flightroute`, landed at the next town's door),
+    WILD ENCOUNTERS (none in 120 grass steps OFF, a battle within 50 at NORMAL), WILD PIN (the land slots' block: every
+    encounter the pinned species at its level), the bike from SELECT, QUICK HATCH (the scene, IS_EGG 1 to 0), ALWAYS CATCH (a
+    Lv70 foe caught with a POKé BALL patched, broke free without), PLAYER LOOK (Brendan as Red, walking and on the bike), RIDE ON (the motorcycle
+    under him, its smoke behind), TEXT LOOK's letters (FireRed's font on the trainer card), the save editor (its money shown by the game's own trainer card), the PC's moves (`verify_box_swap.py`), the TM screen and
+    FLASH (`verify_tm_flash.py`), the shiny rewrite (`verify_shiny.py`) and EXPAND (`verify_wide.py`, every frame exact). The
+    other code helpers (INSTANT TEXT, NO HMS NEEDED, EXP SHARE, LEVEL CAP, LOW HP BEEP, FIELD POISON) are retail's code at retail's
+    places (`RiverTealDecodeTest` compares their patches with retail Emerald's).

@@ -123,6 +123,20 @@ private val EMERALD_KAIZO by lazy {
         englishMoves = { moveDataEmeraldKaizo })
 }
 
+// Pokémon RiverTeal, its 2026-12-07 build (gen_emerald_lang_tables.py riverteal): English Emerald edited in place with a
+// region of its own - its places' names and boxes on its own map (MapSecDataRiverTealGen.kt), three Deoxys forms in unused
+// species slots, renamed items, its moves' powers and its growth rates. Not a game code: the hack keeps retail's header
+// (BPEE), so NATIVE_RIVERTEAL names it.
+const val RIVERTEAL_TEXT = "RIVERTEAL"
+private val RIVERTEAL by lazy {
+    GameText({ speciesNamesEmeraldRiverTeal }, { moveNamesEmeraldRiverTeal }, { itemNamesEmeraldRiverTeal },
+        natureNamesEmeraldRiverTeal, { mapSecNamesEmeraldRiverTeal }, { smallFontWidthsEmeraldRiverTeal },
+        englishMapSecs = { mapSecDataRiverTeal }, englishMoves = { moveDataEmeraldRiverTeal })
+}
+
+/** RiverTeal is running ([RIVERTEAL_TEXT]): retail Emerald's code and RAM with its own region, map and growth rates. */
+val riverTeal: Boolean get() = romGameCode == RIVERTEAL_TEXT
+
 // Pokémon Emerald Legacy v1.1.4 (gen_emerald_lang_tables.py legacy): pokeemerald rebuilt from its own source - English's
 // names but for the three Deoxys forms at species 412-414 and the BRICK PIECE, its rebalanced moves (types and powers
 // from its gBattleMoves). Not a game code: the hack keeps retail's header (BPEE), so NATIVE_EMERALD_LEGACY names it.
@@ -150,6 +164,7 @@ fun gameText(code: String): GameText? = when (code) {
     UNBOUND_ES_TEXT -> UNBOUND_ES
     UNBOUND_ES_ZA_TEXT -> UNBOUND_ES_ZA
     KAIZO_TEXT -> EMERALD_KAIZO
+    RIVERTEAL_TEXT -> RIVERTEAL
     "APSD" -> YELLOW_DE_TEXT
     "APAD", "APED" -> RED_BLUE_DE_TEXT
     "APSF", "APAF", "APEF" -> YELLOW_FR_TEXT

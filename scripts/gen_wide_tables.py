@@ -266,6 +266,10 @@ HACKS = [
     # Emerald Kaizo: retail Emerald edited in place (95% byte for byte); no save of its own - retail's boots in it.
     dict(name="Emerald Kaizo v2.0", sha1="a7c4e34fafb53f2d5283eb6d43dad285c0dd40a8", family="EM", mapped=True,
          save="emerald_kaizo", a=dict(MAP_GROUPS=0x08486578)),
+    # Pokémon RiverTeal (2026-12-07): retail Emerald edited in place, retail's map groups (its object palettes repointed:
+    # the pools map it); no save of its own - a retail Emerald save boots in it.
+    dict(name="RiverTeal (2026-12-07)", sha1="2a15013b8f8729a903f3b467d6fbee5657a53870", family="EM", mapped=True,
+         save="riverteal", boot_file="riverteal.txt", a=dict(MAP_GROUPS=0x08486578)),
     # Emerald Legacy v1.1.4: pokeemerald rebuilt from its own source (agbcc, = the release byte for byte): every address
     # is its ELF's symbol. Emerald's map and sprites with ghoulslash's overworld expansion - ObjectEvent.spriteId at
     # +0x23, a u16 graphicsId at +2 of a template (its kind at +1, as Rogue's), 300 graphics records then the
