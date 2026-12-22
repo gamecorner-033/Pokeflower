@@ -1327,8 +1327,8 @@ class Gen4SaveEditor(val file: Gen4SaveFile, val game: Gen4GameData) : MonSaveEd
     override fun levelAsRead(at: MonRef): Int {
         val mon = monAt(at) ?: return 1
         val read = Gen4SaveData(game, file.general, file.pc, file.layout)
-        val was = read.partyMons.map { it.mon }.firstOrNull { it.personality == mon.personality && it.otTid == mon.otTid }
-            ?: (0 until read.boxCount).asSequence().flatMap { read.boxMons(it) }.firstOrNull { !it.isEmpty && it.personality == mon.personality && it.otTid == mon.otTid }
+        val was = read.partyMons.map { it.mon }.firstOrNull { it.sameAs(mon) }
+            ?: (0 until read.boxCount).asSequence().flatMap { read.boxMons(it) }.firstOrNull { !it.isEmpty && it.sameAs(mon) }
         return was?.level ?: mon.level
     }
 

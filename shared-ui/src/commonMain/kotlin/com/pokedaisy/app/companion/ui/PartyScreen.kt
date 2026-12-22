@@ -83,7 +83,7 @@ private const val DRAGGED_SLOT_SCALE = 1.06f
 fun PartyScreen(party: List<MonView>, onMonClick: (MonView) -> Unit, onSwap: ((Int, Int) -> Unit)? = null) {
     PartyGrid(party, selected = 0, onSlotClick = onMonClick, onDragSwap = onSwap) { mon ->
         // NUZLOCKE: a Pokémon that fainted once carries a gravestone beside what it holds.
-        val dead = com.pokedaisy.app.companion.Nuzlocke.isDead(mon.personality)
+        val dead = com.pokedaisy.app.companion.Nuzlocke.isDead(mon.personality, mon.species)
         if (mon.heldItemId != 0 || dead) Row(
             Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,

@@ -1491,7 +1491,7 @@ internal fun HudMonIcon(mon: MonView, size: Dp, u: Dp, tag: Boolean = true, pict
             }
         }
         // NUZLOCKE: out of the run, healed or not - a small gravestone in its bottom-right corner.
-        if (com.pokedaisy.app.companion.Nuzlocke.isDead(mon.personality)) {
+        if (com.pokedaisy.app.companion.Nuzlocke.isDead(mon.personality, mon.species)) {
             PixelArt(TabIcons.grave.bitmap, TabIcons.grave.palette, Modifier.align(Alignment.BottomEnd).size(size * 0.45f))
         }
     }
