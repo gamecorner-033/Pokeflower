@@ -34,18 +34,34 @@ Whether you're exploring Johto, completing your National Pokédex, battling othe
 
 ### 🌐 PokeFlower Online Hub
 
-A shared online ecosystem connecting supported Pokémon games.
+A shared online ecosystem connecting supported Pokémon games (backed by our custom Oracle Cloud Hub & WFC server at `150.136.49.161`).
 
-- **Online Battles:** Battle other players online directly through supported games.
-- **Global Leaderboards:** Compete with other trainers and track your progress.
-- **Trainer Profiles:** View trainer information, Pokémon parties, badges, achievements, and statistics.
-- **Cross-Game Trading:** Trade Pokémon between HeartGold Reloaded and Boundless Black 2.
-- **Global Trade System (GTS):** Deposit and search for Pokémon through the online trading system.
-- **Wonder Trade:** Exchange Pokémon with other players.
-- **Link Trade Rooms:** Connect with other trainers for direct trades.
+- **Online Battles (`PFB1`):** Battle other players online directly inside HeartGold Reloaded across Android, iOS, and Windows.
+- **Global Gym & Elite 4 Leaderboards:** Compete across badges, battle wins, Pokédex, playtime, trades, and **Elite 4 rematches** (tracking teams used, clear count, and moves used).
+- **Automatic Gym Clear Recording:** Winning parties and levels are recorded automatically as you earn badges, with an offline-safe retry queue.
+- **Trainer Profiles & ROM-Extracted Trainer Cards:** View trainer stats, live parties, badges, and authentic ROM-extracted trainer sprites.
+- **Cross-Game Trading (`PFT1`):** Trade Pokémon between HeartGold Reloaded and Boundless Black 2 via **GTS**, **Wonder Trade**, and **Link Trade Rooms** — triggering authentic in-game trade animations and trade evolutions!
 - **Shared Accounts:** Link multiple supported games under one PokeFlower trainer profile.
 
-The online infrastructure is designed to connect different generations of Pokémon games into one shared community.
+---
+
+### 🗺️ Offline-First `WORLD` Tab (HeartGold Reloaded v9.7+)
+
+Built directly for **HeartGold Reloaded v9.7+**, the dedicated **`WORLD`** tab brings live overworld tools that work even completely offline:
+
+- **DexNav Hunter (`PFD1` — Works Offline):** View the live land, cave, and water encounter pool for your current area, pick any target species, and trigger instant overworld scans with chain bonuses (guaranteed 31 IVs, Hidden Ability boost, and boosted Shiny odds).
+- **Character Selector (Works Offline):** Swap your overworld protagonist into **54 visually verified HGSS sprites** — organized across `HEROES`, `RIVALS`, `JOHTO`, `KANTO`, `ELITE 4`, `ROCKET`, and `NPCS` (including Red, Blue, Silver, Lance, Gym Leaders, and Team Rocket) with zero map-transition flash and smooth fast-walk running.
+- **Opt-In Co-Op Overworld Multiplayer (`PFO1`):** Tap **Join Overworld** whenever you want to see other online PokeFlower trainers walking around Johto & Kanto in real time (stays active across tabs while stats & leaderboards remain online automatically).
+
+---
+
+### 🏦 PokeStore, PokeLab Studio & Generator
+
+Manage, transfer, tune, and generate Pokémon across games using real in-game currency:
+
+- **Cross-Game PokeStore:** Deposit and withdraw Pokémon between **HeartGold Reloaded (Gen 4)** and **Boundless Black 2 (Gen 5)** with automatic `PK4` ↔ `PK5` conversion and checksum handling.
+- **PokeLab Studio:** Spend real in-game Pokédollars (`₽`) for Nature Mints, Hyper Training (`31 IVs`), EV Training/Reset, Poké Ball Swaps, Max Friendship, and Shiny Polish — validated by PokeFlower's built-in **PKHeX-style Legality Engine**.
+- **PokeStore Generator:** Build custom legal Pokémon (species, level, nature, IVs, EV preset, Hidden Ability, Poké Ball, Shiny) for **`₽50,000 – ₽125,000`** deducted live from your save, with a sticky cost bar and automatic refund if PC boxes are full.
 
 ---
 
@@ -166,14 +182,14 @@ PokeFlower includes multiple emulator cores and quality-of-life improvements.
 
 ---
 
-### 🖥️ Multi-Platform Support
+### 🖥️ Multi-Platform Support & Auto-Updates
 
-PokeFlower is designed to work across multiple platforms, with platform-specific builds and features.
+PokeFlower ships native builds across **4 platforms** with full online feature parity:
 
-- Android.
-- iOS (sideloaded builds).
-- Windows.
-- Additional handheld and emulator compatibility is available depending on the feature and platform.
+- **Android (`.apk`):** Built-in in-app auto-updater pulling releases directly from this GitHub repository (`com.pokeflower.hgreloaded`, installs alongside PokeDaisy).
+- **iOS (`.ipa`):** Sideloadable via AltStore, SideStore, or TrollStore — includes an auto-generated AltStore/SideStore `source.json` attached to every release.
+- **iOS 12 (Legacy `.ipa`):** Dedicated build for older iPhones and iPads.
+- **Windows (`.zip`):** Standalone `PokeFlower.exe` with full Online Hub, GTS, Trade, PokeStore, Leaderboards, and Trainer Card parity.
 
 ---
 
@@ -209,7 +225,9 @@ PokeFlower uses its own Android package identifier (`com.pokeflower.hgreloaded`)
 4. Load your supported game and save file.
 
 ### iOS
-Unsigned IPA builds are available for sideloading through compatible installation tools such as AltStore, SideStore, or TrollStore.
+Unsigned IPA builds are available for sideloading through AltStore, SideStore, or TrollStore.
+- **AltStore / SideStore Auto-Update Source:** `https://github.com/gamecorner-033/Pokeflower/releases/latest/download/source.json`
+- Legacy **iOS 12** IPA builds are also included on every release.
 
 ### Nintendo 3DS
 The included 3DS homebrew target supports Game Boy, Game Boy Color, and Game Boy Advance software, not Nintendo DS ROMs.
