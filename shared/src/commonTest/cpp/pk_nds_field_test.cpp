@@ -801,6 +801,45 @@ void testDiamondPearlFieldReads() {
     CHECK(memcmp(before, ram, sizeof(before)) == 0, "foreign props wrote into D/P's memory");
 }
 
+// Origin HeartGold's move-learning prompts run with the touch controller's input handler at 0: a YES / NO question
+// (panel object +0x508) and the forget-a-move list (manager +0x26C reading 9) are the touch screen's, and the plain turn
+// is nothing.
+void testOriginLearnPrompts() {
+    static uint8_t rom[0x4000 + 0x27740];
+    memset(rom, 0, sizeof(rom));
+    memcpy(rom + 0xC, "IPKJ", 4);
+    const uint32_t sig = 0x021D11B0u;
+    memcpy(rom + 0x4000 + 0x2773C, &sig, 4);
+    const PkNdsFieldGame* g = pk_nds_field_game_rom(rom, sizeof(rom));
+    CHECK(g != nullptr && g->battleManagerPtr != 0, "expected Origin HeartGold's table");
+    if (!g || !g->battleManagerPtr) return;
+    clearMem();
+    const uint32_t fs = 0x02100000u, pm = 0x02101000u, child = 0x02102000u, mgr = 0x02103000u;
+    const uint32_t ctl = 0x02104000u, ui = 0x02105000u, battleInit = 0x0203DA51u;
+    write32(g->fieldSystemPtr, fs);
+    write32(fs + g->offProcessManager, pm);
+    write32(pm, 0);
+    write32(pm + 4, child);
+    write32(g->battleTemplate, battleInit);
+    write32(child, battleInit);
+    write32(g->battleManagerPtr, mgr);
+    write32(mgr + g->offBattleUi, ctl);
+    write32(mgr + g->offBattlePanels, ui);
+    int bits = pk_nds_field_state(g, read32, write32, 0);
+    CHECK((bits & PK_NDS_FIELD_TOUCH) == 0, "the turn plays: no touch, got %x", bits);
+    write32(ui + g->offPanelPrompt, 0x62);
+    bits = pk_nds_field_state(g, read32, write32, 0);
+    CHECK((bits & PK_NDS_FIELD_TOUCH) != 0 && (bits & PK_NDS_FIELD_BATTLE) != 0, "YES / NO: touch, got %x", bits);
+    write32(ui + g->offPanelPrompt, 0);
+    write32(mgr + g->offBattleStage, g->learnListStage);
+    bits = pk_nds_field_state(g, read32, write32, 0);
+    CHECK((bits & PK_NDS_FIELD_TOUCH) != 0 && (bits & PK_NDS_FIELD_TOUCH_FADES) != 0, "forget list: touch, got %x", bits);
+    write32(ctl + g->offUiHandler, g->commandsFn);   // the bag's and the party's handlers stay as they were
+    write32(ui + g->offPanelFn, g->commandsFn);
+    bits = pk_nds_field_state(g, read32, write32, 0);
+    CHECK((bits & PK_NDS_FIELD_TOUCH_BATTLE_MENU) != 0, "commands: battle buttons, got %x", bits);
+}
+
 int main() {
     testPlacesSettleAfterOtherGamesFilledTheList();
     testKitPortIsItsBasesPort();
@@ -818,6 +857,7 @@ int main() {
     testKeptItcmPutBackAfterAJob();
     testHgssFieldTouchScreens();
     testDiamondPearlFieldReads();
+    testOriginLearnPrompts();
     if (failures) {
         fprintf(stderr, "pk_nds_field_test: %d failure(s)\n", failures);
         return 1;

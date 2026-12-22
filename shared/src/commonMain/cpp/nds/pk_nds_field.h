@@ -69,6 +69,12 @@ typedef struct PkNdsFieldGame {
     int offPanelFn;
     uint32_t commandsFn;
     uint32_t movesFn;
+    // The learn prompts run with the touch controller's input handler at 0, so neither the panel's function nor the handler
+    // says the touch screen is wanted. offBattleStage is a u32 in the manager that reads learnListStage while the forget-a-move
+    // list is up; offPanelPrompt is a u32 in the panel object that is non-zero while a YES / NO question waits.
+    int offBattleStage;
+    uint32_t learnListStage;
+    int offPanelPrompt;
 } PkNdsFieldGame;
 
 // pk_wide.h's PK_FIELD_* bits, which the engine already reads, plus two the DS sets:
