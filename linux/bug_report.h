@@ -67,6 +67,9 @@ bool pd_bug_secret_line(const char *line);
 char *pd_bug_redact(const char *text, size_t len, const char *home, const char *user, size_t *outLen);
 /* A JSON string's contents for [s] (quotes and control characters escaped), into out. */
 void pd_bug_json_escape(const char *s, char *out, size_t cap);
+/* The game a session's log says it started last ("[bug] game: <file>, core <core>", [pd_bug_note_game]'s line), for a crash
+ * report sent from the next session: the crashed one's game, not this one's. False when the log names none. */
+bool pd_bug_game_from_log(const char *log, char *file, size_t fileCap, char *core, size_t coreCap);
 
 /* A zip of stored (uncompressed) files, written as it goes: [pd_zip_open], [pd_zip_add] each file, [pd_zip_close]
  * writes the central directory. At most PD_ZIP_MAX files. */

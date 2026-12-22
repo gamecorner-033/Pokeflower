@@ -116,6 +116,33 @@ void pd_bug_json_escape(const char *s, char *out, size_t cap) {
     out[o < cap ? o : cap - 1] = 0;
 }
 
+bool pd_bug_game_from_log(const char *log, char *file, size_t fileCap, char *core, size_t coreCap) {
+  static const char TAG[] = "[bug] game: ";
+  const char *line = NULL;
+  for (const char *p = log; p && (p = strstr(p, TAG)); p += sizeof TAG - 1)
+    if (p == log || p[-1] == '\n')
+      line = p + sizeof TAG - 1;
+  if (!line)
+    return false;
+  const char *end = strchr(line, '\n');
+  size_t n = end ? (size_t)(end - line) : strlen(line);
+  if (n && line[n - 1] == '\r')
+    n--;
+  // The file name can hold ", core " itself: the core is after the last one.
+  const char *sep = NULL;
+  for (const char *q = line; (q = strstr(q, ", core ")) && q < line + n; q++)
+    sep = q;
+  size_t fn = sep ? (size_t)(sep - line) : n;
+  if (!fn || !fileCap)
+    return false;
+  snprintf(file, fileCap, "%.*s", (int)fn, line);
+  if (coreCap) {
+    const char *c = sep ? sep + strlen(", core ") : line + n;
+    snprintf(core, coreCap, "%.*s", (int)(line + n - c), c);
+  }
+  return true;
+}
+
 uint32_t pd_bug_crc32(const void *data, size_t n) {
   static uint32_t table[256];
   static bool made;
@@ -814,8 +841,24 @@ static bool make_report(bool crash, const char *zipPath, char *meta, size_t mcap
       PD_PLATFORM, made, crash ? "crash" : "other");
   device_os(device, sizeof device, os, sizeof os, &t);
   add(&t, "%s", sdlInfo);
-  add(&t, "\n== Game\nlast          %s\ncore          %s\n", lastFile[0] ? lastFile : "(none this session)",
-      lastCore[0] ? lastCore : "");
+  // A crash report goes out from the session after the crash: the game is the crashed session's, from its own log.
+  char crashFile[256] = "", crashCore[96] = "";
+  if (crash && prevSession[0]) {
+    char p[PATH_MAX * 2];
+    size_t n;
+    snprintf(p, sizeof p, "%s/app.log", prevSession);
+    // Its end (the last game it started), else its start (a log longer than that, full of a core's messages).
+    for (int tail = 1; tail >= 0 && !crashFile[0]; tail--) {
+      char *s = read_file(p, LOG_TAIL, tail, &n);
+      if (s)
+        pd_bug_game_from_log(s, crashFile, sizeof crashFile, crashCore, sizeof crashCore);
+      free(s);
+    }
+  }
+  add(&t, "\n== Game\n");
+  if (crashFile[0])
+    add(&t, "crashed in    %s\ncore          %s\n", crashFile, crashCore);
+  add(&t, "last          %s\ncore          %s\n", lastFile[0] ? lastFile : "(none this session)", lastCore[0] ? lastCore : "");
   add(&t, "\n== Settings\n");
   char p[PATH_MAX * 2];
   snprintf(p, sizeof p, "%s/host.ini", dataDir);
@@ -865,8 +908,8 @@ static bool make_report(bool crash, const char *zipPath, char *meta, size_t mcap
   pd_bug_json_escape(device, dev, sizeof dev);
   pd_bug_json_escape(os, osj, sizeof osj);
   pd_bug_json_escape(appVersion, app, sizeof app);
-  pd_bug_json_escape(lastFile, game, sizeof game);
-  pd_bug_json_escape(lastCore, core, sizeof core);
+  pd_bug_json_escape(crashFile[0] ? crashFile : lastFile, game, sizeof game);
+  pd_bug_json_escape(crashFile[0] ? crashCore : lastCore, core, sizeof core);
   snprintf(json, sizeof json,
            "{\"v\":1,\"platform\":\"%s\",\"kind\":\"%s\",\"build\":%d,\"app\":\"%s\",\"device\":\"%s\",\"os\":\"%s\","
            "\"game\":\"%s\",\"core\":\"%s\"}",
