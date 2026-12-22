@@ -218,7 +218,7 @@ fun UpdateDialog(flow: AppUpdateFlow, m: GbaTextMetrics, small: GbaTextMetrics) 
                     // On a small screen everything above the buttons scrolls, so the buttons stay on screen.
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         GbaText(
-                            tr("PokeFlower {0} is out - you have {1}.", r.version, BuildConfig.VERSION_NAME),
+                            "PokeFlower ${r.version} is out - you have ${BuildConfig.VERSION_NAME}.",
                             OptionColors.label, OptionColors.labelShadow, m, maxLines = Int.MAX_VALUE,
                         )
                         if (r.notes.isNotEmpty()) {
