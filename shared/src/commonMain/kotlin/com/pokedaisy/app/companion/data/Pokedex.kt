@@ -2123,7 +2123,9 @@ object PokedexSource {
      * so a page seen before draws at once instead of after a load. */
     fun cachedEntry(t: PokedexTables, national: Int, form: Int = 0): DexEntry? = when {
         cachedFor != t -> null
-        // A Game Boy / DS dex has no form pages (formsOf): a link's species id is only the number's page there.
+        // A DS dex's form: its row from the cart's pages once read ([Gen4Dex.formsOf]).
+        form > 0 && t.gen4 != null -> Gen4Dex.cachedFormEntry(t.gen4, form)?.takeIf { it.national == national }
+        // A Game Boy dex has no form pages (formsOf): a link's species id is only the number's page there.
         form > 0 && !t.cartDex -> formEntries[form] ?: entries[national]?.takeIf { it.species == form }
         else -> entries[national]
     }
@@ -2274,6 +2276,11 @@ object PokedexSource {
     /** [national]'s page for one of its forms ([formsOf]), by species id: that form's picture, types, stats and abilities.
      * 0, the number's own species, one that isn't its form or a number the game has no entry for = [national]'s usual page. */
     fun entry(t: PokedexTables, national: Int, form: Int): DexEntry? {
+        // A DS game's form: the cart's row for it ([Gen4Dex.formsOf]), under the species' number.
+        t.gen4?.let { g ->
+            if (form > 0 && g.national(form) == national) Gen4Dex.formEntry(g, form)?.let { return it.copy(national = national) }
+            return entry(t, national)
+        }
         if (form <= 0 || t.cartDex || form >= t.speciesCount) return entry(t, national)
         val own = speciesFor(t, national)
         if (own <= 0 || form == own || nationalOf(t, form) != national || !hasPage(t, form)) return entry(t, national)
@@ -2286,13 +2293,19 @@ object PokedexSource {
     /**
      * The species ids that share dex number [national]: the number's own first, then its forms (regional ones, Mega
      * Evolutions...) in the game's order. One that looks like an earlier one ([looksLike]) is left out
-     * ([DexForms.shown] says which stands for it), as are slots with no name, stats or picture. The Game Boy and DS games, and
-     * one whose table only goes from dex number to species, have no forms here.
+     * ([DexForms.shown] says which stands for it), as are slots with no name, stats or picture. A DS game's are its cart's form
+     * rows with a picture ([Gen4Dex.formsOf]). The Game Boy games, and one whose table only goes from dex number to species,
+     * have no forms here.
      */
     fun formsOf(t: PokedexTables, national: Int): DexForms {
         sync(t)
         forms[national]?.let { return it }
         val own = speciesFor(t, national)
+        if (own > 0) t.gen4?.let { g ->
+            val found = DexForms(listOf(own) + Gen4Dex.formsOf(g, national).filter { it != own })
+            // Kept once the cart's pages are in (before, there's nothing to go by yet).
+            return found.also { if (Gen4Dex.entry(g, national) != null) forms[national] = it }
+        }
         if (own <= 0 || t.cartDex) return DexForms(listOfNotNull(own.takeIf { it > 0 }))
         val nat = runCatching { speciesNationals(t) }.getOrNull() ?: return DexForms(listOf(own))
         val shown = ArrayList<Triple<Int, DexEntry, Pair<Long, Long>?>>()

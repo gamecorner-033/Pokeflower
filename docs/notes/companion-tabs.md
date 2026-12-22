@@ -172,7 +172,8 @@ Glazed / Odyssey say level-up only. Celia has no evolutions or learnsets located
 **DEX forms**: species ids that share a dex number (regional forms, Megas) share an entry, an icon each under the picture (`FormStrip`;
 `DexUiState.openForm(national, species)`, which every link uses; setting `open` goes back to the number's own species). They come from the
 game's own tables (`PokedexSource.formsOf`, no list per game): a slot with no name, stats or picture isn't a form (its links open the usual
-page), one that differs from an earlier one only in size (a Totem) shares its icon. `entry(t, national)` stays the number's own page.
+page), one that differs from an earlier one only in size (a Totem) shares its icon. `entry(t, national)` stays the number's own page. DS games (1.7.3): the cart's form rows (`Gen4Dex.Pages.forms`: `DsForms` ids, Boundless's and the other hacks' own) that NdsArt drew
+a front picture for (`Gen4Dex.formsOf`), kept only once the pages are in; a form's page is its row with the species' number.
 
 **DEX list filters**: under the seen / caught rows (`DexFilter`; PARTY + PC = `dexHoldings`, only where the boxes are read) the
 list has TYPE (a seen type, then `TypeRelation` IS / HITS {0} HARD / RESISTS {0} over the running game's chart), NAME (`DexNameSearch`:
