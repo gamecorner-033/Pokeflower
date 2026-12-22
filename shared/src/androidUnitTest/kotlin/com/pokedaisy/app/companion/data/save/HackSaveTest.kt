@@ -82,6 +82,7 @@ class HackSaveTest {
             Triple("Pokemon Orange Islands.gba", "Pokemon Orange Islands.srm", Gen3SaveFormat.ORANGE_ISLANDS),
             Triple("Pokemon Ultra Violet (v1.22).gba", "Pokemon Ultra Violet (v1.22).sav", Gen3SaveFormat.ULTRA_VIOLET),
             Triple("Pokemon FireRed Rocket Edition.gba", "Pokemon - FireRed Version (USA, Europe) (Rev 1).srm", Gen3SaveFormat.ROCKET_EDITION),
+            Triple("Pokemon Phoenix Red (v2.0).gba", "Pokemon Phoenix Red (v2.0).sav", Gen3SaveFormat.PHOENIX_RED),
             Triple("Pokemon Recharged Emerald (v2.2.5).gba", "Pokemon Recharged Emerald (v2.2.5).srm", Gen3SaveFormat.RECHARGED_EMERALD_V2_2_5),
             Triple("Pokemon Recharged Emerald (v2.2.8).gba", "Pokemon Recharged Emerald (v2.2.8).srm", Gen3SaveFormat.RECHARGED_EMERALD_V2_2_8),
             Triple("Pokemon Recharged Emerald Rebalanced (v2.2.8).gba", "Pokemon Recharged Emerald Rebalanced (v2.2.8).srm", Gen3SaveFormat.RECHARGED_EMERALD_REBALANCED),

@@ -229,7 +229,8 @@ object WildPin {
 
     /** The games so far: retail English FireRed rev 0 / 1, LeafGreen rev 0 / 1, Emerald and Ruby / Sapphire rev 0 / 1 / 2, Royal
      * Sapphire (retail Sapphire's code, its own moved table), Light Platinum+'s later release (retail Ruby rev 0's code,
-     * its own moved table of vanilla's shape: played headless), Modern Emerald v3.6 (vanilla's headers, the one its ENCOUNTERS
+     * its own moved table of vanilla's shape: played headless), Phoenix Red v2.0 (retail FireRed rev 0's code, its own
+     * moved table: played headless), Modern Emerald v3.6 (vanilla's headers, the one its ENCOUNTERS
      * var picks: [GuideTables.wildSetOf]), Monomyth v1.0 / v1.1 (vanilla's 20-byte wild headers and 12
      * land slots), and `pokeemerald-expansion` ROMs with standard multi-time-of-day tables
      * (`wildSets > 1`, `wildLayout == null`, `wildHeaders != 0`), by their GUIDE tables (the Poller drops them where
@@ -240,7 +241,8 @@ object WildPin {
             t === GUIDE_TABLES_EMERALD || t === GUIDE_TABLES_MONOMYTH || t === GUIDE_TABLES_MONOMYTH_V1_1 ||
             t === GUIDE_TABLES_RUBY || t === GUIDE_TABLES_SAPPHIRE || t === GUIDE_TABLES_ROYAL_SAPPHIRE ||
             t === GUIDE_TABLES_MODERN_EMERALD || t === GUIDE_TABLES_LIGHT_PLATINUM_B ||
-            t === GUIDE_TABLES_FIRERED_REV0 || t === rev0Tables("AXVE0") || t === rev0Tables("AXPE0")
+            t === GUIDE_TABLES_FIRERED_REV0 || t === rev0Tables("AXVE0") || t === rev0Tables("AXPE0") ||
+            t === GUIDE_TABLES_PHOENIX_RED
         )
 
     /** English Ruby / Sapphire rev 0's tables: their port configs' own (`port_axve0` / `port_axpe0`), by identity. */

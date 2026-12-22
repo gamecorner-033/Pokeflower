@@ -1279,6 +1279,7 @@ private fun fireRedHackFlight(gameCode: String, cfg: NativeConfig?): FlightFns? 
     cfg === NATIVE_LETS_GO_PIKACHU || cfg === NATIVE_LETS_GO_EEVEE -> FLIGHT_LETS_GO
     cfg === NATIVE_ROCKET_EDITION -> FLIGHT_ROCKET_EDITION
     cfg === NATIVE_ASH_GRAY -> FLIGHT_ASH_GRAY
+    cfg === NATIVE_PHOENIX_RED -> FLIGHT_PHOENIX_RED
     else -> null
 }
 

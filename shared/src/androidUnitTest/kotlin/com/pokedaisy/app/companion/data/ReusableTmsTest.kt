@@ -78,6 +78,7 @@ class ReusableTmsTest {
             val code = String(h, 0xAC, 4)
             val sites = ReusableTms.find(f.toOkioPath())
             assertEquals(f.name, ReusableTms.expectedSites(code), sites.size)
+            assertFalse(f.name, ReusableTms.alreadyReusable(f.toOkioPath()))
             val remove = fieldItemsFor(code, h[0xBC].toInt())?.removeBagItem ?: continue
             sites.forEach { assertEquals(f.name, "%08X".format(remove), "%08X".format(it.calls)) }
             checked++
@@ -123,6 +124,8 @@ class ReusableTmsTest {
             "Pokemon Crestfall (v2.1.0).gba" to null,
             "Pokemon SoulGold (v1.2.1).gba" to null,
             "Pokemon Team Rocket Edition 2026 (v3.1) (Spanish).gba" to null,
+            // agbcc's three FireRed sites, their RemoveBagItem calls made nops by the hack itself (callsRemoved).
+            "Pokemon Phoenix Red (v2.0).gba" to null,
         )
         for ((name, want) in cases) {
             val rom = File(RETAIL_ROM_DIR + name).takeIf { it.isFile } ?: continue

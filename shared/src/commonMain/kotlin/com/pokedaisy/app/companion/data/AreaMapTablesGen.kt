@@ -228,6 +228,8 @@ val AREA_MAP_TABLES: Map<Long, AreaMapTables> by lazy {
         0xde228cd3L to AreaMapTables(0x083526A8L, 0x0L, listOf(5, 123, 60, 66, 6, 9, 8, 10, 6, 8, 20, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 5, 5, 1, 1, 1, 2, 1), 640, 640, 7, 26, 16, 0x3FF),
         // Pokemon Orange Islands.gba
         0x6ab00ec6L to AreaMapTables(0x083526A8L, 0x0L, listOf(5, 123, 60, 66, 6, 9, 8, 10, 6, 8, 20, 10, 8, 2, 10, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 5, 5, 1, 1, 1, 2, 1), 640, 640, 7, 26, 16, 0x3FF, hiddenFlagBase = 1000),
+        // Pokemon Phoenix Red (v2.0).gba
+        0x9bfde25dL to AreaMapTables(0x083526A8L, 0x0L, listOf(5, 123, 60, 66, 6, 6, 8, 10, 6, 8, 20, 10, 8, 2, 11, 4, 2, 2, 2, 1, 1, 2, 2, 3, 2, 3, 2, 1, 1, 1, 1, 7, 5, 5, 8, 8, 7, 5, 1, 1, 1, 2, 1), 640, 640, 7, 26, 16, 0x3FF, hiddenFlagBase = 1000),
         // Pokemon Pisces (v1.5.4).gba
         0x715f686dL to AreaMapTables(0x0879B400L, 0x0L, listOf(10, 25, 5, 10, 5, 15, 7, 8, 8, 14, 11, 22, 16, 28, 10, 9, 10, 23, 16, 8, 14, 8, 43, 5, 3, 3, 3, 6, 6, 5, 5, 13, 5, 15, 6, 21, 10, 10, 13, 2, 2, 2, 3, 1, 1, 1, 95, 61, 88, 2, 1, 13, 1, 1, 3, 1), 512, 512, 6, -1, 24, 0x3FF, hiddenFlagBase = 500, hiddenIdWide = true),
         // Pokemon Platinum Emerald (v0.52.1).gba

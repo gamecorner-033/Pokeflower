@@ -103,6 +103,7 @@ object ShinyOdds {
         "033d05374ae34eb84fae62c693ca8f3da23dd1bd" to 8, // FireRed Rocket Edition
         "1ee1557db1e4c2e0e94c6306efcc40506bc40cc9" to 8, // Ash Gray v4.5.3
         "92ed82145c013069472153391c7aab1cfbf37b75" to 8, // Ash Gray Fork Bug Fix v1.0
+        "32deb6855a9893d10a0bf8136c113de738b4c83a" to 255, // Phoenix Red v2.0 (its own odds: a shiny value up to 254, 1 in about 257)
         "be5033598e91d0e80fa93e551406f02a7876d7c2" to 8, // Recharged Yellow v1.8.0, the original rule (*)
         "ac30d1ed80e75104a3fb92f71e2b9a51c26e80c8" to 8, // Recharged Yellow v1.9.0, the original rule (*)
         "7d9fae6cf31c07bc7fa5cf7afe137ad5385cefb1" to 8, // Recharged Yellow v1.9.4, the original rule (*)

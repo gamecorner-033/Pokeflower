@@ -7476,6 +7476,21 @@ val NATIVE_LETS_GO_EEVEE = NATIVE_LETS_GO_PIKACHU.copy(
     guideTables = GUIDE_TABLES_LETS_GO_EEVEE,
 )
 
+// ---- gamedata/gen3/hacks/phoenix_red.toml ----
+
+// Pokémon Phoenix Red v2.0 (16 MB, BPRE rev 0, sha1 32deb685…): FireRed 1.0 edited in place, no source. Every literal
+// pool the config reads through still names rev 0's address but gTypeNames (0x08739200: FAIRY at type 18),
+// gWildMonHeaders (0x087331C0) and gMonIconPaletteTable (0x087480C0, more palettes; the Game Freak header's 0x140 says so); its species, moves, types and FAIRY's matchups are rewritten in place (PhoenixRedGen.kt,
+// gen_firered_hack_tables.py phoenix_red). Retail FireRed's save loads in it (it keeps the SaveBlocks): the headless
+// capture (`phoenix_red`) decodes with rev 0's addresses. GameKind.FIRERED with ActiveTables' fireRedHack; FireRed's
+// region map.
+val NATIVE_PHOENIX_RED = NATIVE_ULTRA_VIOLET.copy(
+    pokedex = POKEDEX_ULTRA_VIOLET,
+    guideTables = GUIDE_TABLES_PHOENIX_RED,
+    // gMonIconPaletteTable, moved (rev 0's place is 0xFF): the party's icons in their own colours.
+    monIconPaletteTable = 0x087480C0L,
+)
+
 // ---- gamedata/gen3/hacks/rocket_edition.toml ----
 
 // Pokémon FireRed Rocket Edition (16 MB, BPRE rev 0, sha1 033d0537…): FireRed 1.0 edited in place, no
@@ -7985,6 +8000,7 @@ internal fun kitBaseConfig(key: String): NativeConfig? = when (key) {
     "elysium_b" -> NATIVE_ELYSIUM_B
     "lets_go_pikachu" -> NATIVE_LETS_GO_PIKACHU
     "lets_go_eevee" -> NATIVE_LETS_GO_EEVEE
+    "phoenix_red" -> NATIVE_PHOENIX_RED
     "rocket_edition" -> NATIVE_ROCKET_EDITION
     "unbound" -> NATIVE_UNBOUND
     "unbound_with_dex" -> NATIVE_UNBOUND_WITH_DEX
@@ -8154,6 +8170,7 @@ internal val KIT_BASE_KEYS: List<String> = listOf(
     "elysium_b",
     "lets_go_pikachu",
     "lets_go_eevee",
+    "phoenix_red",
     "rocket_edition",
     "unbound",
     "unbound_with_dex",

@@ -17,7 +17,7 @@ BoxSwap.kt does, then dumps again:
   BoxMonRestorePP(slot)               returns; the record still decrypts with a good checksum, the same Pokemon
 
 FireRed / LeafGreen / Emerald's English tables (BOX_SWAP_*) are checked too, as the harness's own control, and the
-hacks edited into English FireRed rev 0 in place (Ultra Violet, Rocket Edition, Ash Gray, Ghost Grey), which run
+hacks edited into English FireRed rev 0 in place (Ultra Violet, Rocket Edition, Ash Gray, Ghost Grey, Phoenix Red), which run
 rev 0's tables. Writes build/boxcheck/box_swap.md; exits 1 if any game failed.
 """
 import json
@@ -56,7 +56,7 @@ ENGLISH = {
 }
 # Hacks on English FireRed rev 0's code: rev 0's tables (fieldItemsForGame), their own saves / boots.
 HACKS = {"ultra_violet": ("default.txt", B_PRESSES), "rocket_edition": ("firered_hack.txt", ""),
-         "ash_gray": ("firered_hack.txt", ""), "ghost_grey": ("ghost_grey.txt", "")}
+         "ash_gray": ("firered_hack.txt", ""), "ghost_grey": ("ghost_grey.txt", ""), "phoenix_red": ("firered_hack.txt", "")}
 # A save with nothing boxed: the game's own SendMonToPC (rev 0's) puts the party's lead into box 1 first, in both runs.
 PREP = {"ultra_violet": "call 0x08040B91 0x02024284\nwait 2\n"}
 

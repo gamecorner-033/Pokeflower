@@ -208,6 +208,8 @@ enum class GuideId {
     CLOVER,
     // Pokémon Elysium (both parts): HERE only.
     ELYSIUM,
+    // Pokémon Phoenix Red: FireRed's bosses, its own maps.
+    PHOENIX_RED,
     RECHARGED_EMERALD,
     EMERALD_LEGACY,
     MODERN_EMERALD,
@@ -333,6 +335,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.CLOVER -> GUIDE_CLOVER
     GuideId.FRLG_PLUS -> GUIDE_FRLG_PLUS
     GuideId.ELYSIUM -> GUIDE_ELYSIUM
+    GuideId.PHOENIX_RED -> GUIDE_PHOENIX_RED
     GuideId.DREAMSTONE -> GUIDE_DREAMSTONE
     GuideId.EMERALD_EX -> GUIDE_EMERALD_EX
     GuideId.MONOMYTH, GuideId.MONOMYTH_V1_2 -> GUIDE_MONOMYTH

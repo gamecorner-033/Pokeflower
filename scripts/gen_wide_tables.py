@@ -218,6 +218,10 @@ HACKS = [
          save="elysium_a", boot_file="elysium_a.txt", a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0x0826E6A4)),
     dict(name="Elysium v2.5.0 Part B", sha1="71bf40178a1f5c69dc1c22099623434ba1e74318", family="FR", mapped=True,
          save="elysium_b", boot_file="firered_hack.txt", a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0)),
+    # Pokémon Phoenix Red v2.0: FireRed rev 0 edited in place, every table the rows read at rev 0's address (its pool
+    # words); booted with a retail FireRed save.
+    dict(name="Phoenix Red v2.0", sha1="32deb6855a9893d10a0bf8136c113de738b4c83a", family="FR", mapped=True,
+         save="phoenix_red", boot_file="firered_hack.txt", a=dict(MAP_GROUPS=0x083526A8, OBJ_GFX_INFO=0x0839FDB0)),
     # (Part B's graphics table sits at an odd address, 0x082723DE, which the far-off people's word reads can't take: none.)
     *[dict(name=f"Ash Gray {v}", sha1=sha, family="FR", mapped=True, save=save, boot_file="firered_hack.txt",
            a=dict(MAP_GROUPS=0x0873E2F4, OBJ_GFX_INFO=0x0839FDB0))

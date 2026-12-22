@@ -98,6 +98,8 @@ object Gen3SaveReader {
                 // Elysium: FireRed rev 0 edited in place, saved in CFRU's chunks (read as "corrupted" with FireRed's).
                 ELYSIUM_V2_5_0_A_SHA1 to Hack(Gen3SaveFormat.ELYSIUM, { com.pokedaisy.app.companion.data.NATIVE_ELYSIUM_A }, "elysium", InPlaceBase.FIRERED_REV0),
                 ELYSIUM_V2_5_0_B_SHA1 to Hack(Gen3SaveFormat.ELYSIUM, { com.pokedaisy.app.companion.data.NATIVE_ELYSIUM_B }, "elysium", InPlaceBase.FIRERED_REV0),
+                // Phoenix Red: FireRed rev 0 edited in place, retail FireRed's save as it is.
+                PHOENIX_RED_V2_0_SHA1 to Hack(Gen3SaveFormat.PHOENIX_RED, { com.pokedaisy.app.companion.data.NATIVE_PHOENIX_RED }, "phoenix-red", InPlaceBase.FIRERED_REV0),
                 FIRERED_ROCKET_EDITION_UNVERSIONED_SHA1 to Hack(Gen3SaveFormat.ROCKET_EDITION, { com.pokedaisy.app.companion.data.NATIVE_ROCKET_EDITION }, "rocket-edition", InPlaceBase.FIRERED_REV0),
                 // gMovesInfo 0x086D29E0 (0x38 a move: "Pound" at 1's name pointer, gen_expansion_tables.py's seaglass).
                 EMERALD_SEAGLASS_V3_0_SHA1 to Hack(

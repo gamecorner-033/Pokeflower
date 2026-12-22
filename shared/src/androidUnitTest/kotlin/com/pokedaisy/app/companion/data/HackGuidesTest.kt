@@ -37,8 +37,9 @@ class HackGuidesTest {
     private val letsGoPikachu = Game("Pokemon Let's Go Pikachu.gba", GameKind.FIRERED, NATIVE_LETS_GO_PIKACHU, "lets_go_pikachu")
     private val letsGoEevee = Game("Pokemon Let's Go Eevee.gba", GameKind.FIRERED, NATIVE_LETS_GO_EEVEE, "lets_go_eevee")
     private val frlgPlus = Game("Pokemon FireRed & LeafGreen+ (v1.5.1).gba", GameKind.FIRERED, NATIVE_FRLG_PLUS, "frlg_plus")
+    private val phoenixRed = Game("Pokemon Phoenix Red (v2.0).gba", GameKind.FIRERED, NATIVE_PHOENIX_RED, "phoenix_red")
     private val all = listOf(odyssey, gaia, amethyst, amethyst141, amethyst143, celia, uvGame, swordShield, gsChronicles, rocket, ashGray, ashGrayFork, ghostGrey, ghostGreyV101,
-        letsGoPikachu, letsGoEevee)
+        letsGoPikachu, letsGoEevee, phoenixRed)
 
     private fun load(g: Game): RomFileReader? = RomFileReader.load(RETAIL_ROM_DIR + g.rom)?.also {
         select(g)
@@ -257,6 +258,20 @@ class HackGuidesTest {
             assertTrue(g.rom, GuideRomSource.wildMapKeys(g.t).size > 10)
         }
         assertTrue(GUIDE_ELYSIUM.bosses.isEmpty())
+        fireRedHack = null
+    }
+
+    /** Phoenix Red: FireRed's bosses over rev 0's gTrainers (kept in place), its own wild headers over rev 0's maps, its own
+     * areas read from the ROM. Retail FireRed's save at Cinnabar: the first leader left is BLAINE's. */
+    @Test fun `phoenix red`() {
+        val rom = load(phoenixRed) ?: return
+        assertTrue(guideTablesMatchRom(rom, phoenixRed.t))
+        assertEquals(BOSSES_FIRERED, GUIDE_PHOENIX_RED.bosses)
+        assertTrue(GuideRomSource.wildMapKeys(phoenixRed.t).size > 50)
+        assertNotNull(generatedWhereIs(GuideId.PHOENIX_RED, { "AREA $it" }) { false })
+        val p = readSaveProgress(FixtureMemoryReader.load("phoenix_red"), NATIVE_PHOENIX_RED, phoenixRed.t)!!
+        println("phoenix red next boss: " + GUIDE_PHOENIX_RED.bosses.firstOrNull { !it.isDone(p) }?.title)
+        assertTrue(GUIDE_PHOENIX_RED.bosses.any { !it.isDone(p) } && GUIDE_PHOENIX_RED.bosses.any { it.isDone(p) })
         fireRedHack = null
     }
 
