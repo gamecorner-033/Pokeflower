@@ -4461,19 +4461,32 @@ static bool rideShown;
 static bool dressSupported; // PLAYER LOOK / RIDE ON's carts (pd_ride_supported)
 static int lookEngine = PD_LOOK_NONE, lookSent = -1, lookRivalSent = -1, lookRefreshFrames;
 static struct pd_look_scan *lookScan;
-/* A look is built from a pass over the whole ROM (once a game) and the kept art, a second or more on a handheld, and a resume
- * asks for one whenever a look could be worn: on a thread, the game playing on, the patch put in when it's done. */
+/* A look is built from a pass over the whole ROM and the kept art. The pass takes a handheld a second or more, so it's made
+ * once a ROM, on a thread, the game playing on, and kept (look/scan-<sha1>.bin); the patch goes in when it's done. */
 struct look_want { int me, look, rival, vehicle, mons[6], monCount; };
 static struct look_want lookJob;       // what the thread builds
 static struct pd_look_patch lookPatch; // and what came of it
 static bool lookBuilt, lookScanned;
 static volatile bool lookJobEnded;
 static struct bg_thread lookThread;
+// The scan as kept from an earlier start, if it is.
+static bool look_scan_kept(char *path, size_t len) {
+  if (!lookScanned && *pdDir && game.sha1[0]) {
+    snprintf(path, len, "%s/look/scan-%s.bin", pdDir, game.sha1);
+    lookScan = pd_look_scan_load(game.rom, game.romSize, path);
+    lookScanned = lookScan != NULL;
+  }
+  return lookScanned;
+}
 static void look_job(void) {
   const struct look_want w = lookJob;
-  if (!lookScanned)
+  char path[1200] = "";
+  if (!look_scan_kept(path, sizeof path)) {
     lookScan = pd_look_scan_rom(game.rom, game.romSize);
-  lookScanned = true;
+    lookScanned = true;
+    if (*path && !pd_romart_stop) // stopped, it isn't whole
+      pd_look_scan_save(lookScan, path);
+  }
   if (w.look >= PD_LOOK_MON) {
     // The Pokémon, the party's others for the palettes a state may hold; no vehicle under a Pokémon (the app's).
     static uint8_t recs[6][PD_MON_ART_SIZE];
@@ -4509,6 +4522,11 @@ static bool look_ready(const struct look_want *w) {
   }
   lookJob = *w;
   lookJobEnded = false;
+  char path[1200];
+  if (w->look >= 0 && look_scan_kept(path, sizeof path)) { // quick then: worn from the first picture on
+    look_job();
+    return true;
+  }
   if (bg_start(&lookThread, look_job))
     return false;
   look_job(); // no thread to be had: here
@@ -4713,6 +4731,7 @@ static void ride_tick(void) {
       uint8_t head[128], headPal[32];
       const bool worn = look >= 0 && look < PD_LOOK_CHARS && all && pd_look_head(pdDir, look, head, headPal);
       pd_map_head_worn(worn ? head : NULL, worn ? headPal : NULL);
+      hudDrawnKey = 0; // the minimap's head
       sprite = want && look < PD_LOOK_MON && rideBlockCount > 0 && pd_ride_sprite(want, frames, pal, &width);
     }
     pk_ride_set(sprite ? frames : NULL, sprite ? pal : NULL, width);
