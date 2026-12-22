@@ -79,7 +79,7 @@ class RiverTealDecodeTest {
 
     @Test
     fun `the helpers find retail's code in it`() {
-        // Each played headless on the save (docs/ROM_FEATURES.md, note 131).
+        // Each played headless on the save (docs/ROM_FEATURES.md, note 136).
         val file = java.io.File(RETAIL_ROM_DIR + "Pokemon RiverTeal (2026-12-07).gba")
         assumeTrue(file.isFile)
         val p = file.path.toPath()
