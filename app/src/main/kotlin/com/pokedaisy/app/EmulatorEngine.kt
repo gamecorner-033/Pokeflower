@@ -1818,7 +1818,8 @@ class EmulatorEngine(
             // scene says so by itself, and without EXPAND (ORIGINAL / STRETCH: the HUD sits on the game's own picture,
             // over those windows - GitHub #1208) the field read does. FREE FLIGHT locks the controls too: not while flying.
             val flying = gba && flightState != MgbaCore.FLIGHT_IDLE
-            val textUp = fieldState and MgbaCore.FIELD_TEXT != 0 && (nds || wideScene == -1) && !flying
+            // A window up with the controls free (a START menu that doesn't lock them, Recharged Yellow's) counts too.
+            val textUp = fieldState and (MgbaCore.FIELD_TEXT or MgbaCore.FIELD_WINDOW) != 0 && (nds || wideScene == -1) && !flying
             gameSession.observeField(
                 if (gba || nds) fieldScreen && !mapOpen && !textUp else wideScene == WideCamera.SCENE_FIELD,
                 wideScene, battleInput.gameState, battleInput.holdFrame, flying = flying)

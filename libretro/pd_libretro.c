@@ -5485,8 +5485,10 @@ static int hud_hit_at(int x, int y) {
 static void hud_field_tick(void) {
   const bool field = PD_BE_IS_GB()
                          ? wideSupported && pk_wide_scene() == PK_WIDE_SCENE_FIELD && !snap.inBattle && flyStage == 0
-                         : (fieldFlags & PK_FIELD_KNOWN) && !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE)) &&
+                         : (fieldFlags & PK_FIELD_KNOWN) && !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE | PK_FIELD_WINDOW)) &&
                                (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD) && flyStage == 0;
+  // WINDOW: a START menu that leaves the controls free (Recharged Yellow's) is a menu too: the HUD sat over its rows on a
+  // 4:3 screen (GitLab #11, a TrimUI Brick).
   hudFieldFrames = field ? hudFieldFrames + 1 : 0;
 }
 
