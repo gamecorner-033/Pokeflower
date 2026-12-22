@@ -749,7 +749,8 @@ class BattleInputController(
                 log("state $lastKnownState -> $state (battler=$activeBattler, queue=${queue.size}, framesLeft=$framesLeft, pending=$pendingMoveIndex, awaitingTarget=$awaitingTargetConfirm)")
             }
             lastKnownState = state
-            lastBattler = activeBattler.coerceIn(0, 3)
+            // A busy poll names no battler (its 0 is a placeholder): keep the one that was choosing.
+            if (state != BATTLE_INPUT_BUSY) lastBattler = activeBattler.coerceIn(0, 3)
             gameState = state
             // A pick still steering is still on its menu: nothing below has happened yet.
             if (pickCell >= 0 || gbPickCell >= 0) return
@@ -774,8 +775,9 @@ class BattleInputController(
 
             val pending = pendingMoveIndex ?: return
             // If the choosing battler changed out from under a pending move (a double battle's partner came up), drop it
-            // rather than fire into the other Pokémon's menu.
-            if (activeBattler != pendingBattler) {
+            // rather than fire into the other Pokémon's menu. Not on a busy poll: between FIGHT and the move grid the game
+            // is busy, and that poll's battler is 0 whoever is choosing (the second Pokémon's move was dropped there).
+            if (state != BATTLE_INPUT_BUSY && activeBattler != pendingBattler) {
                 log("dropping pendingMoveIndex=$pending, activeBattler=$activeBattler != $pendingBattler")
                 pendingMoveIndex = null
                 return
