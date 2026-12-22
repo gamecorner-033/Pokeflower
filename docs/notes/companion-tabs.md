@@ -43,7 +43,8 @@ important left out first, never a squeezed name; in MODERN a card each with a ga
 player still on the old default gets the new one (`HomeTab.savedShortcuts`). In MODERN an action has a `ModernGlyph` (a new `QuickAction`: one there too).
 A new card: its `HomeCard`, its heights in `HomeLayouts.cardHeight`, its content in `HomeScreen`, the manual's HOME section.
 
-**Tab bar + GUIDE**: at most 5 tabs sit next to the SETTINGS gear (`MAX_BAR_TABS`); the
+**Tab bar + GUIDE**: at most 6 tabs sit next to the SETTINGS gear (`MAX_BAR_TABS`; the C hosts' `PD_MAX_BAR_TABS` is 5), HOME always
+first (`HomeTab.first`), the others in the player's own order; the
 player picks them in SETTINGS > TAB BAR (`Prefs.companionTabs`, shared by every game — only
 tabs the running game has count). The rest open from **MORE** (`MoreScreen.kt`, the user's design, 2026-10-18): an
 icon-only chip left of the gear, which always ends the bar (`PixelIcons.more`, `IconTabChip` like the gear; the other chips stay text - the user's

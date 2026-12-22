@@ -758,7 +758,7 @@ private fun <T> moved(list: List<T>, from: Int, to: Int): List<T> =
 
 /** Saves [tabs] in the player's order (a tab shown goes at the end; TAB BAR's handles move them) and tells the tab bar. */
 private fun setTabs(s: CompanionSettings, tabs: List<String>, changed: (List<String>) -> Unit) {
-    val ordered = tabs.distinct().filter { it in COMPANION_TABS }
+    val ordered = com.pokedaisy.app.companion.HomeTab.first(tabs.distinct().filter { it in COMPANION_TABS })
     s.setCompanionTabs(ordered)
     changed(ordered)
 }

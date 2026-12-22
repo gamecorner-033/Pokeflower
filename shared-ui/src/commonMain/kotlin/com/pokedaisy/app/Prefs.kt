@@ -1071,7 +1071,7 @@ class Prefs(
             val stored = p.getString("companion_tabs", null)?.split(",")?.filter { it.isNotBlank() }
                 ?: return com.pokedaisy.app.companion.DEFAULT_COMPANION_TABS
             if (!com.pokedaisy.app.companion.FlaggedFeatures.homeTab) return stored.filter { it != com.pokedaisy.app.companion.HomeTab.ID }
-            if (p.getBoolean("companion_tabs_home", false)) return stored
+            if (p.getBoolean("companion_tabs_home", false)) return com.pokedaisy.app.companion.HomeTab.first(stored)
             return withHomeFirst(stored)
         }
         set(v) = p.edit().putString("companion_tabs", v.joinToString(",")).putBoolean("companion_tabs_home", true).apply()

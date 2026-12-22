@@ -457,7 +457,7 @@ object NewFeatures {
 
     /** HOME's EDIT button and its shortcuts that run a QUICK MENU action. */
     const val HOME_ACTIONS = "home_actions"
-    /** TAB BAR's tabs and HOME TAB's cards and shortcuts move by a handle (and MOVE UP / DOWN). */
+    /** TAB BAR's tabs and HOME TAB's shortcuts move by a handle (the shortcuts by MOVE UP / DOWN too). */
     const val REORDER_TABS = "reorder_tabs"
     /** TAB BAR > SHOW AS ICONS + NAMES: each tab's icon with its name beside it. */
     const val TAB_ICONS_NAMED = "tab_icons_named"

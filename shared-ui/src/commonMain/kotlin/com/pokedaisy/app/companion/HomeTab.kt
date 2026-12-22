@@ -65,6 +65,10 @@ object HomeTab {
     /** Everything a shortcut can be: the QUICK MENU's actions, then the tabs. */
     val shortcutTargets: List<String> get() = QuickAction.entries.map(::idOf) + shortcutTabs
 
+    /** The tab bar's [tabs] with HOME first, the others as they are: it always leads the bar, a HOME taken off and put back
+     * (added at the end) too. */
+    fun first(tabs: List<String>): List<String> = tabs.sortedBy { it != ID }
+
     /** [stored] read back as cards, in order, each once; unknown ids (a card a newer build added, then went back) dropped. */
     fun cards(stored: List<String>): List<HomeCard> = stored.mapNotNull(HomeCard::of).distinct()
 
