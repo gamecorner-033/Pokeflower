@@ -71,7 +71,7 @@ val VERIFIED_PLAYER_SPRITES: List<VerifiedSpritePreset> = listOf(
     VerifiedSpritePreset("R-Cap M", 260, SpriteCategory.HEROES),
     VerifiedSpritePreset("R-Cap F", 261, SpriteCategory.HEROES),
     // Rivals, Champions & VIPs
-    VerifiedSpritePreset("Red", 374, SpriteCategory.LEGENDS),
+    VerifiedSpritePreset("Red", 211, SpriteCategory.LEGENDS),
     VerifiedSpritePreset("Blue", 373, SpriteCategory.LEGENDS),
     VerifiedSpritePreset("Silver", 364, SpriteCategory.LEGENDS),
     VerifiedSpritePreset("Lance", 361, SpriteCategory.LEGENDS),

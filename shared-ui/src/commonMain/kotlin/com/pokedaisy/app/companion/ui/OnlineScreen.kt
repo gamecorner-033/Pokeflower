@@ -101,6 +101,8 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
     var lastBadges by remember(snapshot.game, playerId) { mutableIntStateOf(-1) }
     var lastSyncTick by remember(snapshot.game, playerId) { mutableIntStateOf(0) }
     var hadRecentBattle by remember(snapshot.game, playerId) { mutableStateOf(false) }
+    var battleTeamSnapshot by remember(snapshot.game, playerId) { mutableStateOf<List<HubMonSummary>>(emptyList()) }
+    var pendingGymClears by remember(snapshot.game, playerId) { mutableStateOf<Map<Int, List<HubMonSummary>>>(emptyMap()) }
 
     // Live Elite 4 Gauntlet & Move Counter (tracks PP decreases across E4 + Champion battles)
     var inE4Run by remember(snapshot.game, playerId) { mutableStateOf(false) }
@@ -111,13 +113,14 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
     val currentBadges = if (active) OnlineHubClient.badgesMaskFor(snapshot) else -1
     val locLower = snapshot.location.mapSecName.lowercase()
 
-    // Keep hadRecentBattle armed during battle and for 45s after battle ends (prevents save-load false gym triggers)
+    // Keep hadRecentBattle armed during battle and for 3 minutes after battle ends (covers Whitney crying & post-battle dialogue)
     LaunchedEffect(active, playerId, snapshot.inBattle) {
         if (!active || playerId.isEmpty()) return@LaunchedEffect
         if (snapshot.inBattle) {
             hadRecentBattle = true
+            battleTeamSnapshot = OnlineHubClient.partySummaries(snapshot.party)
         } else if (hadRecentBattle) {
-            delay(45_000)
+            delay(180_000)
             hadRecentBattle = false
         }
     }
@@ -179,35 +182,56 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
         }
     }
 
-    // Detect a single newly earned badge bit (0 -> 1) right after a real battle (never on save/state load).
+    // Detect a single newly earned badge bit (0 -> 1) during live play (never on initial save load).
+    // Queues into pendingGymClears so a transient network drop never loses a gym-clear team.
     LaunchedEffect(active, playerId, currentBadges) {
         if (!active || playerId.isEmpty() || currentBadges < 0) return@LaunchedEffect
         val prev = lastBadges
         lastBadges = currentBadges
-        if (prev >= 0 && hadRecentBattle) {
+        val livePlayEligible = hadRecentBattle || locLower.contains("gym") || lastSyncTick >= 1
+        if (prev >= 0 && livePlayEligible) {
             val newlyEarned = (0 until 16).filter { bit ->
                 ((prev shr bit) and 1) == 0 && ((currentBadges shr bit) and 1) == 1
             }
             if (newlyEarned.size == 1) {
-                val team = OnlineHubClient.partySummaries(snapshot.party)
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        OnlineHubClient.heartbeat(
-                            snapshot = snapshot,
-                            newGymClears = newlyEarned.map { it to team },
-                        )
+                val badgeIdx = newlyEarned.first()
+                val liveTeam = OnlineHubClient.partySummaries(snapshot.party)
+                val team = if (liveTeam.isNotEmpty()) liveTeam else battleTeamSnapshot
+                if (team.isNotEmpty()) {
+                    pendingGymClears = pendingGymClears + (badgeIdx to team)
+                    val ok = withContext(Dispatchers.IO) {
+                        runCatching {
+                            OnlineHubClient.heartbeat(
+                                snapshot = snapshot,
+                                newGymClears = pendingGymClears.entries.map { it.key to it.value },
+                            )
+                            true
+                        }.getOrDefault(false)
+                    }
+                    if (ok) {
+                        pendingGymClears = pendingGymClears - badgeIdx
                     }
                 }
             }
         }
     }
 
-    // Periodic lightweight heartbeat every 25s while playing
+    // Periodic lightweight heartbeat every 25s while playing (also flushes any pendingGymClears)
     LaunchedEffect(active, playerId) {
         if (!active || playerId.isEmpty()) return@LaunchedEffect
         while (true) {
-            withContext(Dispatchers.IO) {
-                runCatching { OnlineHubClient.heartbeat(snapshot) }
+            val toFlush = pendingGymClears
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    OnlineHubClient.heartbeat(
+                        snapshot = snapshot,
+                        newGymClears = toFlush.entries.map { it.key to it.value },
+                    )
+                    true
+                }.getOrDefault(false)
+            }
+            if (ok && toFlush.isNotEmpty()) {
+                pendingGymClears = pendingGymClears - toFlush.keys
             }
             lastSyncTick++
             delay(25_000)

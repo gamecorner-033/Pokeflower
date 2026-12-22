@@ -10,7 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -151,13 +152,13 @@ internal fun PokeLabSheet(
             )
         }
 
-        // Scrollable services
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
+        // Scrollable services (Column + verticalScroll so touch AND D-pad smoothly reach the bottom)
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(m.u * 5),
         ) {
             // 1. Nature Mint
-            item {
+            run {
                 val action = PokeLabAction.SetNature(selectedNature)
                 val unlocked = badges >= action.minBadges
                 val canAfford = money >= action.costMoney
@@ -202,7 +203,7 @@ internal fun PokeLabSheet(
             }
 
             // 2. Hyper Training (IV -> 31)
-            item {
+            run {
                 val unlocked = badges >= 8
                 val canAfford = money >= 25_000L
                 LabSection("HYPER TRAINING → 31 IV  (₽25,000 · 8+ Badges)", small, m) {
@@ -242,7 +243,7 @@ internal fun PokeLabSheet(
             }
 
             // 3. EV Training & Reset
-            item {
+            run {
                 val canAfford = money >= 5_000L
                 LabSection("EV TRAINING +100 / RESET  (₽5,000 · Anytime)", small, m) {
                     Row(
@@ -291,7 +292,7 @@ internal fun PokeLabSheet(
             }
 
             // 4. Poké Ball Swap
-            item {
+            run {
                 val (ballId, ballName) = POKELAB_BALLS[selectedBallIdx]
                 val canAfford = money >= 2_000L
                 LabSection("POKÉ BALL SWAP  (₽2,000 · Anytime)", small, m) {
@@ -315,7 +316,7 @@ internal fun PokeLabSheet(
             }
 
             // 5. Max Friendship & Shiny Polish
-            item {
+            run {
                 val canFriend = money >= 5_000L && decoded.friendship < 255 && !busy
                 val canShiny = badges >= 8 && money >= 100_000L && !decoded.shiny && !busy
                 LabSection("SPECIAL POLISH", small, m) {
@@ -342,7 +343,7 @@ internal fun PokeLabSheet(
                     }
                 }
             }
-            item { Spacer(Modifier.height(m.u * 4)) }
+            Spacer(Modifier.height(m.u * 4))
         }
     }
 }
@@ -485,12 +486,12 @@ internal fun PokeGeneratorSheet(
             }
         }
 
-        LazyColumn(
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+        // Scrollable customization options (verticalScroll so touch AND D-pad scroll smoothly)
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(m.u * 3),
         ) {
-            item {
-                LabSection("SPECIES (#$speciesId $spLabel)", small, m) {
+            LabSection("SPECIES (#$speciesId $spLabel)", small, m) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(m.u * 2),
@@ -516,13 +517,11 @@ internal fun PokeGeneratorSheet(
                                     modifier = Modifier.weight(1f),
                                 )
                             }
-                        }
                     }
                 }
             }
 
-            item {
-                LabSection("LEVEL ($level) & SHINY / IVS", small, m) {
+            LabSection("LEVEL ($level) & SHINY / IVS", small, m) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(m.u * 2),
@@ -563,11 +562,9 @@ internal fun PokeGeneratorSheet(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                }
             }
 
-            item {
-                LabSection("NATURE ($natLabel)", small, m) {
+            LabSection("NATURE ($natLabel)", small, m) {
                     QUICK_NATURES.chunked(4).forEach { row ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -584,11 +581,9 @@ internal fun PokeGeneratorSheet(
                             }
                         }
                     }
-                }
             }
 
-            item {
-                LabSection("EV SPREAD (${evPreset.label}) & BALL (${ballPair.second})", small, m) {
+            LabSection("EV SPREAD (${evPreset.label}) & BALL (${ballPair.second})", small, m) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(m.u * 2),
@@ -607,11 +602,12 @@ internal fun PokeGeneratorSheet(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                }
             }
+            Spacer(Modifier.height(m.u * 2))
+        }
 
-            item {
-                LabSection("GENERATE & DELIVER (COST: ₽$genCost)", small, m) {
+        // Sticky bottom checkout bar: always visible so live Pokédollar cost & Generate buttons never require scrolling!
+        LabSection("GENERATE & DELIVER (COST: ₽$genCost)", small, m) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -685,8 +681,4 @@ internal fun PokeGeneratorSheet(
                     }
                 }
             }
-
-            item { Spacer(Modifier.height(m.u * 4)) }
         }
-    }
-}
