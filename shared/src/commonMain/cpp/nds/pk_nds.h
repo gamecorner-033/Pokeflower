@@ -129,7 +129,7 @@ void pk_nds_set_cpu_boost(bool on);
 /** DS 60 FPS (melonDS only, pk_nds_smooth.cpp): the 30 fps 3D's in-between scenes, EXPAND's margins too. Emu thread,
  * between frames. */
 void pk_nds_set_smooth(bool on);
-/** BATTLE ZOOM (melonDS only): a Gen 5 battle's 3D drawn [percent] / 100 times further back (100 = the game's own; the
+/** BATTLE ZOOM (melonDS and DSperate): a Gen 5 battle's 3D drawn [percent] / 100 times further back (100 = the game's own; the
  * boxes and menus, 2D, stay as they are), eased in and out. Emu thread, between frames. */
 void pk_nds_set_battle_zoom(int percent);
 /** GAME CLOCK: the DS clock [seconds] off the device's, from now and at every boot / state load (melonDS and DSperate:

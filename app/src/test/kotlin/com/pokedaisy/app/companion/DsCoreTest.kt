@@ -49,6 +49,13 @@ class DsCoreTest {
     }
 
     @Test
+    fun battleZoomRunsOnMelonDsAndDsperateOnly() {
+        assertEquals(true, DsCore.battleZooms(DsCore.CORE_MELONDS))
+        assertEquals(true, DsCore.battleZooms(DsCore.CORE_DSPERATE))
+        assertEquals(false, DsCore.battleZooms(DsCore.CORE_BANANADS))
+    }
+
+    @Test
     fun idsRoundTripAndUnknownIsAuto() {
         for (c in DsCore.entries) assertEquals(c, DsCore.of(c.id))
         assertEquals(DsCore.AUTO, DsCore.of(99))

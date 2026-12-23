@@ -84,8 +84,8 @@ enum class DsCore(val id: Int, val label: String) {
         /** DS 60 FPS runs on this core: its hooks are in our melonDS's GPU3D only. */
         fun smooths(core: Int) = core == CORE_MELONDS
 
-        /** BATTLE ZOOM runs on this core: its view is in our melonDS's GPU3D only. */
-        fun battleZooms(core: Int) = core == CORE_MELONDS
+        /** BATTLE ZOOM runs on this core: its view is in our melonDS's GPU3D and DSperate's Gpu3D, not BananaDS's melonDS. */
+        fun battleZooms(core: Int) = core != CORE_BANANADS
 
         /** This device looks weak (DevicePerformance.looksWeak), set as the app starts (PokeDaisyApp). */
         @Volatile var deviceWeak = false

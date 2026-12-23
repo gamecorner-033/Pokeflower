@@ -106,6 +106,7 @@ dsperate_fix_header(gpu/gpu3d.h
   bool (*wide_box_hook)(Gpu3D&, Vertex*, void*) = nullptr;
   void (*wide_sync_hook)(void*) = nullptr;
   void* wide_hook_user = nullptr;
+  s32 pk_zoom = 0x1000;
   int clip_polygon_for_hook(Vertex* v, int nverts) const;
   const std::array<u32, 6>& viewport() const { return viewport_; }
   u32 cur_polygon_attr() const { return cur_polygon_attr_; }
@@ -114,7 +115,15 @@ dsperate_fix_header(gpu/gpu3d.h
   u32 zero_dot_w_limit() const { return zero_dot_w_limit_; }
   u32 flush_attr() const { return flush_attr_; }
   u32 clear_attr2() const { return clear_attr2_; }")
+# BATTLE ZOOM (pk_zoom, 4.12: 0x1000 = the game's own view): every vertex's and box test's clip x and y times it.
 dsperate_fix(gpu/gpu3d.cpp
+    "  for (int c = 0; c < 3; ++c) vt.col[c] = (vertex_color_[c] << 12) + 0xFFF;"
+    "  if (pk_zoom != 0x1000) {
+    vt.pos[0] = static_cast<s32>((static_cast<s64>(vt.pos[0]) * pk_zoom) >> 12);
+    vt.pos[1] = static_cast<s32>((static_cast<s64>(vt.pos[1]) * pk_zoom) >> 12);
+    vt.oc = outcode(vt.pos);
+  }
+  for (int c = 0; c < 3; ++c) vt.col[c] = (vertex_color_[c] << 12) + 0xFFF;"
     "void Gpu3D::submit_polygon() {"
     "int Gpu3D::clip_polygon_for_hook(Vertex* v, int nverts) const { return clip_polygon<true>(v, nverts, 0, cur_polygon_attr_ & (1 << 12)); }
 void Gpu3D::submit_polygon() {"
@@ -130,6 +139,11 @@ void Gpu3D::submit_polygon() {"
     if (clip_polygon<false>(face, 4, 0, cur_polygon_attr_ & (1 << 12)) > 0) { box_result_ = 1u << 1; return; }
   }"
     "  static const int faces[6][4] = {{0, 1, 2, 3}, {4, 5, 6, 7}, {0, 3, 4, 5}, {1, 2, 7, 6}, {0, 1, 6, 5}, {2, 3, 4, 7}};
+  if (pk_zoom != 0x1000)
+    for (auto& c : cube) {
+      c.pos[0] = static_cast<s32>((static_cast<s64>(c.pos[0]) * pk_zoom) >> 12);
+      c.pos[1] = static_cast<s32>((static_cast<s64>(c.pos[1]) * pk_zoom) >> 12);
+    }
   bool wide_retried = false;
 retest:
   for (const auto& f : faces) {

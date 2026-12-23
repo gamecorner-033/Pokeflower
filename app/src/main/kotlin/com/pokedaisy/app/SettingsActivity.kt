@@ -1099,7 +1099,7 @@ class SettingsActivity : ComponentActivity() {
                 revision++
             }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT },
             // DS and 3DS games: a battle's 3D further back, its boxes and menus as they are (DS: Black, White and their
-            // sequels on melonDS; the companion's row says where it can't).
+            // sequels on melonDS and DSperate; the companion's row says where it can't).
             SettingRow(
                 tk("BATTLE ZOOM"), com.pokedaisy.app.companion.BattleZoom.label(prefs.battleZoom),
                 subtitle = "Battles seen from further back",

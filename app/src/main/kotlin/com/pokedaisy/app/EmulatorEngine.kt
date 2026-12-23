@@ -625,7 +625,7 @@ class EmulatorEngine(
     @Volatile var ndsCpuBoost = true
     /** DS 60 FPS ([Prefs.dsSmooth]): in-between 3D scenes, set between frames. */
     @Volatile var ndsSmooth = false
-    /** BATTLE ZOOM ([Prefs.battleZoom], percent): a Gen 5 battle's 3D further back (melonDS), set between frames. */
+    /** BATTLE ZOOM ([Prefs.battleZoom], percent): a Gen 5 battle's 3D further back (melonDS, DSperate), set between frames. */
     @Volatile var ndsBattleZoom = 100
     /** DS CORE ([com.pokedaisy.app.companion.DsCore]): the core the next DS game starts on (DsCore.CORE_*). */
     @Volatile var ndsCore = DsCore.CORE_MELONDS

@@ -5426,7 +5426,7 @@ runs: `companion.DsCore`'s `runsGameCalls`, `movesClock`, ...). EXPAND is `pk_nd
 way on DSperate: each polygon clipped again for the slices round the screen, four helper threads drawing them with a
 `Renderer3D` each (`render_slice`, a column clip), the margins composed the same way (sheets, weather sprites, battle
 backgrounds and boxes, the edge fix). Its hooks (polygon submit, box test, SWAP_BUFFERS, VBlank, line 191's registers) go into
-the build copies through `dsperate_fix` / `dsperate_fix_header`; a change to one of the two files belongs in the other. Checked
+the build copies through `dsperate_fix` / `dsperate_fix_header`, as BATTLE ZOOM's does (`Gpu3D::pk_zoom`); a change to one of the two files belongs in the other. Checked
 on a Mangmi Air X (Platinum, Boundless Black 2): the game's own 256 x 192 the same pixels with it on and off, the margins
 melonDS's but for lone pixels the two rasterizers round differently. A frame there, 16:9 (43 px a side): 3.2 -> 6.0 ms in
 Platinum's field, 4.1 -> 7.5 ms in Boundless's; far zoomed out (128 x 64 px) 21 and 27 ms. The game's own functions (PC, FLY, the bag's items, TRADE EVOS)

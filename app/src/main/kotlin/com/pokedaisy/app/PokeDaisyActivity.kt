@@ -7617,7 +7617,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     }
 
     /**
-     * The ZOOM hotkey in a battle BATTLE ZOOM works in (a 3DS battle; a Gen 5 DS battle on melonDS): BATTLE ZOOM's next
+     * The ZOOM hotkey in a battle BATTLE ZOOM works in (a 3DS battle; a Gen 5 DS battle on melonDS or DSperate): BATTLE ZOOM's next
      * step (OFF, 1.25x, 1.5x, round again), kept as that setting, so the field's ZOOM keeps its own step. False when
      * this isn't such a battle: the hotkey is the field's ZOOM then.
      */

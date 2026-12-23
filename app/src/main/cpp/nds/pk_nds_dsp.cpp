@@ -110,6 +110,8 @@ struct Ds {
     bool promisedNext = true;                // the last frame's drawNext: EXPAND's slices were drawn for this one
     std::vector<ds::cheat::Code> cheats;     // what pk_nds_set_cheats gave (a loaded state's console gets them too)
     PkNdsHelpers helpers {};                 // the code-patch helpers (pk_nds_helpers_tick), as on melonDS
+    int battleZoom = 100;                    // BATTLE ZOOM, percent (pk_ndsd_set_battle_zoom)
+    int32_t zoomShown = 0x1000;                  // the 3D's view as drawn now (Gpu3D::pk_zoom), eased toward the wanted one
     bool hmFree = false;                     // NO HMS NEEDED (pk_nds_call_hm_free: its hooks in or out)
 };
 
@@ -565,6 +567,7 @@ void pk_ndsd_run_frame(void)
         && !(d->fieldBits & (PK_NDS_FIELD_MENU | PK_NDS_FIELD_BATTLE));
     if (foreignProps) pk_nds_field_foreign_props(d->field, mainRead32, mainWrite32, 1);
     pk_nds_dsp_wide_ground_fill(d->field && d->field->gen == 0);
+    n.gpu3d.pk_zoom = d->zoomShown;   // every frame: a loaded state's console starts at the game's own view
     n.run_frame();
     if (foreignProps) pk_nds_field_foreign_props(d->field, mainRead32, mainWrite32, 0);
     d->drawn = draw;
@@ -581,6 +584,13 @@ void pk_ndsd_run_frame(void)
     takeAudio();
     d->fieldBitsValid = false;
     d->fieldBits = pk_ndsd_field_bits();
+    // BATTLE ZOOM: a battle that's all 3D (Black's) stands back from the next frame, a step a frame, as in pk_nds.cpp.
+    {
+        const bool zoomed = d->battleZoom > 100 && (d->fieldBits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_3d(d->field);
+        const int32_t want = zoomed ? (0x1000 * 100 + d->battleZoom / 2) / d->battleZoom : 0x1000;
+        constexpr int32_t step = 0x1000 * 20 / 1000;
+        d->zoomShown = std::abs(want - d->zoomShown) <= step ? want : d->zoomShown + (want > d->zoomShown ? step : -step);
+    }
     if (d->wide) {
         const bool inBattle = (d->fieldBits & PK_NDS_FIELD_BATTLE) != 0;
         const bool overworld = ((d->fieldBits & PK_NDS_FIELD_SCREEN)
@@ -947,7 +957,10 @@ void pk_ndsd_set_keep_start_menu(bool on)
 
 void pk_ndsd_set_cpu_boost(bool) {}
 void pk_ndsd_set_smooth(bool) {}   // DS 60 FPS: melonDS only
-void pk_ndsd_set_battle_zoom(int) {}   // BATTLE ZOOM: melonDS only
+void pk_ndsd_set_battle_zoom(int percent)
+{
+    if (d) d->battleZoom = std::clamp(percent, 100, 200);
+}
 
 // The code-patch helpers (pk_nds_helpers_tick, after every frame in pk_ndsd_run_frame): what each is set to.
 void pk_ndsd_set_exp_share(int mode, uint32_t mask)
