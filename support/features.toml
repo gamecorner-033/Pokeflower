@@ -2408,7 +2408,7 @@ manual = "devices.md#dual-screen-handhelds"
 needs = "nothing"
 labels = ["SWAP SCREENS", "SINGLE SCREEN"]
 new = ["SINGLE_SCREEN"]
-device = { switch = "no", vita = "no" }
+device = { switch = "1.7.2", vita = "no" } # the Switch: held upright, its UPRIGHT SCREEN
 [feature.on]
 android = "yes"
 ios = "no"

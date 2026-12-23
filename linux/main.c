@@ -176,6 +176,13 @@ enum split { SPLIT_NONE, SPLIT_BELOW, SPLIT_RIGHT };
 static enum split splitMode;
 static SDL_Texture *splitTex[2]; // [0] the game's, [1] the second screen's
 static int splitW, splitH;       // one half's size
+/* The window on its side (UPRIGHT SCREEN: a Switch held upright in a grip): the two halves are turned as they go on it, so
+ * nothing that draws a screen knows. The side of the device that's up. */
+enum split_turn { TURN_NONE, TURN_LEFT_UP, TURN_RIGHT_UP, TURN_COUNT };
+static enum split_turn splitTurn;
+static bool upright_offered(void);
+static void upright_set(int turn);
+static const char *upright_value(void);
 static void split_game(void);
 static void split_second(void);
 static void screens_show(void);
@@ -839,6 +846,13 @@ static bool screen_at(Uint32 winId, float wx, float wy, int hold, int *x, int *y
   if (w)
     SDL_GetWindowSize(w, &ww, &wh);
   if (splitMode && splitW > 0 && ww > 0 && wh > 0) {
+    if (splitTurn) { // the window is on its side: the place on the upright picture
+      const float sx = wx;
+      wx = splitTurn == TURN_LEFT_UP ? (float)wh - wy : wy;
+      wy = splitTurn == TURN_LEFT_UP ? sx : (float)ww - sx;
+      const int side = ww;
+      ww = wh, wh = side;
+    }
     const bool below = splitMode == SPLIT_BELOW;
     int px = (int)(wx * (float)(below ? splitW : 2 * splitW) / (float)ww);
     int py = (int)(wy * (float)(below ? 2 * splitH : splitH) / (float)wh);
@@ -894,13 +908,13 @@ static void pointer_event(bool second, int x, int y, enum pointer_act act) {
     menuMouseUp = true;
   }
 }
+static void upright_apply(void);
 static int pointer_hold(void) { return secPtrHeld || secBtnHeld ? 2 : pointerHeld ? 1 : 0; }
 
 /* Touch screens. A window manager's touches come as mouse events too, and one screen reads those. On two screens, and
  * where there is no window manager (KMSDRM, the RG DS's firmwares), the fingers themselves are read: SDL makes no mouse
  * event of a finger there, and says which touch screen it was, not which window. */
 static bool fingersRead;
-#ifndef PD_SWITCH
 static bool two_screen_device(void);
 static bool touch_is_second(SDL_TouchID id) {
   if (panelSecond) // its touches don't come through SDL: these are the first panel's
@@ -979,7 +993,6 @@ static void finger_event(const SDL_TouchFingerEvent *f, Uint32 type) {
   if (type == SDL_FINGERUP)
     held[second] = false;
 }
-#endif
 /* A panel with no window (second_panel.h): taken late or lost, and its touches. */
 static void panel_events(void) {
   if (!panelSecond)
@@ -999,6 +1012,7 @@ static void events(void) {
   menuMouseDown = menuMouseUp = false;
   menuWheel = 0;
   script_rawkeys();
+  upright_apply();
   panel_events();
   SDL_Event e;
   while (SDL_PollEvent(&e)) {
@@ -1145,8 +1159,12 @@ static void events(void) {
     }
 #ifdef PD_SWITCH
     /* The touch screen (handheld): devkitPro's SDL sends finger events and makes no mouse events of them, so the first
-     * finger down is the mouse's left button here, at its place on the screen (0..1 each way). */
-    if (e.type == SDL_FINGERDOWN || e.type == SDL_FINGERUP || e.type == SDL_FINGERMOTION) {
+     * finger down is the mouse's left button here, at its place on the screen (0..1 each way). UPRIGHT SCREEN's two
+     * screens read the fingers as any other two do. */
+    const bool finger = e.type == SDL_FINGERDOWN || e.type == SDL_FINGERUP || e.type == SDL_FINGERMOTION;
+    if (finger && splitMode)
+      finger_event(&e.tfinger, e.type);
+    else if (finger) {
       static SDL_FingerID finger;
       static bool fingerDown;
       int ww = 0, wh = 0;
@@ -1465,6 +1483,7 @@ static struct {
   bool singleScreen; // SINGLE SCREEN: keep the second display free and show the companion over the game
   bool singlePicked; // the player has set it: else a device's own second screen is used and a desktop's isn't
   bool swapScreens;  // SWAP SCREENS: trade the game and companion / DS touch screens between the two displays
+  int upright;       // UPRIGHT SCREEN: the side of the console that's up (enum split_turn), the companion under the game
 #ifdef PD_SWITCH
   bool switchBoost; // host.ini switch_boost: the processor and memory at their boost speeds while a DS game runs
 #endif
@@ -1645,6 +1664,8 @@ static void host_load(void) {
       hostSet.singleScreen = v != 0, hostSet.singlePicked = true;
     if (sscanf(line, "swap_screens=%d", &v) == 1)
       hostSet.swapScreens = v != 0;
+    if (sscanf(line, "upright=%d", &v) == 1 && v >= 0 && v < TURN_COUNT)
+      hostSet.upright = v;
     if (!strcmp(line, "ds_core=melon"))
       hostSet.dsMelon = true;
     else if (!strcmp(line, "ds_core=dsperate"))
@@ -1741,6 +1762,8 @@ static void host_save(void) {
   if (hostSet.singlePicked)
     fprintf(f, "single_screen=%d\n", hostSet.singleScreen ? 1 : 0);
   fprintf(f, "swap_screens=%d\n", hostSet.swapScreens ? 1 : 0);
+  if (upright_offered())
+    fprintf(f, "upright=%d\n", hostSet.upright);
 #ifdef PD_SWITCH
   fprintf(f, "switch_boost=%d\n", hostSet.switchBoost);
 #endif
@@ -4748,6 +4771,10 @@ static void split_fit(void) { // the halves follow the window's size
   int ow = 0, oh = 0;
   SDL_SetRenderTarget(physRen[0], NULL);
   SDL_GetRendererOutputSize(physRen[0], &ow, &oh);
+  if (splitTurn) {
+    const int side = ow;
+    ow = oh, oh = side;
+  }
   const int w = splitMode == SPLIT_RIGHT ? ow / 2 : ow, h = splitMode == SPLIT_BELOW ? oh / 2 : oh;
   if (w > 0 && h > 0 && (w != splitW || h != splitH || !splitTex[0] || !splitTex[1])) {
     for (int i = 0; i < 2; i++) {
@@ -4774,11 +4801,22 @@ static void split_fit(void) { // the halves follow the window's size
 }
 static void split_draw(void) { // both halves on the window
   SDL_SetRenderTarget(physRen[0], NULL);
+  int ow = 0, oh = 0;
+  SDL_GetRendererOutputSize(physRen[0], &ow, &oh);
   SDL_SetRenderDrawColor(physRen[0], 0, 0, 0, 255);
   SDL_RenderClear(physRen[0]);
   for (int i = 0; i < (dual_active() ? 2 : 1); i++) {
-    const SDL_Rect at = split_half(i);
-    SDL_RenderCopy(physRen[0], splitTex[i], NULL, &at);
+    SDL_Rect at = split_half(i);
+    if (!splitTurn) {
+      SDL_RenderCopy(physRen[0], splitTex[i], NULL, &at);
+      continue;
+    }
+    // SDL turns a picture about its middle: where that goes on the window's side, then the turn.
+    const int midX = at.x + at.w / 2, midY = at.y + at.h / 2;
+    const bool left = splitTurn == TURN_LEFT_UP;
+    at.x = (left ? midY : ow - midY) - at.w / 2;
+    at.y = (left ? oh - midX : midX) - at.h / 2;
+    SDL_RenderCopyEx(physRen[0], splitTex[i], NULL, &at, left ? 270 : 90, NULL, SDL_FLIP_NONE);
   }
 }
 static void screens_show(void) { // the game's screen is drawn (with one window, both are)
@@ -5824,7 +5862,7 @@ static bool cheats_loaded_now(bool gcCode) {
 #endif
 // The host menu's rows, top to bottom (fast-forward is the FAST FORWARD hotkey's, held).
 enum { M_RESUME, M_SAVE, M_LOAD, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, M_DOLPHIN, M_DSCORE, M_REWIND, M_FFSPEED,
-       M_VOLUME, M_MUTE, M_LCD, M_FULLSCREEN, M_SINGLE_SCREEN, M_SWAP_SCREENS, M_SWAP, M_RETROACHIEVEMENTS, M_WEB, M_QUIT,
+       M_VOLUME, M_MUTE, M_LCD, M_FULLSCREEN, M_SINGLE_SCREEN, M_SWAP_SCREENS, M_UPRIGHT, M_SWAP, M_RETROACHIEVEMENTS, M_WEB, M_QUIT,
        M_UNDO_SAVE, M_UNDO_LOAD, // there once there is something to undo
        M_SETTINGS, // a core with the host's rows in its SETTINGS: the short menu's way there
        M_COUNT };
@@ -5832,10 +5870,10 @@ enum { M_RESUME, M_SAVE, M_LOAD, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, M_DOLPHIN,
  * (PD_ENV_FRONT_ROWS), RESUME / SAVE / LOAD / SETTINGS / QUIT and the pages its SETTINGS has no row for (CONTROLLER,
  * RETROACHIEVEMENTS). DOLPHIN CORE only shows for a GameCube game, DS CORE for a DS game with both DS cores beside it. */
 static const int MENU_FULL[] = {M_RESUME, M_SAVE, M_LOAD, M_UNDO_SAVE, M_UNDO_LOAD, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER,
-                                M_DOLPHIN, M_DSCORE, M_REWIND, M_FFSPEED, M_VOLUME, M_MUTE, M_LCD, M_FULLSCREEN, M_SINGLE_SCREEN,
+                                M_DOLPHIN, M_DSCORE, M_REWIND, M_FFSPEED, M_VOLUME, M_MUTE, M_LCD, M_FULLSCREEN, M_UPRIGHT, M_SINGLE_SCREEN,
                                 M_SWAP_SCREENS, M_SWAP, M_RETROACHIEVEMENTS,
                                 M_WEB, M_QUIT};
-static const int MENU_SHORT[] = {M_RESUME, M_SAVE, M_LOAD, M_UNDO_SAVE, M_UNDO_LOAD, M_SETTINGS, M_SINGLE_SCREEN,
+static const int MENU_SHORT[] = {M_RESUME, M_SAVE, M_LOAD, M_UNDO_SAVE, M_UNDO_LOAD, M_SETTINGS, M_UPRIGHT, M_SINGLE_SCREEN,
                                  M_SWAP_SCREENS, M_CONTROLLER, M_DSCORE,
                                  M_RETROACHIEVEMENTS,
                                  M_QUIT};
@@ -6450,6 +6488,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     snprintf(rows[M_FULLSCREEN], 40, "%s\t%s", pd_tr("FULLSCREEN"), pd_tr(window_is_fullscreen() ? "ON" : "OFF"));
     snprintf(rows[M_SINGLE_SCREEN], 40, "%s\t%s", pd_tr("SINGLE SCREEN"), pd_tr(hostSet.singleScreen ? "ON" : "OFF"));
     snprintf(rows[M_SWAP_SCREENS], 40, "%s\t%s", pd_tr("SWAP SCREENS"), pd_tr(hostSet.swapScreens ? "ON" : "OFF"));
+    snprintf(rows[M_UPRIGHT], 40, "%s\t%s", pd_tr("UPRIGHT SCREEN"), pd_tr(upright_value()));
     snprintf(rows[M_SWAP], 40, "%s\t%s", pd_tr("A/B BUTTONS"), pd_tr(hostSet.swapAB ? "SWAPPED" : "NORMAL"));
     snprintf(rows[M_DSCORE], 40, "%s\t%s", pd_tr("DS CORE"), hostSet.dsMelon ? "MELONDS" : "DSPERATE");
     snprintf(rows[M_HOTKEYS], 40, "HOTKEYS");
@@ -6469,7 +6508,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     for (int i = 0; i < menuBaseN; i++)
       if ((menuBase[i] != M_DOLPHIN || coreIsDolphin) && (menuBase[i] != M_DSCORE || dsChoice)
           && (menuBase[i] != M_UNDO_SAVE || undoSave) && (menuBase[i] != M_UNDO_LOAD || undoLoad)
-          && (menuBase[i] != M_SINGLE_SCREEN || hasDualScreen) && (menuBase[i] != M_SWAP_SCREENS || (hasDualScreen && !hostSet.singleScreen))
+          && (menuBase[i] != M_UPRIGHT || upright_offered()) && (menuBase[i] != M_SINGLE_SCREEN || hasDualScreen) && (menuBase[i] != M_SWAP_SCREENS || (hasDualScreen && !hostSet.singleScreen))
 #ifdef PD_SWITCH // offline, and always the whole screen (docs/plans/switch-port.md)
           && menuBase[i] != M_WEB && menuBase[i] != M_FULLSCREEN
 #endif
@@ -6983,6 +7022,9 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
           dual_set_swap(!hostSet.swapScreens);
           notice(hostSet.swapScreens ? "Screens swapped" : "Screens normal");
           break;
+        case M_UPRIGHT:
+          upright_set(hostSet.upright + 1);
+          break;
         case M_SWAP:
           hostSet.swapAB = swapFace = !hostSet.swapAB;
           ctl_swap_faces();
@@ -7448,7 +7490,7 @@ static bool libraryCloud; // the CLOUD SYNC row was picked: the same
 /* The host's own SETTINGS rows: the ones every host has, SHARED SAVES only with folders to share with (sharedFound),
  * FULLSCREEN on a desktop (windowedHost), then the two folder rows. libRows maps the library's row number to the row it
  * is. */
-enum { HR_LCD, HR_FF, HR_REWIND, HR_SHARED, HR_AB, HR_VOLUME, HR_MUTE, HR_KEYBOARD, HR_CONTROLLER, HR_FULLSCREEN, HR_UI_SIZE, HR_SINGLE_SCREEN, HR_SWAP_SCREENS, HR_ROMS_FOLDER, HR_SAVES_FOLDER, HR_CLOUD, HR_DISCORD, HR_WEB, HR_WEB_OPEN, HR_WEB_COPY, HR_COUNT };
+enum { HR_LCD, HR_FF, HR_REWIND, HR_SHARED, HR_AB, HR_VOLUME, HR_MUTE, HR_KEYBOARD, HR_CONTROLLER, HR_FULLSCREEN, HR_UI_SIZE, HR_UPRIGHT, HR_SINGLE_SCREEN, HR_SWAP_SCREENS, HR_ROMS_FOLDER, HR_SAVES_FOLDER, HR_CLOUD, HR_DISCORD, HR_WEB, HR_WEB_OPEN, HR_WEB_COPY, HR_COUNT };
 static bool sharedFound;
 static int libRows[HR_COUNT], libRowCount;
 static int lib_rows_build(void) {
@@ -7458,6 +7500,8 @@ static int lib_rows_build(void) {
       libRows[libRowCount++] = r;
   if (windowedHost && !handheldFullscreen)
     libRows[libRowCount++] = HR_FULLSCREEN, libRows[libRowCount++] = HR_UI_SIZE;
+  if (upright_offered())
+    libRows[libRowCount++] = HR_UPRIGHT;
   if (hasDualScreen) {
     libRows[libRowCount++] = HR_SINGLE_SCREEN;
     if (!hostSet.singleScreen)
@@ -7840,6 +7884,7 @@ static const char *lib_label(int row) {
                                        [HR_UI_SIZE] = "INTERFACE SIZE",
                                        [HR_KEYBOARD] = "KEYBOARD",    [HR_CONTROLLER] = "CONTROLLER",
                                        [HR_FULLSCREEN] = "FULLSCREEN",
+                                       [HR_UPRIGHT] = "UPRIGHT SCREEN",
                                        [HR_SINGLE_SCREEN] = "SINGLE SCREEN",
                                        [HR_SWAP_SCREENS] = "SWAP SCREENS",
                                        [HR_ROMS_FOLDER] = "ROMS FOLDER", [HR_SAVES_FOLDER] = "SAVES FOLDER",
@@ -7854,7 +7899,7 @@ static const char *lib_group(int row) {
     return "SOUND";
   if (row == HR_WEB || row == HR_WEB_OPEN || row == HR_WEB_COPY || row == HR_CLOUD || row == HR_DISCORD)
     return "ONLINE";
-  return row == HR_LCD || row == HR_FULLSCREEN || row == HR_UI_SIZE || row == HR_SINGLE_SCREEN || row == HR_SWAP_SCREENS ? "SCREEN" : row < HR_SHARED ? "FF / SPEED" : "CONTROLS";
+  return row == HR_LCD || row == HR_FULLSCREEN || row == HR_UI_SIZE || row == HR_UPRIGHT || row == HR_SINGLE_SCREEN || row == HR_SWAP_SCREENS ? "SCREEN" : row < HR_SHARED ? "FF / SPEED" : "CONTROLS";
 }
 static void lib_value(int row, char *out, int len) {
   row = lib_row(row);
@@ -7886,6 +7931,8 @@ static void lib_value(int row, char *out, int len) {
     snprintf(out, (size_t)len, "%s", hostSet.swapAB ? "SWAPPED" : "NORMAL");
   else if (row == HR_FULLSCREEN)
     snprintf(out, (size_t)len, "%s", window_is_fullscreen() ? "ON" : "OFF");
+  else if (row == HR_UPRIGHT)
+    snprintf(out, (size_t)len, "%s", upright_value());
   else if (row == HR_SINGLE_SCREEN)
     snprintf(out, (size_t)len, "%s", hostSet.singleScreen ? "ON" : "OFF");
   else if (row == HR_SWAP_SCREENS)
@@ -7963,6 +8010,9 @@ static void lib_step(int row, int dir) {
   }
   else if (row == HR_FULLSCREEN) {
     window_set_fullscreen(!window_is_fullscreen()); // saves it
+    return;
+  } else if (row == HR_UPRIGHT) {
+    upright_set(hostSet.upright + dir + TURN_COUNT);
     return;
   } else if (row == HR_SINGLE_SCREEN) {
     dual_set_single_screen(!hostSet.singleScreen);
@@ -8548,6 +8598,50 @@ static void dual_detect(void) {
     fprintf(stderr, "Display %d: %s, %dx%d at %d,%d\n", i, name ? name : "?", r.w, r.h, r.x, r.y);
   }
 }
+/* UPRIGHT SCREEN: the Switch held upright, in a grip that stands it on its side. One window split in two as for a device
+ * whose two panels are one tall picture, turned on its way to the screen: the game in the upper half, the companion or a
+ * DS game's touch screen in the lower. Only while the console is in handheld mode: on a TV the picture is the usual one,
+ * and it turns again when the console leaves the dock. POCKET_UPRIGHT=1 offers it on the other hosts, for tests. */
+static bool upright_offered(void) {
+#ifdef PD_SWITCH
+  return true;
+#else
+  return getenv("POCKET_UPRIGHT") != NULL;
+#endif
+}
+static const char *upright_value(void) {
+  return hostSet.upright == TURN_LEFT_UP ? "LEFT SIDE UP" : hostSet.upright == TURN_RIGHT_UP ? "RIGHT SIDE UP" : "OFF";
+}
+static void upright_set(int turn) { // events() turns the picture, between two frames
+  hostSet.upright = turn % TURN_COUNT;
+  host_save();
+}
+static void upright_apply(void) {
+  if (!upright_offered() || !physRen[0])
+    return;
+  enum split_turn turn = (enum split_turn)hostSet.upright;
+#ifdef PD_SWITCH
+  if (!pd_switch_handheld())
+    turn = TURN_NONE;
+#endif
+  if (turn == splitTurn)
+    return;
+  SDL_SetRenderTarget(physRen[0], NULL);
+  for (int i = 0; i < 2; i++) {
+    if (splitTex[i])
+      SDL_DestroyTexture(splitTex[i]);
+    splitTex[i] = NULL;
+  }
+  splitW = splitH = 0;
+  splitTurn = turn;
+  splitMode = turn ? SPLIT_BELOW : SPLIT_NONE;
+  hasDualScreen = dualBuiltIn = turn != TURN_NONE;
+  if (hasDualScreen && !hostSet.singlePicked)
+    hostSet.singleScreen = false;
+  split_fit();
+  dual_apply();
+  fprintf(stderr, "Upright screen: %s\n", turn == TURN_NONE ? "off" : turn == TURN_LEFT_UP ? "left side up" : "right side up");
+}
 static void present_second_library(void) {
   if (!dual_active())
     return;
@@ -9001,6 +9095,7 @@ int main(int argc, char **argv) {
   if (!SDL_GetRendererInfo(renderer, &rendererInfo))
     fprintf(stderr, "Video backend: %s\n", rendererInfo.name);
   dual_apply();
+  upright_apply();
 #ifdef _WIN32
   // The mouse taps the library and the app's own overlays: its cursor stays on screen.
   SDL_ShowCursor(SDL_ENABLE);

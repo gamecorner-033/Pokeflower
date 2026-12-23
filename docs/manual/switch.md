@@ -76,6 +76,18 @@ usual way.
 
 Games' clocks (day and night, berries) follow the console's own date, time and time zone.
 
+## Playing with the console upright
+
+A grip that stands the console on its side makes its screen tall, as a phone's. Set `UPRIGHT SCREEN` to the side of the
+console that's up, `LEFT SIDE UP` or `RIGHT SIDE UP`: it's in the game list's `SETTINGS`, in the `SCREEN` group, and in
+the menu `+` and `-` open during a game. The picture turns right away, with the game in the upper half and the companion
+in the lower one, there all the time and worked by touch. A DS game has its two screens one over the other, and the
+`COMPANION` bar under the touch screen swaps it for the companion. The game list and the menus turn too.
+
+`SWAP SCREENS` trades the two halves, and `SINGLE SCREEN` leaves the lower one empty and opens the companion over the
+game. In the dock the TV gets the usual picture, and it turns again when you take the console out. The console's own
+keyboard (`SEARCH`) and its messages stay sideways.
+
 ## Controls
 
 The Joy-Con and the Pro Controller work as the game's buttons, with the companion and the menus on the same keys as the

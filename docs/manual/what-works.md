@@ -276,7 +276,7 @@ In part:
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music).
 - **Saves and tools:** [RANDOMIZE](library.md#randomize-a-game), [BUILT-IN CHEATS](cheats.md#built-in-cheats), [SETTINGS FILE](settings-reference.md), [COVERS AND GAME MEDIA](library.md#cover-art).
-- **Look and screens:** [RETRO OR MODERN](screen.md#view-retro-or-modern), [CUSTOMIZE](screen.md#customize-the-look-step-by-step), [MY LOOK](screen.md#my-look-your-own-backgrounds-themes-and-fonts), [TWO SCREENS](devices.md#dual-screen-handhelds), [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
+- **Look and screens:** [RETRO OR MODERN](screen.md#view-retro-or-modern), [CUSTOMIZE](screen.md#customize-the-look-step-by-step), [MY LOOK](screen.md#my-look-your-own-backgrounds-themes-and-fonts), [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:
 

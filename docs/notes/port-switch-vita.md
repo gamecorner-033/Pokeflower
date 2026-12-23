@@ -25,6 +25,13 @@ is one file, so the game list's SETTINGS > LICENSES carries NOTICE and every lic
 (`linux/licenses.cmake`, devkitPro's libraries' texts in `switch/licenses/`): a library added to its link adds its text
 there and its line to NOTICE.
 
+**UPRIGHT SCREEN** (`hostSet.upright`, host.ini `upright=0|1|2`: off, left side up, right side up) is for a grip that
+stands the console on its side: `upright_apply` (from `events()`, between two frames) turns `SPLIT_BELOW` on with
+`splitTurn`, so both halves (720x640) are drawn as on a device whose two panels are one tall window, and only `split_draw`,
+`split_fit` and `screen_at` know about the turn. Only in handheld mode (`pd_switch_handheld`): docked it's the usual
+picture. While split, the fingers go through `finger_event`, not the Switch's own block. `POCKET_UPRIGHT=1` offers it on
+the other hosts: `test_dual_screen.py` compares it with the untouched tall split picture, pixel for pixel.
+
 ## PS Vita port (`vita/`)
 
 A homebrew `.vpk` (`vita/README.md`) on the 3DS port's portable C (`3ds/core`, `3ds/host`, `linux/*.c`,

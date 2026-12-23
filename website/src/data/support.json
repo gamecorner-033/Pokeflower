@@ -13877,13 +13877,16 @@
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "3ds": {
