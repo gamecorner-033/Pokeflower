@@ -8495,7 +8495,7 @@ static void dual_open_second(void) {
   SDL_SetRenderDrawColor(physRen[1], 16, 18, 26, 255);
   SDL_RenderClear(physRen[1]);
   SDL_RenderPresent(physRen[1]);
-#ifdef __linux__
+#if defined(__linux__) && !defined(POCKET_STATIC_CORES) // (a static build has no dlsym of its own)
   // KMSDRM has one swap interval for all its windows, and the last renderer made set it: the game's waits again
   // (SDL_RenderSetVSync came in SDL 2.0.18: looked up at run time, as texture_scale does).
   const char *driver = SDL_GetCurrentVideoDriver();
