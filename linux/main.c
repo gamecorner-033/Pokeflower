@@ -609,17 +609,19 @@ static int compTexW, compTexH;
 /* The host's rows in the companion's SETTINGS (PD_ENV_FRONT_ROWS): the core asked (so the menu is the short one), the row
  * it pressed (acted on in run_game, after the frame), and SETTINGS picked in the menu (handed to the core once). */
 enum { FRONT_SWAP, FRONT_FFSPEED, FRONT_REWIND, FRONT_LCD, FRONT_KEYBOARD, FRONT_HOTKEYS, FRONT_FULLSCREEN,
-       FRONT_SINGLE_SCREEN, FRONT_SWAP_SCREENS, FRONT_COUNT };
+       FRONT_SINGLE_SCREEN, FRONT_SWAP_SCREENS, FRONT_CLOSE, FRONT_COUNT };
 static bool frontRowsCore;
 static int frontPress = -1;
 static int frontMap[PD_FRONT_ROWS_MAX];
 static int frontMapCount;
 static bool frontOpenSettings;
+static Uint32 frontCloseUntil; // CLOSE GAME pressed once: the second press that means it counts until then
 /* Dual-screen second display state (PD_ENV_DUAL_SCREEN / PD_ENV_SET_SECOND_SCREEN). */
 static struct pd_second_screen secMsg;
 static uint32_t *secPixels;
 static int secPixelsCap, secPixelsW, secPixelsH;
 static bool secPixelsDirty;
+static struct pd_second_frame secFrame; // PD_ENV_SET_SECOND_FROM_FRAME: the second screen's picture cut from the frame
 static SDL_Texture *secTexture;
 static int secTexW, secTexH;
 static SDL_Texture *secBarTexture;
@@ -1300,19 +1302,21 @@ static void script_mouse(void) {
       menuWheel += mscript[i].wheel;
     }
 }
-/* POCKET_MOUSE2="TICK:X:Y[:c],...": scripted second-screen clicks / wheel notches (in that screen's pixels), for tests. */
+/* POCKET_MOUSE2="TICK:X:Y[:c|u|d|p|r],...": the second screen's pointer (in that screen's pixels) clicks, turns the wheel
+ * (u / d), goes down and stays (p), moves there (none) or lets go (r), for tests. */
 static struct {
   unsigned at;
   int x, y, wheel;
   bool click;
-} mscript2[16];
+  enum pointer_act finger;
+} mscript2[48];
 static int mscript2N = -1;
 static void script_mouse2(void) {
   if (mscript2N < 0) {
     mscript2N = 0;
-    char buf[512], *save = NULL;
+    char buf[1024], *save = NULL;
     snprintf(buf, sizeof buf, "%s", getenv("POCKET_MOUSE2") ? getenv("POCKET_MOUSE2") : "");
-    for (char *t = strtok_r(buf, ",", &save); t && mscript2N < 16; t = strtok_r(NULL, ",", &save)) {
+    for (char *t = strtok_r(buf, ",", &save); t && mscript2N < 48; t = strtok_r(NULL, ",", &save)) {
       unsigned at;
       int x, y;
       char c = 0;
@@ -1322,6 +1326,7 @@ static void script_mouse2(void) {
         mscript2[mscript2N].y = y;
         mscript2[mscript2N].wheel = c == 'd' ? -1 : c == 'u' ? 1 : 0;
         mscript2[mscript2N].click = c == 'c';
+        mscript2[mscript2N].finger = c == 'p' ? PTR_DOWN : c == 'r' ? PTR_UP : PTR_MOVE;
         mscript2N++;
       }
     }
@@ -1335,6 +1340,8 @@ static void script_mouse2(void) {
         else
           secPtrPulse = 1;
       }
+      if (mscript2[i].finger != PTR_MOVE)
+        pointer_event(true, secMouseX, secMouseY, mscript2[i].finger);
       secWheelSteps += mscript2[i].wheel;
     }
 }
@@ -1510,6 +1517,20 @@ static void modifier_takes(int k) {
   }
 }
 /* A folder from host.ini or the folder browser: '/' separators, no trailing one (except a drive's root, C:/). */
+#if defined(_WIN32) && !defined(PD_UWP)
+/* A path saved before 1.7.2 is in the PC's own code page; the files are UTF-8 now (pokedaisy.manifest's activeCodePage). */
+static void path_to_utf8(char *p) {
+  if (GetACP() != CP_UTF8 || MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, p, -1, NULL, 0) > 0)
+    return;
+  DWORD cp = 0;
+  wchar_t wide[PATH_MAX];
+  char out[PATH_MAX];
+  if (GetLocaleInfoW(LOCALE_SYSTEM_DEFAULT, LOCALE_IDEFAULTANSICODEPAGE | LOCALE_RETURN_NUMBER, (LPWSTR)&cp, sizeof cp / sizeof(WCHAR)) &&
+      MultiByteToWideChar(cp, 0, p, -1, wide, PATH_MAX) > 0 &&
+      WideCharToMultiByte(CP_UTF8, 0, wide, -1, out, sizeof out, NULL, NULL) > 0)
+    snprintf(p, PATH_MAX, "%s", out);
+}
+#endif
 static void path_normalize(char *p) {
   for (char *c = p; *c; c++)
     if (*c == '\\')
@@ -1561,11 +1582,17 @@ static void host_load(void) {
     line[strcspn(line, "\r\n")] = 0;
     if (!strncmp(line, "rom_dir=", 8)) {
       snprintf(hostSet.romDir, sizeof hostSet.romDir, "%s", line + 8);
+#if defined(_WIN32) && !defined(PD_UWP)
+      path_to_utf8(hostSet.romDir);
+#endif
       path_normalize(hostSet.romDir);
       continue;
     }
     if (!strncmp(line, "save_dir=", 9)) {
       snprintf(hostSet.saveDir, sizeof hostSet.saveDir, "%s", line + 9);
+#if defined(_WIN32) && !defined(PD_UWP)
+      path_to_utf8(hostSet.saveDir);
+#endif
       path_normalize(hostSet.saveDir);
       continue;
     }
@@ -3126,12 +3153,13 @@ static void frame_texture(void) {
   if (frameTexture)
     SDL_DestroyTexture(frameTexture);
   // A hardware core's frame is read back as RGBA bytes, which SDL reads as ABGR8888; the software cores fill 0RGB1555 /
-  // RGB565 / XRGB8888 words.
+  // RGB565 / XRGB8888 words. Always a format without alpha: the DS cores leave the top byte 0, an opaque copy writes it
+  // into the window as its alpha, and a TrimUI's screen showed that as black (the game only came through behind a menu).
   frameTexture = SDL_CreateTexture(renderer,
-                                   hwOn ? SDL_PIXELFORMAT_ABGR8888
-                                   : pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888 ? SDL_PIXELFORMAT_ARGB8888
+                                   hwOn ? SDL_PIXELFORMAT_BGR888
+                                   : pixelFormat == RETRO_PIXEL_FORMAT_XRGB8888 ? SDL_PIXELFORMAT_RGB888
                                    : pixelFormat == RETRO_PIXEL_FORMAT_RGB565 ? SDL_PIXELFORMAT_RGB565
-                                                                              : SDL_PIXELFORMAT_ARGB1555,
+                                                                              : SDL_PIXELFORMAT_RGB555,
                                    SDL_TEXTUREACCESS_STREAMING, w, h);
   textureW = w;
   textureH = h;
@@ -3318,6 +3346,13 @@ static bool environment(unsigned cmd, void *data) {
     return true;
   case PD_ENV_RESTARTED:
     coreRestarted = true;
+    return true;
+  case PD_ENV_SET_SECOND_FROM_FRAME:
+    if (data) {
+      secFrame = *(const struct pd_second_frame *)data;
+      if (!secFrame.active)
+        secPixelsW = secPixelsH = 0; // until the core's own picture comes
+    }
     return true;
   case PD_ENV_SET_FAST_FORWARD:
     ffQuick = data && *(const bool *)data;
@@ -3557,14 +3592,14 @@ static bool environment(unsigned cmd, void *data) {
         [FRONT_REWIND] = "REWIND",              [FRONT_LCD] = "LCD FILTER",
         [FRONT_KEYBOARD] = "KEYBOARD",          [FRONT_HOTKEYS] = "HOTKEYS",
         [FRONT_FULLSCREEN] = "FULLSCREEN",      [FRONT_SINGLE_SCREEN] = "SINGLE SCREEN",
-        [FRONT_SWAP_SCREENS] = "SWAP SCREENS",
+        [FRONT_SWAP_SCREENS] = "SWAP SCREENS",  [FRONT_CLOSE] = "CLOSE GAME",
     };
     static const char *const groups[FRONT_COUNT] = {
         [FRONT_SWAP] = "CONTROLS",              [FRONT_FFSPEED] = "FF / SPEED",
         [FRONT_REWIND] = "FF / SPEED",          [FRONT_LCD] = "SCREEN",
         [FRONT_KEYBOARD] = "CONTROLS",          [FRONT_HOTKEYS] = "CONTROLS",
         [FRONT_FULLSCREEN] = "SCREEN",          [FRONT_SINGLE_SCREEN] = "SCREEN",
-        [FRONT_SWAP_SCREENS] = "SCREEN",
+        [FRONT_SWAP_SCREENS] = "SCREEN",        [FRONT_CLOSE] = "END",
     };
     frontMapCount = 0;
     const int base[] = {FRONT_SWAP, FRONT_FFSPEED, FRONT_REWIND, FRONT_LCD, FRONT_KEYBOARD, FRONT_HOTKEYS};
@@ -3572,15 +3607,17 @@ static bool environment(unsigned cmd, void *data) {
       frontMap[frontMapCount++] = base[i];
     if (windowedHost && !handheldFullscreen && frontMapCount < PD_FRONT_ROWS_MAX)
       frontMap[frontMapCount++] = FRONT_FULLSCREEN;
-    // DS cores already have native SINGLE SCREEN / SWAP SCREENS rows synced via PD_ENV_DUAL_SCREEN; GBA / GB / GBC
-    // cores take them here when there's a second screen. A desktop's FULLSCREEN leaves no room
+    // DS and 3DS cores already have native SINGLE SCREEN / SWAP SCREENS rows synced via PD_ENV_DUAL_SCREEN; GBA / GB /
+    // GBC cores take them here when there's a second screen. A desktop's FULLSCREEN leaves no room
     // for SWAP SCREENS (the struct's 8): its windows are moved by hand, and the game list's SETTINGS has the row.
-    if (hasDualScreen && !coreIsDs) {
+    if (hasDualScreen && !coreIsDs && !coreIsN3ds) {
       if (frontMapCount < PD_FRONT_ROWS_MAX)
         frontMap[frontMapCount++] = FRONT_SINGLE_SCREEN;
       if (!hostSet.singleScreen && frontMapCount < PD_FRONT_ROWS_MAX)
         frontMap[frontMapCount++] = FRONT_SWAP_SCREENS;
     }
+    if ((coreIsDs || coreIsN3ds) && frontMapCount < PD_FRONT_ROWS_MAX) // the GBA companion has its own
+      frontMap[frontMapCount++] = FRONT_CLOSE;
     f->count = frontMapCount;
     for (int i = 0; i < frontMapCount; i++) {
       const int id = frontMap[i];
@@ -3589,6 +3626,8 @@ static bool environment(unsigned cmd, void *data) {
       f->value[i][0] = 0;
       if (id == FRONT_SWAP)
         snprintf(f->value[i], 24, "%s", hostSet.swapAB ? "SWAPPED" : "NORMAL");
+      else if (id == FRONT_CLOSE)
+        snprintf(f->value[i], 24, "%s", frontCloseUntil && !SDL_TICKS_PASSED(SDL_GetTicks(), frontCloseUntil) ? "SURE?" : "");
       else if (id == FRONT_FFSPEED) {
         if (hostSet.ffSpeed)
           snprintf(f->value[i], 24, "%dx", hostSet.ffSpeed);
@@ -3706,6 +3745,43 @@ static bool environment(unsigned cmd, void *data) {
 }
 
 /* ---- video ---- */
+/* PD_ENV_SET_SECOND_FROM_FRAME: the part of this frame the core put on the second screen, as its picture (drawn again only
+ * when it changed, as PD_ENV_SET_SECOND_SCREEN's). */
+static void second_from_frame(void) {
+  if (!secFrame.active || !dual_active() || !frameCopy || frameCopyW <= 0 || frameCopyH <= 0)
+    return;
+  int x = (int)(secFrame.sx * frameCopyW + 0.5f), y = (int)(secFrame.sy * frameCopyH + 0.5f);
+  int w = (int)(secFrame.sw * frameCopyW + 0.5f), h = (int)(secFrame.sh * frameCopyH + 0.5f);
+  x = x < 0 ? 0 : x, y = y < 0 ? 0 : y;
+  if (x + w > frameCopyW)
+    w = frameCopyW - x;
+  if (y + h > frameCopyH)
+    h = frameCopyH - y;
+  if (w <= 0 || h <= 0)
+    return;
+  const int need = w * h;
+  if (secPixelsCap < need) {
+    uint32_t *np = realloc(secPixels, (size_t)need * 4);
+    if (!np)
+      return;
+    secPixels = np;
+    secPixelsCap = need;
+  }
+  const bool sized = secPixelsW == w && secPixelsH == h;
+  uint32_t diff = 0;
+  for (int row = 0; row < h; row++) {
+    const uint32_t *from = frameCopy + (size_t)(y + row) * frameCopyW + x;
+    uint32_t *to = secPixels + (size_t)row * w;
+    for (int i = 0; i < w; i++) {
+      const uint32_t px = from[i] | 0xFF000000u;
+      diff |= px ^ to[i];
+      to[i] = px;
+    }
+  }
+  secPixelsDirty |= diff != 0 || !sized;
+  secPixelsW = w;
+  secPixelsH = h;
+}
 static void video_refresh(const void *data, unsigned w, unsigned h, size_t pitch) {
   panelActive = panelPending;
   panelPending = false;
@@ -3764,6 +3840,7 @@ static void video_refresh(const void *data, unsigned w, unsigned h, size_t pitch
       frameCopyW = frameCopyH = 0;
   } else
     frameCopyW = frameCopyH = 0;
+  second_from_frame();
   if ((int)w != frameW || (int)h != frameH) // the core's canvas: it follows the aspect and the panel
     fprintf(stderr, "Frame: %ux%u\n", w, h);
   frameW = (int)w;
@@ -4129,7 +4206,7 @@ static void present_focus_strip(int ow, int oh) {
  * bar or right-edge stretch tab (matching Android's dual-screen UX). */
 static void present_second_library(void);
 static int second_bar(int oh) { // a DS game's COMPANION / GAME SCREEN bar (DS TOUCH SCREEN on STRETCH has a tab instead)
-  return coreIsDs && !(secMsg.active && (secMsg.touch_stretch || !secMsg.show_comp_btn)) ? 18 * pd_status_bar_scale(oh) : 0;
+  return (coreIsDs || coreIsN3ds) && !(secMsg.active && (secMsg.touch_stretch || !secMsg.show_comp_btn)) ? 18 * pd_status_bar_scale(oh) : 0;
 }
 /* A picture at a part step (the DS's 256x192 over 592x444): first at the next whole step, pixel for pixel, then smoothed
  * down to size, so every pixel comes out as wide as the next. */
@@ -4191,7 +4268,7 @@ static void present_second(void) {
   const int s = pd_status_bar_scale(oh);
   const int barH = second_bar(oh);
   const bool dsBar = barH > 0;
-  const bool dsTab = coreIsDs && secMsg.show_comp_btn && secMsg.touch_stretch;
+  const bool dsTab = (coreIsDs || coreIsN3ds) && secMsg.show_comp_btn && secMsg.touch_stretch;
   const int availH = oh - barH > 1 ? oh - barH : oh;
 
   // Place the second-screen picture: fill when STRETCH in DS touch mode, else keep aspect (integer scale when close).
@@ -4217,7 +4294,7 @@ static void present_second(void) {
   if (!secTexture || secTexW != secPixelsW || secTexH != secPixelsH) {
     if (secTexture)
       SDL_DestroyTexture(secTexture);
-    secTexture = SDL_CreateTexture(secRenderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+    secTexture = SDL_CreateTexture(secRenderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING,
                                    secPixelsW, secPixelsH);
     secTexW = secPixelsW;
     secTexH = secPixelsH;
@@ -4556,7 +4633,7 @@ static void present_game(const struct pd_menu *menu) {
     if (!panelTexture || panelTexW != panelMsg.src_w || panelTexH != panelMsg.src_h) {
       if (panelTexture)
         SDL_DestroyTexture(panelTexture);
-      panelTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING,
+      panelTexture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB888, SDL_TEXTUREACCESS_STREAMING,
                                         panelMsg.src_w, panelMsg.src_h);
       panelTexW = panelMsg.src_w;
       panelTexH = panelMsg.src_h;
@@ -4577,12 +4654,14 @@ static void present_game(const struct pd_menu *menu) {
       float ring = dst.w * 5.0f / 256.0f;
       if (ring < 2.0f)
         ring = 2.0f;
-      SDL_FRect outer = {dst.x - ring, dst.y - ring, dst.w + 2 * ring, dst.h + 2 * ring};
-      SDL_SetRenderDrawColor(renderer, 0x30, 0x38, 0x40, 255);
-      SDL_RenderFillRectF(renderer, &outer);
-      SDL_FRect inner = {dst.x - ring * 0.6f, dst.y - ring * 0.6f, dst.w + 1.2f * ring, dst.h + 1.2f * ring};
-      SDL_SetRenderDrawColor(renderer, 0xF8, 0xF8, 0xF8, 255);
-      SDL_RenderFillRectF(renderer, &inner);
+      if (panelMsg.active != 2) { // 2: beside the top screen, edge to edge, where a ring would cover the top screen's side
+        SDL_FRect outer = {dst.x - ring, dst.y - ring, dst.w + 2 * ring, dst.h + 2 * ring};
+        SDL_SetRenderDrawColor(renderer, 0x30, 0x38, 0x40, 255);
+        SDL_RenderFillRectF(renderer, &outer);
+        SDL_FRect inner = {dst.x - ring * 0.6f, dst.y - ring * 0.6f, dst.w + 1.2f * ring, dst.h + 1.2f * ring};
+        SDL_SetRenderDrawColor(renderer, 0xF8, 0xF8, 0xF8, 255);
+        SDL_RenderFillRectF(renderer, &inner);
+      }
       SDL_RenderCopyF(renderer, panelTexture, NULL, &dst);
     }
   }
@@ -6332,6 +6411,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
   web_clear_frame(); // the game list's own state stays out of the page
   pacing_start(hz);
   coreShutdown = coreRestarted = false;
+  frontCloseUntil = 0;
   while (running && !leave) {
     if (coreShutdown) { // the companion's CLOSE GAME, or WINGS' pressed twice: the menu's QUIT
       coreShutdown = false;
@@ -7053,8 +7133,10 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
       // As many frames as fit in a refresh (MAX: 80% of it), the FF SPEED asked for at most. A game whose one frame
       // already fills a refresh (a DS game on the Switch) gets no second one: run anyway, it went no faster, its
       // picture came half as often and its sound kept every other sample, so FF felt slower (Discord, 1.7.2-beta.2).
-      const int fit = (int)(1000.0 / hz / cost), fitMax = (int)(800.0 / hz / cost);
-      const int two = fit < 2 ? fit : 2; // MAX still takes two whenever two fill a refresh (a 2x, as before)
+      // One frame that fits but not two (FireRed on a slow handheld: 9 ms of a 16.7 ms refresh) still takes two: the
+      // refresh comes later, but the game runs faster (1.7.2-beta.6 on an RG34XXSP: FF did nothing in the game).
+      const int fit1 = (int)(1000.0 / hz / cost), fit = fit1 == 1 ? 2 : fit1, fitMax = (int)(800.0 / hz / cost);
+      const int two = fit < 2 ? fit : 2; // MAX still takes two whenever one fits a refresh (a 2x, as before)
       runs = hostSet.ffSpeed ? (hostSet.ffSpeed < fit ? hostSet.ffSpeed : fit) : fitMax > two ? fitMax : two;
       runs = runs < 1 ? 1 : runs > 30 ? 30 : runs;
       speedAccum = 0;
@@ -7223,6 +7305,12 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
         dual_set_swap(!hostSet.swapScreens);
         notice(hostSet.swapScreens ? "Screens swapped" : "Screens normal");
         break;
+      case FRONT_CLOSE: // "SURE?" first, as WINGS' button; then the menu's QUIT
+        if (frontCloseUntil && !SDL_TICKS_PASSED(SDL_GetTicks(), frontCloseUntil))
+          coreShutdown = true;
+        else
+          frontCloseUntil = SDL_GetTicks() + 4000;
+        break;
       case FRONT_HOTKEYS:
         menuOpen = frontPage = hkPage = true;
         kbPage = false;
@@ -7315,6 +7403,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
 #endif
   web_clear_frame(); // no companion of this game's stays on the page after it closes
   memset(&secMsg, 0, sizeof secMsg);
+  memset(&secFrame, 0, sizeof secFrame);
   secPixelsW = secPixelsH = 0;
   secPixelsDirty = false;
   secPtrHeld = secPtrDown = secBtnHeld = secToggleRequested = false;
@@ -8823,8 +8912,8 @@ int main(int argc, char **argv) {
   }
   if (getenv("POCKET_TEST_BUG_SEND") && !strcmp(getenv("POCKET_TEST_BUG_SEND"), "1")) {
     // linux/test_bug_report.py: SEND A BUG REPORT as the game list's YES would (a crash's when the last session had
-    // one), to the test's POCKET_BUG_URL, and its outcome on stdout.
-    pd_bug_send(pd_bug_crash_pending());
+    // one), to the test's POCKET_BUG_URL, and its outcome on stdout; POCKET_TEST_BUG_NOTE: the words typed after YES.
+    pd_bug_send_note(pd_bug_crash_pending(), getenv("POCKET_TEST_BUG_NOTE"));
     while (pd_bug_sending())
       SDL_Delay(20);
     char code[16];

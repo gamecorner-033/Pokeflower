@@ -178,6 +178,8 @@ fun expProgress(species: Int, level: Int, exp: Long?): ExpProgress? {
         // Dreamstone Mysteries too (expansion's curves are vanilla's; its rates from gSpeciesInfo, gen_expansion_tables.py).
         else if (activeGame == GameKind.DREAMSTONE) growthRatesDreamstone.getOrNull(species)?.takeIf { it <= 5 }
         else if (activeGame == GameKind.EMERALD_EX) growthRatesEmeraldEx.getOrNull(species)?.takeIf { it <= 5 }
+        // RiverTeal moved 126 species to other curves, in place (gen_emerald_lang_tables.py riverteal).
+        else if (riverTeal && activeGame == GameKind.EMERALD) growthRatesEmeraldRiverTeal.getOrNull(species)?.toInt()
         // Crestfall and Petalburg Dynasty keep the six Gen 3 curves. Only use rates from populated species records.
         else if (activeGame.usesMappedExpansion) mappedExpansionText?.takeIf { species in it.species }
             ?.growthRates?.getOrNull(species)?.toInt()
@@ -256,7 +258,7 @@ data class SnapshotView(
     val error: String? = null,
     /** The running ROM is one the companion can't read (see TelemetrySampler.detect). */
     val unsupported: Boolean = false,
-    /** Set with [unsupported] for a game its makers asked PokéDaisy not to read: its notice instead of NOT SUPPORTED. */
+    /** Set with [unsupported] for a game its makers asked PokeDaisy not to read: its notice instead of NOT SUPPORTED. */
     val blocked: BlockedGame? = null,
     /** Read through BEST EFFORT ([BestEffort]): what as, and how well; null = a ROM the app knows. */
     val bestEffort: BestEffortView? = null,
@@ -267,6 +269,8 @@ data class SnapshotView(
     val frameCounter: Long = 0,
     val inBattle: Boolean = false,
     val isDoubleBattle: Boolean = false,
+    /** [Telemetry.unmappedDouble]: the battle buttons leave this one to the game. */
+    val unmappedDouble: Boolean = false,
     val facingDirection: String = "",
     val x: Int = 0,
     val y: Int = 0,
@@ -291,6 +295,8 @@ data class SnapshotView(
     // fast poll (EmulatorEngine.onBattleInputSample), not this field.
     val battleActiveBattler: Int = 0,
     val battleInputState: Int = BATTLE_INPUT_NONE,
+    /** [Telemetry.battleSwitchPick]. */
+    val battleSwitchPick: Int = -1,
     /** The game this snapshot was read from; null until it's detected. The UI
      * keys on it - [activeGame] is a plain global Compose can't observe, so a
      * screen reading it alone keeps the previous game's look after a launch. */
@@ -409,7 +415,7 @@ fun lookupLocation(regionMapSectionId: Int): LocationView {
     // A FireRed-engine hack's own map, read from its ROM, over the bundled
     // tables; FireRed itself keeps those (they carry its title-cased names).
     val rom = romMap
-    if (rom == null && (activeGame in gamesWithoutRegionData || activeGame.usesMappedExpansion)) return LocationView("", null, 0, 0, 0, 0)
+    if (rom == null && (activeGame in gamesWithoutRegionData || activeGame.usesMappedExpansion && activeRegionMapImages.isEmpty())) return LocationView("", null, 0, 0, 0, 0)
     val images = rom?.images ?: activeRegionMapImages
     val info = (rom?.sections ?: activeMapSecData)[regionMapSectionId]
         ?: return LocationView(
@@ -430,6 +436,11 @@ fun lookupLocation(regionMapSectionId: Int): LocationView {
         highlightH = info.h * REGION_MAP_TILE_SIZE,
     )
 }
+
+/** Section [mapsec]'s name, for a list of places rather than where the player stands: [lookupLocation]'s, else (a game
+ * with no region map) the one its ROM gives it. Blank = none known. */
+fun sectionName(mapsec: Int): String =
+    lookupLocation(mapsec).mapSecName.ifBlank { mappedExpansionText?.mapSecs?.get(mapsec).orEmpty() }
 
 /** An item's picture for a game that numbers its pictures apart from its items (a 3DS cart: the session sets it while
  * its game runs, and takes it away after); null = by item id under [activeItemSpriteDir]. */
@@ -539,8 +550,9 @@ fun dexHoldings(party: List<MonView>, boxes: BoxesView?, boxSpecies: List<List<I
             val mons = boxList[i].mons
             for (j in mons.indices) {
                 val m = mons[j]
-                if (m != null && !m.isEgg && !out.containsKey(m.species)) {
-                    out[m.species] = boxNum
+                val species = if (m == null || m.isEgg) 0 else baseSpeciesOf(m.species)
+                if (species != 0 && !out.containsKey(species)) {
+                    out[species] = boxNum
                 }
             }
         }
@@ -558,7 +570,7 @@ fun dexHoldings(party: List<MonView>, boxes: BoxesView?, boxSpecies: List<List<I
     }
     for (i in party.indices) {
         val m = party[i]
-        if (!m.isEgg) out[m.species] = DEX_IN_PARTY
+        if (!m.isEgg) out[baseSpeciesOf(m.species)] = DEX_IN_PARTY
     }
     return out
 }
@@ -605,9 +617,10 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
             fun fits(i: Int, hp: Boolean) = i !in used && pool[i].species == b.species && pool[i].level == b.level &&
                 (!hp || pool[i].hp == b.hp)
             // A personality that matches no one (an offset read wrong for that game) falls back too, as before it was read.
-            val identified = if (b.personality != 0L) pool.indices.firstOrNull {
-                it !in used && pool[it].personality == b.personality
-            } else null
+            // Two can share one (a Ninjask and its Shedinja): the one that fits.
+            val same = if (b.personality != 0L) pool.indices.filter { it !in used && pool[it].personality == b.personality } else emptyList()
+            val identified = same.firstOrNull { fits(it, true) } ?: same.firstOrNull { fits(it, false) }
+                ?: same.firstOrNull { pool[it].species == b.species } ?: same.firstOrNull()
             val i = identified ?: prefer.takeIf { it in pool.indices && fits(it, false) }
                 ?: pool.indices.firstOrNull { fits(it, true) } ?: pool.indices.firstOrNull { fits(it, false) }
                 ?: return null
@@ -728,6 +741,7 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
         frameCounter = t.frameCounter,
         inBattle = t.inBattle,
         isDoubleBattle = t.isDoubleBattle,
+        unmappedDouble = t.unmappedDouble,
         facingDirection = directionNames[t.facingDirection] ?: "",
         x = t.x,
         y = t.y,
@@ -742,6 +756,7 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
         pcItems = pcItems,
         battleActiveBattler = t.battleActiveBattler,
         battleInputState = t.battleInputState,
+        battleSwitchPick = t.battleSwitchPick,
         pokedex = t.pokedex,
         mapGroup = t.mapGroup,
         mapNum = t.mapNum,

@@ -46,15 +46,61 @@ int pd_instant_text_find(const uint8_t* rom, size_t size, struct pd_rom_write* o
 int pd_low_hp_beep_find(const uint8_t* rom, size_t size, struct pd_rom_write* out);
 int pd_field_poison_find(const uint8_t* rom, size_t size, struct pd_rom_write* out);
 
+// The four searches here and pd_qol.h's two a place at a time, beside others over the same bytes (pd_rom_scan.c): each
+// *_try is asked at every halfword whose top byte can start its code (pd_helper_scan.c), in order, from 0 to the ROM's
+// end, with PD_HELPER_AHEAD bytes past it in memory; all start as zeros. The *_at make the writes from a place found
+// before (a bus address, 0 = none), or 0 where the code isn't there now.
+#define PD_HELPER_AHEAD 0x100
+struct pd_site_search { // one place, and whether there was another
+    uint32_t at;
+    bool more;
+};
+static inline uint32_t pd_site_end(const struct pd_site_search* t) { return t->more ? 0 : t->at; }
+
+#define PD_BEEP_TARGETS 256
+struct pd_beep_search {
+    int32_t target[2][PD_BEEP_TARGETS];
+    uint32_t site[2][PD_BEEP_TARGETS];
+    uint8_t count[2][PD_BEEP_TARGETS];
+    int n[2];
+    bool full[2];
+};
+void pd_beep_try(struct pd_beep_search* t, const uint8_t* rom, size_t size, size_t i); // 0x20..
+uint32_t pd_beep_end(const struct pd_beep_search* t);
+int pd_low_hp_beep_at(const uint8_t* rom, size_t size, uint32_t site, struct pd_rom_write* out);
+void pd_poison_try(struct pd_site_search* t, const uint8_t* rom, size_t size, size_t i); // 0x7D..
+int pd_field_poison_at(const uint8_t* rom, size_t size, uint32_t site, struct pd_rom_write* out);
+
 // ALWAYS CATCH (the app's AlwaysCatch.kt): Cmd_handleballthrow's Master Ball test (`ldrh; cmp #1; bne`, agbcc's or gcc's
 // shape) has its `bne` made a `nop`, so every ball gets the Master Ball's three shakes; only where that function is entry
 // 0xEF of a command table the code loads (CFRU runs its own). One write; 0 = not found. Two passes over the ROM.
 int pd_always_catch_find(const uint8_t* rom, size_t size, struct pd_rom_write* out);
+// [word]: each aligned word from the site on (once at is set), for the table the function is in.
+#define PD_CATCH_TABLES 16
+struct pd_catch_search {
+    uint32_t at, lo, from, fn, tables[PD_CATCH_TABLES];
+    int n;
+    bool more;
+};
+void pd_catch_try(struct pd_catch_search* t, const uint8_t* rom, size_t size, size_t o); // 0x28.. - 0x2F..
+void pd_catch_word(struct pd_catch_search* t, const uint8_t* rom, uint32_t o, uint32_t w);
+uint32_t pd_catch_end(const struct pd_catch_search* t, const uint8_t* rom, size_t size);
+int pd_always_catch_at(const uint8_t* rom, size_t size, uint32_t site, struct pd_rom_write* out);
 
 // EASY FISHING (the app's EasyFishing.kt): Fishing_CheckForBite's coin toss made a `b` to the bite, Fishing_CheckMoreDots'
 // next round dropped (its `strh` a `nop`), both in one task step table three entries apart. Two writes; 0 = not found.
 #define PD_FISHING_WRITES 2
 int pd_easy_fishing_find(const uint8_t* rom, size_t size, struct pd_rom_write* out);
+#define PD_FISH_STEPS 8
+struct pd_fish_search {
+    uint32_t bite, dots, biteWord, from, steps[PD_FISH_STEPS];
+    int n;
+    bool more;
+};
+void pd_fish_try(struct pd_fish_search* t, const uint8_t* rom, size_t size, size_t i); // 0x21.., 0x42..
+void pd_fish_word(struct pd_fish_search* t, uint32_t o, uint32_t w); // each aligned word once bite is set
+bool pd_fish_end(const struct pd_fish_search* t, const uint8_t* rom, size_t size);
+int pd_easy_fishing_at(const uint8_t* rom, size_t size, uint32_t biteSite, uint32_t dotsSite, struct pd_rom_write* out);
 
 // The emulator self-test some hacks run at boot (Monomyth: "Timer Prescaler" and "Inst Prefetch", cycle-timing tests
 // gpSP's recompiler can't pass, so the game stops on "YOUR EMULATOR IS INCOMPATIBLE!"): the test runner, found through

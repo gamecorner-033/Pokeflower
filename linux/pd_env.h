@@ -17,7 +17,7 @@ struct pd_touch_panel {
   const uint32_t *pixels; /* src_w x src_h, XRGB8888 (0xFFRRGGBB), as the frame's pixels are */
   int src_w, src_h;
   int x, y, w, h;         /* the screen's place in the core's canvas */
-  int active;
+  int active;             /* 1: a panel over the game, which the host rings in white; 2: one beside the top screen, no ring */
 };
 
 /* How a core asks whether the frontend draws what PD_ENV_SET_HUD / PD_ENV_SET_COMPANION hand it: once at load, a struct
@@ -82,7 +82,7 @@ struct pd_front_rows {
   char label[PD_FRONT_ROWS_MAX][24];
   char value[PD_FRONT_ROWS_MAX][24];    /* "" = a row that opens a page */
   char group[PD_FRONT_ROWS_MAX][16];    /* the companion's SETTINGS group it goes in, as the app has it: "FF / SPEED",
-                                           "GAMEPLAY", "SCREEN", "COMPANION", "CONTROLS", "APP" */
+                                           "GAMEPLAY", "SCREEN", "COMPANION", "CONTROLS", "APP"; "END" = the list's very end */
   int open_settings;                    /* out: 1 once, when the host's menu asked for the companion's SETTINGS */
 };
 
@@ -374,5 +374,17 @@ static inline int pd_companion_size(int ow, int oh, int maxW, int maxH, int *sw,
 /* The core started its game again by itself (the companion's RESTART GAME): the host's rewind and achievements start over
  * with it. No [data]. */
 #define PD_ENV_RESTARTED 0x20024
+
+/* The second screen's picture as a part of the game's own frame, for a core that never holds that part as pixels (the 3DS
+ * core's touch screen, drawn by the GPU and read back by the host): [data] is a pd_second_frame, sent before the frame it
+ * goes with; sx, sy, sw, sh are fractions of the frame. While active the host crops that part of each frame it's handed into
+ * the second screen's picture, and PD_ENV_SET_SECOND_SCREEN (pixels NULL) still says its mode and buttons. active = 0 hands
+ * the picture back to PD_ENV_SET_SECOND_SCREEN. A NULL [data] is the probe: a host that does this answers true, and with
+ * any other the core keeps that part in the window as before. */
+#define PD_ENV_SET_SECOND_FROM_FRAME 0x20029
+struct pd_second_frame {
+  int active;
+  float sx, sy, sw, sh;
+};
 
 #endif

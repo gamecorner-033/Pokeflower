@@ -30,6 +30,30 @@ fun pcBoxesBlackDemo(): PcBoxesState = PcBoxesState(
     ),
 )
 
+/** The Game Boy editor's shots: a made-up Crystal or Yellow save (GbTestSave, no cart), names from the app's tables. */
+fun gbDemoEditor(cart: com.pokedaisy.app.companion.data.save.GbCart): com.pokedaisy.app.companion.data.save.GbSaveEditor {
+    val t = com.pokedaisy.app.companion.data.save.GbTestSave
+    val game = t.game(cart)
+    val ed = t.editor(game)
+    fun party(m: com.pokedaisy.app.companion.data.save.GbBoxMon) =
+        ed.putIncoming(com.pokedaisy.app.companion.data.save.MonRef.Party(ed.data.partyCount), m)
+    fun box(b: Int, m: com.pokedaisy.app.companion.data.save.GbBoxMon) =
+        ed.putIncoming(com.pokedaisy.app.companion.data.save.MonRef.Pc(com.pokedaisy.app.companion.data.save.BoxSlot(b, ed.data.boxCountOf(b))), m)
+    val gen2 = game.gen == 2
+    party(t.mon(game, if (gen2) 157 else 6, 42, moves = intArrayOf(33, 45, 34), nick = "EMBER"))
+    party(t.mon(game, if (gen2) 130 else 131, 31, dvs = if (gen2) 0xEA to 0xAA else 0x98 to 0x76, moves = intArrayOf(33, 45)))
+    party(t.mon(game, 64, 22, moves = intArrayOf(33)))
+    if (gen2) party(t.mon(game, 175, 5, egg = true))
+    listOf(16, 19, 74, 41, 54, 92, 133, 143, 63, 129, 39, 95).forEachIndexed { i, s -> box(0, t.mon(game, s, 8 + i * 3, dvs = (0x35 + i * 11 and 0xFF) to (0xA2 + i * 7 and 0xFF))) }
+    listOf(1, 4, 7).forEach { box(1, t.mon(game, it, 5)) }
+    ed.setMoney(48_120)
+    com.pokedaisy.app.companion.data.save.PocketKind.ITEMS.let { k -> ed.addable(k).take(6).forEachIndexed { i, item -> ed.addItem(k, item, 1 + i * 4) } }
+    ed.registerOwned()
+    return com.pokedaisy.app.companion.data.save.GbSaveEditor(
+        (com.pokedaisy.app.companion.data.save.GbSaveFile.parse(ed.build(), game.layout) as com.pokedaisy.app.companion.data.save.GbSaveFile.Parsed.Ok).save, game,
+    )
+}
+
 /** MISSING on the made-up Black save: the made-up HeartGold save's PC (six more in box 1) through Poké Transfer. */
 fun missingBlackDemo(state: PcBoxesState): com.pokedaisy.app.companion.ui.MissingView {
     val t = transferDemo()
@@ -89,6 +113,20 @@ private fun hsv(h: Int, s: Float, v: Float): Int {
 fun tradeDemo(): TradeState {
     val (fr, emerald) = SyntheticSave.demoTrade()
     return TradeState(TradeSide("Pokémon FireRed", Gen3SaveEditor(fr), "BPRE"), TradeSide("Pokémon Emerald", Gen3SaveEditor(emerald), "BPEE"))
+}
+
+/** TRADE between two made-up Game Boy saves (Yellow and Crystal: the Time Capsule), both far enough in to trade. */
+fun gbTradeDemo(a: com.pokedaisy.app.companion.data.save.GbCart, b: com.pokedaisy.app.companion.data.save.GbCart): TradeState {
+    fun side(cart: com.pokedaisy.app.companion.data.save.GbCart): TradeSide {
+        val ed = gbDemoEditor(cart)
+        val d = ed.file.data
+        val l = ed.game.layout
+        val flag = if (ed.game.gen == 1) 0x25 else 0x1F
+        d[l.events + flag / 8] = (d[l.events + flag / 8].toInt() or (1 shl (flag % 8))).toByte()
+        val file = (com.pokedaisy.app.companion.data.save.GbSaveFile.parse(ed.file.withData(d), l) as com.pokedaisy.app.companion.data.save.GbSaveFile.Parsed.Ok).save
+        return TradeSide("Pokémon " + cart.name.lowercase().replaceFirstChar { it.uppercase() }, com.pokedaisy.app.companion.data.save.GbSaveEditor(file, ed.game), cart.code)
+    }
+    return TradeState(side(a), side(b))
 }
 
 /** PAL PARK's shots: the made-up FireRed save's PC beside the made-up HeartGold one (with its National Pokédex). */

@@ -47,6 +47,7 @@ object PerGameSettings {
         SharedSetting.FIELD_POISON to listOf("field_poison"),
         SharedSetting.ALWAYS_CATCH to listOf("always_catch"),
         SharedSetting.EASY_FISHING to listOf("easy_fishing"),
+        SharedSetting.MIRAGE_ISLAND to listOf("mirage_island"),
         SharedSetting.RUNNING_SHOES to listOf("running_shoes"),
         SharedSetting.FOLLOWER to listOf("follower"),
         SharedSetting.DAY_AND_NIGHT to listOf("day_night"),

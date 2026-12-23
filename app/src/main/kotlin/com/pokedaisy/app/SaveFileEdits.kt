@@ -33,7 +33,7 @@ object SaveFileEdits {
         class Failed(val reason: String) : Result()
     }
 
-    /** The save format the editor reads [rom]'s save in, or null if it has none (hacks too big to be in-place edits, GB, Japanese). */
+    /** The save format the editor reads [rom]'s save in, or null if it has none (hacks too big to be in-place edits, Japanese; a Game Boy cart is [gameBoyCart]'s). */
     fun formatFor(rom: File) =
         Gen3SaveReader.formatFor(RomIdentity.reader(rom), "${rom.absolutePath}:${rom.length()}:${rom.lastModified()}") { RomArchive.romSize(rom) }
 
@@ -66,6 +66,11 @@ object SaveFileEdits {
         val code = RomIdentity.ndsGameCode(rom) ?: return false
         return code.take(3) in setOf("IRB", "IRA", "IRE", "IRD") && !dsHackOff(code, rom)
     }
+
+    /** The Game Boy cart whose save the editor reads (Red, Blue, Yellow, Gold, Silver, Crystal), or null. Hashes the cart. */
+    fun gameBoyCart(rom: File): com.pokedaisy.app.companion.data.save.GbCart? =
+        if (com.pokedaisy.app.companion.data.save.GbSaves.enabled && RomIdentity.isGameBoy(rom))
+            com.pokedaisy.app.companion.data.save.GbSaves.cartFor(RomIdentity.sha1(rom)) else null
 
     /** Writes [edited] over [rom]'s save, which must still be [expected]. Blocking: off the UI thread. */
     fun commit(context: Context, prefs: Prefs, rom: File, expected: ByteArray, edited: ByteArray): Result =

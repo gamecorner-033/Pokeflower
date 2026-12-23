@@ -372,6 +372,60 @@ void testGen5WildRatesRestoredAfterStateLoadResetOnSameZone() {
     CHECK(read32(ev + black->offEncounterRates + 4) == w1Orig, "Gen 5 w1 not restored: 0x%08X", read32(ev + black->offEncounterRates + 4));
 }
 
+// WILD ENCOUNTERS OFF from a frame where the table still read 0 (a zone loading: its id came in before its table), then the
+// game loads the table while it's held: ON puts that back, not the zeros the hold began on. No cart rates for the zone, as
+// in a hack whose table this app doesn't know (players' reports: no wild Pokemon after turning it back on).
+void testWildRatesLoadedDuringTheHoldGoBack() {
+    const PkNdsFieldGame* plat = pk_nds_field_game("CPUE", 1);
+    const PkNdsFieldGame* black = pk_nds_field_game("IRBO", 0);
+    CHECK(plat && black, "expected Platinum and Black field games");
+    if (!plat || !black) return;
+
+    clearMem();
+    const uint32_t fs = 0x02100000u, pm = 0x02101000u, parent = 0x02102000u, mapData = 0x02103000u, loc = 0x02104000u;
+    write32(plat->fieldSystemPtr, fs);
+    write32(fs + plat->offProcessManager, pm);
+    write32(pm, parent);
+    write32(fs + plat->offRunningFieldMap, 1);
+    write32(fs + plat->offMapHeaderData, mapData);
+    write32(fs + plat->offLocation, loc);
+    write32(loc, 42u);
+    pk_nds_field_reset_wild();
+    pk_nds_field_set_rates(nullptr, 0);
+    pk_nds_field_state(plat, read32, write32, /*wildOff=*/1);            // held at 0: the table isn't in yet
+    write32(mapData + plat->offGrassRate, 30u);                          // the game loads it
+    write32(mapData + plat->offSurfRate, 15u);
+    int bits = pk_nds_field_state(plat, read32, write32, /*wildOff=*/1);
+    CHECK((bits & PK_NDS_FIELD_WILD_HELD) && read32(mapData + plat->offGrassRate) == 0u, "Gen 4 rates not held at 0");
+    pk_nds_field_state(plat, read32, write32, /*wildOff=*/0);
+    CHECK(read32(mapData + plat->offGrassRate) == 30u && read32(mapData + plat->offSurfRate) == 15u,
+          "Gen 4 rates loaded during the hold not put back: %u %u", read32(mapData + plat->offGrassRate), read32(mapData + plat->offSurfRate));
+
+    clearMem();
+    const uint32_t gs = 0x02100000u, ps = 0x02101000u, proc = 0x02102000u, fieldMap = 0x02103000u, gd = 0x02104000u, ev = 0x02105000u;
+    write32(black->fieldSystemPtr, gs);
+    write32(gs + black->offProcSys, ps);
+    write32(ps + black->offCurrentProc, proc);
+    write32(proc + black->offProcOverlay, (uint32_t) black->fieldOverlay);
+    write32(gs + black->offFieldMap, fieldMap);
+    write32(gs + black->offGameData, gd);
+    write32(gd + black->offZone, 17u);
+    write32(gd + black->offEventData, ev);
+    write32(ev + black->offEncounterRates + 4, 0xAA000000u);
+    pk_nds_field_reset_wild();
+    pk_nds_field_set_rates(nullptr, 0);
+    pk_nds_field_state(black, read32, write32, /*wildOff=*/1);
+    write32(ev + black->offEncounterRates, 0x000A141Eu);
+    write32(ev + black->offEncounterRates + 4, 0xAA00050Au);
+    bits = pk_nds_field_state(black, read32, write32, /*wildOff=*/1);
+    CHECK((bits & PK_NDS_FIELD_WILD_HELD) && read32(ev + black->offEncounterRates) == 0u
+              && read32(ev + black->offEncounterRates + 4) == 0xAA000000u, "Gen 5 rates not held at 0");
+    pk_nds_field_state(black, read32, write32, /*wildOff=*/0);
+    CHECK(read32(ev + black->offEncounterRates) == 0x000A141Eu && read32(ev + black->offEncounterRates + 4) == 0xAA00050Au,
+          "Gen 5 rates loaded during the hold not put back: 0x%08X 0x%08X", read32(ev + black->offEncounterRates),
+          read32(ev + black->offEncounterRates + 4));
+}
+
 void testGen4ActionCancelUnhooksArmedJobBeforeStateCapture() {
     const PkNdsFieldGame* plat = pk_nds_field_game("CPUE", 1);
     CHECK(plat != nullptr, "expected Platinum field game");
@@ -801,6 +855,7 @@ int main() {
     testOtherVersionRollsBothSpecies();
     testWildPinOverOtherVersionsSpecies();
     testGen5WildRatesRestoredAfterStateLoadResetOnSameZone();
+    testWildRatesLoadedDuringTheHoldGoBack();
     testGen4ActionCancelUnhooksArmedJobBeforeStateCapture();
     testDisarmLoadedRestoresArmedHookFromSavestateOnFreshCore();
     testKeptItcmPutBackAfterAJob();

@@ -943,6 +943,7 @@ void compose()
         }
     } else if (!overlay_menu_open() && bottom) {
         int px = 0, py = 0, pw = 0, ph = 0;
+        int framed = 1; // the host's white ring round a panel that floats over the game; 2: edge to edge, no ring
         if (layout.mode == Layout::Wide && touch) {
             const DsRect panel = touch_panel_rect(battle);
             px = panel.x;
@@ -963,6 +964,12 @@ void compose()
             py = arrangement.touch.y;
             pw = arrangement.touch.w;
             ph = arrangement.touch.h;
+            // Beside the top screen (SIDE BY SIDE, STACKED, LARGE + SMALL, the game's two-screen pages) the ring ate into
+            // it: the bag's and the trainer card's left page were cut off by the right one's frame (Discord, Windows,
+            // 1.7.2-beta.6). Only a panel over the top screen (PICTURE IN PICTURE, a floating one) stands off it with a ring.
+            const DsRect& t = arrangement.top;
+            const bool over = arrangement.floating || (t.w > 0 && px < t.x + t.w && t.x < px + pw && py < t.y + t.h && t.y < py + ph);
+            if (!over) framed = 2;
         }
         if (pw > 0 && ph > 0) {
             // The engine's bottom screen is RGBA words; the host's ARGB texture wants XRGB words, the same conversion the
@@ -970,7 +977,7 @@ void compose()
             panelPixels.resize(PK_NDS_W * PK_NDS_H);
             for (size_t i = 0; i < panelPixels.size(); ++i) panelPixels[i] = xrgb(bottom[i]);
             draw_stylus(panelPixels.data(), PK_NDS_W, PK_NDS_H, DsRect {0, 0, PK_NDS_W, PK_NDS_H});
-            pd_touch_panel msg { panelPixels.data(), PK_NDS_W, PK_NDS_H, px, py, pw, ph, 1 };
+            pd_touch_panel msg { panelPixels.data(), PK_NDS_W, PK_NDS_H, px, py, pw, ph, framed };
             native_panel = env_cb && env_cb(PD_ENV_SET_TOUCH_PANEL, &msg);
         }
     }
@@ -1133,7 +1140,7 @@ void update_touch(bool overlayOnly)
     // The game's touch screen is drawn above the HUD (the panel is the last thing on the picture, and the HUD's buttons may
     // sit in its corner), so a click inside it is the game's, not the HUD's: picture in picture and large + small keep both.
     bool on_panel = false;
-    if (!overlay_menu_open()) {
+    if (!overlay_menu_open() && !overlay_tap_held()) {
         if (layout.mode == Layout::Wide && float_touch())
             on_panel = touch_panel_rect(overlay_battle()).contains(px, py);
         else if (layout.mode == Layout::Arrange && arrangement.touch.w > 0)
@@ -1214,6 +1221,7 @@ uint32_t read_input_mask()
     return keys;
 }
 uint32_t lastInputMask = 0;
+DsMenuKeys menuKeys; // the buttons a menu took, until they're let go
 
 // The overlay's keys, from its libretro ids to the engine's DS bits (bit 0 A, 1 B, 2 SELECT, ...).
 uint32_t overlay_to_ds(uint32_t libretro)
@@ -1443,7 +1451,8 @@ RETRO_API void retro_run(void)
     uint32_t heldInput = read_input_mask();
     // The stylus cursor first: while it is up the companion button is the stylus, so the overlay never sees it.
     if (update_stylus(overlay_open(), heldInput)) heldInput &= ~(1u << overlay_companion_button());
-    uint32_t eaten = overlay_keys(heldInput & ~lastInputMask, heldInput);
+    const uint32_t pressedInput = heldInput & ~lastInputMask;
+    uint32_t eaten = menuKeys.frame(pressedInput, heldInput, overlay_keys(pressedInput, heldInput));
     // BATTLE BUTTONS: the strip takes the D-pad, A and B while a battle's commands or moves wait (Platinum's art read off
     // the touch screen, as XRGB words).
     {
@@ -1454,7 +1463,7 @@ RETRO_API void retro_run(void)
             bottomXrgb.resize(PK_NDS_W * PK_NDS_H);
             for (size_t i = 0; i < bottomXrgb.size(); ++i) bottomXrgb[i] = xrgb(bottom[i]) & 0xFFFFFFu;
         }
-        eaten |= overlay_strip_frame(bits, heldInput & ~lastInputMask & ~eaten, heldInput, touchView || touchFloat || stylus.shown,
+        eaten |= overlay_strip_frame(bits, pressedInput & ~eaten, heldInput, touchView || touchFloat || stylus.shown,
                                      bottom ? bottomXrgb.data() : nullptr);
     }
     lastInputMask = heldInput;
@@ -1489,7 +1498,7 @@ RETRO_API void retro_run(void)
                 overlay_web_touch(dx, dy, false);
                 dualTouchWas = false;
             }
-            if (dualState.ptr_wheel && dualState.ptr_inside) overlay_wheel(dualState.ptr_wheel);
+            if (dualState.ptr_wheel && dualState.ptr_inside) overlay_wheel(dualState.ptr_wheel, true);
         } else if (dualTouchWas) {
             overlay_web_touch(0, 0, false);
             dualTouchWas = false;
