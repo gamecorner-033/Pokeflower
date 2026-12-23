@@ -1435,6 +1435,13 @@ static const char *key_name(int k) {
   return "off";
 }
 /* ---- the host's settings (DATA/host.ini): what its menu sets ---- */
+/* DS CORE's line. The linked-in cores' (the Switch) has a name of its own: before that build had DSperate it wrote
+ * ds_core=dsperate for everyone while it ran melonDS, so that line says nothing of what the player wants. */
+#ifdef POCKET_STATIC_DS_DSPERATE
+#define DS_CORE_KEY "switch_ds_core"
+#else
+#define DS_CORE_KEY "ds_core"
+#endif
 static struct {
   int ffSpeed; // 0 = MAX (as many frames as fit), else 2..8
   bool rewind, lcd; // LCD FILTER
@@ -1455,7 +1462,7 @@ static struct {
   bool discord;    // DISCORD STATUS: the game being played on the player's Discord profile (discord.h)
   int volume;      // GAME VOLUME: 20..100, the core's samples scaled on their way to the device
   bool muted;      // MUTE GAME
-  bool dsMelon;    // DS CORE: the second DS core (melonDS with real EXPAND) rather than the package's default one
+  bool dsMelon;    // DS CORE: melonDS (with real EXPAND) rather than DSperate; where a package has both
   char romDir[PATH_MAX], saveDir[PATH_MAX]; // a folder of the player's, from SETTINGS > FOLDERS
   bool resume; // RESUME GAMES: save a state when a game closes, load it when it opens
   bool tips;   // TIPS: a short tip a few seconds into a game
@@ -1474,6 +1481,9 @@ static struct {
   .modifier = -1, // no modifier: FAST FORWARD is R2 alone (an old SELECT default moves once, host_load)
   .gcAspect = true, // 16:9, the manual's default (a 4:3 picked in host.ini stays)
   .gcScale = 2,
+#ifdef POCKET_STATIC_DS_DSPERATE
+  .dsMelon = true, // the linked-in cores' default
+#endif
   .volume = 100,
   .resume = true,
   .tips = true,
@@ -1645,9 +1655,9 @@ static void host_load(void) {
       hostSet.singleScreen = v != 0, hostSet.singlePicked = true;
     if (sscanf(line, "swap_screens=%d", &v) == 1)
       hostSet.swapScreens = v != 0;
-    if (!strcmp(line, "ds_core=melon"))
+    if (!strcmp(line, DS_CORE_KEY "=melon"))
       hostSet.dsMelon = true;
-    else if (!strcmp(line, "ds_core=dsperate"))
+    else if (!strcmp(line, DS_CORE_KEY "=dsperate"))
       hostSet.dsMelon = false;
     if (sscanf(line, "hk_modifier_set=%d", &v) == 1)
       modifierChosen = v != 0;
@@ -1732,7 +1742,7 @@ static void host_save(void) {
   if (hostSet.winPlaced)
     fprintf(f, "window_pos=%d,%d\n", hostSet.winX, hostSet.winY);
   fprintf(f, "maximized=%d\n", hostSet.maximized);
-  fprintf(f, "ds_core=%s\n", hostSet.dsMelon ? "melon" : "dsperate");
+  fprintf(f, DS_CORE_KEY "=%s\n", hostSet.dsMelon ? "melon" : "dsperate");
   fprintf(f, "discord=%d\n", hostSet.discord ? 1 : 0);
   fprintf(f, "ui_size=%d\n", hostSet.uiSize);
   fprintf(f, "resume=%d\ntips=%d\ntip_next=%d\ngame_speed=%d\n", hostSet.resume ? 1 : 0, hostSet.tips ? 1 : 0, hostSet.tipNext, hostSet.gameSpeed);
@@ -5618,6 +5628,8 @@ static void settings_migrate(void) {
 /* The optional second DS core a package can put beside the default one: the handheld's melonDS, whose EXPAND draws the
  * map past the screens. The plain pokedaisy_ds core stays the package's default (DSperate in the aarch64 packages). */
 #define DS_CORE_MELON "pokedaisy_ds_melonds_libretro" PD_CORE_EXT
+/* The linked-in cores' second one is DSperate instead (POCKET_STATIC_DS_DSPERATE: the Switch), the plain name melonDS's. */
+#define DS_CORE_DSPERATE "pokedaisy_ds_dsperate_libretro" PD_CORE_EXT
 static const char *core_dir(void) {
   if (getenv("POCKET_CORE_DIR"))
     return getenv("POCKET_CORE_DIR");
@@ -5641,6 +5653,14 @@ static bool core_beside(const char *name) {
   core_path(path, sizeof path, name);
   return exists(path);
 }
+/* Whether both DS cores are here, for DS CORE to choose from. */
+static bool ds_core_choice(void) {
+#ifdef POCKET_STATIC_DS_DSPERATE
+  return true;
+#else
+  return core_beside(DS_CORE_MELON);
+#endif
+}
 static const char *core_for(const char *path) {
   const char *ext = strrchr(path, '.');
 #ifdef POCKET_STATIC_CORES
@@ -5648,8 +5668,14 @@ static const char *core_for(const char *path) {
   if (ext && (!strcasecmp(ext, ".gba") || !strcasecmp(ext, ".gb") || !strcasecmp(ext, ".gbc")))
     return "pokedaisy_gbc_libretro" PD_CORE_EXT;
 #ifdef POCKET_STATIC_DS
-  if (ext && !strcasecmp(ext, ".nds"))
+  if (ext && !strcasecmp(ext, ".nds")) {
+#ifdef POCKET_STATIC_DS_DSPERATE
+    const char *want = getenv("POCKET_DS_CORE"); // a test run's own pick (test_runs.h): dsperate or melon
+    if (want ? !strcmp(want, "dsperate") : !hostSet.dsMelon)
+      return DS_CORE_DSPERATE;
+#endif
     return "pokedaisy_ds_libretro" PD_CORE_EXT;
+  }
 #endif
   return NULL;
 #endif
@@ -5976,11 +6002,20 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
   const char *coreName = core_for(path);
   pd_bug_note_game(path, coreName);
 #if defined(PD_SWITCH) && defined(POCKET_STATIC_DS_FALLBACK)
-  // A DS game: melonDS's recompiler with fast memory, without it, or the build without the recompiler, as the last
-  // start went (switch_host.c's marker) or L held says.
-  if (coreName && !strcmp(coreName, "pokedaisy_ds_libretro" PD_CORE_EXT)) {
-    const enum pd_switch_ds_mode mode = pd_switch_ds_mode(root);
-    dsModeName = mode == PD_DS_INTERPRETER ? "without the recompiler"
+  // A DS game: DSperate where DS CORE says so, else melonDS's recompiler with fast memory, without it, or the build
+  // without the recompiler, as the last start went (switch_host.c's marker) or L held says.
+  if (coreName && strstr(coreName, "_ds_")) {
+    const bool dsperate = !strcmp(coreName, DS_CORE_DSPERATE);
+    const enum pd_switch_ds_mode mode = pd_switch_ds_mode(root, dsperate);
+    if (dsperate && mode != PD_DS_DSPERATE) {
+      coreName = "pokedaisy_ds_libretro" PD_CORE_EXT;
+      if (mode != PD_DS_INTERPRETER && !getenv("POCKET_DS_CORE")) { // L held is for this start alone
+        hostSet.dsMelon = true;
+        host_save();
+        notice("DSperate didn't start last time: using melonDS");
+      }
+    }
+    dsModeName = mode == PD_DS_DSPERATE ? "DSperate" : mode == PD_DS_INTERPRETER ? "without the recompiler"
                  : mode == PD_DS_RECOMPILER ? "recompiler without fast memory" : "recompiler with fast memory";
     if (mode == PD_DS_INTERPRETER)
       coreName = "pokedaisy_ds_interp_libretro" PD_CORE_EXT;
@@ -5993,6 +6028,9 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
   // The Linux build of the same, for its test: POCKET_DS_INTERP=1 starts the build without the recompiler.
   if (coreName && !strcmp(coreName, "pokedaisy_ds_libretro" PD_CORE_EXT) && getenv("POCKET_DS_INTERP"))
     coreName = "pokedaisy_ds_interp_libretro" PD_CORE_EXT;
+#endif
+#ifdef POCKET_STATIC_CORES
+  fprintf(stderr, "core: %s\n", coreName ? coreName : "none");
 #endif
   char corePath[PATH_MAX * 2];
   core_path(corePath, sizeof corePath, coreName ? coreName : "");
@@ -6122,7 +6160,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
   const bool dsGame = strstr(coreName, "_ds_") != NULL;
   coreIsDs = dsGame;
   web_set_game(dsGame);
-  const bool dsMelonCore = !strcmp(coreName, DS_CORE_MELON);
+  const bool dsMelonCore = !strcmp(coreName, DS_CORE_MELON), dspCore = !strcmp(coreName, DS_CORE_DSPERATE);
 #ifdef PD_SWITCH
   fprintf(stderr, "game: %s\n", strrchr(path, '/') ? strrchr(path, '/') + 1 : path); // (pd_switch_log keeps a game's log as host-previous.log)
   if (dsGame && hostSet.switchBoost)
@@ -6134,7 +6172,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     // The state's file name, then joined by path_child (lengths checked by hand): a states folder the player picks is
     // as long as a path can be, which -Wformat-truncation counts against ss.
     char file[PATH_MAX];
-    const char *suffix = strstr(coreName, "_gba_") ? ".armgba.ss" : dsMelonCore ? ".melon.ss" : ".ss";
+    const char *suffix = strstr(coreName, "_gba_") ? ".armgba.ss" : dsMelonCore ? ".melon.ss" : dspCore ? ".dsperate.ss" : ".ss";
     const size_t n = strlen(name), m = strlen(suffix);
     file[0] = 0;
     if (n + m < sizeof file) {
@@ -6462,7 +6500,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     snprintf(rows[M_SETTINGS], 40, "SETTINGS");
     // DOLPHIN CORE is a GameCube game's row and DS CORE the one both DS cores are there for; the others keep their
     // order.
-    const bool dsChoice = dsGame && core_beside(DS_CORE_MELON);
+    const bool dsChoice = dsGame && ds_core_choice();
     menuCount = 0;
     const int *menuBase = frontRowsCore ? MENU_SHORT : MENU_FULL;
     const int menuBaseN = frontRowsCore ? (int)(sizeof MENU_SHORT / sizeof *MENU_SHORT) : (int)(sizeof MENU_FULL / sizeof *MENU_FULL);

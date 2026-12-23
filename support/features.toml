@@ -1827,6 +1827,7 @@ needs = "nothing"
 labels = ["DS CORE"]
 new = ["DS_CORE", "DS_CORE_BANANADS"]
 flag = { shared = "DS_CORE" }
+device = { switch = "1.7.2" }
 [feature.on]
 android = "1.6.0"
 ios = "no"

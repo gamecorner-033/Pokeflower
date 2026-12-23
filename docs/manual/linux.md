@@ -750,7 +750,7 @@ the menu's pages too.
 | `HOTKEYS` | Buttons for fast-forward, rewind and states (below). |
 | `KEYBOARD` | Which key does what (below). |
 | `CONTROLLER` | Which controller button does what (below). |
-| `DS CORE` | In a DS game, in a package that carries both: `DSPERATE` or `MELONDS`, the core the next DS game opens with. Each core keeps its own save states. |
+| `DS CORE` | In a DS game, where both are there (the aarch64 packages and the [Switch](switch.md#ds-games)): `DSPERATE` or `MELONDS`, the core the next DS game opens with. Each core keeps its own save states. |
 | `REWIND` | `ON` keeps the last 20 seconds or so to rewind through. |
 | `FF SPEED` | How fast fast-forward goes: `MAX`, or 2x to 8x. |
 | `REWIND` | `ON` keeps the last 20 seconds or so to rewind through. |
