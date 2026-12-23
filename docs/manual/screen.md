@@ -73,7 +73,7 @@ PokeDaisy has three DS emulators. melonDS has every DS feature. DSperate needs f
 
 A few things worth knowing:
 
-- **Some features are melonDS only for now.** On DSperate, `EXPAND`, `DS RESOLUTION`, `DS CPU BOOST`, `DS 60 FPS` and `BATTLE ZOOM` are greyed out, the companion's `PC` and `FLY` don't show for DS games. `FF MUSIC`'s `STEADY` works there as on melonDS. On BananaDS, `EXPAND` and `DS CPU BOOST` work, but `DS RESOLUTION` and `DS 60 FPS` are greyed out, the companion's `PC` and `FLY` don't show for DS games and fast-forward plays the music sped up (`STEADY` needs melonDS or DSperate, so in a DS game there it shows `SPED-UP` and offers only `SPED-UP` and `OFF`; your pick comes back on the other two). The companion's tabs, the touch screen, `DS LAYOUT`, `BATTLE BUTTONS`, cheats, achievements and your saves all work the same on all three, and so do the game helpers in `GAMEPLAY` (`EXP SHARE`, `LEVEL CAP`, `ALWAYS CATCH`, `LOW HP BEEP`, `FIELD POISON`, `EASY FISHING`, `NO HMS NEEDED`, `INSTANT TEXT` and `REUSABLE TMS`), but `TRADE EVOS`, which needs melonDS.
+- **Some features don't run on every core yet.** On DSperate, `DS RESOLUTION` is greyed out. The companion's `PC` and `FLY`, using and giving items from the bag, `TRADE EVOS`, `EXPAND`, `BATTLE ZOOM`, `DS 60 FPS`, `DS CPU BOOST` and `FF MUSIC`'s `STEADY` work there as on melonDS. `EXPAND` about doubles the work a DS game gives your device, so if a game slows down on a budget device, zoom in or set `ASPECT` back to `ORIGINAL`. On BananaDS, `EXPAND` and `DS CPU BOOST` work, but `DS RESOLUTION` and `DS 60 FPS` are greyed out, the companion's `PC` and `FLY` don't show for DS games and fast-forward plays the music sped up (`STEADY` needs melonDS or DSperate, so in a DS game there it shows `SPED-UP` and offers only `SPED-UP` and `OFF`; your pick comes back on the other two). The companion's tabs, the touch screen, `DS LAYOUT`, `BATTLE BUTTONS`, cheats, achievements and your saves all work the same on all three, and so do the game helpers in `GAMEPLAY` (`EXP SHARE`, `LEVEL CAP`, `ALWAYS CATCH`, `LOW HP BEEP`, `FIELD POISON`, `EASY FISHING`, `NO HMS NEEDED`, `INSTANT TEXT` and `REUSABLE TMS`), but `TRADE EVOS`, which needs melonDS or DSperate.
 
 > [!NOTE]
 > The Linux handhelds open DS games on DSperate to start with, the fast core. There `EXPAND` fills the screen with the
@@ -134,7 +134,7 @@ A few things worth knowing:
   moves every frame.
 - **Your saves and save states never hold the in-between pictures.** A state you make with it on loads the same with it
   off.
-- It's melonDS only: `N/A` on DSperate and BananaDS. It works with `DS RESOLUTION` on or off, and costs your device a
+- It runs on melonDS and DSperate, and reads `N/A` on BananaDS. It works with `DS RESOLUTION` on or off, and costs your device a
   little extra work while you walk around.
 
 It starts off. On the companion, the row only shows while a DS game is running. The idea and much of how it works come
@@ -147,8 +147,8 @@ smaller and more of the battlefield shows around them, while the battle's boxes,
 and place. It eases in as a battle starts and back out when it ends.
 
 - **DS games:** Black, White, Black 2 and White 2 (and the ROM hacks built on them), whose battles are all 3D. The
-  older DS games draw their battle backgrounds flat, so the row reads `N/A` there. It's melonDS only: `N/A` on DSperate
-  and BananaDS. It works with `EXPAND`, `DS RESOLUTION` and `DS 60 FPS`.
+  older DS games draw their battle backgrounds flat, so the row reads `N/A` there. It runs on melonDS and DSperate, and
+  reads `N/A` on BananaDS. It works with `EXPAND`, `DS RESOLUTION` and `DS 60 FPS`.
 - **3DS games:** every 3DS game PokeDaisy plays, with or without [EXPAND](3ds-games.md#expand-the-whole-screen), on
   both 3DS cores (`AZAHAR RF` from version 1.7.2).
 - Some of a move's effects are drawn flat on top of the 3D (weather, a few flashes): those keep the game's own size.

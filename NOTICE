@@ -137,9 +137,10 @@ The app shows every license below in full under Settings > LICENSES.
   same bundled libraries as below).
 - melonadeDS, NeytotheNey's fork of melonDS Android, GNU GPL 3.0 -
   https://github.com/NeytotheNey/melonadeDS (its core: melonDS-android-lib,
-  branch melonade). DS 60 FPS (shared/src/commonMain/cpp/nds/pk_nds_smooth.cpp)
-  is a port of its GPU3D_HalfCamera.cpp's halfway camera, onto PokeDaisy's own
-  hooks in melonDS.
+  branch melonade). DS 60 FPS (shared/src/commonMain/cpp/nds/pk_nds_smooth.cpp,
+  pk_nds_smooth_scene.h and app/src/main/cpp/nds/pk_nds_dsp_smooth.cpp) is a
+  port of its GPU3D_HalfCamera.cpp's halfway camera, onto PokeDaisy's own hooks
+  in melonDS and DSperate.
 - melonDS (third_party/melonds), Copyright (c) melonDS team, GNU GPL 3.0 -
   https://github.com/melonDS-emu/melonDS (source: the submodule's pinned commit,
   with PokeDaisy's changes in third_party/patches/melonds-pokedaisy.patch). Built

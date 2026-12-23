@@ -293,7 +293,7 @@ object NewFeatures {
     /** SETTINGS > DS 60 FPS: the DS games' 30 fps 3D with in-between scenes (nds/pk_nds_smooth.cpp). */
     const val DS_SMOOTH = "ds_smooth"
 
-    /** SETTINGS > BATTLE ZOOM: a battle's 3D further back, its boxes kept (DS Gen 5 on melonDS, 3DS games). */
+    /** SETTINGS > BATTLE ZOOM: a battle's 3D further back, its boxes kept (DS Gen 5 on melonDS and DSperate, 3DS games). */
     const val BATTLE_ZOOM = "battle_zoom"
 
     /** SETTINGS > ASPECT's EXPAND on a 3DS game: the top screen widened to the screen (video_core/pk_wide.h). */

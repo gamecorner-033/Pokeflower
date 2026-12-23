@@ -104,7 +104,7 @@ object MgbaCore {
     /** DAY AND NIGHT: the map's BG palettes (0-12) and the sprites' drawn tinted by [r] / [g] / [b] (256 = as is),
      * in the renderer only. GBA; emu thread. */
     external fun pkSetTint(r: Int, g: Int, b: Int)
-    /** GAME CLOCK: the game's clock [seconds] off the device's (mGBA's and melonDS's), kept for every reset / state load. */
+    /** GAME CLOCK: the game's clock [seconds] off the device's (mGBA's, melonDS's and DSperate's), kept for every reset / state load. */
     external fun pkSetClockOffset(seconds: Long)
 
     /** PLAYER LOOK: the player's sprite set up again from its graphics record, as the game does getting on a bike (a
@@ -328,9 +328,9 @@ object MgbaCore {
     /** DS CPU BOOST: the emulated ARM9 at twice the DS's clock - a game's own slow frames (HeartGold walking) go. Emu thread. */
     external fun pkNdsCpuBoost(on: Boolean)
 
-    /** DS 60 FPS: the 30 fps 3D's in-between scenes (nds/pk_nds_smooth.cpp; melonDS only, EXPAND's margins too). Emu thread. */
+    /** DS 60 FPS: the 30 fps 3D's in-between scenes (nds/pk_nds_smooth.cpp; melonDS and DSperate, EXPAND's margins too). Emu thread. */
     external fun pkNdsSmooth(on: Boolean)
-    /** BATTLE ZOOM: a Gen 5 battle's 3D [percent] / 100 times further back (melonDS's GPU3D::PkZoom, eased). Emu thread. */
+    /** BATTLE ZOOM: a Gen 5 battle's 3D [percent] / 100 times further back (melonDS's GPU3D::PkZoom, DSperate's Gpu3D::pk_zoom, eased). Emu thread. */
     external fun pkNdsBattleZoom(percent: Int)
 
     /** DS CORE (companion.DsCore): the DS core the next [pkInit] of a DS cart starts, companion.DsCore.CORE_*. Emu thread. */

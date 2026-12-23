@@ -298,7 +298,7 @@ Once you've used it, achievements pause until you open another game.
 
 HeartGold and SoulSilver each have wild Pokémon the other doesn't, in the same places. `OTHER VERSION` (in the companion's `GAMEPLAY` > `QUALITY OF LIFE`, only in those two games) brings the other version's into yours: wherever the two differ, a wild Pokémon is the one from either version, about as often as each other, at that place's own levels and rates. It's off unless you turn it on.
 
-It covers grass and caves (morning, day and night), surfing, rock smash and the three rods. Legendary Pokémon, gifts and trades stay with their own version. Both versions' wild Pokémon are already in every HeartGold and SoulSilver cartridge, so nothing is added to your game. It works in the US releases on the `MELONDS` DS core. While it's on, [achievements](achievements.md) are paused.
+It covers grass and caves (morning, day and night), surfing, rock smash and the three rods. Legendary Pokémon, gifts and trades stay with their own version. Both versions' wild Pokémon are already in every HeartGold and SoulSilver cartridge, so nothing is added to your game. It works in the US releases on the `MELONDS` and `DSPERATE` DS cores. While it's on, [achievements](achievements.md) are paused.
 
 ## SHINY ODDS
 
@@ -323,7 +323,7 @@ On the Game Boy it works in Gold, Silver and Crystal (the English and German rel
 
 Some Pokémon only come out at night, some evolve only by day, and Black and White change with the seasons. If you can't play at the right time, set `GAME CLOCK` in the companion's `GAMEPLAY` > `QUALITY OF LIFE`: `MORNING`, `DAY` or `NIGHT` starts this game at that time of day, and its clock keeps running from there. `REAL` gives it your device's time again. In Black, White, Black 2 and White 2, `SEASON` picks the season the same way.
 
-Each game keeps its own pick, and it's set again each time the game starts. A save you make in the game keeps the time it was made at, the way changing the clock on a real console would. It works for the Game Boy, Game Boy Advance and DS games with a clock. On a DS game it needs the melonDS core (`DS CORE` in Settings); on the other DS cores the row says so. On the Linux, Steam Deck, Windows and Switch versions it works for the Game Boy Advance games, for Gold, Silver and Crystal and for the DS games on the melonDS core, and the change takes effect at once.
+Each game keeps its own pick, and it's set again each time the game starts. A save you make in the game keeps the time it was made at, the way changing the clock on a real console would. It works for the Game Boy, Game Boy Advance and DS games with a clock. On a DS game it needs the melonDS or DSperate core (`DS CORE` in Settings); on `BANANADS` the row says so. On the Linux, Steam Deck, Windows and Switch versions it works for the Game Boy Advance games, for Gold, Silver and Crystal and for the DS games on the melonDS core, and the change takes effect at once.
 
 ## LOW HP BEEP and FIELD POISON
 

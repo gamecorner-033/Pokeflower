@@ -72,7 +72,7 @@ Once everything's there, you can uninstall the old app.
 
 ## It says the game itself has crashed
 
-The message means the game's own code stopped, the way a cartridge can freeze, while PokeDaisy kept running. It's most common in ROM hacks and with cheat codes on. The game can't go on from there, so load a save state, or pick `RESTART GAME` in the companion's `SETTINGS` to start from your last save in the game. PokeDaisy never keeps a crashed game as the place to resume from. It can tell in GBA and DS games; the `DSPERATE` and `BANANADS` cores don't report it.
+The message means the game's own code stopped, the way a cartridge can freeze, while PokeDaisy kept running. It's most common in ROM hacks and with cheat codes on. The game can't go on from there, so load a save state, or pick `RESTART GAME` in the companion's `SETTINGS` to start from your last save in the game. PokeDaisy never keeps a crashed game as the place to resume from. It can tell in GBA and DS games; the `BANANADS` core doesn't report it.
 
 If it happens at the same spot again, turn cheats off and try once more, then [send a bug report](#bug-reports) right after the message.
 

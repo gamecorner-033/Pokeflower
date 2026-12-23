@@ -2,8 +2,8 @@
 // cart (pk_nds_is_rom): melonDS (pk_nds.cpp) or DSperate (pk_nds_dsp.cpp, for devices too slow for melonDS), picked
 // by pk_nds_set_core before pk_nds_init (pk_nds_core.cpp passes each call to the one that's up). One DS at a time,
 // owned by the emu thread like the mGBA core; pk_nds_read is the only call other threads make, under
-// pokedaisy_jni.c's core lock. Some calls only melonDS has (EXPAND, DS RESOLUTION, STEADY music, the game's own
-// functions, DS CPU BOOST): on DSperate they do nothing and report off.
+// pokedaisy_jni.c's core lock. DS RESOLUTION's calls only melonDS has: on DSperate they do nothing and
+// report off.
 #pragma once
 
 #include <stdbool.h>
@@ -126,18 +126,18 @@ void pk_nds_set_hm_free(bool on);
 void pk_nds_set_hm_owned(uint32_t mask);
 /** DS CPU BOOST: the ARM9 at twice the DS's clock (fewer of a game's own slow frames). Emu thread, between frames. */
 void pk_nds_set_cpu_boost(bool on);
-/** DS 60 FPS (melonDS only, pk_nds_smooth.cpp): the 30 fps 3D's in-between scenes, EXPAND's margins too. Emu thread,
+/** DS 60 FPS (melonDS: pk_nds_smooth.cpp, DSperate: pk_nds_dsp_smooth.cpp): the 30 fps 3D's in-between scenes, EXPAND's margins too. Emu thread,
  * between frames. */
 void pk_nds_set_smooth(bool on);
-/** BATTLE ZOOM (melonDS only): a Gen 5 battle's 3D drawn [percent] / 100 times further back (100 = the game's own; the
+/** BATTLE ZOOM (melonDS and DSperate): a Gen 5 battle's 3D drawn [percent] / 100 times further back (100 = the game's own; the
  * boxes and menus, 2D, stay as they are), eased in and out. Emu thread, between frames. */
 void pk_nds_set_battle_zoom(int percent);
-/** GAME CLOCK: the DS clock [seconds] off the device's, from now and at every boot / state load (melonDS only: DSperate
- * and BananaDS keep the device's time). Any thread before the game starts; the emu thread while it runs. */
+/** GAME CLOCK: the DS clock [seconds] off the device's, from now and at every boot / state load (melonDS and DSperate:
+ * BananaDS keeps the device's time). Any thread before the game starts; the emu thread while it runs. */
 void pk_nds_set_clock_offset(int64_t seconds);
 /** The game has crashed: for half a second its code has run in places with none, or stood in the abort handler. 0 = no,
- * 1 = yes, 2 = yes, within a second of the start or a state load (pk_api_game_crashed's numbers). melonDS only: the
- * others don't say. Emu thread. */
+ * 1 = yes, 2 = yes, within a second of the start or a state load (pk_api_game_crashed's numbers). BananaDS
+ * doesn't say. Emu thread. */
 int pk_nds_game_crashed(void);
 // Action Replay DS codes into melonDS's AREngine (it runs them on the ARM7's VBlank), replacing the ones before:
 // [lengths] words of [words] per cheat, [nCheats] cheats (0 = none). The count loaded; -1 with no DS game. Emu thread.

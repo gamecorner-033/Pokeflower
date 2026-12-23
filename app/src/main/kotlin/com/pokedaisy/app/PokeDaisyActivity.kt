@@ -977,9 +977,9 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private fun dsRepelKnown(): Boolean =
         romIsNds && com.pokedaisy.app.companion.data.DsWildRates.repelKnown(telemetry.snapshot.value.game)
 
-    /** Shared DS field actions (bag USE/GIVE/TAKE, Repel, Trade Evolutions) over melonDS `pk_nds_call.h`. */
+    /** Shared DS field actions (bag USE/GIVE/TAKE, Repel, Trade Evolutions) over `pk_nds_call.h`. */
     private val dsFieldActions = com.pokedaisy.app.companion.DsFieldActions(
-        active = { romIsNds && !dsperate && ::engine.isInitialized && engine.running },
+        active = { dsJobs && ::engine.isInitialized && engine.running },
         session = { if (::engine.isInitialized && engine.running) engine.gameSession else null },
         snapshot = { telemetry.snapshot.value },
         fieldState = { if (::engine.isInitialized) engine.fieldState else 0 },
@@ -1515,7 +1515,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         }
 
         /** A DS game whose PC pk_nds_call knows (Platinum, HeartGold / SoulSilver, Black). */
-        private fun dsCalls() = romIsNds && !dsperate && !com.pokedaisy.app.companion.data.BoundlessBlack2.callsOff && telemetry.snapshot.value.game.let {
+        private fun dsCalls() = dsJobs && !com.pokedaisy.app.companion.data.BoundlessBlack2.callsOff && telemetry.snapshot.value.game.let {
             com.pokedaisy.app.companion.data.gen4ConfigFor(it) != null || com.pokedaisy.app.companion.data.gen5ConfigFor(it) != null
         }
     }
@@ -1833,12 +1833,12 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         /** A DS game whose FLY pk_nds_call knows (Platinum, HeartGold / SoulSilver): its fly spots are the destinations
          * (spawn ids). */
         private fun dsConfig() = com.pokedaisy.app.companion.data.gen4ConfigFor(telemetry.snapshot.value.game)
-        private fun dsFly() = romIsNds && !dsperate && dsConfig()?.flySpots?.isNotEmpty() == true
+        private fun dsFly() = dsJobs && dsConfig()?.flySpots?.isNotEmpty() == true
 
         /** Black: pk_nds_call's FLY the party menu's way; its destinations are the towns' places (Gen5Field.kt). */
         private fun gen5Config() = com.pokedaisy.app.companion.data.gen5ConfigFor(telemetry.snapshot.value.game)
         private fun gen5Spots() = com.pokedaisy.app.companion.data.gen5FlySpots(telemetry.snapshot.value.game)
-        private fun gen5Fly() = romIsNds && !dsperate && !com.pokedaisy.app.companion.data.BoundlessBlack2.callsOff && gen5Config() != null && gen5Spots().isNotEmpty()
+        private fun gen5Fly() = dsJobs && !com.pokedaisy.app.companion.data.BoundlessBlack2.callsOff && gen5Config() != null && gen5Spots().isNotEmpty()
 
         /** Black's FLY check (the skill's own test of this place), then the towns whose arrival flag is set. */
         private fun gen5Targets(done: (com.pokedaisy.app.companion.data.FlyTargets) -> Unit) {
@@ -2083,11 +2083,13 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private val n3dsFloating = androidx.compose.runtime.mutableStateOf(false)
     private lateinit var n3dsDim: View
     private lateinit var n3dsTouchButton: android.widget.TextView
-    /** A DS game on DSperate (DS CORE, companion.DsCore): no EXPAND, DS RESOLUTION, PC / FLY calls or DS CPU BOOST there.
-     * Picked as the game loads and again on RESTART GAME (pickDsCore); the core keeps it until then. */
+    /** A DS game on another core than melonDS (DS CORE, companion.DsCore: DSperate or BananaDS; what each one runs is
+     * DsCore's runsGameCalls / movesClock / ...). Picked as the game loads and again on RESTART GAME (pickDsCore); the core keeps it until then. */
     @Volatile private var dsperate = false
     /** The DS core picked for the loaded DS game (DsCore.CORE_*; [dsperate] = it isn't melonDS). */
     @Volatile private var dsCoreId = DsCore.CORE_MELONDS
+    /** A DS game on a core that runs the game's own functions (PC, FLY, the bag, TRADE EVOS: DsCore.runsGameCalls). */
+    private val dsJobs get() = romIsNds && DsCore.runsGameCalls(dsCoreId)
     /** The DS game's generated world (its wild rates for WILD ENCOUNTERS), or null. */
     /** The cart's own encounter rates, by map, for WILD ENCOUNTERS back on (MgbaCore.pkNdsWildRates). */
     @Volatile private var dsWildRates: (() -> IntArray)? = null
@@ -2103,7 +2105,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private fun applyOtherVersion() {
         if (!::engine.isInitialized || !romIsNds) return
         val slots = dsOtherVersion
-        val on = slots != null && !dsperate && dsCoreId == DsCore.CORE_MELONDS && Prefs(this).otherVersion
+        val on = slots != null && DsCore.mixesVersions(dsCoreId) && Prefs(this).otherVersion
         engine.postToEmu { MgbaCore.pkNdsOtherVersion(if (on) slots!! else IntArray(0)) }
         com.pokedaisy.app.achievements.RetroAchievements.setOtherVersionActive(on)
     }
@@ -2128,20 +2130,20 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     /** A Gen 4 cart's day care for QUICK HATCH ([com.pokedaisy.app.companion.data.GEN4_QUICK_HATCH_CARTS]), else null. */
     @Volatile private var dsGen4Hatch: com.pokedaisy.app.companion.data.Gen4Hatch? = null
 
-    /** The QoL rows this DS game has on melonDS only, while it runs on DSperate / BananaDS (their grey line says so): TRADE
-     * EVOS alone, which runs the game's own routines through pk_nds_call's job caller (melonDS's). The code patches
+    /** The QoL rows this DS game has on other DS cores only, while it runs on BananaDS (their grey line says so): TRADE
+     * EVOS alone, which runs the game's own routines through pk_nds_call's job caller (melonDS's and DSperate's). The code patches
      * (EXP SHARE, LEVEL CAP, ALWAYS CATCH, LOW HP BEEP, FIELD POISON, EASY FISHING, NO HMS NEEDED, INSTANT TEXT, REUSABLE
      * TMS) run on every DS core: each one's glue tells its recompiler of the write. */
     private fun dsMelonDsOnly(): Set<com.pokedaisy.app.companion.SharedSetting> {
-        if (!romIsNds || romBlocked != null || !dsperate) return emptySet()
+        if (!romIsNds || romBlocked != null || dsJobs) return emptySet()
         return if (dsCart.tradeEvo) setOf(com.pokedaisy.app.companion.SharedSetting.TRADE_EVOS) else emptySet()
     }
 
     /** NO HMS NEEDED on the loaded DS game: a proved cart, on every DS core (its code hooks go in through the core's glue). */
     private fun dsHmKnown() = dsCart.hmFree && romIsNds
 
-    /** TRADE EVOLUTIONS on the loaded DS game: a proved cart on melonDS (DSperate has no job calls). */
-    private fun dsTradeEvoKnown() = dsCart.tradeEvo && romIsNds && !dsperate
+    /** TRADE EVOLUTIONS on the loaded DS game: a proved cart on a core with the job calls. */
+    private fun dsTradeEvoKnown() = dsCart.tradeEvo && dsJobs
 
     /** Backs the bottom-screen "Settings" tab. Unlike SettingsActivity (which
      * only writes Prefs, picked up next launch), this also live-applies to the
@@ -2163,7 +2165,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         // GAME CLOCK: every game with a clock the cores can move (not Gen 1's, none; not a 3DS / PC game's).
         override val hasGameClock get() = romKey.isNotEmpty() && !romIs3ds &&
             com.pokedaisy.app.companion.data.activeGame.let { g -> with(com.pokedaisy.app.companion.data.GameClockKinds) { g.hasClock } }
-        override val gameClockOff get() = if (romIsNds && dsCoreId != DsCore.CORE_MELONDS) "Not on this DS core: melonDS only" else null
+        override val gameClockOff get() = if (romIsNds && !DsCore.movesClock(dsCoreId)) DsCore.unavailableOn(dsCoreId) else null
         override val gameSeasons get() = with(com.pokedaisy.app.companion.data.GameClockKinds) { com.pokedaisy.app.companion.data.activeGame.hasSeasons }
         override val gameClock get() = Prefs(this@PokeDaisyActivity).gameClockFor(romKey)
         override fun setGameClock(id: Int) { Prefs(this@PokeDaisyActivity).setGameClockFor(romKey, id); applyGameClock() }
@@ -2264,7 +2266,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             if (!coopRefuses()) stored.setLowHpBeep(on)
         }
         override val lowHpBeepSupported get() = currentGameOptions()?.lowHpBeepSupported == true
-        override val otherVersionSupported get() = dsOtherVersion != null && !dsperate && dsCoreId == DsCore.CORE_MELONDS
+        override val otherVersionSupported get() = dsOtherVersion != null && DsCore.mixesVersions(dsCoreId)
         override fun setOtherVersion(on: Boolean) {
             if (coopRefuses()) return
             stored.setOtherVersion(on)
@@ -3385,7 +3387,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 )
                 // OTHER VERSION, as it's set (on the emu thread already: the core's up).
                 if (romIsNds) dsOtherVersion?.let { slots ->
-                    val on = !dsperate && dsCoreId == DsCore.CORE_MELONDS && Prefs(this@PokeDaisyActivity).otherVersion
+                    val on = DsCore.mixesVersions(dsCoreId) && Prefs(this@PokeDaisyActivity).otherVersion
                     MgbaCore.pkNdsOtherVersion(if (on) slots else IntArray(0))
                     com.pokedaisy.app.achievements.RetroAchievements.setOtherVersionActive(on)
                 }
@@ -6202,12 +6204,12 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
 
     /**
      * GAME CLOCK for the game about to run (or running): its picks as an offset from now ([com.pokedaisy.app.companion.data.GameClock]),
-     * to the cores (mGBA's, melonDS's: kept for every reset and state load) and to the companion's own reads of the game's
+     * to the cores (mGBA's, melonDS's, DSperate's: kept for every reset and state load) and to the companion's own reads of the game's
      * time ([com.pokedaisy.app.companion.data.gameClockShiftSeconds]). Worked out again at each start, so the game starts at the pick.
      */
     private fun applyGameClock() {
         val p = Prefs(this)
-        val moves = romKey.isNotEmpty() && !romIs3ds && !(romIsNds && dsCoreId != DsCore.CORE_MELONDS)
+        val moves = romKey.isNotEmpty() && !romIs3ds && !(romIsNds && !DsCore.movesClock(dsCoreId))
         val offset = if (!moves) 0L else com.pokedaisy.app.companion.data.GameClock.offsetSeconds(
             com.pokedaisy.app.companion.data.localNow(),
             com.pokedaisy.app.companion.data.GameClock.Time.of(p.gameClockFor(romKey)),
@@ -7711,7 +7713,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     }
 
     /**
-     * The ZOOM hotkey in a battle BATTLE ZOOM works in (a 3DS battle; a Gen 5 DS battle on melonDS): BATTLE ZOOM's next
+     * The ZOOM hotkey in a battle BATTLE ZOOM works in (a 3DS battle; a Gen 5 DS battle on melonDS or DSperate): BATTLE ZOOM's next
      * step (OFF, 1.25x, 1.5x, round again), kept as that setting, so the field's ZOOM keeps its own step. False when
      * this isn't such a battle: the hotkey is the field's ZOOM then.
      */
@@ -7918,14 +7920,14 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         null
     }
 
-    /** DS CORE for the DS game that's loaded ([dsperate]), and what follows from it: EXPAND only on melonDS (a cart its
-     * field read knows). The engine starts the game on it ([startGame], [restartGame]). */
+    /** DS CORE for the DS game that's loaded ([dsperate]), and what follows from it: EXPAND for a cart the field
+     * read knows, on every core. The engine starts the game on it ([startGame], [restartGame]). */
     private fun pickDsCore() {
         dsCoreId = if (romIsNds) Prefs(this).dsCore.runs() else DsCore.CORE_MELONDS
         dsperate = dsCoreId != DsCore.CORE_MELONDS
         syncDsHmFree()   // NO HMS NEEDED on a DS cart, handed to the core just picked
         if (!romIsNds) return
-        wideGame = if (DsCore.hasExpand(dsCoreId) && (WideScreen.ndsKnows(romCode, romRev) || romOrigin)) WideScreen.NDS else WideScreen.OFF
+        wideGame = if (WideScreen.ndsKnows(romCode, romRev) || romOrigin) WideScreen.NDS else WideScreen.OFF
         if (::view.isInitialized) view.gpuFrames = romIsNds && dsCoreId == DsCore.CORE_MELONDS
         if (::engine.isInitialized) engine.ndsCore = dsCoreId
     }

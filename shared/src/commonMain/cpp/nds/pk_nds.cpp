@@ -1176,7 +1176,7 @@ int pk_ndsm_wild_pin_state(void)
 
 void pk_nds_set_other_version(const int32_t* quads, int n)
 {
-    // melonDS's field read only: BananaDS keeps its own copy, which doesn't take it (yet).
+    // melonDS's and DSperate's field read (one copy): BananaDS keeps its own copy, which doesn't take it (yet).
     pk_nds_field_set_other_version(quads, n);
 }
 

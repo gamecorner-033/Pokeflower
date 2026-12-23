@@ -4668,7 +4668,8 @@ the base or base+mmap patches upgrade cleanly):
   `in ivec3 vPolygonAttr` in `GPU3D_OpenGL_shaders.h` (Apple Metal / ANGLE strictly rejects `MTLAttributeFormatUInt3` -> `int3`).
 - `melonds-pokedaisy-jit.patch`: a game that has crashed may branch or run on into memory that can't hold code; the
   recompiler then used a region table that is null there and the whole app closed (`ARMJIT::CompileBlock`, SIGSEGV at 0xa).
-  The block ends there now, so the app stays open and says the game itself has crashed (`pk_ndsm_game_crashed`).
+  The block ends there now, so the app stays open and says the game itself has crashed (`pk_ndsm_game_crashed`; DSperate's, `pk_ndsd_game_crashed`,
+  goes by where the ARM9 stands at each frame's end, since it reads memory that isn't there as zeros and runs on).
   BananaDS's melonDS has the same change at the end of `melonds-expand.patch`. Tried with `nds_dump --jit`: `poke32` an ARM
   branch to 0x04000000 into free main RAM and `call` it.
 
@@ -5527,8 +5528,21 @@ tiny-AES-c is renamed (`pk_dsp_AES_*`: melonDS bundles its own). The app side: `
 to the core that's up (`pk_nds_set_core` before `pk_nds_init`, from `EmulatorEngine.ndsCore`, from `companion.DsCore`: AUTO =
 DSperate where `DevicePerformance.looksWeak` or the process is 32-bit). On DSperate the field read is the same RAM-only
 `pk_nds_field.cpp` (BG tiles and master brightness from DSperate's GPU), saves the same quiet-frames flush, audio resampled
-linearly from its ~32728 Hz mixer; EXPAND, DS RESOLUTION, the game's own functions (PC / FLY) and DS CPU BOOST are
-melonDS internals and report off (the activity greys them out: `PokeDaisyActivity.dsperate`). STEADY music (2026-12-06) is
+linearly from its ~32728 Hz mixer; DS RESOLUTION is a melonDS internal and reports off (what each core
+runs: `companion.DsCore`'s `runsGameCalls`, `movesClock`, ...). DS CPU BOOST is `Bus::set_clock9_shift(2)`, which DSperate has for
+the DSi: its scheduler turns the raised clock's cycles back into time on a DS cart only through `dsperate.cmake`'s fix, and states are taken at 1. On the Air X it shortens the games' own loading (Boundless
+Black 2 reaches its field sooner, with no pictures dropped as it opens) at no cost worth measuring there. EXPAND is `pk_nds_dsp_wide.cpp` (2026-12-23), `pk_nds_wide.cpp`'s
+way on DSperate: each polygon clipped again for the slices round the screen, four helper threads drawing them with a
+`Renderer3D` each (`render_slice`, a column clip), the margins composed the same way (sheets, weather sprites, battle
+backgrounds and boxes, the edge fix). Its hooks (polygon submit, box test, SWAP_BUFFERS, VBlank, line 191's registers) go into
+the build copies through `dsperate_fix` / `dsperate_fix_header`, as BATTLE ZOOM's (`Gpu3D::pk_zoom`) and
+DS 60 FPS's do (`pk_nds_dsp_smooth.cpp`, over melonDS's scene code in `pk_nds_smooth_scene.h`); a change to one of the two files belongs in the other. Checked
+on a Mangmi Air X (Platinum, Boundless Black 2): the game's own 256 x 192 the same pixels with it on and off, the margins
+melonDS's but for lone pixels the two rasterizers round differently. A frame there, 16:9 (43 px a side): 3.2 -> 6.0 ms in
+Platinum's field, 4.1 -> 7.5 ms in Boundless's; far zoomed out (128 x 64 px) 21 and 27 ms. The game's own functions (PC, FLY, the bag's items, TRADE EVOS)
+run there since 2026-12-23: `pk_nds_call.cpp`'s jobs over `callMemory()`, every write through `ds::mem::store_code` so the
+recompiler drops its copies, a job in flight cancelled before a state is saved and disarmed in one that's loaded. BananaDS
+has none. STEADY music (2026-12-06) is
 `pk_nds_music.cpp`'s idea on DSperate's own API (`pk_nds_dsp.cpp`'s `Music`): a second `ds::NDS`, booted once a game (the ROM
 is mapped, so it costs little memory) and loaded from the game's `save_state` each time the engine starts a copy, its ARM9
 halted with IME / IE cleared (`Io::update_irq` wakes an ARM9 only on IME and IE & IF), no drawing (`set_frame_skip` +

@@ -123,7 +123,7 @@ interface CompanionSettings : StoredCompanionSettings {
     /** LOW HP BEEP / FIELD POISON - see [com.pokedaisy.app.Prefs.lowHpBeep]; supported = the ROM's code is known
      * ([com.pokedaisy.app.companion.data.QuietPatches]). */
     val lowHpBeepSupported: Boolean get() = false
-    /** OTHER VERSION - see [com.pokedaisy.app.Prefs.otherVersion]; supported = HeartGold / SoulSilver on melonDS. */
+    /** OTHER VERSION - see [com.pokedaisy.app.Prefs.otherVersion]; supported = HeartGold / SoulSilver on melonDS or DSperate. */
     val otherVersionSupported: Boolean get() = false
     val lowHpBeepBadge: String? get() = null
     val fieldPoisonSupported: Boolean get() = false
@@ -182,7 +182,7 @@ interface CompanionSettings : StoredCompanionSettings {
     val n3dsCoreRunning: N3dsCore get() = N3dsCore.AZAHAR
 
     /** DS CORE ([com.pokedaisy.app.Prefs.dsCore]): null when the game isn't a DS one (no row); taken at the game's next
-     * start. [dsMelonDs]: the game runs on melonDS - on DSperate DS RESOLUTION and DS CPU BOOST are greyed out. */
+     * start. [dsMelonDs]: the game runs on melonDS - on DSperate DS RESOLUTION is greyed out. */
     val dsCore: DsCore? get() = null
     fun setDsCore(core: DsCore) {}
     val dsMelonDs: Boolean get() = true

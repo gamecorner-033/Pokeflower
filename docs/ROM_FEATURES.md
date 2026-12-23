@@ -1849,7 +1849,7 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     inside it (`PK_NDS_ITEM5_ARGS_KEPT`), put back after the job. Played headless on melonDS on all four with the Definitive
     Edition's save: a Potion took the lead from 5 HP to its 24 and left the bag, a second answered no effect; an Antidote
     cleared its poison and an Ether gave its first move 10 PP; GIVE of a POKé BALL and TAKE back; the ITCM window the cart's
-    byte for byte after each, and the X menu and walking went on. melonDS only (the jobs need its function caller). Not
+    byte for byte after each, and the X menu and walking went on. On DSperate too since note 108's last paragraph. Not
     tried: an in-game save after it, the battle's bag after it.
     TRADE EVOS (2026-12-14) on the same four builds: its evolution table keeps Black 2's trade evolutions (methods 5 to 7)
     and adds its own (16 with an item held, 9 plain, 2 for a given partner), and its evolution check (0x02020788) is a jump
@@ -1858,7 +1858,7 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     window (0x01FFC680 .. 0x01FFCE00 and after), which the core puts back once the scene's event is gone (`restoreKept`
     waits for it). Played headless on melonDS on all four with the Definitive Edition's save, the lead made a KADABRA:
     CHECK named its trade target (and none for the save's own lead), START played the scene, the field came back with the lead
-    evolved, the ITCM window the cart's byte for byte and the X menu opening. melonDS only (the job caller).
+    evolved, the ITCM window the cart's byte for byte and the X menu opening. On DSperate too (note 108).
     SHINY ODDS and SHINY ALERT (2026-12-14) on v1.0.9 and v1.1.0 (`BoundlessBlack2.shinyOddsProven`): its battle is set up
     as Black 2's (the battle overlay 167's proc, its work NULL for the frames before the battle copies the parties, a wild
     setup's competitor 0 party at +0x28), so Black 2's roller (`ShinyOdds.DsRoller`) runs it unchanged. Played headless on
@@ -1869,8 +1869,8 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     roller and SHINY ALERT leave alone; the Definitive Editions stay off (no wild battle of theirs met headless). NO HMS
     NEEDED stays off: its code is built to run at 0x01FFFC00 with its arguments at 0x01FFFF00, the hack's live code on all
     four builds; moving it needs the stub built for another place and that place checked unused in battles and menus.
-    The QUICK MENU there (2026-12-14): PC and FLY are the companion's (the jobs above, melonDS only: greyed out with the
-    reason on another DS core); REPEL uses a keep-away spray from the bag by Black 2's way (`useGen5Repel`: the bag's
+    The QUICK MENU there (2026-12-14): PC and FLY are the companion's (the jobs above, melonDS and DSperate: not on
+    BananaDS); REPEL uses a keep-away spray from the bag by Black 2's way (`useGen5Repel`: the bag's
     count and the step counter at the save image's 0x2192D, RAM only, every DS core), and the game counts it down (headless
     on all four builds, set to 100: 93 to 95 after a walk in the grass); WILD flips WILD ENCOUNTERS (above); SAVE STATE,
     LOAD STATE, FF, TURBO A, TOUCH SCREEN, SOFT RESET and COMPANION are the app's own, as in every DS game. BIKE and ROD
@@ -2316,8 +2316,15 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     0x01FFFC00, back) on the field, a code write into the ITCM read back; and Black: EASY FISHING's `bls` (0x021AA1E6 D902 / E002 /
     back) on the field (no Black battle state was at hand, so LOW HP BEEP's Gen 5 compare wasn't run there). melonDS unchanged
     (nds_dump: the same MEWTWO broke free off, caught on). BananaDS builds into the APK; not run (no headless tool, no device
-    tried). TRADE EVOS stays melonDS only: it runs the game's own routines through `pk_nds_call`'s job caller, as PC / FLY / the
+    tried). TRADE EVOS stayed melonDS only then: it runs the game's own routines through `pk_nds_call`'s job caller, as PC / FLY / the
     bag's USE do.
+    The job caller on DSperate (2026-12-23; `pk_ndsd_action`, not BananaDS): PC, FLY, the bag on a Pokémon and TRADE EVOS. Played
+    headless on an arm64 handheld with the recompiler on (dsp_dump built with the NDK, its `action`): Platinum (USA, rev 1) opened
+    the PC, flew to Jubilife's Pokémon Center and walked free after, answered the bag's CHECK / GIVE / TAKE (none in the bag) and
+    evolved a lead made a KADABRA; Boundless Black 2's Definitive Edition opened the PC, flew to Aspertia, gave a POTION and took
+    it back and evolved the same way, its ITCM window the cart's byte for byte after each. A state saved with a job armed, and one
+    loaded over a job, both came back with the field free and no job run. HeartGold / SoulSilver and Black / White weren't
+    tried there: they run the same shared job code.
 109. TMs from the bag on the DS games (`DsTm.kt`, 2026-12-14; retail Platinum USA rev 1, HeartGold / SoulSilver USA, Black / White
     and Black 2 / White 2 USA/Europe): the game's TM path runs in its party menu's overlay, which the field can't call, so `USE` on a
     TM or HM writes the move into the Pokémon's record in main RAM (block B's move, the cart's PP, its PP Ups cleared), the record
