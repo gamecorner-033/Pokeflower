@@ -3841,6 +3841,16 @@ SETTINGS > MAP OPENS ON's AUTO (`AreaMapChoice.mode`, `MapOpensOn`, `Prefs.mapOp
 REGION MAP / AREA MAP tap holds until the player leaves the area, a town or route being its own. Roof signs are each language's own tiles, so the
 language tests compare outdoor pictures by size only. ui-preview `-Ponly=area-town`.
 
+On the DS games (`DsAreaMap.kt`, drawn by `DsAreaPaint.kt`) there is no row and no address: the movement grid of any cart is
+read from its files (their layout is in the file's own comment). The map headers of the Gen 4 carts are found in the ARM9 by
+their shape, which gives the decomps' own address in Diamond, Platinum and HeartGold and works in every language and hack
+tried. A picture is 8 pixels a tile (`Floor.tilePx`), since a route can be 192 tiles long. The snapshot's x and y are the
+matrix's, so a floor's `originX` / `originY` are minus the picture's corner. Outdoors a zone's own blocks are drawn with a
+band of 8 tiles round them, dimmed; indoors the map is cropped to what isn't wall. Floors are the zones joined by warps that
+share the place's name. Items: the map's objects whose script is 7000 + n and (Gen 4) background events at 8000 + n, named
+from the GUIDE's area lines by their flag, so a hack without a guide marks none. `DsAreaMapTest` reads the carts;
+`POKEDAISY_AREA_OUT=<dir>` keeps its pictures.
+
 ## FREE FLIGHT and the scenic FLY (`pk_flight.c`, `Flight.kt`, `ScenicFly.kt`)
 
 Retail FireRed rev 1 (`FLIGHT_FIRERED_REV1`, every address from pret's pokefirered built clean as firered_rev1 and its

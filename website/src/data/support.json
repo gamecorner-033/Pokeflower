@@ -713,7 +713,8 @@
    "says": "A cave's, a building's or a town's own map, with its items marked.",
    "systems": [
     "gb",
-    "gba"
+    "gba",
+    "ds"
    ],
    "manual": "map.md#caves-and-buildings-the-area-map",
    "column": "Area map",
@@ -724,6 +725,10 @@
      },
      "gba": {
       "state": "yes"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "ios": {
@@ -734,6 +739,10 @@
      "gba": {
       "state": "yes",
       "since": "1.7.0"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-pc": {
@@ -744,6 +753,9 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "no"
      }
     },
     "linux-handheld": {
@@ -754,6 +766,9 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "no"
      }
     },
     "windows": {
@@ -764,6 +779,9 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "no"
      }
     },
     "mac": {
@@ -774,6 +792,9 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "no"
      }
     },
     "switch": {
@@ -784,6 +805,9 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "no"
      }
     },
     "3ds": {

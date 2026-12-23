@@ -532,6 +532,8 @@ object NewFeatures {
     const val MAP_OPENS_ON = "map_opens_on"
     /** SETTINGS > MAP ITEMS (AreaMapChoice.items): item balls and hidden items on the AREA map and the minimap, off by default. */
     const val MAP_ITEMS = "map_items"
+    /** The AREA map in the DS games (DsAreaMap): on MAP OPENS ON's and MAP ITEMS' rows, while one of them runs. */
+    const val DS_AREA_MAP = "ds_area_map"
     /** TAB BAR > SHOW AS: the companion's tabs as icons. */
     const val TAB_ICONS = "tab_icons"
     /** TAB BAR > POSITION / SIZE and the library's MENU BAR / MENU BAR SIZE. */
@@ -631,7 +633,7 @@ object NewFeatures {
         IOS_SETUP_BUTTONS,
         IOS_GAME_BINDINGS,
         IOS_GAME_HOTKEYS,
-        IOS_REWIND, DP_TABS,
+        IOS_REWIND, DP_TABS, DS_AREA_MAP,
         IOS_TOUCH_XY,
         IOS_TOUCH_SKINS,
         IOS_SCREEN_BORDERS,

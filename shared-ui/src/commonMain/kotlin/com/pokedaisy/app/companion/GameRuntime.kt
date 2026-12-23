@@ -435,6 +435,7 @@ class GameRuntime(
         spoilerGame = if (!blocked && FlaggedFeatures.spoilerFree) Spoilers.start(prefs, romKey) else null
         if ((gba || battle.ball?.thrower != null) && !blocked) battle.ball?.start(romPath, romKey)
         activeAreaMapCrc = if (gba && !blocked) areaMapCrc else 0L
+        com.pokedaisy.app.companion.data.DsAreaMap.start(romPath.takeIf { nds && !blocked })
         AreaMaps.romChanged()
         val learned = prefs.ffMenuCallbacks(romKey)
         FfMenuWatch.load(code.orEmpty(), learned.first, learned.second)

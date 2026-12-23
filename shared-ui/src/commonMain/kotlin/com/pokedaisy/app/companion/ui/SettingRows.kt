@@ -1,6 +1,7 @@
 package com.pokedaisy.app.companion.ui
 
 import androidx.compose.ui.layout.onPlaced
+import com.pokedaisy.app.companion.data.isDsGame
 import com.pokedaisy.app.companion.SharedSetting
 
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -1245,18 +1246,22 @@ fun settingsLookRows(changed: () -> Unit): List<SettingRow> {
     )
 }
 
+/** The two rows' tag while a DS game runs: the AREA map came to those later. */
+private fun dsAreaMapBadge(): String? = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DS_AREA_MAP)
+    ?.takeIf { com.pokedaisy.app.companion.data.activeGame.isDsGame }
+
 /** COMPANION > MAP OPENS ON, on both screens ([AreaMapChoice.mode]): a tap opens [pick], the screen's pick-list of
  *  [MapOpensOn]. */
 fun mapOpensOnRow(pick: () -> Unit): SettingRow = SettingRow(
     tk("MAP OPENS ON"), AreaMapChoice.mode.label, subtitle = "The MAP tab's first map in caves, buildings and towns",
-    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MAP_OPENS_ON),
+    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MAP_OPENS_ON) ?: dsAreaMapBadge(),
 ) { pick() }
 
 /** COMPANION > MAP ITEMS, on both screens ([AreaMapChoice.items]): ON shows the item balls and hidden items on the AREA map
  *  and the HUD's minimap; a tap flips it, then [changed] redraws the list. */
 fun mapItemsRow(changed: () -> Unit): SettingRow = SettingRow(
     tk("MAP ITEMS"), if (AreaMapChoice.items) tk("ON") else tk("OFF"), subtitle = "Item balls and hidden items on the AREA map",
-    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MAP_ITEMS),
+    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MAP_ITEMS) ?: dsAreaMapBadge(),
 ) { AreaMapChoice.pickItems(!AreaMapChoice.items); changed() }
 
 /** COMPANION > GUIDE HINTS, on both screens ([GuideHints]): OFF, a GUIDE entry's first tap shows its answer. */

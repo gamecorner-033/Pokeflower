@@ -103,16 +103,24 @@ id = "area-map"
 group = "companion"
 label = "AREA MAP"
 says = "A cave's, a building's or a town's own map, with its items marked."
-systems = ["gb", "gba"]
+systems = ["gb", "gba", "ds"]
 manual = "map.md#caves-and-buildings-the-area-map"
 column = "Area map"
 labels = ["MAP OPENS ON", "MAP ITEMS"]
-new = ["MAP_OPENS_ON", "MAP_ITEMS"]
+new = ["MAP_OPENS_ON", "MAP_ITEMS", "DS_AREA_MAP"]
 flag = { core = "areaMapSupported" }
 [feature.on]
-android = "yes"
-ios = "yes"
+android = [
+    { since = "yes", systems = ["gb", "gba"] },
+    { since = "1.7.3", systems = ["ds"] },
+]
+ios = [
+    { since = "yes", systems = ["gb", "gba"] },
+    { since = "1.7.3", systems = ["ds"] },
+]
 desktop = "1.7.2"
+ds-melonds = "no"
+ds-dsperate = "no"
 homebrew = "1.7.3"
 vita = "1.7.3"
 

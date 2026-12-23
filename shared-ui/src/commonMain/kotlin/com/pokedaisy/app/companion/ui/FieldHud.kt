@@ -1990,7 +1990,7 @@ internal fun rememberMiniMap(snapshot: SnapshotView): MiniMap {
     val labelStyle = MapLabelStyle.of(snapshot.game)
     // Black's and White's Town Map: the player's figure, on their place's point (the reader's cell, [blackTownMap]'s points).
     val black = snapshot.game.isGen5
-    val head = regionMapBitmap(regionMapHead(snapshot, labelStyle))
+    val head = regionMapBitmap(playerHeadAsset(snapshot, labelStyle))
     // In a town, a route, a cave or a building with its own map (AreaMapView.kt), that map unless the player chose the region's.
     val near = rememberPlayerArea(snapshot)
     val area = if (rememberShowsArea(near, snapshot, hasRegionMap = model != null)) near else null

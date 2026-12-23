@@ -45,7 +45,18 @@ Every other building has an AREA map too: Pokémon Centers, shops, houses, depar
 
 Turn on `MAP ITEMS` (beside `MAP OPENS ON`; it's off at first, since it shows where things are) to see the items lying on the ground and the hidden ones on the AREA map, and as dots on the HUD's minimap. A marker turns grey once you've picked the item up. Tap a marker to see the item's name in the bar at the top, with "(hidden)" after a hidden one and "picked up" after one you have.
 
-With `MAP ITEMS` on and `MAP OPENS ON` at `AUTO`, a small room with an item still in it starts on its AREA map, and stays on it until you leave that floor. This works in the GBA games and hacks the AREA map knows; a hack the companion hasn't learned the items of shows only the ones lying on the ground, or none. The other Game Boy games (the hacks), the DS games and a few hacks keep the region map everywhere for now.
+With `MAP ITEMS` on and `MAP OPENS ON` at `AUTO`, a small room with an item still in it starts on its AREA map, and stays on it until you leave that floor. This works in the GBA games and hacks the AREA map knows; a hack the companion hasn't learned the items of shows only the ones lying on the ground, or none. The other Game Boy games (the hacks) and a few GBA hacks keep the region map everywhere for now.
+
+### The AREA map in the DS games
+
+On phones, tablets and Android handhelds, the DS games have AREA maps too: Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, and their hacks. Everything above works the same way, with these differences:
+
+- Those games are drawn in 3D, so their AREA map is a plan of the place, in plain colors: where you can walk, tall grass, water, sand, snow, ledges and which way you jump off them, bridges, and what's in your way. Doors, stairs and ways out are orange squares. Trees, houses and cliffs all look alike, as blocks.
+- Floors are numbered in the game's own order.
+- The hidden items are marked in Diamond, Pearl, Platinum, HeartGold and SoulSilver. Black, White, Black 2 and White 2 mark only the items you can see lying on the ground. A hack without a [guide](guide.md) of its own marks none.
+- A few places have no AREA map and stay on the region map: the Underground, and the parts of the big city and the long bridges in Black, White, Black 2 and White 2 where the camera swings around you.
+
+On a computer, the DS games keep the region map for now.
 
 ### The AREA map on a computer and the Switch
 
