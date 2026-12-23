@@ -6,8 +6,9 @@
 // What it does as melonDS does (pk_nds.cpp): the screens as RGBA, the audio resampled to the engine's rate, the save
 // written once the game's writes have been quiet for SAVE_QUIET_FRAMES, states behind our header carrying the save's
 // CRC32 (pk_nds_state_matches_save), the field read (pk_nds_field.cpp, RAM only, as on the Linux port). What it
-// doesn't have yet, all melonDS internals: EXPAND (pk_nds_wide), DS RESOLUTION (pk_nds_gl), the game's own functions
-// (pk_nds_call: PC / FLY), DS CPU BOOST - those calls do nothing here and report off; the settings grey them out.
+// doesn't have yet, all melonDS internals: EXPAND (pk_nds_wide), DS RESOLUTION (pk_nds_gl), DS CPU BOOST - those calls
+// do nothing here and report off; the settings grey them out.
+// The game's own functions (pk_nds_call: PC, FLY, the bag, TRADE EVOS) run as on melonDS, through callMemory().
 // STEADY music is here, its own way: a second DSperate from the game's state, its ARM9 stopped (pk_ndsd_music_start).
 // The code helpers (EXP SHARE ... REUSABLE TMS, NO HMS NEEDED's hooks) are here too: they write the game's code through
 // ds::mem::store_code (codeWrite), which tells the JIT to drop what it compiled from those bytes.
@@ -350,7 +351,7 @@ void codeWrite16(u32 addr, u16 v)
     codeWrite(addr, b, 2);
 }
 
-// pk_nds_call.cpp's view of this console (NO HMS NEEDED's hooks, INSTANT TEXT's ITCM routine): every write as code.
+// pk_nds_call.cpp's view of this console (its jobs, NO HMS NEEDED's hooks, INSTANT TEXT's ITCM routine): every write as code.
 PkNdsCallMemory callMemory()
 {
     return {
@@ -475,6 +476,7 @@ void pk_ndsd_deinit(void)
     music.inHead = 0;
     if (!d) return;
     if (d->nds) {
+        pk_nds_call_cancel(callMemory(), d->field);   // no job of this game's waits for the next one
         pk_ndsd_flush_save();
         detachJit();
         d->nds.reset();
@@ -534,9 +536,11 @@ void pk_ndsd_run_frame(void)
     takeAudio();
     d->fieldBitsValid = false;
     d->fieldBits = pk_ndsd_field_bits();
-    // The code-patch helpers after every frame, as melonDS's runFrame (pk_nds_helpers_tick), then NO HMS NEEDED's hooks.
+    // The code-patch helpers after every frame, as melonDS's runFrame (pk_nds_helpers_tick), then the job in flight (PC,
+    // FLY...) and NO HMS NEEDED's hooks.
     if (d->field) {
         pk_nds_helpers_tick(d->field, &d->helpers, mainRead32, mainWrite32, codeWrite16);
+        pk_nds_call_frame(callMemory(), d->field);
         uint32_t changed[8];
         pk_nds_call_hm_free(callMemory(), d->field, d->hmFree, pk_nds_hm_owned(), changed);
     }
@@ -620,6 +624,7 @@ int pk_ndsd_finish_save(int maxFrames)
 bool pk_ndsd_save_state(const char* path)
 {
     if (!d) return false;
+    pk_nds_call_cancel(callMemory(), d->field);   // never a state with a job's hook armed (as melonDS's stateBytes)
     ds::state::Writer w;
     std::string err;
     if (!d->nds->save_state(w, err)) {
@@ -684,6 +689,7 @@ bool pk_ndsd_load_state(const char* path)
     }
     if (!next && noMemory) {
         // ...then the game's own console, kept as a state to put back if the new one doesn't load.
+        pk_nds_call_cancel(callMemory(), d->field);
         ds::state::Writer was;
         if (!d->nds->save_state(was, err)) {
             LOGE("loadstate: no memory for a second console, and the game's own state failed: %s", err.c_str());
@@ -728,6 +734,8 @@ bool pk_ndsd_load_state(const char* path)
     d->usedTopOut = false;
     d->topStale = false;
     d->fieldBitsValid = false;
+    pk_nds_call_disarm_loaded(callMemory(), d->field);   // a state from before they were kept out of it
+    pk_nds_call_reset();
     pk_nds_field_reset_wild();   // a new RAM image (WILD ENCOUNTERS, WILD PIN), as melonDS's load
     return true;
 }
@@ -810,12 +818,26 @@ int pk_ndsd_field_bits(void)
     return bits;
 }
 
-// The game's own functions (pk_nds_call: PC / FLY) run inside melonDS: none here (0 = the field isn't free).
-int pk_ndsd_action(int, const uint32_t[4]) { return 0; }
-int pk_ndsd_action_status(int) { return -1; }
-bool pk_ndsd_action_results(int, uint32_t*) { return false; }
-void pk_ndsd_item5_effect(const uint32_t[6]) {}
-void pk_ndsd_action_cancel(void) {}
+// The game's own functions (pk_nds_call: PC, FLY, the bag, TRADE EVOS), as pk_ndsm_action and the rest: the hook and the
+// job go in through codeWrite, so the recompiler sees them, and pk_ndsd_run_frame looks after the job each frame.
+int pk_ndsd_action(int action, const uint32_t args[4])
+{
+    return d ? pk_nds_call_action(callMemory(), d->field, action, args) : 0;
+}
+
+int pk_ndsd_action_status(int seq) { return pk_nds_call_status(seq); }
+bool pk_ndsd_action_results(int seq, uint32_t* out) { return pk_nds_call_results(seq, out); }
+
+void pk_ndsd_item5_effect(const uint32_t effect[6])
+{
+    pk_nds_call_item5_effect({effect[0], effect[1], effect[2], effect[3], effect[4], effect[5]});
+}
+
+void pk_ndsd_action_cancel(void)
+{
+    if (d) pk_nds_call_cancel(callMemory(), d->field);
+    else pk_nds_call_reset();
+}
 
 void pk_ndsd_set_wild_off(bool off)
 {

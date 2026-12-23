@@ -5421,8 +5421,11 @@ tiny-AES-c is renamed (`pk_dsp_AES_*`: melonDS bundles its own). The app side: `
 to the core that's up (`pk_nds_set_core` before `pk_nds_init`, from `EmulatorEngine.ndsCore`, from `companion.DsCore`: AUTO =
 DSperate where `DevicePerformance.looksWeak` or the process is 32-bit). On DSperate the field read is the same RAM-only
 `pk_nds_field.cpp` (BG tiles and master brightness from DSperate's GPU), saves the same quiet-frames flush, audio resampled
-linearly from its ~32728 Hz mixer; EXPAND, DS RESOLUTION, the game's own functions (PC / FLY) and DS CPU BOOST are
-melonDS internals and report off (the activity greys them out: `PokeDaisyActivity.dsperate`). STEADY music (2026-12-06) is
+linearly from its ~32728 Hz mixer; EXPAND, DS RESOLUTION and DS CPU BOOST are melonDS internals and report off (what each core
+runs: `companion.DsCore`'s `hasExpand`, `runsGameCalls`, ...). The game's own functions (PC, FLY, the bag's items, TRADE EVOS)
+run there since 2026-12-23: `pk_nds_call.cpp`'s jobs over `callMemory()`, every write through `ds::mem::store_code` so the
+recompiler drops its copies, a job in flight cancelled before a state is saved and disarmed in one that's loaded. BananaDS
+has none. STEADY music (2026-12-06) is
 `pk_nds_music.cpp`'s idea on DSperate's own API (`pk_nds_dsp.cpp`'s `Music`): a second `ds::NDS`, booted once a game (the ROM
 is mapped, so it costs little memory) and loaded from the game's `save_state` each time the engine starts a copy, its ARM9
 halted with IME / IE cleared (`Io::update_irq` wakes an ARM9 only on IME and IE & IF), no drawing (`set_frame_skip` +

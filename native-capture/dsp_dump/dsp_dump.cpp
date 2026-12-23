@@ -174,7 +174,7 @@ static uint32_t hmOwned = 0xFFFFFFFFu;
 extern "C" uint32_t pk_nds_hm_owned(void) { return hmOwned; }
 
 // scriptgo's view of the console: the glue's own reads and code writes (main RAM, our part of the ITCM). Only this tool runs
-// pk_nds_call's jobs on DSperate (to start a scripted battle); the app keeps them melonDS's (PokeDaisyActivity.dsCalls).
+// a script of its own; the glue looks after the job each frame, as it does the app's (pk_ndsd_action).
 extern "C" void pk_ndsd_tool_itcm_write(uint32_t addr, const uint8_t* src, uint32_t len);
 static PkNdsCallMemory toolMemory()
 {
@@ -187,7 +187,6 @@ static PkNdsCallMemory toolMemory()
     };
 }
 static const PkNdsFieldGame* toolGame = nullptr;
-static bool jobs = false;   // scriptgo posted one: pk_nds_call_frame after every frame
 
 static bool pinWatch = false;   // wildpin: the field read every frame, as the app runs it, and the pin's state changes
 static int pinState = 0;
@@ -198,7 +197,6 @@ static void runFrames(int n, u32 keys)
         pk_ndsd_set_keys(keys);
         pk_ndsd_touch(touching, touchX, touchY);
         pk_ndsd_run_frame();
-        if (jobs) pk_nds_call_frame(toolMemory(), toolGame);
         if (pinWatch) {
             pk_ndsd_field_bits();
             const int now = pk_ndsd_wild_pin_state();
@@ -355,11 +353,52 @@ int main(int argc, char** argv)
                 while ((ch = fgetc(f)) != EOF) bytes.push_back((u8) ch);
                 fclose(f);
             }
-            jobs = true;
             const int seq = pk_nds_call_script(toolMemory(), toolGame, bytes.data(), (u32) bytes.size());
             int f = 0;
             while (seq && pk_nds_call_status(seq) == 0 && f < 20) { runFrames(1, heldKeys); f++; }
             printf("scriptgo %s: %s\n", a, seq ? "started" : "refused");
+        } else if (!strcmp(cmd, "action")) {
+            // action N [A0 A1 A2 A3]: pk_ndsd_action N as the app posts it, then when it ran and its results
+            u32 args[4] = {};
+            sscanf(line, "%*s %*s %i %i %i %i", (int*) &args[0], (int*) &args[1], (int*) &args[2], (int*) &args[3]);
+            const int seq = pk_ndsd_action((int) num(a), args);
+            int st = 0, f = 0;
+            while (seq && (st = pk_ndsd_action_status(seq)) == 0 && f < 20) { runFrames(1, heldKeys); f++; }
+            printf("action %s: job %d %s after %d frames\n", a, seq, !seq ? "refused" : st > 0 ? "ran" : "never ran", f);
+            u32 res[PK_NDS_MAX_RESULTS];
+            if (st > 0 && pk_ndsd_action_results(seq, res)) {
+                printf("results:");
+                for (int i = 0; i < PK_NDS_MAX_RESULTS; i++) printf(" %X", res[i]);
+                printf("\n");
+            }
+        } else if (!strcmp(cmd, "post")) {
+            // post N [A0 A1 A2 A3]: the job armed and no frame run (a savestate / loadstate over it)
+            u32 args[4] = {};
+            sscanf(line, "%*s %*s %i %i %i %i", (int*) &args[0], (int*) &args[1], (int*) &args[2], (int*) &args[3]);
+            printf("post %s: job %d\n", a, pk_ndsd_action((int) num(a), args));
+        } else if (!strcmp(cmd, "itemfx")) {
+            // itemfx HEAL HEALDIV REVIVE STATUSMASK PP PPALL: Gen 5's USE effect for the next `action 4`
+            u32 e[6] = {};
+            sscanf(line, "%*s %i %i %i %i %i %i", (int*) &e[0], (int*) &e[1], (int*) &e[2], (int*) &e[3], (int*) &e[4], (int*) &e[5]);
+            pk_ndsd_item5_effect(e);
+            printf("itemfx set\n");
+        } else if (!strcmp(cmd, "itcmkeep")) {
+            // itcmkeep FILE ADDR: a hack's own ITCM bytes from ADDR, put back after every job as the app does; - 0 forgets them
+            std::vector<u8> bytes;
+            if (FILE* f = strcmp(a, "-") ? fopen(a, "rb") : nullptr) {
+                int ch;
+                while ((ch = fgetc(f)) != EOF) bytes.push_back((u8) ch);
+                fclose(f);
+            }
+            pk_nds_call_keep_itcm(num(b), bytes.data(), (u32) bytes.size());
+            printf("itcmkeep %u bytes\n", (unsigned) bytes.size());
+        } else if (!strcmp(cmd, "itcmdump")) {
+            // itcmdump FILE ADDR LEN: the console's ITCM as it is now (to compare with what itcmkeep put back)
+            u32 len = 0;
+            sscanf(line, "%*s %*s %*s %i", (int*) &len);
+            std::vector<u8> bytes(len);
+            pk_ndsd_read(num(b), bytes.data(), (int) len);
+            if (FILE* f = fopen(a, "wb")) { fwrite(bytes.data(), 1, len, f); fclose(f); }
         } else if (!strcmp(cmd, "alwayscatch")) { pk_ndsd_set_always_catch(num(a) != 0); printf("alwayscatch: %s\n", num(a) ? "on" : "off"); }
         else if (!strcmp(cmd, "lowhpquiet")) { pk_ndsd_set_low_hp_quiet(num(a) != 0); printf("lowhpquiet: %s\n", num(a) ? "on" : "off"); }
         else if (!strcmp(cmd, "fieldpoisonquiet")) { pk_ndsd_set_field_poison_quiet(num(a) != 0); printf("fieldpoisonquiet: %s\n", num(a) ? "on" : "off"); }

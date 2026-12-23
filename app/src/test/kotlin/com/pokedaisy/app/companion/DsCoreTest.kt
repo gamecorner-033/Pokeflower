@@ -28,6 +28,13 @@ class DsCoreTest {
     }
 
     @Test
+    fun theGamesOwnFunctionsRunOnMelonDsAndDsperateOnly() {
+        assertEquals(true, DsCore.runsGameCalls(DsCore.CORE_MELONDS))
+        assertEquals(true, DsCore.runsGameCalls(DsCore.CORE_DSPERATE))
+        assertEquals(false, DsCore.runsGameCalls(DsCore.CORE_BANANADS))
+    }
+
+    @Test
     fun idsRoundTripAndUnknownIsAuto() {
         for (c in DsCore.entries) assertEquals(c, DsCore.of(c.id))
         assertEquals(DsCore.AUTO, DsCore.of(99))
