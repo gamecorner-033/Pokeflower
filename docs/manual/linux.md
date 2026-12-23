@@ -108,8 +108,17 @@ wants them. R2 switches to the bottom or top screen by hand. Hold SELECT and pre
 touch screen in `ONE SCREEN` or `PICTURE IN PICTURE`. SELECT + D-pad moves the stylus and SELECT + A taps.
 
 The DS companion reads Platinum (the US carts, both revisions, and Europe's), the US HeartGold, SoulSilver, Black, White, Black 2 and White 2,
-and the German HeartGold, SoulSilver, Black, White, Black 2 and White 2. In a German game its own names stay English. DS ROM hacks (Boundless Black 2, Origin HeartGold and the others the Android app reads) play
-without the companion here for now, and so do Diamond and Pearl.
+and the German HeartGold, SoulSilver, Black, White, Black 2 and White 2. In a German game its own names stay English. Of the DS ROM hacks it reads
+Boundless Black 2, in every version the Android app knows by name: the `HUD`, your party, bag and battles, with the names,
+types and pictures from your cart, a regional form with its own, and its `DEX` and `MAP`. The TMs and HMs it adds show in the bag in versions 1.0.9 and 1.1.0 and both Definitive Editions.
+The `DEX` starts on the Unova list and goes to all 1,025 once you've seen a Pokémon from outside it. The `MAP` shows one region at a time:
+tap the button beside `ME` for the other one, or press B, pick it with Left and Right and press A. A wide companion shows both at once.
+`FLY` in the quick menu reaches the towns of both regions you've been to. Its `BOXES` and guide aren't here yet, and on Linux handhelds
+its `PC` and `FLY` aren't either.
+The other DS hacks (Origin HeartGold and the rest the Android app reads) play without the companion here for now, and so do
+Diamond and Pearl.
+Most of these hacks do get the battle buttons below and the menus over the game on one screen, with their own move names.
+Origin HeartGold has no battle buttons: its touch screen comes up over the game instead.
 
 In a DS game's DEX entry, Left and Right step to the previous and next entry you have seen, going round at either
 end.
@@ -129,7 +138,13 @@ when it finds two screens built into the device, so there's nothing to set up.
   and `RUN` buttons are down there too. Press X to hand your buttons to the companion, and X again to give them back to
   the game. A `COMPANION CONTROLS` strip along the bottom of the game shows while the companion has them.
 - **DS games:** the lower screen is the DS's touch screen. Tap `COMPANION` in the bar under it, or press L2, for the
-  companion, and `GAME SCREEN` to go back.
+  companion, and `GAME SCREEN` to go back. Pull a list up or down with your finger to scroll it, in `SETTINGS`, the
+  `BAG`, the `DEX` and the rest. `CLOSE GAME`, the last row of the companion's `SETTINGS`, leaves the game: tap it
+  twice.
+- **3DS games:** the 3DS's top screen fills the upper screen and its touch screen the lower one, with the same
+  `COMPANION` / `GAME SCREEN` bar under it as a DS game. L2 opens the companion there and hands it your buttons, R2
+  switches between the companion and the touch screen, and a battle's own menu comes back on the touch screen until
+  you ask for the companion again.
 - **The game list:** the list is on the upper screen, and the lower one shows the game you're on.
 
 On a computer with a second monitor, PokeDaisy stays on one screen until you ask. Turn `SINGLE SCREEN` off, in the
@@ -141,7 +156,7 @@ Two rows in the menu and in the game list's `SETTINGS` change how the screens ar
 | Row | What it does |
 | --- | --- |
 | `SINGLE SCREEN` | `ON`: everything on one screen, with the companion opening over the game. |
-| `SWAP SCREENS` | `ON`: the game and the companion trade screens, and so do a DS game's two screens. |
+| `SWAP SCREENS` | `ON`: the game and the companion trade screens, and so do a DS or 3DS game's two screens. |
 
 What to know for each firmware:
 
@@ -213,8 +228,8 @@ cap in force on its row (`LV 42`) and works in the original games and the hacks 
 a `HEAL` tile to the quick menu, after `PC`: your whole party back to full health, PP and status included, with the
 nurse's jingle, wherever the quick menu's `PC` works. In a wild battle the `BATTLE` page has
 [`LAST BALL`](battle.md#last-ball)'s button too, as in the app: the ball you threw last, thrown in one tap without the bag.
-[`SHINY ODDS`](controls.md#shiny-odds) works there as in the app, in the same games and hacks, with a shorter list, from
-`NORMAL` to `1 IN 128`: for the wild Pokémon you meet, and in the original games for your starter, gifts and Day Care eggs.
+[`SHINY ODDS`](controls.md#shiny-odds) works there as in the app, in the same games and hacks, from
+`NORMAL` to `1 IN 1` (without `1 IN 256`): for the wild Pokémon you meet, and in the original games for your starter, gifts and Day Care eggs.
 [`ALWAYS CATCH`](controls.md#always-catch) and [`EASY FISHING`](controls.md#easy-fishing) are there too, in the same Game Boy
 Advance games as in the app, and `ALWAYS CATCH` is left out during a Nuzlocke run there as well.
 
@@ -448,7 +463,7 @@ button beside it switches between covers and a list.
 
 `REPLACE COVER` puts a picture of your own on the game's card: pick a PNG file and it shows at once, in place of any cover PokeDaisy found. It's kept in the `covers` folder, so it stays until you pick another. On a small screen the menu lays its rows out in two columns.
 
-The game's menu opens `CHEATS`, the app's own file for the game: `saves/pokedaisy/cheats/<ROM CRC32>.cheats`. `ALL CHEATS` is the master switch and each row under it is one code, `ON` or `OFF`: `A` flips it, `X` edits its name and code, `Y` adds a new one, `SELECT` removes the picked one and `B` closes the page. `TAB` switches between the name and the code while adding or editing, `ENTER` saves it. A DS game takes Action Replay DS codes (lines like `02000000 00000063`), on the melonDS core: turn on the companion's `CHEATS` for them to run. RetroAchievements pause while any code runs.
+The game's menu opens `CHEATS`, the app's own file for the game: `saves/pokedaisy/cheats/<ROM CRC32>.cheats`. `ALL CHEATS` is the master switch and each row under it is one code, `ON` or `OFF`: `A` flips it, `X` edits its name and code, `Y` adds a new one, `SELECT` removes the picked one and `B` closes the page. `TAB` switches between the name and the code while adding or editing, `ENTER` saves it. A DS game takes Action Replay DS codes (lines like `02000000 00000063`), on the melonDS core: turn on the companion's `CHEATS` for them to run. A DS game's list ends with `IMPORT FILE`, which opens your computer's file window: pick a cheat database (`usrcheat.dat`) and the game's own codes come in, switched off (see [A cheat database for DS games](cheats.md#a-cheat-database-for-ds-games)). It isn't there on the Switch or in Steam's Game Mode, which have no file window. RetroAchievements pause while any code runs.
 
 A limited-time theme is announced once each season: when its dates come round, the library opens a small `... IS HERE` card with `WEAR IT` and `NOT NOW`, and the choice is remembered in the library's own settings. If you say yes, it remembers the year-round theme you had on, and puts it back once the season's window closes.
 `SETTINGS` holds `DARK MODE`, `THEME` and `ASPECT` (shared with the companion in your games) and the program's own
@@ -465,9 +480,9 @@ legend: `RED A` (red A, green B, blue X, yellow Y) or `GREEN A` (green A, red B,
 `VERSION` says which version you have and `LICENSES` shows the open source licences of PokeDaisy and everything it's
 built from (L and R jump from one licence to the next; on Linux and Windows they're also in the `licenses`
 folder beside the program). `TOOLS` opens the
-save editor (GBA saves, and a DS game's party, boxes, bag and money) and the save trader for GBA saves; `PATCH A ROM` asks first for a `.bps` file, then for the ROM it goes on,
+save editor (GBA and Game Boy saves, and a DS game's party, boxes, bag and money) and the save trader; `PATCH A ROM` asks first for a `.bps` file, then for the ROM it goes on,
 then for the folder to put the patched copy in (it is named after the patch, and an existing file gets a number);
-`COLLECTION` lists every Pokémon in your GBA, Gen 4 and Gen 5 saves; and `LINK PLAY` picks two to four GBA games,
+`COLLECTION` lists every Pokémon in your Game Boy, GBA, Gen 4 and Gen 5 saves; and `LINK PLAY` picks two to four GBA games,
 writes a link file and starts them together. Player 2 has `WASD`, `K` / `L`, `U` / `I` and `O` / `P`; player 3 the
 numpad (`8`, `5`, `4`, `6`, `0` for A, `.` for B, Enter and `+`); player 4 `T`, `G`, `H` and `J`,
 `B` for A, `N` for B, `,` and `.`, and `[` and `]`.
@@ -490,7 +505,7 @@ games or saves folder the other device doesn't have is left as it was. Your Retr
 and cover key never go in it, nor your games, saves or save states. It isn't the app's settings file: the Android app
 and this program each read their own.
 
-`SEND A BUG REPORT` sends us the log of your last sessions. `CRASH REPORTS` says what happens after a crash: on `ASK`
+`SEND A BUG REPORT` sends us the log of your last sessions, with a few words you type about what went wrong. `CRASH REPORTS` says what happens after a crash: on `ASK`
 (how it starts) the game list asks once when you open PokeDaisy again, and `ALWAYS SEND THEM` there turns it to `ALWAYS`,
 which sends the report by itself. `OFF` never asks or sends. What's in a report: see [Bug reports](troubleshooting.md#on-steam-deck-linux-and-windows).
 
@@ -625,7 +640,7 @@ get A on the button marked A, set it back to `NORMAL`. Controllers can be plugge
 On a keyboard: arrows move, Z is A, X is B, Enter is START, Backspace is SELECT, Q and E are L and R, 1 and 2 are L2 and
 R2, 3 is L3, Tab is X and F is Y. Hold Space to fast forward and R to rewind, F2 saves a state, F4 loads it, and Escape opens the menu. Every one
 of those keys can be changed in the menu's `KEYBOARD` page, or in the game list's `SETTINGS` > `KEYBOARD` before you start a game. For a handheld with only buttons, `CONTROLLER` gives each action a controller button instead; it sits under `KEYBOARD` in both places. A mouse or a touch screen reaches the companion and the HUD:
-clicking a tab, the gear, a row or a button presses it, as `ENTER` on it would, and the wheel scrolls the list under the pointer in `BAG`, `DEX`, `GUIDE`, `SETTINGS` and the companion's other lists. You can also click a list's scroll bar and drag it, in the main window with the companion open and on the web companion.
+clicking a tab, the gear, a row or a button presses it, as `ENTER` on it would, and the wheel scrolls the list under the pointer in `BAG`, `DEX`, `GUIDE`, `SETTINGS` and the companion's other lists. You can also pull a list up or down, or drag its scroll bar, in the main window with the companion open and on the web companion.
 
 On the game itself, a right click opens the menu, as Escape does, and another one closes it. Click a part of the HUD to
 open it: a party Pokémon's summary, the map, the balls in your bag, the `BAG`, the game's `PC` or the wild Pokémon here.
@@ -715,8 +730,8 @@ and `BATTLE STYLE`. Where the DS core is melonDS, `DS CPU BOOST` and `EXP SHARE`
 `AUTO BATTLES`. `BATTLE STRIP` and `BATTLE BUTTONS` work on both cores in the games the strip has a look for. On
 Windows the mouse is the stylus, so `STYLUS SPEED` says `N/A`.
 The `BATTLE` tab picks for you as it does over a GBA game: your move, `BAG`, `RUN`, and which Pokémon to send out, each
-through the game's own menus. `INFO` shows how much of the foe's HP each move takes and marks the best one (`BATTLE COACH`
-adds the turn's plan), in double battles too. With `LAST BALL` on, a wild battle has the ball button that throws the ball
+through the game's own menus. `INFO` shows how much of the foe's HP each move takes and marks the best one,
+in double battles too. With `LAST BALL` on, a wild battle has the ball button that throws the ball
 you threw last (see [Last ball](battle.md#last-ball)), and a Pokémon's `LEARN` page says which move to swap for a new one. `MINIMAL HUD`, `AUTO-RUN` and `SCREEN BUTTON` all work there. `DS CORE` says which core
 is running, `DSPERATE` or `MELONDS`.
 

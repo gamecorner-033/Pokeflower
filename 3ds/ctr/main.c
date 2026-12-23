@@ -31,6 +31,7 @@
 #include "../core/pd_pixels.h"
 #include "../core/pd_game.h"
 #include "../core/pd_games.h"
+#include "../core/pd_area_map.h"
 #include "../core/pd_library.h"
 #include "../core/pd_menu.h"
 #include "../core/pd_romart.h"
@@ -53,6 +54,7 @@
 #include "../../shared/src/commonMain/cpp/pk_call.h"
 #include "gpu.h"
 #include "../../shared/src/commonMain/cpp/pk_wide.h"
+#include "../host/pd_settings_layout.h"
 
 // The dev build keeps to a folder of its own: a test never touches the player's games and saves.
 #ifdef PD_DEV
@@ -674,6 +676,21 @@ static void apply_volume(void) {
     ndspChnSetMix(0, mix);
 }
 
+// LOOK AROUND: a New 3DS's C-stick moves EXPAND's view (an Old 3DS has none: the row stays hidden there).
+static bool hasCstick;
+static void cstick(float* x, float* y) {
+    *x = *y = 0;
+    if (!hasCstick) return;
+    circlePosition c;
+    hidCstickRead(&c);
+    *x = c.dx / 156.0f; // about full tilt
+    *y = -c.dy / 156.0f;
+    if (*x > 1) *x = 1;
+    if (*x < -1) *x = -1;
+    if (*y > 1) *y = 1;
+    if (*y < -1) *y = -1;
+}
+
 // The left stick for the QUICK MENU's ring: degrees clockwise from up, -1 near the middle.
 static int stick_angle(void) {
     circlePosition pad;
@@ -713,8 +730,7 @@ static void backup_for_load(void* ctx) {
 }
 
 static void settings_changed(void* ctx) {
-    (void) ctx;
-    pd_settings_save(&settings, SETTINGS_FILE);
+    (void) ctx; // written by the session (pd_session_settings_save)
 }
 
 // A Game Boy cart's own screen, not a Super Game Boy border (pk_gb_config).
@@ -759,6 +775,13 @@ static void nuzlocke_path(void* ctx, uint32_t crc, char* path, size_t len) {
     (void) ctx;
     mkdir("sdmc:" BASE_DIR "/nuzlocke", 0777);
     snprintf(path, len, "sdmc:" BASE_DIR "/nuzlocke/%08lX.txt", (unsigned long) crc);
+}
+
+// What the companion keeps of a game (pd_helpers.h): <folder>/<CRC32>-spoilers.txt, -hunts.txt, -clock.txt ...
+static void game_path(void* ctx, uint32_t crc, const char* name, char* path, size_t len) {
+    (void) ctx;
+    mkdir("sdmc:" BASE_DIR "/games", 0777);
+    snprintf(path, len, "sdmc:" BASE_DIR "/games/%08lX-%s.txt", (unsigned long) crc, name);
 }
 
 // FLIGHT AREA's maps for one save of a ROM (the app's flight-area/<rom>-<save>.txt).
@@ -833,6 +856,35 @@ static bool run_game(const char* file) {
     bool ok = run_game_now(file);
     host_core1_quiet(false);
     return ok;
+}
+
+// The game read into romBuffer and handed to mGBA. mCorePreloadVF does the same but reads 64 KB at a time until a read gives
+// nothing: that last one asks for 64 KB past the game's end, which in the 64 MB mode isn't memory (the pager's window), and
+// the file system's process handing it to the kernel took the whole console down (Old 3DS, every Game Boy game, 1.7.2-beta.2
+// and beta.3; the dump is fs, R5 = 0x10000). This asks for what's left and no more. Closes rom, but for false.
+static bool preload_rom(struct mCore* core, struct VFile* rom) {
+    extern uint32_t* romBuffer; // host.c's
+    extern size_t romBufferSize;
+    size_t size = (size_t) rom->size(rom), at = 0;
+    if (size > romBufferSize) {
+        if (size - romBufferSize >= romBufferSize / 2) return false;
+        size = romBufferSize; // a hack a little over the cartridge's size, as mGBA cuts it
+    }
+    rom->seek(rom, 0, SEEK_SET);
+    while (at < size) {
+        size_t want = size - at < 0x10000 ? size - at : 0x10000;
+        ssize_t got = rom->read(rom, (uint8_t*) romBuffer + at, want);
+        if (got <= 0) return false;
+        at += (size_t) got;
+    }
+    struct VFile* mem = VFileFromMemory(romBuffer, size);
+    if (!mem) return false;
+    if (!core->loadROM(core, mem)) {
+        mem->close(mem);
+        return false;
+    }
+    rom->close(rom);
+    return true;
 }
 
 static bool run_game_now(const char* file) {
@@ -1011,7 +1063,7 @@ static bool run_game_now(const char* file) {
                  (unsigned long) host_heap_free() >> 10);
         gpu_double_game(true);
     } else {
-        // On mGBA, read into the ROM arena (mCorePreloadVF: the linear memory can't map a game).
+        // On mGBA, read into the ROM arena (preload_rom: the linear memory can't map a game).
         core = mCoreFindVF(rom);
         if (!core || !core->init(core)) {
             rom->close(rom);
@@ -1035,7 +1087,8 @@ static bool run_game_now(const char* file) {
             return true;
         }
         // This closes rom.
-        if (!mCorePreloadVF(core, rom)) {
+        if (!preload_rom(core, rom)) {
+            rom->close(rom);
             core->deinit(core);
             char why[320];
             snprintf(why, sizeof why, "mGBA couldn't read %s into the game buffer (%s)", file,
@@ -1085,8 +1138,10 @@ static bool run_game_now(const char* file) {
     bool wideThread = gpu_wide_thread(pd_session_wide_finish);
     struct pd_session_host files = { state_path, backup_for_load, settings_changed, cheat_path, &gameFiles,
                                      wideThread ? gpu_wide_go : NULL, wideThread ? gpu_wide_join : NULL, NULL, flight_area_path,
-                                     nuzlocke_path };
+                                     nuzlocke_path, game_path, SETTINGS_FILE, "sdmc:" BASE_DIR "/kits" };
+    mkdir("sdmc:" BASE_DIR "/kits", 0777);
     files.romAhead = pager_active() ? pager_ahead : NULL;
+    files.lookDir = "sdmc:" BASE_DIR;
     files.companionIntervalMs = host_is_new_3ds() ? 0 : PD_SNAPSHOT_INTERVAL_MS;
 #ifdef PD_DEV
     files.clock = svcGetSystemTick;
@@ -1098,6 +1153,7 @@ static bool run_game_now(const char* file) {
     snprintf(session.host.values[1], sizeof(session.host.values[1]), "-");
     pd_session_start(&session, core, gpu_game_buffer(), &settings, &files);
     host_core1_quiet(false);
+    pd_area_set_budget(host_heap_free() / 4); // an AREA map's picture never takes more of what the game left
     if (pickedSha1[0] && strcasecmp(session.game.sha1, pickedSha1))
         host_log("game: the running ROM hashes to %s, its file to %s (not kept)", session.game.sha1, pickedSha1);
     else if (!romId.known) rom_id_write(file, &romId, session.game.sha1, session.romCrc);
@@ -1331,7 +1387,7 @@ static bool run_game_now(const char* file) {
                 pk_heal_rtc(core);
                 break;
             case PD_ACTION_SETTINGS_CHANGED:
-                pd_settings_save(&settings, SETTINGS_FILE);
+                pd_session_settings_save(&session);
                 apply_volume();
                 break;
             default:
@@ -1343,7 +1399,8 @@ static bool run_game_now(const char* file) {
         struct pd_input in = { .held = gba_keys(held & ~withheld), .down = gba_keys(down & ~withheld),
                                .quickMenu = (down & KEY_Y) && !uiPtr->keyFocus,
                                .ffHeld = held & KEY_ZR, .stickAngle = stick_angle(), .catchUp = catchUp,
-                               .drawPlan = drawPlan };
+                               .drawPlan = drawPlan, .lookStick = hasCstick };
+        cstick(&in.lookX, &in.lookY);
         DEV_MARK(coreStart);
         u64 busyStart = svcGetSystemTick();
         u64 tickNow = osGetTime();
@@ -1443,7 +1500,8 @@ static bool run_game_now(const char* file) {
 #endif
         }
         DEV_MARK(drawStart);
-        gpu_set_perf(perfPicture, session.perfRight - perfWidth, 3, settings.showPerf ? perfWidth : 0);
+        gpu_set_top_inset(session.topInset);
+        gpu_set_perf(perfPicture, session.perfRight - perfWidth, 3 + session.topInset, settings.showPerf ? perfWidth : 0);
         perfPicture = NULL;
         gpu_hold_game(pd_session_holds_frame(&session) || pd_draw_plan_holds(session.drawPlan));
         gpu_set_wide(session.wideReady ? pd_session_wide(&session) : NULL, session.wideW, session.wideH);
@@ -1583,6 +1641,7 @@ static bool run_game_now(const char* file) {
     gbAudioOn = false;
     gpu_wide_join();
     write_card(file, &session.game, &session.snap);
+    pd_session_end(&session); // what it keeps of this game goes to the writer, drained below
     // armGBA writes the save if the game changed it, and its warm list; mGBA's VFile flushes on unmap.
     core->deinit(core);
     pd_writer_drain(); // the saves and states handed over so far are on the card before another game opens
@@ -1753,6 +1812,32 @@ static void lib_settings_changed(void* ctx) {
     pd_settings_save(&settings, SETTINGS_FILE);
     apply_volume();
 }
+#define SF_DIR "sdmc:" BASE_DIR
+
+// SETTINGS FILE (the library's SETTINGS > APP): pd_settings_layout.h's files.
+static bool lib_settings_export(void* ctx) {
+    (void) ctx;
+    pd_settings_file_use(&PD_SF_3DS);
+    char name[96];
+    return pd_settings_file_export(SF_DIR, SF_DIR, time(NULL), NULL, name, sizeof name) > 0;
+}
+
+static int lib_settings_files(void* ctx, char names[][96], char labels[][32], int max) {
+    (void) ctx;
+    int n = pd_settings_file_list(SF_DIR, names, max);
+    for (int i = 0; i < n; i++) pd_settings_file_label(names[i], labels[i], 32);
+    return n;
+}
+
+static bool lib_settings_import(void* ctx, const char* name) {
+    (void) ctx;
+    pd_settings_file_use(&PD_SF_3DS);
+    if (pd_settings_file_import(SF_DIR, SF_DIR, name) <= 0) return false;
+    pd_settings_load(&settings, SETTINGS_FILE);
+    if (!settings.statusBarSet) settings.statusBar = false;
+    apply_volume();
+    return true;
+}
 
 static struct pd_library library;
 static bool cacheDirty;
@@ -1846,6 +1931,8 @@ static bool pick_rom(char* out, size_t outLen) {
         .read_rom = lib_read_rom, .read_save = lib_read_save, .write_saves = lib_write_saves, .load_rom = lib_load_rom,
         .read_card = lib_read_card, .settings_changed = lib_settings_changed, .cache_changed = lib_cache_changed,
         .version = PD_VERSION " (3DS)", .edit_text = lib_edit_text, .read_ds_save = lib_read_ds_save,
+        .patchDir = "sdmc:" ROM_DIR, // PATCH A ROM: its .bps files, and the patched game
+        .settings_export = lib_settings_export, .settings_files = lib_settings_files, .settings_import = lib_settings_import,
     };
     int n = list_roms(names);
     pd_library_init(&library, &settings, &host);
@@ -2028,6 +2115,7 @@ int main(void) {
     // The New 3DS's 804 MHz mode (a no-op on the original models; off for the dev build's Old 3DS stand-in).
     if (!host_old_3ds_stand_in()) osSetSpeedupEnable(true);
     read_system_language();
+    hasCstick = host_is_new_3ds();
     mLogSetDefaultLogger(&silentLogger);
     // The CIA asks a New 3DS for its 124 MB mode (pokedaisy.rsf), which some launches didn't get: what this one got.
     if (host_is_new_3ds() && !envIsHomebrew())
@@ -2058,6 +2146,8 @@ int main(void) {
     // Games start at SHARP 1.5x (pd_settings_defaults). 1.6.0 put EXPAND on as the default: everyone's moved to SHARP 1.5x
     // once (the user's call, 2026-11-17), and EXPAND stays one pick away in VIEW for whoever wants it back.
     pd_settings_load(&settings, SETTINGS_FILE);
+    // STATUS BAR takes rows from the game here: off until the player turns it on (the shared default is the desktop's).
+    if (!settings.statusBarSet) settings.statusBar = false;
     if (!settings.expandOff) {
         if (settings.aspect != PD_ASPECT_ORIGINAL) {
             host_log("VIEW moved from %s to SHARP 1.5x (once)", pd_aspect_name(settings.aspect));

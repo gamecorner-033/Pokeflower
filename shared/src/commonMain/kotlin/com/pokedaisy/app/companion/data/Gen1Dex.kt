@@ -381,10 +381,10 @@ object Gen1Dex {
 
     /**
      * The 56x56 front sprite as ARGB pixels (colour 0 clear), placed in its 7x7-tile box
-     * the way LoadUncompressedSpriteData centres it: horizontally (rounded up), bottom-aligned.
+     * the way LoadUncompressedSpriteData centres it: horizontally (rounded up), bottom-aligned. [from]: another cart than the one playing.
      */
-    fun frontPixels(t: Gen1DexTables, dex: Int): IntArray? {
-        val rom = rom ?: return null
+    fun frontPixels(t: Gen1DexTables, dex: Int, from: ByteArray? = rom): IntArray? {
+        val rom = from ?: return null
         if (!listed(t, dex)) return null
         val s = baseStatsOff(t, dex)
         val ptr = u16(rom, s + 11)

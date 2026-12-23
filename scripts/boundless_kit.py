@@ -30,6 +30,7 @@ import tomllib
 import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_boundless  # noqa: E402
 import port_nds  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
@@ -44,7 +45,8 @@ FIRST_MACHINE = (1024, 581)
 PERSONALS, MOVES, ICON_SLACK = 1547, 920, 3
 FIRST_NATIONAL, LAST_NATIONAL = 650, 1025
 SAVE_CONTROL, GAME_SYSTEM = 0x0209A338, 0x021410F4
-BUFFERS = (0x02208804, 0x02208904, 0x0220B680, 0x0220B3E8)   # dex header, dex data, the two flag banks (v1.0's)
+RAM = gen_boundless.load_ram()
+BUFFERS = (RAM["dexHeader"], RAM["dexData"], *(b[2] for b in RAM["flagBanks"]))   # v1.0's
 SHIFT_REACH, MIN_REFS = 0x10000, 16
 ITCM, ITCM_KEEP, ITCM_KEEP_LEN = 0x01FF8000, 0x01FFC000, 0x3000
 
@@ -281,14 +283,8 @@ def calls_proven(rom):
 
 
 def app_builds():
-    """The app's own rows (BoundlessBlack2.kt's Build(...)s), by version."""
-    src = open(os.path.join(DATA, "BoundlessBlack2.kt"), encoding="utf-8").read()
-    out = {}
-    for version, crc, rest in re.findall(r'= Build\("([^"]+)", \w+, (0x[0-9A-F]+)L,([^)]*)\)', src):
-        b = {"arm9Crc": int(crc, 16), "arm9Size": 0x900A4, "arm9Offset": 0x1D0DA000, "machineCount": 25, "machineStride": 6, "crcFrom": 0}
-        b.update({k: int(v.rstrip("L"), 0) for k, v in re.findall(r"(\w+) = (0x[0-9A-Fa-f]+L?|\d+L?)\b", rest)})
-        out[version] = b
-    return out
+    """The app's own rows (gamedata/nds/boundless.toml), by version."""
+    return {r["version"]: r for r in gen_boundless.load()}
 
 
 def known_as(rom, builds):
