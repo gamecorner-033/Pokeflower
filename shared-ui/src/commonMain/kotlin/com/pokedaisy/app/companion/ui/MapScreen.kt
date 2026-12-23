@@ -324,6 +324,7 @@ fun MapScreen(
                 self = mapFocus,
             ) { zoomed, toggleZoom ->
                 val m = rememberGbaTextMetrics(1f)
+                if (area != null) OptionButton(tr("AREA MAP"), m, onClick = { AreaMapChoice.showArea(area) }, emphasis = true)
                 OptionButton(tr("PLACES"), m, onClick = { placesOpen = true })
                 if (openFly != null) FlyButton(openFly, badge = fly?.actionBadge)
                 if (takeOff != null) TakeOffButton(takeOff, flyingNow)

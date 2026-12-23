@@ -72,7 +72,9 @@ Windows are one routine each, by RAM address (the Redux battle overlay loads low
 **AREA MAP** (`DsAreaMap.kt`, 2026-12-24; docs/DEVELOPMENT.md's "AREA maps" has the files): a plan from the cart's movement grids in our own
 colours, not the game's picture. The grid doesn't say whether a blocked tile is a tree, a house or a cliff. Gen 5's rail maps (the
 "NG" land files) have no grid and get no map; the Underground is left out by size. Gen 5's hidden items are in code, so they aren't marked. The
-computers' C companion has none of it. `playerHeadAsset` (MapScreen.kt) picks the head for every map, the HUD's too.
+computers' C companion has none of it. Most Gen 4 rooms leave the rest of their block walkable: `inside` drops plain floor that runs to the
+edge with no door by it, or every room counts as larger than a screen. HeartGold / SoulSilver's region map is its own view
+(`PokegearMapView`): a new map button goes there as well as in `MapButtons`. `playerHeadAsset` (MapScreen.kt) picks the head for every map, the HUD's too.
 
 **NO HMS NEEDED on the other Gen 4 DS carts (2026-12-02)**: `scripts/gen_ds_hm_ports.py <nds dir>` finds the helper's two party move
 checks in each Platinum / HeartGold / SoulSilver cart's ARM9 (the US routine with its calls left open, one place each), reads the

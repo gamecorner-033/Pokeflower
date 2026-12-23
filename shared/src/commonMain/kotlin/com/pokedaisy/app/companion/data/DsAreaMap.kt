@@ -276,7 +276,44 @@ object DsAreaMap {
         }
         if (!any) return null
         val whole = Plan(left, top, w, h, kinds, own)
-        return if (g.shared) whole else crop(whole)
+        return if (g.shared) whole else crop(inside(whole, warps(t, g.zone)))
+    }
+
+    /** An indoor map without the rest of its block, which the games leave walkable outside the walls (most of HeartGold's
+     * rooms): plain floor that runs to the edge with no door on it or beside it. The map as it is when that's all there is. */
+    private fun inside(p: Plan, doors: List<Warp>): Plan {
+        val doorAt = BooleanArray(p.w * p.h)
+        for (d in doors) for (y in d.y - p.top - 1..d.y - p.top + d.h) for (x in d.x - p.left - 1..d.x - p.left + d.w) {
+            if (x in 0 until p.w && y in 0 until p.h) doorAt[y * p.w + x] = true
+        }
+        fun open(i: Int) = p.kinds[i] != Kind.VOID && p.kinds[i] != Kind.WALL
+        val seen = BooleanArray(p.w * p.h)
+        val kinds = p.kinds.copyOf()
+        var kept = false
+        for (s in kinds.indices) {
+            if (seen[s] || !open(s)) continue
+            val part = mutableListOf(s)
+            seen[s] = true
+            var plain = true
+            var edge = false
+            var door = false
+            var at = 0
+            while (at < part.size) {
+                val i = part[at++]
+                val x = i % p.w
+                val y = i / p.w
+                plain = plain && p.kinds[i] == Kind.FLOOR
+                edge = edge || x == 0 || y == 0 || x == p.w - 1 || y == p.h - 1
+                door = door || doorAt[i]
+                fun to(n: Int) { if (!seen[n] && open(n)) { seen[n] = true; part += n } }
+                if (x > 0) to(i - 1)
+                if (x < p.w - 1) to(i + 1)
+                if (y > 0) to(i - p.w)
+                if (y < p.h - 1) to(i + p.w)
+            }
+            if (plain && edge && !door) part.forEach { kinds[it] = Kind.VOID } else kept = true
+        }
+        return if (kept) Plan(p.left, p.top, p.w, p.h, kinds, p.own) else p
     }
 
     /** An indoor map down to the part with something in it and the walls round that: a house is a corner of its block. */

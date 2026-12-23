@@ -80,7 +80,10 @@ class DsAreaMapTest {
         val t = whole("Pokemon - HeartGold Version (USA).nds", mapPlaceIdsHeartGold, GuideId.HEARTGOLD, 400, 150)
         val outdoors = t.zones.map { it.id }.filter { DsAreaMap.area(t, AreaMap.MapId(0, it))?.outdoor == true }
         assertTrue("${outdoors.size} outdoor maps", outdoors.size > 60)
-        draw(t, "hg", 7, *outdoors.take(6).toIntArray())
+        draw(t, "hg", 7, 76, 185, *outdoors.take(6).toIntArray())
+        // Goldenrod's Pokémon Center: the room alone, not the floor the game leaves in the rest of its block.
+        val center = DsAreaMap.area(t, AreaMap.MapId(0, 185))!!.let { it.floors[it.indexOf(AreaMap.MapId(0, 185))] }
+        assertTrue("${center.width} x ${center.height}", center.width < 24 && center.height < 24)
     }
 
     @Test fun black() {
