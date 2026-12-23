@@ -23,10 +23,10 @@ foreach(feature DSPERATE_SDL DSPERATE_HEADLESS DSPERATE_TESTS DSPERATE_CHEEVOS D
   set(${feature} OFF CACHE BOOL "" FORCE)
 endforeach()
 # The Switch's recompiler is DSperate's with that console's memory (switch/dsperate): added below, DSperate's own
-# build has it off.
-set(PD_SWITCH_JIT OFF)
+# build has it off. Kept in the cache: configuring again finds DSPERATE_JIT already off.
+set(PD_SWITCH_JIT OFF CACHE BOOL "DSperate's recompiler as the Switch runs it")
 if(NINTENDO_SWITCH AND DSPERATE_JIT)
-  set(PD_SWITCH_JIT ON)
+  set(PD_SWITCH_JIT ON CACHE BOOL "" FORCE)
   set(DSPERATE_JIT OFF CACHE BOOL "" FORCE)
 endif()
 add_subdirectory(${DS} dsperate EXCLUDE_FROM_ALL)

@@ -12,6 +12,8 @@ What the Switch needs different (docs/notes/port-switch-vita.md):
  - x18. DSperate keeps the block's address in it; the console's system doesn't promise a program that register, so the
    two stubs that read it load the address themselves.
  - Fast memory's fault handler goes (its views need Linux; without them DSperate walks its page table).
+ - The clock. A program there may read the counter cntpct_el0 (libnx's armGetSystemTick) and not cntvct_el0, which
+   DSperate reads: a player's console stopped the program at the first one.
  - The threads that draw go on the cores the emulation isn't on (code_memory.cpp).
 
 --test: for switch/dsperate/test, which runs the code this makes on a PC (a64_run.cpp) in place of calling it.
@@ -120,6 +122,15 @@ fix(RUNTIME, [
      "const void* native = lookup(cpu); a64_run(reinterpret_cast<const void*>(r.enter), &cpu, native);"),
     ("g_rt.run_loop(scheduler);", "a64_run(reinterpret_cast<const void*>(g_rt.run_loop), scheduler, nullptr);"),
 ] if test else []))
+
+# ---- the clock ----
+fix("core/profile.h", [('asm volatile("mrs %0, cntvct_el0"', 'asm volatile("mrs %0, cntpct_el0"')])
+# A PC can't show this one, so a use of it that DSperate adds later stops the build here.
+for f in sorted((src / "core").rglob("*")):
+    rel = f.relative_to(src).as_posix()
+    if f.suffix in (".h", ".cpp", ".S", ".inc") and rel != "core/profile.h" \
+            and "cntvct_el0" in f.read_text(encoding="utf-8", errors="replace"):
+        sys.exit(f"dsperate_switch.py: {rel}: reads cntvct_el0, which the console doesn't allow")
 
 # ---- the drawing threads' cores ----
 place = between("core/host_cores.cpp", "void place_current_thread(ThreadRole role, u32 index) {\n",

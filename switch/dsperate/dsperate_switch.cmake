@@ -17,7 +17,8 @@ if(NOT PD_DSP_FIX EQUAL 0)
 endif()
 set(PD_DSP_JIT core/cpu/jit)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PD_DSP_SWITCH}/dsperate_switch.py
-  ${PD_DSP_SRC}/core/host_cores.cpp ${PD_DSP_SRC}/${PD_DSP_JIT}/runtime.cpp ${PD_DSP_SRC}/${PD_DSP_JIT}/a64/emit.h
+  ${PD_DSP_SRC}/core/profile.h ${PD_DSP_SRC}/core/host_cores.cpp ${PD_DSP_SRC}/${PD_DSP_JIT}/runtime.cpp
+  ${PD_DSP_SRC}/${PD_DSP_JIT}/a64/emit.h
   ${PD_DSP_SRC}/${PD_DSP_JIT}/a64/convention.h ${PD_DSP_SRC}/${PD_DSP_JIT}/a64/stubs.cpp
   ${PD_DSP_SRC}/${PD_DSP_JIT}/a64/translate.cpp)
 get_target_property(PD_DSP_SOURCES dsperate_core SOURCES)
