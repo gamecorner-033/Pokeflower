@@ -1,5 +1,9 @@
 package com.pokedaisy.app.companion
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.pokedaisy.app.Prefs
 import com.pokedaisy.app.companion.data.GameKind
 import com.pokedaisy.app.companion.data.Gen4PcSlot
 import com.pokedaisy.app.companion.data.HubGameId
@@ -12,6 +16,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -258,6 +263,7 @@ data class HubHealth(
     val wonderPool: Int,
     val activeTradeRooms: Int,
     val latestHgrRomVersion: Int = OnlineDexNavBridge.LATEST_HGR_ROM_VERSION,
+    val discordOAuthEnabled: Boolean = false,
 )
 
 data class HubBattleSession(
@@ -290,6 +296,67 @@ data class HubBattleTurnResult(
 data class HubHeartbeatResult(
     val inboxCount: Int,
     val pendingBattles: Int,
+    val onlineCount: Int? = null,
+)
+
+data class HubOverworldSyncResult(
+    val ok: Boolean,
+    val players: List<HubOverworldPlayer>,
+    val onlineCount: Int? = null,
+    val error: String? = null,
+)
+
+data class HubAccountInfo(
+    val accountId: String,
+    val username: String,
+    val displayName: String,
+    val discordUsername: String = "",
+    val discordLinked: Boolean = false,
+)
+
+data class HubAccountSummary(
+    val trainerCount: Int,
+    val totalBadges: Int,
+    val maxBadges: Int,
+    val totalWins: Int,
+    val totalLosses: Int,
+    val bestStreak: Int,
+    val totalTrades: Int,
+    val totalE4Clears: Int,
+    val totalShinies: Int,
+    val totalPokedexCaught: Int,
+    val totalPlayMinutes: Int,
+    val pokestoreCount: Int,
+)
+
+data class HubAccountProfile(
+    val account: HubAccountInfo,
+    val summary: HubAccountSummary,
+    val trainers: List<HubPlayer>,
+)
+
+data class HubAuthResult(
+    val ok: Boolean,
+    val token: String = "",
+    val profile: HubAccountProfile? = null,
+    val error: String? = null,
+    val unauthorized: Boolean = false,
+)
+
+data class HubDiscordInitResult(
+    val ok: Boolean,
+    val configured: Boolean,
+    val state: String = "",
+    val authUrl: String = "",
+    val error: String? = null,
+)
+
+data class HubDiscordPollResult(
+    val ok: Boolean,
+    val status: String,
+    val token: String = "",
+    val profile: HubAccountProfile? = null,
+    val error: String? = null,
 )
 
 /**
@@ -300,6 +367,104 @@ object OnlineHubClient {
     var baseUrl: String = DEFAULT_ONLINE_HUB_URL
     /** Persistent PokeFlower account ID linking multiple trainers (HgReloaded + Boundless Black 2) under one profile. */
     var accountId: String = ""
+    private var deviceAccountId: String = ""
+    private var boundPrefs: Prefs? = null
+
+    /** Live global online count updated passively by health / heartbeat / lobby / overworld sync responses. */
+    var liveOnlineCount by mutableStateOf<Int?>(null)
+    var discordOAuthEnabled by mutableStateOf(false)
+
+    /** Reactive signed-in account state (persisted in [Prefs] when [authRememberMe] is true). */
+    var authToken by mutableStateOf("")
+    var authUsername by mutableStateOf("")
+    var authDiscordName by mutableStateOf("")
+    var authRememberMe by mutableStateOf(true)
+    var authProfile by mutableStateOf<HubAccountProfile?>(null)
+    val isSignedIn: Boolean get() = authToken.isNotBlank() && authUsername.isNotBlank()
+
+    fun bindPrefs(prefs: Prefs) {
+        boundPrefs = prefs
+        deviceAccountId = prefs.pokeflowerAccountId
+        val remember = prefs.pokeflowerAuthRemember
+        authRememberMe = remember
+        val savedTok = prefs.pokeflowerAuthToken
+        val savedAcct = prefs.pokeflowerAuthAccountId
+        val savedUser = prefs.pokeflowerAuthUsername
+        if (remember && !savedTok.isNullOrBlank() && !savedAcct.isNullOrBlank()) {
+            authToken = savedTok
+            authUsername = savedUser.orEmpty()
+            authDiscordName = prefs.pokeflowerAuthDiscordName.orEmpty()
+            accountId = savedAcct
+        } else {
+            authToken = ""
+            authUsername = ""
+            authDiscordName = ""
+            authProfile = null
+            accountId = deviceAccountId
+            if (!remember) {
+                prefs.pokeflowerAuthToken = null
+                prefs.pokeflowerAuthUsername = null
+                prefs.pokeflowerAuthAccountId = null
+                prefs.pokeflowerAuthDiscordName = null
+            }
+        }
+    }
+
+    fun applyLogin(token: String, profile: HubAccountProfile, rememberMe: Boolean) {
+        authToken = token
+        authUsername = profile.account.username.ifBlank { profile.account.displayName }
+        authDiscordName = profile.account.discordUsername
+        authRememberMe = rememberMe
+        authProfile = profile
+        accountId = profile.account.accountId.ifBlank { accountId }
+        val p = boundPrefs ?: return
+        p.pokeflowerAuthRemember = rememberMe
+        if (rememberMe) {
+            p.pokeflowerAuthToken = token
+            p.pokeflowerAuthUsername = authUsername
+            p.pokeflowerAuthAccountId = accountId
+            p.pokeflowerAuthDiscordName = authDiscordName.ifBlank { null }
+        } else {
+            p.pokeflowerAuthToken = null
+            p.pokeflowerAuthUsername = null
+            p.pokeflowerAuthAccountId = null
+            p.pokeflowerAuthDiscordName = null
+        }
+    }
+
+    fun setRememberMePref(remember: Boolean) {
+        authRememberMe = remember
+        val p = boundPrefs ?: return
+        p.pokeflowerAuthRemember = remember
+        if (remember && isSignedIn) {
+            p.pokeflowerAuthToken = authToken
+            p.pokeflowerAuthUsername = authUsername
+            p.pokeflowerAuthAccountId = accountId
+            p.pokeflowerAuthDiscordName = authDiscordName.ifBlank { null }
+        } else if (!remember) {
+            p.pokeflowerAuthToken = null
+            p.pokeflowerAuthUsername = null
+            p.pokeflowerAuthAccountId = null
+            p.pokeflowerAuthDiscordName = null
+        }
+    }
+
+    fun signOutLocal() {
+        authToken = ""
+        authUsername = ""
+        authDiscordName = ""
+        authProfile = null
+        val p = boundPrefs
+        if (p != null) {
+            p.pokeflowerAuthToken = null
+            p.pokeflowerAuthUsername = null
+            p.pokeflowerAuthAccountId = null
+            p.pokeflowerAuthDiscordName = null
+            accountId = p.pokeflowerAccountId
+        } else if (deviceAccountId.isNotBlank()) {
+            accountId = deviceAccountId
+        }
+    }
 
     private val client by lazy {
         HttpClient {
@@ -417,6 +582,15 @@ object OnlineHubClient {
         return Json.parseToJsonElement(raw).jsonObject
     }
 
+    private suspend fun getJsonWithStatus(path: String, bearer: String = ""): Pair<Int, JsonObject> {
+        val resp = client.get(baseUrl.trimEnd('/') + path) {
+            if (bearer.isNotBlank()) header("Authorization", "Bearer $bearer")
+        }
+        val raw: String = resp.body()
+        val obj = runCatching { Json.parseToJsonElement(raw).jsonObject }.getOrDefault(buildJsonObject {})
+        return resp.status.value to obj
+    }
+
     private suspend fun postJson(path: String, body: JsonObject): JsonObject {
         val raw: String = client.post(baseUrl.trimEnd('/') + path) {
             contentType(ContentType.Application.Json)
@@ -425,16 +599,31 @@ object OnlineHubClient {
         return Json.parseToJsonElement(raw).jsonObject
     }
 
+    private suspend fun postJsonWithStatus(path: String, body: JsonObject): Pair<Int, JsonObject> {
+        val resp = client.post(baseUrl.trimEnd('/') + path) {
+            contentType(ContentType.Application.Json)
+            setBody(body.toString())
+        }
+        val raw: String = resp.body()
+        val obj = runCatching { Json.parseToJsonElement(raw).jsonObject }.getOrDefault(buildJsonObject {})
+        return resp.status.value to obj
+    }
+
     suspend fun health(): HubHealth {
         val o = getJson("/api/v1/health")
         val serverRomVer = o.int("latest_hgr_rom_version")
+        val online = o.int("online_count")
+        val dcEnabled = o.bool("discord_oauth_enabled")
+        liveOnlineCount = online
+        discordOAuthEnabled = dcEnabled
         return HubHealth(
-            onlineCount = o.int("online_count"),
+            onlineCount = online,
             totalTrainers = o.int("total_trainers"),
             gtsOpen = o.int("gts_open"),
             wonderPool = o.int("wonder_pool"),
             activeTradeRooms = o.int("active_trade_rooms"),
             latestHgrRomVersion = if (serverRomVer > 0) serverRomVer else OnlineDexNavBridge.LATEST_HGR_ROM_VERSION,
+            discordOAuthEnabled = dcEnabled,
         )
     }
 
@@ -512,9 +701,12 @@ object OnlineHubClient {
             }
         }
         val res = postJson("/api/v1/heartbeat", payload)
+        val onlineOpt = (res["online_count"] as? JsonPrimitive)?.intOrNull
+        if (onlineOpt != null) liveOnlineCount = onlineOpt
         return HubHeartbeatResult(
             inboxCount = res.int("inbox_count"),
             pendingBattles = res.int("pending_battles"),
+            onlineCount = onlineOpt,
         )
     }
 
@@ -551,6 +743,9 @@ object OnlineHubClient {
                 )
             }.getOrNull()
         }.orEmpty()
+        if (liveOnlineCount == null) {
+            liveOnlineCount = players.count { it.online }
+        }
         return HubLobbyState(players = players, chat = chat, challenges = challenges)
     }
 
@@ -1051,7 +1246,7 @@ object OnlineHubClient {
         state: Int,
         gender: Int,
         spriteTag: Int = 0,
-    ): List<HubOverworldPlayer> {
+    ): HubOverworldSyncResult {
         val res = postJson("/api/v1/overworld/sync", buildJsonObject {
             put("player_id", playerId)
             put("trainer_name", trainerName)
@@ -1064,9 +1259,18 @@ object OnlineHubClient {
             put("gender", gender)
             put("sprite_tag", spriteTag)
         })
-        if (!res.bool("ok")) return emptyList()
-        val arr = res["players"] as? JsonArray ?: return emptyList()
-        return arr.mapNotNull { el ->
+        val onlineOpt = (res["online_count"] as? JsonPrimitive)?.intOrNull
+        if (onlineOpt != null) liveOnlineCount = onlineOpt
+        if (!res.bool("ok")) {
+            return HubOverworldSyncResult(
+                ok = false,
+                players = emptyList(),
+                onlineCount = onlineOpt,
+                error = res.str("error").ifEmpty { "Sync rejected" },
+            )
+        }
+        val arr = res["players"] as? JsonArray ?: return HubOverworldSyncResult(true, emptyList(), onlineOpt)
+        val players = arr.mapNotNull { el ->
             val o = el as? JsonObject ?: return@mapNotNull null
             HubOverworldPlayer(
                 playerId = o.str("player_id"),
@@ -1080,6 +1284,153 @@ object OnlineHubClient {
                 spriteTag = o.int("sprite_tag"),
             )
         }
+        return HubOverworldSyncResult(ok = true, players = players, onlineCount = onlineOpt)
+    }
+
+    // ---- Accounts, Remember Me Sessions, Profile Tracker & Discord OAuth2 ----
+
+    private fun parseAccountProfile(o: JsonObject?): HubAccountProfile? {
+        if (o == null) return null
+        val accObj = o["account"] as? JsonObject ?: return null
+        val sumObj = o["summary"] as? JsonObject ?: buildJsonObject {}
+        val acc = HubAccountInfo(
+            accountId = accObj.str("account_id"),
+            username = accObj.str("username"),
+            displayName = accObj.str("display_name", accObj.str("username")),
+            discordUsername = accObj.str("discord_username"),
+            discordLinked = accObj.bool("discord_linked"),
+        )
+        val sum = HubAccountSummary(
+            trainerCount = sumObj.int("trainer_count"),
+            totalBadges = sumObj.int("total_badges"),
+            maxBadges = sumObj.int("max_badges"),
+            totalWins = sumObj.int("total_wins"),
+            totalLosses = sumObj.int("total_losses"),
+            bestStreak = sumObj.int("best_streak"),
+            totalTrades = sumObj.int("total_trades"),
+            totalE4Clears = sumObj.int("total_e4_clears"),
+            totalShinies = sumObj.int("total_shinies"),
+            totalPokedexCaught = sumObj.int("total_pokedex_caught"),
+            totalPlayMinutes = sumObj.int("total_play_minutes"),
+            pokestoreCount = sumObj.int("pokestore_count"),
+        )
+        val trainers = (o["trainers"] as? JsonArray)
+            ?.mapNotNull { runCatching { parsePlayer(it.jsonObject) }.getOrNull() }
+            .orEmpty()
+        return HubAccountProfile(account = acc, summary = sum, trainers = trainers)
+    }
+
+    suspend fun authRegister(
+        username: String,
+        password: String,
+        rememberMe: Boolean,
+        playerId: String = "",
+    ): HubAuthResult {
+        val (status, res) = postJsonWithStatus("/api/v1/auth/register", buildJsonObject {
+            put("username", username.trim())
+            put("password", password)
+            put("remember_me", rememberMe)
+            if (playerId.isNotBlank()) put("player_id", playerId)
+            val dev = deviceAccountId.ifBlank { accountId }
+            if (dev.isNotBlank()) put("device_account_id", dev)
+        })
+        if (!res.bool("ok")) {
+            return HubAuthResult(
+                ok = false,
+                error = res.str("error").ifEmpty { "Registration failed ($status)" },
+            )
+        }
+        val prof = parseAccountProfile(res["profile"] as? JsonObject)
+        return HubAuthResult(ok = true, token = res.str("token"), profile = prof)
+    }
+
+    suspend fun authLogin(
+        username: String,
+        password: String,
+        rememberMe: Boolean,
+        playerId: String = "",
+    ): HubAuthResult {
+        val (status, res) = postJsonWithStatus("/api/v1/auth/login", buildJsonObject {
+            put("username", username.trim())
+            put("password", password)
+            put("remember_me", rememberMe)
+            if (playerId.isNotBlank()) put("player_id", playerId)
+            val dev = deviceAccountId.ifBlank { accountId }
+            if (dev.isNotBlank()) put("device_account_id", dev)
+        })
+        if (!res.bool("ok")) {
+            return HubAuthResult(
+                ok = false,
+                error = res.str("error").ifEmpty { "Sign-in failed ($status)" },
+            )
+        }
+        val prof = parseAccountProfile(res["profile"] as? JsonObject)
+        return HubAuthResult(ok = true, token = res.str("token"), profile = prof)
+    }
+
+    suspend fun authMe(token: String = authToken, playerId: String = ""): HubAuthResult {
+        if (token.isBlank()) return HubAuthResult(ok = false, unauthorized = true, error = "Not signed in")
+        val (status, res) = postJsonWithStatus("/api/v1/auth/me", buildJsonObject {
+            put("token", token)
+            if (playerId.isNotBlank()) put("player_id", playerId)
+        })
+        if (status == 401) {
+            return HubAuthResult(ok = false, unauthorized = true, error = res.str("error").ifEmpty { "Session expired" })
+        }
+        if (!res.bool("ok")) {
+            return HubAuthResult(ok = false, error = res.str("error").ifEmpty { "Could not load profile" })
+        }
+        val prof = parseAccountProfile(res["profile"] as? JsonObject)
+        if (prof != null) {
+            authProfile = prof
+            authUsername = prof.account.username.ifBlank { prof.account.displayName }
+            authDiscordName = prof.account.discordUsername
+        }
+        return HubAuthResult(ok = true, token = token, profile = prof)
+    }
+
+    suspend fun authLogout(token: String = authToken): Boolean {
+        if (token.isBlank()) return true
+        return runCatching {
+            val res = postJson("/api/v1/auth/logout", buildJsonObject { put("token", token) })
+            res.bool("ok")
+        }.getOrDefault(false)
+    }
+
+    suspend fun discordAuthInit(
+        rememberMe: Boolean,
+        playerId: String = "",
+        linkToken: String = "",
+    ): HubDiscordInitResult {
+        val res = postJson("/api/v1/auth/discord/init", buildJsonObject {
+            put("remember_me", rememberMe)
+            if (playerId.isNotBlank()) put("player_id", playerId)
+            val dev = deviceAccountId.ifBlank { accountId }
+            if (dev.isNotBlank()) put("device_account_id", dev)
+            if (linkToken.isNotBlank()) put("link_token", linkToken)
+        })
+        val configured = res.bool("configured", false)
+        discordOAuthEnabled = configured
+        return HubDiscordInitResult(
+            ok = res.bool("ok"),
+            configured = configured,
+            state = res.str("state"),
+            authUrl = res.str("auth_url"),
+            error = res.str("error").ifEmpty { null },
+        )
+    }
+
+    suspend fun discordAuthPoll(state: String): HubDiscordPollResult {
+        val (_, res) = getJsonWithStatus("/api/v1/auth/discord/poll?state=$state")
+        val status = res.str("status", "ERROR")
+        val prof = parseAccountProfile(res["profile"] as? JsonObject)
+        return HubDiscordPollResult(
+            ok = res.bool("ok"),
+            status = status,
+            token = res.str("token"),
+            profile = prof,
+            error = res.str("error").ifEmpty { null },
+        )
     }
 }
 

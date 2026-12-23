@@ -95,7 +95,7 @@ class PokeDaisyApp : Application() {
         // SOUND > GAME VOLUME / MUTE GAME: every player of the game's sound reads it from here.
         GameVolume.load(prefs)
         AudioEffects.load(prefs)
-        com.pokedaisy.app.companion.OnlineHubClient.accountId = prefs.pokeflowerAccountId
+        com.pokedaisy.app.companion.OnlineHubClient.bindPrefs(prefs)
         // TOUCH CONTROLS > SKIN: Delta skins' PDF / PNG pictures.
         com.pokedaisy.app.companion.ui.SkinImages.decode = SkinBitmaps::decode
         com.pokedaisy.app.companion.data.onGameIdentified = { kind, how ->

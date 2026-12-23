@@ -71,5 +71,6 @@ object SharedStartup {
         LightCompanion.mode = LightCompanionMode.of(prefs.lightCompanion)
         LightCompanion.deviceWeak = prefs.lightCompanionMeasured || deviceWeak
         com.pokedaisy.app.companion.ui.CompanionTweaks.load { prefs.tweak(it) }
+        OnlineHubClient.bindPrefs(prefs)
     }
 }

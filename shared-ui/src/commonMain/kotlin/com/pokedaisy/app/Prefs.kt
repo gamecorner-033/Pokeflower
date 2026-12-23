@@ -79,6 +79,31 @@ class Prefs(
             return created
         }
 
+    /** Persistent PokeFlower Online Hub login & "Remember Me" session state (never stores plaintext passcode). */
+    var pokeflowerAuthRemember: Boolean
+        get() = p.getBoolean("pokeflower_auth_remember", true)
+        set(v) = p.edit().putBoolean("pokeflower_auth_remember", v).apply()
+    var pokeflowerAuthToken: String?
+        get() = p.getString("pokeflower_auth_token", null)
+        set(v) = p.edit().apply {
+            if (v.isNullOrBlank()) remove("pokeflower_auth_token") else putString("pokeflower_auth_token", v)
+        }.apply()
+    var pokeflowerAuthUsername: String?
+        get() = p.getString("pokeflower_auth_username", null)
+        set(v) = p.edit().apply {
+            if (v.isNullOrBlank()) remove("pokeflower_auth_username") else putString("pokeflower_auth_username", v)
+        }.apply()
+    var pokeflowerAuthAccountId: String?
+        get() = p.getString("pokeflower_auth_account_id", null)
+        set(v) = p.edit().apply {
+            if (v.isNullOrBlank()) remove("pokeflower_auth_account_id") else putString("pokeflower_auth_account_id", v)
+        }.apply()
+    var pokeflowerAuthDiscordName: String?
+        get() = p.getString("pokeflower_auth_discord_name", null)
+        set(v) = p.edit().apply {
+            if (v.isNullOrBlank()) remove("pokeflower_auth_discord_name") else putString("pokeflower_auth_discord_name", v)
+        }.apply()
+
     /** The library's order: a [LibrarySort] id (NAME, LAST PLAYED, DATE ADDED). */
     var librarySort: Int
         get() = p.getInt("library_sort", 0)   // LibrarySort.NAME

@@ -1,5 +1,7 @@
 package com.pokedaisy.app.companion.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -7,12 +9,15 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
 import com.pokedaisy.app.companion.BatteryStatus
 import com.pokedaisy.app.companion.data.SnapshotView
 import kotlinx.coroutines.delay
@@ -27,8 +32,13 @@ fun RunningGameStatusBar(gameName: String, snapshot: SnapshotView, clockText: (L
             delay(60_000L - now.mod(60_000L))
         }
     }
-    GameStatusBar(gameName, placeText(snapshot.location.mapSecName).takeIf { snapshot.connected },
-        snapshot.money.takeIf { snapshot.connected }, time)
+    GameStatusBar(
+        gameName,
+        placeText(snapshot.location.mapSecName).takeIf { snapshot.connected },
+        snapshot.money.takeIf { snapshot.connected },
+        time,
+        onlineCount = com.pokedaisy.app.companion.OnlineHubClient.liveOnlineCount,
+    )
 }
 
 /** Space for the strip above the game picture, including its frame and text shadow. */
@@ -52,6 +62,8 @@ fun GameStatusBar(
     battery: BatteryStatus? = null,
     /** In the title band's colours (HOME's: filled like SETTINGS' title, the user's call, 2026-11-29), not the white window's. */
     filled: Boolean = false,
+    /** Live global online trainer count; null omits the badge so existing screenshot tests render identically. */
+    onlineCount: Int? = null,
 ) {
     val m = rememberGbaTextMetrics(1f)
     val text = if (filled) OptionColors.headerText else OptionColors.titleText
@@ -82,6 +94,12 @@ fun GameStatusBar(
                 Spacer(Modifier.width(cell * 2))
                 GbaText(gameCaps(location), if (filled) text else OptionColors.label, if (filled) shadow else OptionColors.labelShadow, m)
             }
+        }
+        if (onlineCount != null) {
+            Spacer(Modifier.width(u * 8))
+            Box(Modifier.size(cell * 4).clip(CircleShape).background(Color(0xFF38C858)))
+            Spacer(Modifier.width(cell * 2))
+            StatusText("$onlineCount ON", m, filled)
         }
         if (money != null) {
             Spacer(Modifier.width(u * 10))

@@ -22,6 +22,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -53,6 +54,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -209,8 +211,10 @@ private fun CompanionScreenBody(
     // previous game's backdrop until something else happened to recompose.
     val gameFont = rememberGameFont(snapshot.game)
     // Experimental Overworld Multiplayer (PFO1) & Character Sprite state — hoisted so MP stays active across tabs
+    val owScope = rememberCoroutineScope()
     var owJoined by remember { mutableStateOf(false) }
     var owNearbyCount by remember { mutableStateOf(0) }
+    var owDisconnectNotice by remember { mutableStateOf<String?>(null) }
     var selectedSpriteTag by remember { mutableStateOf(0) }
     val owPlayerId = remember(snapshot.game, snapshot.trainerId, snapshot.trainerName) { OnlineHubClient.playerIdFor(snapshot) }
     val owGameId = remember(snapshot.game) { OnlineHubClient.gameIdFor(snapshot) }
@@ -230,6 +234,14 @@ private fun CompanionScreenBody(
             localSpriteOverride = { selectedSpriteTag },
             isEnabled = { owJoined },
             onStatus = { owNearbyCount = it },
+            onDisconnected = { reason ->
+                owJoined = false
+                owNearbyCount = 0
+                owDisconnectNotice = "Online Overworld disconnected ($reason). Game saved — resumed in single player."
+                owScope.launch {
+                    runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
+                }
+            },
         )
     }
 
@@ -1181,9 +1193,31 @@ private fun CompanionScreenBody(
                                 owJoined = owJoined,
                                 owNearbyCount = owNearbyCount,
                                 selectedSpriteTag = selectedSpriteTag,
-                                onToggleJoin = { owJoined = !owJoined },
+                                onToggleJoin = {
+                                    val joining = !owJoined
+                                    if (joining) {
+                                        owDisconnectNotice = null
+                                        owJoined = true
+                                        itemUse?.let { use ->
+                                            owScope.launch {
+                                                runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
+                                            }
+                                        }
+                                    } else {
+                                        owJoined = false
+                                        owNearbyCount = 0
+                                        itemUse?.let { use ->
+                                            owScope.launch {
+                                                runCatching { OnlineOverworldBridge.clearMailbox(use) }
+                                                runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
+                                            }
+                                        }
+                                    }
+                                },
                                 onSpriteSelected = { selectedSpriteTag = it },
                                 onOpenGuide = settings?.let { st -> { st.openUrl(AppLinks.GUIDE_URL) } },
+                                globalOnlineCount = OnlineHubClient.liveOnlineCount,
+                                owLastNotice = owDisconnectNotice,
                             )
                         } else if (tab == "ONLINE") {
                             OnlineScreen(
@@ -1191,6 +1225,7 @@ private fun CompanionScreenBody(
                                 itemUse = itemUse,
                                 onOpenWorld = { openTab("WORLD") },
                                 onOpenGuide = settings?.let { st -> { st.openUrl(AppLinks.GUIDE_URL) } },
+                                onOpenUrl = settings?.let { st -> { url -> st.openUrl(url) } },
                             )
                         } else if (tab == "STATES") {
                             // Same: its own OPTION-style windows over the backdrop.
@@ -1346,6 +1381,30 @@ private fun CompanionScreenBody(
             }
 
             // Unlocks and the like, over every tab.
+            owDisconnectNotice?.let { noticeText ->
+                val nm = rememberGbaTextMetrics(1f)
+                Row(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .fillMaxWidth()
+                        .background(OptionColors.rowSelected, androidx.compose.foundation.shape.RoundedCornerShape(nm.u * 4))
+                        .padding(horizontal = nm.u * 6, vertical = nm.u * 4),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(nm.u * 4),
+                ) {
+                    GbaText(
+                        noticeText,
+                        OptionColors.value,
+                        OptionColors.valueShadow,
+                        nm,
+                        Modifier.weight(1f),
+                        maxLines = 3,
+                    )
+                    OptionButton("OK", nm, emphasis = true, onClick = { owDisconnectNotice = null })
+                }
+            }
+
             AchievementPopupHost(
                 achievements, Modifier.padding(top = 12.dp), initial = initialPopup,
                 onOpen = { p ->

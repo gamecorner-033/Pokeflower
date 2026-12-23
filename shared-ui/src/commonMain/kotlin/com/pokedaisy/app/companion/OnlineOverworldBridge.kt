@@ -2,9 +2,14 @@ package com.pokedaisy.app.companion
 
 import com.pokedaisy.app.companion.data.HubGameId
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
+import kotlin.time.TimeSource
 
 private suspend fun ItemUse.readOwRam(addr: Long, len: Int): ByteArray? =
     suspendCancellableCoroutine { cont -> readOnlineRam(addr, len) { if (cont.isActive) cont.resume(it) } }
@@ -33,6 +38,10 @@ object OnlineOverworldBridge {
     private const val PFO_MAILBOX_SIZE = PFO_HEADER_SIZE + PFO_MAX_REMOTE * PFO_SLOT_SIZE // 288 B
 
     private const val POLL_INTERVAL_MS = 650L
+    private const val KEEPALIVE_INTERVAL_MS = 6_000L
+    private const val MAX_NET_ERRORS = 3
+    private const val MAX_RAM_ERRORS = 6
+    private const val MAX_SYNC_ERRORS = 4
 
     private fun putLe32(buf: ByteArray, off: Int, v: Long) {
         buf[off] = (v and 0xFF).toByte()
@@ -114,8 +123,10 @@ object OnlineOverworldBridge {
         localSpriteOverride: () -> Int = { 0 },
         isEnabled: () -> Boolean,
         onStatus: (sameMapCount: Int) -> Unit = {},
+        onDisconnected: (reason: String) -> Unit = {},
     ) {
         if (!itemUse.canOnlineBattle()) return
+        var disconnectedReason: String? = null
         try {
             // Initialize header so the ROM starts publishing local pose.
             val initHeader = ByteArray(PFO_HEADER_SIZE)
@@ -123,27 +134,57 @@ object OnlineOverworldBridge {
             initHeader[0x04] = PFO_VERSION.toByte()
             initHeader[0x05] = 1
             putLe16(initHeader, 0x14, localSpriteOverride().coerceIn(0, 4095))
-            itemUse.writeOwRam(PFO_MAILBOX_ADDR, initHeader)
+            if (!itemUse.writeOwRam(PFO_MAILBOX_ADDR, initHeader)) {
+                disconnectedReason = "Game bridge unavailable"
+                return
+            }
 
             var lastFrame = -1L
+            var hasSeenValidFrame = false
+            var consecutiveRamErrors = 0
+            var consecutiveNetErrors = 0
+            var consecutiveSyncErrors = 0
+            var consecutiveCoordErrors = 0
+            var lastNetCheckMark = TimeSource.Monotonic.markNow()
+
             while (isEnabled()) {
                 val hdr = itemUse.readOwRam(PFO_MAILBOX_ADDR, PFO_HEADER_SIZE)
                 if (hdr == null || hdr.size < PFO_HEADER_SIZE) {
+                    consecutiveRamErrors++
+                    if (consecutiveRamErrors >= MAX_RAM_ERRORS) {
+                        disconnectedReason = "Game bridge lost"
+                        return
+                    }
                     delay(POLL_INTERVAL_MS)
                     continue
                 }
+                consecutiveRamErrors = 0
+
+                val magicOk = getLe32(hdr, 0x00) == PFO_MAGIC
+                if (!magicOk && hasSeenValidFrame) {
+                    consecutiveSyncErrors++
+                    if (consecutiveSyncErrors >= MAX_SYNC_ERRORS) {
+                        disconnectedReason = "Overworld sync error"
+                        return
+                    }
+                }
+
                 val wantedTag = localSpriteOverride().coerceIn(0, 4095)
-                if (getLe32(hdr, 0x00) != PFO_MAGIC || (hdr[0x05].toInt() and 0xFF) == 0) {
+                if (!magicOk || (hdr[0x05].toInt() and 0xFF) == 0) {
                     val wake = ByteArray(6)
                     putLe32(wake, 0x00, PFO_MAGIC)
                     wake[0x04] = PFO_VERSION.toByte()
                     wake[0x05] = 1
-                    itemUse.writeOwRam(PFO_MAILBOX_ADDR, wake)
+                    if (!itemUse.writeOwRam(PFO_MAILBOX_ADDR, wake)) {
+                        consecutiveSyncErrors++
+                    }
                 }
                 if (getLe16(hdr, 0x14) != wantedTag) {
                     val tagBuf = ByteArray(2)
                     putLe16(tagBuf, 0, wantedTag)
-                    itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x14L, tagBuf)
+                    if (!itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x14L, tagBuf)) {
+                        consecutiveSyncErrors++
+                    }
                 }
 
                 val gender = hdr[0x07].toInt() and 1
@@ -154,27 +195,55 @@ object OnlineOverworldBridge {
                 val state = hdr[0x0F].toInt() and 0xFF
                 val frame = getLe32(hdr, 0x10)
 
-                if (frame != lastFrame && mapId > 0 && x > 0 && z > 0) {
+                val coordsCorrupt = mapId > 2000 || x > 4096 || z > 4096
+                if (coordsCorrupt) {
+                    consecutiveCoordErrors++
+                    if (consecutiveCoordErrors >= MAX_RAM_ERRORS) {
+                        disconnectedReason = "Overworld sync error"
+                        return
+                    }
+                } else {
+                    consecutiveCoordErrors = 0
+                }
+
+                if (frame != lastFrame && mapId in 1..2000 && x in 1..4096 && z in 1..4096) {
+                    hasSeenValidFrame = true
                     lastFrame = frame
-                    val remote = try {
-                        hub.overworldSync(
-                            playerId = playerId,
-                            trainerName = trainerName,
-                            gameId = gameId,
-                            mapId = mapId,
-                            x = x,
-                            z = z,
-                            facing = facing,
-                            state = state,
-                            gender = gender,
-                            spriteTag = wantedTag,
-                        )
+                    val syncRes = try {
+                        withContext(Dispatchers.IO) {
+                            hub.overworldSync(
+                                playerId = playerId,
+                                trainerName = trainerName,
+                                gameId = gameId,
+                                mapId = mapId,
+                                x = x,
+                                z = z,
+                                facing = facing,
+                                state = state,
+                                gender = gender,
+                                spriteTag = wantedTag,
+                            )
+                        }
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: Throwable) {
-                        emptyList()
+                    } catch (t: Throwable) {
+                        HubOverworldSyncResult(ok = false, players = emptyList(), error = t.message)
                     }
 
+                    if (!syncRes.ok) {
+                        consecutiveNetErrors++
+                        if (consecutiveNetErrors >= MAX_NET_ERRORS) {
+                            disconnectedReason = "Connection lost"
+                            return
+                        }
+                        delay(POLL_INTERVAL_MS)
+                        continue
+                    }
+
+                    consecutiveNetErrors = 0
+                    lastNetCheckMark = TimeSource.Monotonic.markNow()
+
+                    val remote = syncRes.players
                     val count = minOf(remote.size, PFO_MAX_REMOTE)
                     val slotsBuf = ByteArray(PFO_MAX_REMOTE * PFO_SLOT_SIZE)
                     for (i in 0 until count) {
@@ -195,16 +264,49 @@ object OnlineOverworldBridge {
                         }
                     }
 
-                    itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x06L, byteArrayOf(count.toByte()))
-                    itemUse.writeOwRam(PFO_MAILBOX_ADDR + PFO_HEADER_SIZE.toLong(), slotsBuf)
+                    val w1 = itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x06L, byteArrayOf(count.toByte()))
+                    val w2 = itemUse.writeOwRam(PFO_MAILBOX_ADDR + PFO_HEADER_SIZE.toLong(), slotsBuf)
+                    if (!w1 || !w2) {
+                        consecutiveSyncErrors++
+                    } else {
+                        consecutiveSyncErrors = 0
+                    }
                     onStatus(count)
+                } else if (lastNetCheckMark.elapsedNow().inWholeMilliseconds >= KEEPALIVE_INTERVAL_MS) {
+                    // Silent lightweight Hub reachability check while idle in menus/battle/cutscene
+                    val alive = try {
+                        withContext(Dispatchers.IO) { hub.health() }
+                        true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Throwable) {
+                        false
+                    }
+                    lastNetCheckMark = TimeSource.Monotonic.markNow()
+                    if (alive) {
+                        consecutiveNetErrors = 0
+                    } else {
+                        consecutiveNetErrors++
+                        if (consecutiveNetErrors >= MAX_NET_ERRORS) {
+                            disconnectedReason = "Connection lost"
+                            return
+                        }
+                    }
+                }
+
+                if (consecutiveSyncErrors >= MAX_SYNC_ERRORS) {
+                    disconnectedReason = "Overworld sync error"
+                    return
                 }
 
                 delay(POLL_INTERVAL_MS)
             }
         } finally {
-            clearMailbox(itemUse)
+            withContext(NonCancellable) {
+                runCatching { clearMailbox(itemUse) }
+            }
             onStatus(0)
+            disconnectedReason?.let(onDisconnected)
         }
     }
 }

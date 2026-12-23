@@ -142,6 +142,8 @@ fun WorldToolsScreen(
     onToggleJoin: () -> Unit,
     onSpriteSelected: (Int) -> Unit,
     onOpenGuide: (() -> Unit)? = null,
+    globalOnlineCount: Int? = null,
+    owLastNotice: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val m = rememberGbaTextMetrics()
@@ -360,13 +362,16 @@ fun WorldToolsScreen(
                 canBridge = canBridge,
                 owJoined = owJoined,
                 owNearbyCount = owNearbyCount,
+                globalOnlineCount = globalOnlineCount,
+                owLastNotice = owLastNotice,
                 selectedSpriteLabel = VERIFIED_PLAYER_SPRITES.firstOrNull { it.tag == selectedSpriteTag }?.label ?: "Default",
                 onToggleJoin = {
+                    val joining = !owJoined
                     onToggleJoin()
-                    notice = if (!owJoined) {
-                        "Joined Overworld Multiplayer! Stays active across tabs."
+                    notice = if (joining) {
+                        "Joining Overworld Multiplayer — auto-saving in-game..."
                     } else {
-                        "Left Overworld Multiplayer. Leaderboards remain online."
+                        "Left Overworld Multiplayer — auto-saving in-game..."
                     }
                 },
                 m = m,
@@ -594,12 +599,15 @@ private fun OverworldCoopPane(
     canBridge: Boolean,
     owJoined: Boolean,
     owNearbyCount: Int,
+    globalOnlineCount: Int?,
+    owLastNotice: String?,
     selectedSpriteLabel: String,
     onToggleJoin: () -> Unit,
     m: GbaTextMetrics,
     small: GbaTextMetrics,
     modifier: Modifier = Modifier,
 ) {
+    val globalLabel = globalOnlineCount?.let { "$it" } ?: "—"
     OptionListWindow(m, modifier) {
         Column(
             modifier = Modifier.fillMaxSize().padding(m.u * 5),
@@ -612,7 +620,7 @@ private fun OverworldCoopPane(
             ) {
                 GbaText("OVERWORLD MULTIPLAYER (EXP)", OptionColors.value, OptionColors.valueShadow, m)
                 GbaText(
-                    if (owJoined) "LIVE · $owNearbyCount NEARBY" else "NOT JOINED",
+                    if (owJoined) "GLOBAL: $globalLabel · NEARBY: $owNearbyCount" else "GLOBAL: $globalLabel · NOT JOINED",
                     if (owJoined) Color(0xFF7CFC00) else OptionColors.muted,
                     OptionColors.mutedShadow,
                     small,
@@ -625,6 +633,23 @@ private fun OverworldCoopPane(
                 small,
                 maxLines = 3,
             )
+            if (owJoined) {
+                GbaText(
+                    "Silent watchdog active — auto-saves on join, leave, or disconnect and resumes single player safely.",
+                    Color(0xFF9DE8B0),
+                    OptionColors.mutedShadow,
+                    small,
+                    maxLines = 2,
+                )
+            } else if (!owLastNotice.isNullOrBlank()) {
+                GbaText(
+                    owLastNotice,
+                    OptionColors.value,
+                    OptionColors.valueShadow,
+                    small,
+                    maxLines = 2,
+                )
+            }
             GbaText(
                 "Your Overworld Character: $selectedSpriteLabel (change anytime in the CHARACTER tab).",
                 OptionColors.label,

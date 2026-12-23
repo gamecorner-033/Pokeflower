@@ -217,6 +217,18 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
         }
     }
 
+    // Silent Remember Me session validation / profile tracker hydration once per launch
+    LaunchedEffect(OnlineHubClient.authToken, playerId) {
+        if (OnlineHubClient.authToken.isNotBlank() && OnlineHubClient.authProfile == null) {
+            val res = withContext(Dispatchers.IO) {
+                runCatching { OnlineHubClient.authMe(playerId = playerId) }.getOrNull()
+            }
+            if (res?.unauthorized == true) {
+                OnlineHubClient.signOutLocal()
+            }
+        }
+    }
+
     // Periodic lightweight heartbeat every 25s while playing (also flushes any pendingGymClears)
     LaunchedEffect(active, playerId) {
         if (!active || playerId.isEmpty()) return@LaunchedEffect
@@ -323,6 +335,7 @@ fun OnlineScreen(
     itemUse: ItemUse? = null,
     onOpenWorld: (() -> Unit)? = null,
     onOpenGuide: (() -> Unit)? = null,
+    onOpenUrl: ((String) -> Unit)? = null,
 ) {
     val m = rememberGbaTextMetrics()
     val small = rememberGbaTextMetrics(1f)
@@ -365,6 +378,7 @@ fun OnlineScreen(
     var loading by remember { mutableStateOf(false) }
     var detectedHgrRomVer by remember(myGameId) { mutableIntStateOf(-1) }
     var romBannerDismissed by remember(myGameId) { mutableStateOf(false) }
+    var showAccountSheet by remember { mutableStateOf(false) }
 
     // Detect HeartGold Reloaded ROM version from PFD1 mailbox so PokeFlower can recommend ROM updates
     LaunchedEffect(itemUse, myGameId) {
@@ -774,9 +788,36 @@ fun OnlineScreen(
     }
 
     // Controller B / BACK steps out of PC picker, Trainer profile, and GTS inbox before leaving the tab.
-    CompanionBackHandler(enabled = pcPickPurpose != null) { pcPickPurpose = null }
-    CompanionBackHandler(enabled = pcPickPurpose == null && openProfile != null) { openProfile = null }
-    CompanionBackHandler(enabled = pcPickPurpose == null && openProfile == null && showInbox) { showInbox = false }
+    CompanionBackHandler(enabled = showAccountSheet) { showAccountSheet = false }
+    CompanionBackHandler(enabled = !showAccountSheet && pcPickPurpose != null) { pcPickPurpose = null }
+    CompanionBackHandler(enabled = !showAccountSheet && pcPickPurpose == null && openProfile != null) { openProfile = null }
+    CompanionBackHandler(enabled = !showAccountSheet && pcPickPurpose == null && openProfile == null && showInbox) { showInbox = false }
+
+    if (showAccountSheet && openProfile == null && editingCardPlayer == null) {
+        AccountProfileSheet(
+            snapshot = snapshot,
+            playerId = playerId,
+            m = m,
+            small = small,
+            onOpenUrl = onOpenUrl,
+            onOpenTrainer = { targetPid ->
+                scope.launch {
+                    val prof = withContext(Dispatchers.IO) {
+                        runCatching { OnlineHubClient.fetchPlayerProfile(targetPid) }.getOrNull()
+                    }
+                    if (prof != null) {
+                        showAccountSheet = false
+                        openProfile = prof
+                    } else {
+                        showNotice("Could not load trainer card — try syncing first.")
+                    }
+                }
+            },
+            onBack = { showAccountSheet = false },
+            modifier = modifier,
+        )
+        return
+    }
 
     // Controller X / Y cycles Online Hub sub-tabs (LOBBY / GTS / TRADE / BOARD) without needing to scroll back up.
     CompanionKeyHandler(enabled = pcPickPurpose == null && openProfile == null) { key, repeat ->
@@ -879,12 +920,48 @@ fun OnlineScreen(
         val romLabel = if (!HubGameId.isGen5(myGameId) && detectedHgrRomVer >= latestRomVer) {
             " · v${OnlineDexNavBridge.formatRomVersion(detectedHgrRomVer)}"
         } else ""
-        val onlineStr = (health?.let { "${it.onlineCount} ONLINE" } ?: if (offlineError != null) "OFFLINE" else "...") + romLabel
+        val liveCount = health?.onlineCount ?: OnlineHubClient.liveOnlineCount
+        val onlineStr = (liveCount?.let { "$it ONLINE" } ?: if (offlineError != null) "OFFLINE" else "...") + romLabel
         OptionTitleWindow(
             title = "ONLINE HUB",
             m = m,
             trailing = onlineStr,
         )
+        Spacer(Modifier.height(m.u * 2))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(m.u * 2))
+                .background(OptionColors.rowSelected)
+                .padding(horizontal = m.u * 4, vertical = m.u * 2),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(m.u * 3),
+        ) {
+            if (OnlineHubClient.isSignedIn) {
+                val sum = OnlineHubClient.authProfile?.summary
+                val dcTag = if (OnlineHubClient.authDiscordName.isNotBlank()) " · Discord" else ""
+                val sumTag = if (sum != null) "  (${sum.totalBadges} Badges · ${sum.totalWins}W)" else ""
+                GbaText(
+                    "@${OnlineHubClient.authUsername}$dcTag$sumTag",
+                    OptionColors.label,
+                    OptionColors.labelShadow,
+                    small,
+                    Modifier.weight(1f),
+                    maxLines = 1,
+                )
+                OptionButton("PROFILE", small, emphasis = true, onClick = { showAccountSheet = true })
+            } else {
+                GbaText(
+                    "Guest Profile — sign in to link saves & track stats",
+                    OptionColors.muted,
+                    OptionColors.mutedShadow,
+                    small,
+                    Modifier.weight(1f),
+                    maxLines = 1,
+                )
+                OptionButton("LOGIN / PROFILE", small, emphasis = true, onClick = { showAccountSheet = true })
+            }
+        }
         if (!romBannerDismissed && !HubGameId.isGen5(myGameId) && detectedHgrRomVer >= 0 &&
             OnlineDexNavBridge.isRomUpdateRecommended(detectedHgrRomVer, latestRomVer)
         ) {
