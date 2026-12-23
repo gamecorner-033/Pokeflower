@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <cstring>
+#include "boundless.h"
 #include "data_gen.h"
 extern "C" {
 #include "pd_battle_numbers.h"
@@ -36,6 +37,16 @@ bool own_species(int id,int* a,int* b){
 const char* own_item(int id){return id>0?ds_item(id,running):nullptr;}
 const char* own_ability(int id){return id>0 && size_t(id)<abilities.size()?abilities[id].c_str():nullptr;}
 const struct pd_own_types TYPES{nullptr,0,nullptr,own_move,own_name,own_kind,own_species,own_item,own_ability};
+// Boundless Black 2's: the portable names with Fairy after them, and the chart its cart keeps.
+const char* const FAIRY_NAMES[DS_TYPE_FAIRY+1]={"Normal","Fighting","Flying","Poison","Ground","Rock","Bug","Ghost","Steel","???",
+  "Fire","Water","Grass","Electric","Psychic","Ice","Dragon","Dark","Fairy"};
+int fairy_pct(int atk,int def){
+  const auto* b=ds_boundless(running);
+  const auto cart=[](int type){return type==9 || type<0 || type>DS_TYPE_FAIRY?-1:type>9?type-1:type;};
+  const int a=cart(atk),d=cart(def);
+  return !b || a<0 || d<0?100:b->chart[a*18+d]*25;
+}
+const struct pd_own_types FAIRY_TYPES{FAIRY_NAMES,DS_TYPE_FAIRY+1,fairy_pct,own_move,own_name,own_kind,own_species,own_item,own_ability};
 bool own_effect(int id,int* number,int* hits,int* drain){
   const auto* m=ds_move_record(id);
   if(!m)return false;
@@ -131,7 +142,7 @@ struct Advisor {
   // The mean, over the defending types, of the best hit the moves have on each.
   float attacks(const std::vector<int>& moves)const{
     float sum=0;int n=0;
-    for(int def=0;def<=17;++def){
+    for(int def=0;def<pd_type_count(nullptr);++def){
       if(def==9)continue; // the portable chart's gap
       ++n;
       float best=0;
@@ -166,13 +177,16 @@ struct Advisor {
   }
 };
 const int* machine_moves(){
+  if(const auto* b=ds_boundless(running))return b->tmMoves.data();
   return ds_unova(running)?pd_ds_data::tmMovesBlack:running==DsGame::Johto?pd_ds_data::tmMovesHeartGold:pd_ds_data::tmMovesPlatinum;
 }
 int machine_count(){return ds_unova(running)?101:100;}
 int tm_count(){return ds_unova(running)?95:92;}
 bool hm(int id){
   const int* m=machine_moves();
-  return std::find(m+tm_count(),m+machine_count(),id)!=m+machine_count();
+  if(std::find(m+tm_count(),m+machine_count(),id)!=m+machine_count())return true;
+  const auto* b=ds_boundless(running);
+  return b && std::any_of(b->machines.begin(),b->machines.end(),[&](const auto& k){return k.hm && k.move==id;});
 }
 }
 
@@ -180,12 +194,12 @@ void ds_use_moves(DsGame game,std::vector<DsMoveRecord> r,std::vector<std::strin
   running=game;records=std::move(r);abilities=std::move(names);
   const bool on=!records.empty() && game!=DsGame::Unsupported && game!=DsGame::N3ds;
   if(!on){
-    if(pd_own_types==&TYPES)pd_own_types=nullptr;
+    if(pd_own_types==&TYPES || pd_own_types==&FAIRY_TYPES)pd_own_types=nullptr;
     if(pd_bn_rules==&rules)pd_bn_rules=nullptr;
     return;
   }
   rules.generation=ds_unova(game)?5:4;
-  pd_own_types=&TYPES;
+  pd_own_types=ds_boundless(game)?&FAIRY_TYPES:&TYPES;
   pd_bn_rules=&rules;
 }
 const DsMoveRecord* ds_move_record(int id){
@@ -237,6 +251,12 @@ std::vector<std::pair<std::string,int>> ds_bag_machines(const DsCompanion& s,con
     char label[8];
     std::snprintf(label,sizeof label,i<tms?"TM%02d":"HM%02d",i<tms?i+1:i-tms+1);
     out.push_back({label,machine_moves()[i]});
+  }
+  if(const auto* b=ds_boundless(running))for(const auto& m:b->machines){
+    if(!b->fits(m,mon.species) || std::none_of(s.bag.begin(),s.bag.end(),[&](const DsItem& it){return it.id==m.item;}))continue;
+    char label[16];
+    std::snprintf(label,sizeof label,m.hm?"HM%02d":"TM%02d",m.number);
+    out.push_back({label,m.move});
   }
   return out;
 }

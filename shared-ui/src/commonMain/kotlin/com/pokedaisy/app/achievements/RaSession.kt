@@ -144,6 +144,8 @@ class RaSession(
     @Volatile private var shinyOddsActive = false
     @Volatile private var expShareActive = false
     @Volatile private var alwaysCatchActive = false
+    /** MIRAGE ISLAND is in (MirageIsland.kt): the island's catch and items any day, so achievements idle the same way. */
+    @Volatile private var mirageIslandActive = false
     /** FLIGHT AREA is ANYWHERE and the player took off with it (companion.data.FlightArea): flying past the story could
      * reach a set's places early, so paused the same way until it's VISITED again. */
     @Volatile private var flightActive = false
@@ -372,7 +374,7 @@ class RaSession(
             resumeProgress?.let { native.raDeserializeProgress(it) }
             resumeProgress = null
         }
-        if (achievementsIdle(cheatsActive || flightActive || expShareActive || alwaysCatchActive || levelUpActive || otherVersionActive, shinyOddsActive, coopBattle, wildPinActive)) native.raIdle() else native.raDoFrame()
+        if (achievementsIdle(cheatsActive || flightActive || expShareActive || alwaysCatchActive || mirageIslandActive || levelUpActive || otherVersionActive, shinyOddsActive, coopBattle, wildPinActive)) native.raIdle() else native.raDoFrame()
         gameFrames++
         // Debug builds: what rc_client sees, every ~10 s of emulated time.
         if (debug && ++debugFrames >= 600) {
@@ -418,10 +420,25 @@ class RaSession(
         alwaysCatchActive = active
         _state.update { it.copy(alwaysCatchPaused = active) }
         if (!ready || !coreAttached) return
-        if ((_state.value.game?.total ?: 0) > 0) emitPopup(
-            if (active) AchievementPopup(AchievementPopup.Kind.NOTICE, tr("ALWAYS CATCH") + ": " + tr("ON"), tr("Achievements are paused while ALWAYS CATCH is on."))
-            else AchievementPopup(AchievementPopup.Kind.NOTICE, tr("ALWAYS CATCH") + ": " + tr("OFF"), tr("Achievements are back on.")))
+        if ((_state.value.game?.total ?: 0) > 0) emitPopup(alwaysCatchPopup(active))
     }
+
+    private fun alwaysCatchPopup(active: Boolean) =
+        if (active) AchievementPopup(AchievementPopup.Kind.NOTICE, tr("ALWAYS CATCH") + ": " + tr("ON"), tr("Achievements are paused while ALWAYS CATCH is on."))
+        else AchievementPopup(AchievementPopup.Kind.NOTICE, tr("ALWAYS CATCH") + ": " + tr("OFF"), tr("Achievements are back on."))
+
+    /** MIRAGE ISLAND in: achievements idle, like ALWAYS CATCH ([setAlwaysCatchActive]). */
+    fun setMirageIslandActive(active: Boolean) {
+        if (active == mirageIslandActive) return
+        mirageIslandActive = active
+        _state.update { it.copy(mirageIslandPaused = active) }
+        if (!ready || !coreAttached) return
+        if ((_state.value.game?.total ?: 0) > 0) emitPopup(mirageIslandPopup(active))
+    }
+
+    private fun mirageIslandPopup(active: Boolean) =
+        if (active) AchievementPopup(AchievementPopup.Kind.NOTICE, tr("MIRAGE ISLAND") + ": " + tr("ON"), tr("Achievements are paused while MIRAGE ISLAND is on."))
+        else AchievementPopup(AchievementPopup.Kind.NOTICE, tr("MIRAGE ISLAND") + ": " + tr("OFF"), tr("Achievements are back on."))
 
     private fun expSharePopup(active: Boolean) =
         if (active) AchievementPopup(AchievementPopup.Kind.NOTICE, tr("EXP SHARE") + ": " + tr("ON"), tr("Achievements are paused while EXP SHARE is on."))
@@ -637,9 +654,12 @@ class RaSession(
                             tr("{0} OF {1} UNLOCKED · SOFTCORE", unlocked, achievements), badgeUrl,
                         ),
                     )
-                    // The game started with cheats on: say why nothing will unlock.
+                    // The game started with something on that pauses them: say why nothing will unlock.
                     if (cheatsActive) emitPopup(cheatsPopup(true))
                     if (shinyOddsActive) emitPopup(shinyOddsPopup(true))
+                    if (expShareActive) emitPopup(expSharePopup(true))
+                    if (alwaysCatchActive) emitPopup(alwaysCatchPopup(true))
+                    if (mirageIslandActive) emitPopup(mirageIslandPopup(true))
                     if (flightActive) emitPopup(flightPopup(true))
                     if (wildPinActive) emitPopup(wildPinPopup(true))
                     if (otherVersionActive) emitPopup(otherVersionPopup(true))

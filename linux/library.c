@@ -6,6 +6,7 @@
 #include "shared_save.h"
 #include "pc_json.h"
 #include "screenscraper.h"
+#include "usrcheat.h"
 
 // Names and paths are cut to their buffers on purpose.
 #pragma GCC diagnostic ignored "-Wformat-truncation"
@@ -59,6 +60,7 @@
 #ifdef PD_RETROACHIEVEMENTS
 #include "ra.h"
 #endif
+#include "pd_save_gb.h"
 #include "pd_sha1.h"
 #include "pd_style.h"
 #include "pd_tr.h"
@@ -128,13 +130,14 @@ static int menuHalf; // the game's menu in two columns (a short screen): the fir
 // A seasonal theme's window opened: its one-time "a limited theme is here" notice (once a season, kept in library.txt).
 static bool seasonalAsk;
 static int seasonalTheme;
-static char seasonalShown[24];
+static char seasonalShown[48]; // the last few seasons' keys, newest first ("20277,20266"): two windows can overlap
 static char importSrc[PATH_MAX];
 static int importGame;
 /* SEND A BUG REPORT's question (bug_report.h): asked from SETTINGS, or by itself after a crash ([bugAskCrash]). */
 enum { ASK_NONE, ASK_BUG, ASK_CRASH, ASK_SS }; // ... or SCREENSCRAPER's choices for a signed-in account
 static int bugAsk;
 #define bugAskCrash (bugAsk == ASK_CRASH)
+static int bugTyping; // the report's words being typed in RENAME's field (bug_note_open): 1, 2 for a crash's
 /* CRASH REPORTS: asked after a crash, sent without asking, or never mentioned. */
 enum { CRASH_ASK, CRASH_ALWAYS, CRASH_OFF };
 static int crashReports;
@@ -471,7 +474,9 @@ static void link_draw(struct pd_canvas *c) {
             "Put them in your ROMs folder, then come back.", "Player 1 first, then player 2, and so on", false, b, 2);
 }
 
-/* COLLECTION: every Pokémon this host can read, from each GBA, Gen 4 and Gen 5 save's party and boxes. */
+static bool is_gb(const struct game *g) { return g->console == C_GB || g->console == C_GBC; }
+
+/* COLLECTION: every Pokémon this host can read, from each Game Boy, GBA, Gen 4 and Gen 5 save's party and boxes. */
 struct collection_mon {
   char game[42], name[28], where[10];
   int level;
@@ -583,6 +588,69 @@ static void collection_gba(const struct game *g, const char *sav) {
   free(save);
 }
 
+/* A Game Boy cart's bytes and SHA-1, out of its .zip too: what the save tools need of it. NULL = not read; free() it. */
+#define GB_ROM_MAX (4 * 1024 * 1024)
+struct gb_rom { uint8_t *bytes; long at, len, max; };
+static bool gb_rom_take(void *user, const void *data, size_t n) {
+  struct gb_rom *r = user;
+  long from = r->at < 0 ? -r->at : 0; // what's before the part wanted
+  r->at += (long)n;
+  if (from >= (long)n)
+    return true;
+  long k = (long)n - from;
+  if (k > r->max - r->len)
+    k = r->max - r->len;
+  memcpy(r->bytes + r->len, (const uint8_t *)data + from, (size_t)k);
+  r->len += k;
+  return r->len < r->max;
+}
+static uint8_t *gb_rom_read(const char *path, long *len, char sha1[41]) {
+  struct gb_rom r = {malloc(GB_ROM_MAX), 0, 0, GB_ROM_MAX};
+  if (!r.bytes)
+    return NULL;
+  rom_read(path, gb_rom_take, &r);
+  struct pd_sha1 h;
+  pd_sha1_init(&h);
+  pd_sha1_update(&h, r.bytes, (size_t)r.len);
+  pd_sha1_hex(&h, sha1);
+  *len = r.len;
+  if (r.len > 0)
+    return r.bytes;
+  free(r.bytes);
+  return NULL;
+}
+
+static void collection_gb(const struct game *g, const char *sav) {
+  if (g->sha1Known && !pd_gbs_known(g->sha1))
+    return;
+  uint8_t bytes[PD_GBS_SIZE + 0x1000];
+  FILE *f = fopen(sav, "rb");
+  size_t n = f ? fread(bytes, 1, sizeof bytes, f) : 0;
+  if (f)
+    fclose(f);
+  char sha1[41];
+  long romLen = 0;
+  uint8_t *rom = n ? gb_rom_read(g->path, &romLen, sha1) : NULL;
+  struct pd_gbs_cart *cart = calloc(1, sizeof *cart);
+  struct pd_gbs *save = calloc(1, sizeof *save);
+  if (rom && cart && save && pd_gbs_cart_read(cart, sha1, rom, (size_t)romLen) && !pd_gbs_parse(save, cart, bytes, n)) {
+    for (int i = 0; i < PD_GBS_PARTY + pd_gbs_boxes(save) * PD_GBS_BOX_SLOTS; i++) {
+      int k = i - PD_GBS_PARTY;
+      struct pd_gbm m;
+      if (!pd_gbs_mon(save, k < 0 ? PD_AT_PARTY(i) : PD_AT_BOX(k / PD_GBS_BOX_SLOTS, k % PD_GBS_BOX_SLOTS), &m) || pd_gbm_egg(cart, &m) || pd_gbm_bad(cart, &m))
+        continue;
+      char name[48], where[16] = "PARTY";
+      pd_gbm_nickname(cart, &m, name, sizeof name);
+      if (k >= 0)
+        snprintf(where, sizeof where, "BOX %d", k / PD_GBS_BOX_SLOTS + 1);
+      collection_add(g->title, name, pd_gbm_level(cart, &m), pd_gbm_shiny(cart, &m), where);
+    }
+  }
+  free(save);
+  free(cart);
+  free(rom);
+}
+
 /* Every game's save, wherever the game plays with it, then the DS saves in the folder that no game here goes with. */
 static void collection_open(void) {
   collCount = 0;
@@ -591,7 +659,7 @@ static void collection_open(void) {
   for (int gi = 0; gi < gameCount; gi++) {
     const struct game *g = &games[gi];
     char sav[PATH_MAX * 2];
-    if ((g->console != C_GBA && g->console != C_DS) || !save_path(g, sav, sizeof sav))
+    if ((g->console != C_GBA && g->console != C_DS && !is_gb(g)) || !save_path(g, sav, sizeof sav))
       continue;
     uint64_t key = 1469598103934665603ull;
     for (const char *k = sav; *k; k++)
@@ -605,6 +673,8 @@ static void collection_open(void) {
       seen[seenCount++] = key;
     if (g->console == C_GBA && !g->hack) // a hack's save is its own layout: read as retail's it would be someone else's Pokémon
       collection_gba(g, sav);
+    else if (is_gb(g))
+      collection_gb(g, sav);
     else if (g->console == C_DS)
       collection_ds(sav, g->title);
   }
@@ -667,7 +737,7 @@ static void collection_draw(struct pd_canvas *c) {
   const struct tool_button b[2] = {{ORDERS[collOrder], 1, false, false}, {"SHINY ONLY", 2, collShiny, false}};
   tool_page(c, "POKéMON IN YOUR SAVES", right, collShownCount, collection_row,
             collCount ? "No shiny Pokémon in your saves." : "None of your games has a save with Pokémon yet.",
-            collCount ? NULL : "Play a game and save, then come back. GBA, Gen 4 and Gen 5 saves are read.", NULL, false, b, 2);
+            collCount ? NULL : "Play a game and save, then come back. Game Boy, GBA, Gen 4 and Gen 5 saves are read.", NULL, false, b, 2);
 }
 
 /* ---- TOOLS: the 3DS library's SAVE EDITOR and TRADE SAVES, drawn as a page of this window ----
@@ -687,6 +757,12 @@ static const char *file_name_of(const char *path) {
 
 static long tool_read_rom(void *ctx, const char *file, long offset, void *buf, long len) {
   (void)ctx;
+  const char *dot = strrchr(file, '.');
+  if (dot && !strcasecmp(dot, ".zip")) { // a Game Boy cart in one
+    struct gb_rom r = {buf, -offset, 0, len};
+    rom_read(file, gb_rom_take, &r);
+    return r.len;
+  }
   FILE *f = fopen(file, "rb");
   if (!f)
     return -1;
@@ -1724,7 +1800,16 @@ static void tool_fill_game(struct pd_library_game *out, const struct game *g) {
   out->size = g->size;
   out->hack = g->hack;
   out->named = true;
-  if (g->console == C_GBA) {
+  if (is_gb(g)) {
+    // Which cart it is goes by its SHA-1 alone: worked out here if the list hasn't got to it yet.
+    if (g->sha1Known)
+      snprintf(out->sha1, sizeof out->sha1, "%s", g->sha1);
+    else {
+      long len;
+      free(gb_rom_read(g->path, &len, out->sha1));
+    }
+    out->hack = !pd_gbs_known(out->sha1);
+  } else if (g->console == C_GBA) {
     // The editor needs the game code (BPRE, BPEE, ...). It isn't read while the library only lists games.
     FILE *f = fopen(g->path, "rb");
     if (f) {
@@ -1765,7 +1850,7 @@ static void tools_open(int page) {
   toolLib.pickRow = toolLib.picked = -1;
   for (int i = 0; i < gameCount && toolLib.count < PD_LIBRARY_MAX; i++) {
     char path[PATH_MAX * 2];
-    if ((games[i].console != C_GBA && games[i].console != C_DS) || !save_path(&games[i], path, sizeof path))
+    if ((games[i].console != C_GBA && games[i].console != C_DS && !is_gb(&games[i])) || !save_path(&games[i], path, sizeof path))
       continue; // only a game with a save has anything to open
     tool_fill_game(&toolLib.games[toolLib.count], &games[i]);
     toolLib.list.items[toolLib.count] = toolLib.count;
@@ -2462,6 +2547,33 @@ static void state_load(void) {
     fclose(f);
 }
 
+static bool seasonal_was_shown(int key) {
+  for (const char *p = seasonalShown; *p; p += strspn(p, ",")) {
+    char *end;
+    if (strtol(p, &end, 10) == key)
+      return true;
+    if (end == p)
+      break;
+    p = end;
+  }
+  return false;
+}
+
+static void seasonal_mark_shown(int key) {
+  if (!key || seasonal_was_shown(key))
+    return;
+  char before[sizeof seasonalShown];
+  snprintf(before, sizeof before, "%s", seasonalShown);
+  snprintf(seasonalShown, sizeof seasonalShown, before[0] ? "%d,%.30s" : "%d%s", key, before);
+  // Only whole keys are kept: a cut one could read as another season's.
+  int commas = 0;
+  for (char *p = seasonalShown; *p; p++)
+    if (*p == ',' && ++commas == 4) {
+      *p = 0;
+      break;
+    }
+}
+
 // Once a season: the first time its window opens, offer its limited theme. The key is kept in library.txt so the notice is
 // not repeated until the next window (Android's seasonal announcement, desktop's own copy).
 static void seasonal_check(void) {
@@ -2473,9 +2585,7 @@ static void seasonal_check(void) {
     if (!t->seasonal || !pd_theme_available(t, now) || settings.theme == t->id)
       continue;
     const int key = pd_theme_season_key(t, now);
-    char shown[24];
-    snprintf(shown, sizeof shown, "%d", key);
-    if (key && strcmp(seasonalShown, shown)) {
+    if (key && !seasonal_was_shown(key)) {
       seasonalAsk = true;
       seasonalTheme = t->id;
       menuCursor = 0;
@@ -3861,6 +3971,7 @@ void library_close(void) {
   // A closed library starts fresh if a host opens it again: no page or overlay left from the last one.
   toolNow = TOOL_NONE;
   toolTyping = false;
+  bugTyping = 0;
   ds_close_saves();
   dsStage = DS_OFF;
   menuOpen = closeAsk = importAsk = seasonalAsk = cheatsOpen = cheatFormOpen = renameOpen = restoreOpen = packOpen = false;
@@ -4346,6 +4457,24 @@ static void setting_step_of(int row, int dir) {
 
 static void setting_step(int i, int dir) { setting_step_of(setting_at(i), dir); }
 
+/* SEND A BUG REPORT's words: after YES, RENAME's field asks what went wrong (1, 2 after a crash); Enter sends the
+ * report with them (or none: the field may stay empty), Esc sends nothing. Players sent report after empty report. */
+static void bug_note_open(bool crash) {
+  bugTyping = crash ? 2 : 1;
+  renameText[0] = 0;
+  renameOpen = true;
+}
+static void bug_note_typed(bool keep) {
+  const bool crash = bugTyping == 2;
+  bugTyping = 0;
+  renameOpen = false;
+  if (keep) {
+    pd_bug_send_note(crash, renameText);
+    say_for("Sending the bug report...", 60000);
+  }
+  memset(renameText, 0, sizeof renameText);
+}
+
 /* The question's rows, and what each does: a bug report (YES / NO), one after a crash, or a ScreenScraper account's. */
 static int ask_rows(const char *rows[3]) {
   if (bugAsk == ASK_SS) {
@@ -4381,7 +4510,9 @@ static void ask_choose(int i) { // -1: B, or a click beside it
     return;
   }
   const bool crash = asked == ASK_CRASH;
-  if (i == 0 || (crash && i == 1)) {
+  if (i == 0) {
+    bug_note_open(crash);
+  } else if (crash && i == 1) {
     pd_bug_send(crash);
     say_for("Sending the bug report...", 60000);
   }
@@ -4708,7 +4839,7 @@ static bool import_write(const char *src, int gi) {
 /* ---- CHEATS (the game's menu > CHEATS): the app's own .cheats file for this ROM, in the same
  * <saves>/pokedaisy/cheats/<CRC32>.cheats the core reads. The codes are listed and flipped here, and ADD / EDIT
  * write the file back, so armGBA and the mGBA GBA core both pick the change up on the next game start. ---- */
-#define CHEAT_MAX 64
+#define CHEAT_MAX 256 // an imported database brings dozens; a file the app wrote may hold more than 64, and a save writes back only what was read
 #define CHEAT_NAME 64
 #define CHEAT_CODE 2048
 struct cheat_entry {
@@ -4717,6 +4848,11 @@ struct cheat_entry {
 };
 static struct cheat_entry cheats[CHEAT_MAX];
 static int cheatCount, cheatCursor, cheatScroll;
+// IMPORT FILE, the list's last row: a DS game's cheat database (usrcheat.dat) where this computer has a file window.
+// cheatCursor runs from -1 (ALL CHEATS) to cheats_rows() - 1.
+static bool cheatImport;
+static int cheatGame;
+static int cheats_rows(void) { return cheatCount + (cheatImport ? 1 : 0); }
 static bool cheatFormEdit;
 static char cheatFormName[CHEAT_NAME], cheatFormCode[CHEAT_CODE], cheatPath[PATH_MAX];
 static int cheatFormField;
@@ -4837,6 +4973,9 @@ static bool cheats_save(void) {
 
 static void cheats_open(int gi) {
   cheats_load(gi);
+  cheatGame = gi;
+  cheatImport = games[gi].console == C_DS && strlen(games[gi].code) == 4 && host && host->pickAny && host->hasPickers &&
+                host->hasPickers();
   cheatsOpen = true;
   cheatFormOpen = false;
   cheatCursor = cheatCount ? 0 : -1; // no codes yet: the cursor starts on the master switch
@@ -4903,6 +5042,70 @@ static void cheatsFormCancel(void) {
 #else
   SDL_StopTextInput();
 #endif
+}
+
+struct cheat_import {
+  int added, duplicates, full;
+};
+static bool cheat_take(void *ctx, const char *name, const char *code) {
+  struct cheat_import *r = ctx;
+  for (int i = 0; i < cheatCount; i++)
+    if (!strcmp(cheats[i].code, code)) {
+      r->duplicates++;
+      return true;
+    }
+  if (cheatCount >= CHEAT_MAX) {
+    r->full++;
+    return true;
+  }
+  struct cheat_entry *e = &cheats[cheatCount++];
+  memset(e, 0, sizeof *e);
+  snprintf(e->name, sizeof e->name, "%s", name);
+  snprintf(e->code, sizeof e->code, "%s", code);
+  e->on = false; // they start OFF, as the app's
+  r->added++;
+  return true;
+}
+
+/* IMPORT FILE: this game's codes from a usrcheat.dat (GitLab #18: on Windows codes could only be typed in). The whole
+ * database is read (DeadSkullzJr's, every game's, is ~40 MB), as the app does. */
+static void cheats_import(void) {
+  if (!cheatImport || cheatGame < 0 || cheatGame >= gameCount)
+    return;
+  const char *path = host->pickAny(pd_tr("IMPORT FILE"), LIB_PICK_CHEATS, NULL);
+  if (!path || !*path)
+    return;
+  FILE *f = fopen(path, "rb");
+  long size = -1;
+  if (f && !fseek(f, 0, SEEK_END))
+    size = ftell(f), rewind(f);
+  uint8_t *db = size > 0 && size <= (96L << 20) ? malloc((size_t)size) : NULL;
+  bool ok = db && fread(db, 1, (size_t)size, f) == (size_t)size;
+  if (f)
+    fclose(f);
+  struct cheat_import r = {0};
+  int n = ok ? pd_usrcheat_read(db, (size_t)size, games[cheatGame].code, CHEAT_CODE, cheat_take, &r) : -1;
+  free(db);
+  if (n < 0) {
+    say("CAN'T READ THAT FILE");
+    return;
+  }
+  if (!n) {
+    say("NO CHEATS FOUND");
+    return;
+  }
+  if (!r.added) {
+    say(r.full ? "No room for more cheats" : "NO CHEATS ADDED");
+    return;
+  }
+  if (!cheats_save()) {
+    say("Couldn't write the cheat file");
+    return;
+  }
+  char num[16], text[96];
+  snprintf(num, sizeof num, "%d", r.added);
+  PD_TRF1(text, "{0} CHEATS ADDED", num);
+  say_for(text, 3500);
 }
 
 static void cheats_remove(void) {
@@ -5221,6 +5424,10 @@ static void rename_done(bool keep) {
     ss_typed(keep);
     return;
   }
+  if (bugTyping) {
+    bug_note_typed(keep);
+    return;
+  }
   renameOpen = false;
   if (!keep || renameGame < 0 || renameGame >= gameCount)
     return;
@@ -5371,7 +5578,7 @@ static void seasonal_finish(bool wear) {
   const time_t now = time(NULL);
   for (int i = 0; i < pd_theme_count; i++) {
     if (pd_themes[i].id != seasonalTheme) continue;
-    snprintf(seasonalShown, sizeof seasonalShown, "%d", pd_theme_season_key(&pd_themes[i], now));
+    seasonal_mark_shown(pd_theme_season_key(&pd_themes[i], now));
     if (wear) {
       const struct pd_theme *old = pd_theme_current(&settings);
       if (old && !old->seasonal) settings.themeBefore = old->id;
@@ -5431,18 +5638,25 @@ void library_keys(unsigned down) {
     return;
   }
   if (cheatsOpen) {
+    // From ALL CHEATS (-1) to IMPORT FILE: up stopped at the first code, so the master switch was out of reach, and A
+    // on it (the cursor's place with no codes) flipped a code before the list's start.
     if (down & LIB_UP) {
-      if (cheatCursor > 0)
+      if (cheatCursor > -1)
         cheatCursor--;
     }
     if (down & LIB_DOWN) {
-      if (cheatCursor + 1 < cheatCount)
+      if (cheatCursor + 1 < cheats_rows())
         cheatCursor++;
     }
-    if (down & LIB_A && cheatCursor < cheatCount) {
-      cheats[cheatCursor].on = !cheats[cheatCursor].on;
-      if (!cheats_save())
-        say("Couldn't write the cheat file");
+    if (down & LIB_A) {
+      if (cheatCursor < 0)
+        settings.cheats = !settings.cheats, look_save();
+      else if (cheatCursor < cheatCount) {
+        cheats[cheatCursor].on = !cheats[cheatCursor].on;
+        if (!cheats_save())
+          say("Couldn't write the cheat file");
+      } else
+        cheats_import();
     }
     if (down & LIB_X)
       cheats_begin_edit();
@@ -5851,7 +6065,7 @@ static void ring(struct pd_canvas *c, int x, int y, int w, int h) {
   pd_fill(c, x + w - 3, y + h - 3, 2, 2, FOCUS_RING);
 }
 
-/* The PokéDaisy page (the app's DaisyBackdrop, still): soft blobs and a dot grid; kept per size and light / dark. */
+/* The PokeDaisy page (the app's DaisyBackdrop, still): soft blobs and a dot grid; kept per size and light / dark. */
 static uint32_t *pagePx;
 static int pageW, pageH, pageDark = -1;
 static void backdrop(struct pd_canvas *c) {
@@ -6424,7 +6638,7 @@ static int toolsTotal;
 static void draw_tools(struct pd_canvas *c) {
   static const char *const BLURBS[TOOL_COUNT] = {
       "Party, PC boxes, bag, money and the Pokédex.", "Trade Pokémon between two of your saves.",
-      "Pick a .bps, then its ROM, then where the patched copy goes.", "Every Pokémon across your GBA, Gen 4 and Gen 5 saves.",
+      "Pick a .bps, then its ROM, then where the patched copy goes.", "Every Pokémon across your Game Boy, GBA and DS saves.",
       "Move GBA Pokémon into a Gen 4 save.", "Move Gen 4 Pokémon into a Gen 5 save.",
       "Play two to four GBA games linked by a cable."};
   const struct pd_art *art[TOOL_COUNT] = {&LIB_ICON_EDIT, &LIB_ICON_TRADE, &LIB_ICON_GAMES, &LIB_ICON_SETTINGS,
@@ -6474,7 +6688,7 @@ void library_draw(struct pd_canvas *c) {
   contentX = x;
   contentW = w;
   if (page == P_GAMES) {
-    draw_header(c, x, w, "POKéDAISY", true, false);
+    draw_header(c, x, w, "POKEDAISY", true, false);
     int py = M + HEADER_H + GAP;
     draw_pills(c, x, py, w);
     contentY = py + PILL_H + GAP;
@@ -6616,7 +6830,7 @@ void library_draw_second(struct pd_canvas *c, struct lib_cover *coverOut, bool *
   }
   int cy = c->h / 2 - 22;
   lib_draw_logo_24(c, (c->w - 24) / 2, cy - 10);
-  const char *brand = "POKéDAISY";
+  const char *brand = "POKEDAISY";
   pd_text(c, (c->w - pd_text_width(brand)) / 2, cy + 20, brand, PD_VALUE, PD_VALUE_SHADOW);
   if (host && host->version && host->version[0]) {
     char ver[48];
@@ -6924,17 +7138,22 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
     int visible = (h - (top - y) - footer - 8) / rowH;
     if (visible < 1) visible = 1;
     if (cheatCursor < -1) cheatCursor = -1;
-    if (cheatCursor >= cheatCount) cheatCursor = cheatCount - 1;
+    if (cheatCursor >= cheats_rows()) cheatCursor = cheats_rows() - 1;
     int line = cheatCursor + 1; // the master switch is line 0
     if (line * rowH < cheatScroll) cheatScroll = line * rowH;
     if (line * rowH + rowH > cheatScroll + visible * rowH) cheatScroll = line * rowH + rowH - visible * rowH;
     if (cheatScroll < 0) cheatScroll = 0;
     for (int i = 0; i < visible; i++) {
       int n = i + cheatScroll / rowH;
-      if (n > cheatCount) break;
+      if (n > cheats_rows()) break;
       int ry = top + i * rowH;
       bool cur = n - 1 == cheatCursor;
       if (cur) pd_fill(c, x + f + 2, ry, w - 2 * f - 4, rowH - 2, PD_ROW_SELECTED);
+      if (n - 1 == cheatCount) { // IMPORT FILE
+        pd_text_fit(c, x + f + 10, pd_text_y(ry, rowH - 2), w - 2 * f - 80, pd_tr("IMPORT FILE"), PD_VALUE, PD_VALUE_SHADOW);
+        hit_add(x + f + 2, ry, w - 2 * f - 4, rowH - 2, LIB_HIT_CHEAT, n - 1);
+        continue;
+      }
       const char *label = n == 0 ? "ALL CHEATS" : (cheats[n - 1].name[0] ? cheats[n - 1].name : "CHEAT");
       bool on = n == 0 ? settings.cheats : cheats[n - 1].on;
       pd_text_fit(c, x + f + 10, pd_text_y(ry, rowH - 2), w - 2 * f - 80, label, PD_LABEL, PD_LABEL_SHADOW);
@@ -6942,7 +7161,7 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
       hit_add(x + f + 2, ry, w - 2 * f - 4, rowH - 2, LIB_HIT_CHEAT, n - 1);
     }
     if (!cheatCount)
-      pd_text_fit(c, x + f + 10, top + rowH + 12, w - 2 * f - 20, "No cheats yet. Y adds a code.", PD_LABEL, PD_LABEL_SHADOW);
+      pd_text_fit(c, x + f + 10, top + (cheatImport ? 2 : 1) * rowH + 12, w - 2 * f - 20, "No cheats yet. Y adds a code.", PD_LABEL, PD_LABEL_SHADOW);
     pd_text(c, x + f + 10, y + h - f - 38, "A ON/OFF   X EDIT   Y ADD", PD_LABEL, PD_LABEL_SHADOW);
     pd_text(c, x + f + 10, y + h - f - 20, "SELECT REMOVE   B DONE", PD_LABEL, PD_LABEL_SHADOW);
   }
@@ -7045,7 +7264,7 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
   }
   if (renameOpen) {
     int w = c->w * 3 / 4 < 360 ? c->w * 3 / 4 : 360, h = 116, x = (c->w - w) / 2, y = (c->h - h) / 2;
-    const int f = window(c, x, y, w, h, pd_tr(ssTyping == 1 ? "SCREENSCRAPER USERNAME" : ssTyping ? "SCREENSCRAPER PASSWORD" : toolTyping ? toolTypeHint : "RENAME"), NULL, 0, -1);
+    const int f = window(c, x, y, w, h, pd_tr(ssTyping == 1 ? "SCREENSCRAPER USERNAME" : ssTyping ? "SCREENSCRAPER PASSWORD" : bugTyping ? "WHAT WENT WRONG?" : toolTyping ? toolTypeHint : "RENAME"), NULL, 0, -1);
     int fx = x + f + 8, fw = w - 2 * f - 16, fy = y + f + 32;
     pd_round_rect(c, fx, fy, fw, 20, 3, PD_ROW_SELECTED);
     char shown_[100];
@@ -7064,9 +7283,11 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
 #else
     if (ssTyping)
       pd_text_fit(c, fx, y + h - f - 38, fw, pd_tr("Your free account from screenscraper.fr"), PD_LABEL, PD_LABEL_SHADOW);
-    else if (!toolTyping)
+    else if (!toolTyping && !bugTyping)
       pd_text_fit(c, fx, y + h - f - 38, fw, pd_tr("EMPTY: THE GAME'S OWN NAME"), PD_LABEL, PD_LABEL_SHADOW);
-    pd_text_fit(c, fx, y + h - f - 20, fw, pd_tr(ssTyping == 1 ? "ENTER NEXT   ESC CANCEL" : ssTyping ? "ENTER SIGN IN   ESC CANCEL" : "ENTER SAVE   ESC CANCEL"), PD_LABEL, PD_LABEL_SHADOW);
+    pd_text_fit(c, fx, y + h - f - 20, fw,
+                pd_tr(ssTyping == 1 ? "ENTER NEXT   ESC CANCEL" : ssTyping ? "ENTER SIGN IN   ESC CANCEL" : bugTyping ? "ENTER SEND   ESC CANCEL" : "ENTER SAVE   ESC CANCEL"),
+                PD_LABEL, PD_LABEL_SHADOW);
 #endif
   }
   if (licensesOpen)
@@ -7090,7 +7311,7 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
     const char *rows[2] = {"YES", "NO"};
     int w = 240, h = 2 * 6 + 24 + 2 * 24 + 4;
     int x = (c->w - w) / 2, y = (c->h - h) / 2;
-    int f = window(c, x, y, w, h, pd_tr("CLOSE POKéDAISY?"), rows, 2, menuCursor);
+    int f = window(c, x, y, w, h, pd_tr("CLOSE POKEDAISY?"), rows, 2, menuCursor);
     for (int i = 0; i < 2; i++)
       hit_add(x + f + 2, y + f + 4 + 24 + i * 24, w - 2 * f - 4, 22, LIB_HIT_CLOSE, i);
   }
@@ -7134,7 +7355,7 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
   }
   if (bugAsk) {
     // After a crash: what happened, then the choice; from SETTINGS: the question alone. NO / NOT NOW leaves it be.
-    const char *title = pd_tr(bugAsk == ASK_SS ? "SCREENSCRAPER" : bugAskCrash ? "POKéDAISY CLOSED UNEXPECTEDLY" : "SEND A BUG REPORT?");
+    const char *title = pd_tr(bugAsk == ASK_SS ? "SCREENSCRAPER" : bugAskCrash ? "POKEDAISY CLOSED UNEXPECTEDLY" : "SEND A BUG REPORT?");
     const char *rows[3];
     const int n = ask_rows(rows);
     int w = pd_text_width(title) + 48;
@@ -7377,17 +7598,18 @@ void library_pointer(int x, int y, bool click, int wheel) {
         cheatCursor = h->arg;
         if (cheatCursor < 0)
           settings.cheats = !settings.cheats, look_save();
-        else {
+        else if (cheatCursor < cheatCount) {
           cheats[cheatCursor].on = !cheats[cheatCursor].on;
           if (!cheats_save())
             say("Couldn't write the cheat file");
-        }
+        } else
+          cheats_import();
       }
       return;
     }
     if (wheel) {
       int line = cheatCursor + 1; // the master switch is the first
-      cursor_wheel(&line, wheel, cheatCount + 1);
+      cursor_wheel(&line, wheel, cheats_rows() + 1);
       cheatCursor = line - 1;
     }
     return;

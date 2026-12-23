@@ -287,7 +287,7 @@ fun GuideScreen(source: GuideSource, ui: GuideUiState, snapshot: SnapshotView, m
                         pages.map { tr(it.title) }, pages.indexOf(page), m, outside = true, fill = height, focusable = true,
                         textScale = 1.25f,
                     ) { i -> pages.getOrNull(i)?.let { ui.page = it.title } }
-                    content(Modifier.fillMaxHeight().weight(1f))
+                    androidx.compose.runtime.CompositionLocalProvider(LocalTabsBeside provides true) { content(Modifier.fillMaxHeight().weight(1f)) }
                 }
             }
         }
@@ -364,7 +364,7 @@ fun GuideNotice(verified: Boolean, onAccept: () -> Unit, onBack: () -> Unit, mod
                         verticalArrangement = Arrangement.spacedBy(u * 6),
                     ) {
                     GbaText(
-                        if (kitAuthor != null) tr("This guide was written by {0}, who made this game's kit, not by PokéDaisy. It can get details wrong or leave things out.", kitAuthor)
+                        if (kitAuthor != null) tr("This guide was written by {0}, who made this game's kit, not by PokeDaisy. It can get details wrong or leave things out.", kitAuthor)
                         else tr("This guide was written with the help of AI, from the game's own data. It can still get details wrong or leave things out - double-check anything that matters before relying on it.") +
                             if (verified) "" else " " + tr("This game's guide hasn't been checked in-game yet."),
                         OptionColors.label, OptionColors.labelShadow, m, maxLines = Int.MAX_VALUE,
@@ -514,7 +514,7 @@ private fun herePage(
     }
     val methods = if (!hasWild) emptyList() else enc?.let {
         listOf(
-            tk("GRASS / CAVE") to it.grass, tk("SAND") to it.sand, tk("SURFING") to it.water, tk("DIVING") to it.dive, tk("ROCK SMASH") to it.rockSmash,
+            tk("GRASS / CAVE") to it.grass, tk("SAND") to it.sand, tk("SURFING") to it.water, tk("DIVING") to it.dive, tk(it.rockSmashHeading) to it.rockSmash,
             tk("OLD ROD") to it.oldRod, tk("GOOD ROD") to it.goodRod, tk("SUPER ROD") to it.superRod,
             tk("HEADBUTT") to it.headbutt, tk("HEADBUTT (RARE TREES)") to it.headbuttRare,
         ).filter { (_, l) -> l.isNotEmpty() }
@@ -822,7 +822,7 @@ private fun evolutionsPage(ways: Map<Int, List<EvoWay>>, count: Int, party: List
             hint = evos.takeIf { it.isNotEmpty() }?.map { it.kind }?.distinct()?.joinToString(" / "),
         )
     }
-    val partySpecies = party.filter { !it.isEgg && it.species in 1 until count }.map { it.species }.distinct()
+    val partySpecies = party.filter { !it.isEgg }.map { com.pokedaisy.app.companion.data.baseSpeciesOf(it.species) }.filter { it in 1 until count }.distinct()
     val special = ways.keys.sorted().filter { s -> ways.getValue(s).any { !it.plain } }
     return GuidePage(
         EVOLUTIONS,

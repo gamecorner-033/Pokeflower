@@ -23,6 +23,7 @@ static const struct kind KINDS[] = {
     [LIB_PICK_SAVE] = {"Save files", {"sav", "dsv", "srm"}},  [LIB_PICK_PICTURE] = {"PNG pictures", {"png"}},
     [LIB_PICK_ZIP] = {"Zip files", {"zip"}},                  [LIB_PICK_BPS] = {"BPS patches", {"bps"}},
     [LIB_PICK_ROM] = {"ROMs", {"gba", "gb", "gbc", "nds"}},   [LIB_PICK_FOLDER] = {"", {0}},
+    [LIB_PICK_CHEATS] = {"Cheat databases", {"dat"}},
 };
 
 /* POCKET_PICK=PATH (tests): that's what the player picked. */
