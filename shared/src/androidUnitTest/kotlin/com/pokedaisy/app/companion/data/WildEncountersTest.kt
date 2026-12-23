@@ -33,10 +33,12 @@ class WildEncountersTest {
         "Pokemon - Smaragd-Edition (Germany).gba" to 0x02038C00L,
         "Pokemon Glazed (v9.2.0).gba" to 0x02038C00L,
         "Pokemon Emerald Kaizo (v2.0).gba" to 0x02038C00L,
+        "Pokemon RiverTeal (2026-12-07).gba" to 0x02038C00L,
         // Emerald Legacy: its own agbcc build of Emerald's code (its ELF's sWildEncountersDisabled).
         "Pokemon Emerald Legacy (v1.1.4).gba" to 0x02038D8CL,
         "Pokemon Gaia (v3.2).gba" to 0x020386DCL,
         "Pokemon Ultra Violet (v1.22).gba" to 0x020386DCL,
+        "Pokemon FireRed Reignited (v2.19.5).gba" to 0x02038818L,
         "Pokemon Celia's Stupid Romhack (v1.1.4).gba" to 0x020388D8L,
         "Pokemon Unbound (v2.1.1.1).gba" to 0x020386DCL,
         "Pokemon Unbound (v2.1.1.1) (Spanish v1.25).gba" to 0x020386DCL,
@@ -77,6 +79,12 @@ class WildEncountersTest {
         // MELTING MILE with tall grass's behaviour 60 times, met nothing with the byte set and four battles without.
         "Pokemon Wishes of Tomorrow (v1.3.2).gba" to 0x02037B20L,
         "Pokemon Wishes of Tomorrow (v1.3.0).gba" to 0x02037B20L,
+        // Light and Shadow (expansion 1.15.2): set, ~3,800 frames of pacing in Route 101's grass met nothing; left alone, the
+        // same walk met a battle in its first steps.
+        "Pokemon Light and Shadow (v2.0.4).gba" to 0x02037818L,
+        // Wild Indigo (expansion 1.16.0): set, 3,900 frames of pacing in grass met nothing from it (a roaming Pokémon that walked
+        // into the player still did); left alone, the same walk met a battle in its first steps.
+        "Pokemon Wild Indigo (v1.0.2).gba" to 0x02037648L,
         // Dreamstone Mysteries (expansion 1.11.2): checked headless - set, 160 steps in ROUTE 1's grass met nothing; left
         // alone, a PIDOVE came. Rolled by the field read since EXPAND's row (ROM_FEATURES' note 22).
         "Pokemon Dreamstone Mysteries.gba" to 0x02037F88L,

@@ -561,6 +561,9 @@ object Gen1Art {
 
     private val BALL_GAMES = setOf(GameKind.RED, GameKind.BLUE, GameKind.YELLOW, GameKind.GREEN_JP)
 
+    /** The tables of the cart with this whole-file SHA-1, or null. */
+    fun tablesFor(sha1: String): Gen1ArtTables? = GAMES.firstOrNull { it.sha1 == sha1 }
+
     /** Writes [rom]'s art into [dir] if it's a known Gen 1 cart (once per [VERSION]); returns the paths written. */
     fun extractTo(rom: ByteArray, dir: Path): List<String> {
         // A cart RANDOMIZE made (GbRandomizer) has its original's art: only species and moves in its tables moved.

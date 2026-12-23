@@ -60,7 +60,7 @@ data class ThemeSpec(
     val id: Int,
     /** The theme's name, English (a [tk] key, translated where it's drawn). */
     val label: String,
-    /** The hue (0-360) the windows' greys take; null = FireRed's OPTION greys as they are (POKéDAISY). */
+    /** The hue (0-360) the windows' greys take; null = FireRed's OPTION greys as they are (POKEDAISY). */
     val hue: Float? = null,
     /** How much of [hue] the greys take, 0..1 (mid-greys most, the lightest and darkest less). */
     val wash: Float = 0f,
@@ -100,7 +100,7 @@ data class ThemeSpec(
  */
 enum class TabLook { DEFAULT, NAV }
 
-/** [ThemeSpec.id] of the PokéDaisy theme, the default: FireRed's OPTION windows over the website's backdrop. */
+/** [ThemeSpec.id] of the PokeDaisy theme, the default: FireRed's OPTION windows over the website's backdrop. */
 const val DAISY_THEME_ID = 8
 
 /** The default theme is on (its look is the OPTION screen's own, untinted). */
@@ -112,7 +112,7 @@ fun themeById(id: Int): ThemeSpec = (APP_THEMES + SEASONAL_THEMES + CustomLook.t
 /** The default and the themes that are always there. Ids 0-7 were the old game-named themes (FireRed, LeafGreen,
  * Emerald, Ruby, Sapphire, Platinum, HeartGold, SoulSilver): Prefs reads them as the default now, so never reuse them. */
 val APP_THEMES = listOf(
-    ThemeSpec(DAISY_THEME_ID, "POKéDAISY"),
+    ThemeSpec(DAISY_THEME_ID, "POKEDAISY", page = Color(0xFFF0F5FF)),
     ThemeSpec(
         20, tk("CHERRY"), hue = 345f, wash = 0.5f,
         value = Color(0xFFC8143C), valueNight = Color(0xFFFF6A88),
@@ -368,6 +368,12 @@ object AppColors {
         // Pokémon Brown's own (with Prism's Gas, Sound and Tri): WOOD, WIND, ABNORMAL - ours; its BIRD as Flying.
         "Wood" to Color(0xFF8C7A3C), "Wind" to Color(0xFF8CC8B0), "Abnormal" to Color(0xFFB0689C),
         "Bird" to Color(0xFFA890F0),
+        // Pokémon Light and Shadow's own, ours: each near the usual type it took over from.
+        "Beast" to Color(0xFFB08868), "Air" to Color(0xFF90B0E8), "Blight" to Color(0xFF9850A0), "Earth" to Color(0xFFC8A850),
+        "Metal" to Color(0xFFA8A8C0), "Sylvan" to Color(0xFF60B058), "Magic" to Color(0xFFF070A8), "Light" to Color(0xFFE8C860),
+        "Stellar" to Color(0xFF60B0B8),
+        // Pokémon Fire of Sky's own.
+        "Shadow" to Color(0xFF584878),
     )
 
     /** By the game's own type name: title-cased ("Fire"), or Gen 1's capitals ("FIRE", and its unused BIRD as Flying). */
@@ -553,8 +559,8 @@ private val FIRERED_BACKDROP = intArrayOf(0xFF4AADA5.toInt(), 0xFF398C8C.toInt()
 private fun backdropColors(game: GameKind): IntArray? = when (game) {
     GameKind.EMERALD_ROGUE -> intArrayOf(0xFF080029.toInt(), 0xFF100042.toInt(), 0xFF080029.toInt())
     GameKind.GAIA -> intArrayOf(0xFF63BD7B.toInt(), 0xFF529C6B.toInt(), 0xFF42845A.toInt())
-    // Glazed's and Quetzal's party menus have the same olive stripes.
-    GameKind.TMT2, GameKind.GLAZED, GameKind.QUETZAL -> intArrayOf(0xFFCED67B.toInt(), 0xFFB5B55A.toInt(), 0xFF8C9C29.toInt())
+    // Glazed's, Quetzal's and Light and Shadow's party menus have the same olive stripes.
+    GameKind.TMT2, GameKind.GLAZED, GameKind.QUETZAL, GameKind.LIGHT_AND_SHADOW -> intArrayOf(0xFFCED67B.toInt(), 0xFFB5B55A.toInt(), 0xFF8C9C29.toInt())
     GameKind.EMERALD_SEAGLASS -> IntArray(3) { 0xFF4A4A63.toInt() }
     GameKind.LAZARUS -> IntArray(3) { 0xFFFFFFFF.toInt() }
     // Imperium's party grid: grey / near-black rows.
@@ -564,6 +570,10 @@ private fun backdropColors(game: GameKind): IntArray? = when (game) {
     GameKind.ROWE -> IntArray(3) { 0xFF292929.toInt() }
     // Pokémon Monomyth's party menu: orange behind its slots (its dots left out).
     GameKind.MONOMYTH -> IntArray(3) { 0xFFFFBD52.toInt() }
+    // Fire of Sky's party screen: brown checks.
+    GameKind.FIRE_OF_SKY -> intArrayOf(0xFF5A4A4A.toInt(), 0xFF4A3942.toInt(), 0xFF312929.toInt())
+    // Wild Indigo's party screen: a night sky (its stars left out).
+    GameKind.WILD_INDIGO -> intArrayOf(0xFF081021.toInt(), 0xFF081021.toInt(), 0xFF212142.toInt())
     // Super Mariomon's party menu: flat brown behind its wood-plank slots.
     GameKind.MARIOMON -> IntArray(3) { 0xFF845A4A.toInt() }
     // SoulGold's party list: light-blue stripes, a deeper blue edge.

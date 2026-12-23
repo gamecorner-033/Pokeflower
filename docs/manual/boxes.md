@@ -41,7 +41,7 @@ When your party already has six, `WITHDRAW` asks which of them to swap it with i
 
 You can also put a party Pokémon into a box from its own summary on the PARTY tab, with [DEPOSIT](party.md#deposit-into-a-pc-box).
 
-Back on the box, you see the move: each Pokémon flashes white, shrinks to a spark, and flies over to the other side before it appears in its new place. Then a message under the two pictures says what happened. Tap `OK`, or anywhere, to close it; a tap before the end skips straight to the message. With `LIGHT COMPANION` on, the message shows straight away.
+Back on the box, you see the move: each Pokémon flashes white, shrinks to a spark, and flies over to the other side before it appears in its new place. Then a message under the two pictures says what happened. Tap `OK`, or anywhere, to close it; a tap before the end skips straight to the message. Going to another tab closes it too. With `LIGHT COMPANION` on, the message shows straight away.
 
 In the Game Boy Advance games, a few things the game itself wouldn't allow are refused:
 
@@ -63,7 +63,7 @@ In the games where the boxes can move Pokémon (not Gold, Silver or Crystal), a 
 `BOXES` isn't in the tab bar by default. You can open it two ways:
 
 - **From MORE**: tap `MORE`, left of the gear, then `BOXES`.
-- **Put it in the tab bar**: open `SETTINGS` > `TAB BAR` and set `BOXES` to `SHOWN`. The bar holds up to five tabs next to the gear, so you may need to hide another one first.
+- **Put it in the tab bar**: open `SETTINGS` > `TAB BAR` and set `BOXES` to `SHOWN`. The bar holds up to six tabs next to the gear, so you may need to hide another one first.
 
 ## Games with BOXES
 

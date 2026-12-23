@@ -238,7 +238,7 @@ static void game_top(struct pd_library* l, struct pd_canvas* c) {
     lib_page_backdrop(c);
     // The title window: the logo, the game's name, its tags.
     if (!g) {
-        lib_top_title(c, -1, pd_tr("POKéDAISY"), NULL);
+        lib_top_title(c, -1, pd_tr("POKEDAISY"), NULL);
         int lf = pd_list_box(c, TOP_M, TOP_BODY_Y, TOP_W - 2 * TOP_M, 96);
         pd_text(c, TOP_M + lf + 8, TOP_BODY_Y + lf + 8, l->count ? pd_tr("No games in this view.") : pd_tr("No games yet."), PD_LABEL, PD_LABEL_SHADOW);
         if (!l->count) {
@@ -341,7 +341,7 @@ static void game_top(struct pd_library* l, struct pd_canvas* c) {
 static void settings_top(struct pd_library* l, struct pd_canvas* c) {
     pd_look_apply(NULL, l->settings);
     lib_page_backdrop(c);
-    lib_top_title(c, -1, pd_tr("POKéDAISY"), l->host ? l->host->version : NULL);
+    lib_top_title(c, -1, pd_tr("POKEDAISY"), l->host ? l->host->version : NULL);
     int bh = TOP_BODY_END - TOP_BODY_Y;
     pd_title_box(c, TOP_M, TOP_BODY_Y, 160, bh, PD_TITLE_FILL);
     ui_art_at(c, &PD_LOGO, TOP_M + (160 - 96) / 2, TOP_BODY_Y + (bh - 96) / 2, 3);
@@ -355,6 +355,7 @@ static void settings_top(struct pd_library* l, struct pd_canvas* c) {
     static const char* const HELP[][2] = {
         { "LAYOUT", "The games as a LIST of rows, or a GRID of tiles." },
         { "SORT", "By NAME, or the last one played first." },
+        { "PATCH A ROM", "A .bps patch from the ROMs folder made into a game. The ROM it's for stays as it is." },
         { "THEME", "The colours of every window, here and in the companion." },
         { "DARK MODE", "Darker windows and backdrops." },
         { "VIEW", "How the game is drawn on the top screen: its own picture at a size, or EXPAND's map past its edges." },
@@ -370,6 +371,7 @@ static void settings_top(struct pd_library* l, struct pd_canvas* c) {
         { "HUD", "The party and minimap over the overworld." },
         { "FLY STYLE", "SCENIC flies over the map, CLASSIC is the game's." },
         { "LANGUAGE", "The menus' language. AUTO follows the game, else the console's." },
+        { "SETTINGS FILE", "EXPORT keeps every setting, each game's own and your cheats in one file in the PokeDaisy folder. Pick one to put it back." },
         { "VERSION", "This build of PokeDaisy." },
         { "DEV LINK", "Where the dev tools reach this 3DS." },
     };

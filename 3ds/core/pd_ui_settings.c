@@ -148,10 +148,10 @@ static const struct { int row; const char* keys; } GAME_ROWS[] = {
     { SETTING_FF_MUSIC, "ffmusic ffsteady" }, { SETTING_REWIND, "rewind" }, { SETTING_ASPECT, "aspect" },
     { SETTING_VIEW, "aspect" }, { SETTING_ZOOM, "zoom" }, { SETTING_AUTO_ZOOM, "autozoom" },
     { SETTING_AUTO_ZOOM_TEXT, "aztext" }, { SETTING_AUTO_ZOOM_MENU, "azmenu" }, { SETTING_AUTO_ZOOM_BATTLE, "azbattle" },
-    { SETTING_AUTO_ZOOM_OTHER, "azother" }, { SETTING_EXPAND_MENUS, "expandmenus" }, { SETTING_FILTER, "lcd" },
+    { SETTING_AUTO_ZOOM_OTHER, "azother" }, { SETTING_EXPAND_MENUS, "expandmenus" }, { SETTING_LOOK_AROUND, "lookaround" }, { SETTING_FILTER, "lcd" },
     { SETTING_WILD, "wildoff" }, { SETTING_AUTO_RUN, "autorun" }, { SETTING_RUN_INDOORS, "runindoors" },
     { SETTING_REUSABLE_TMS, "reusabletms" }, { SETTING_INSTANT_TEXT, "instanttext" }, { SETTING_AUTO_REFILL, "autorefill" },
-    { SETTING_LOW_HP_BEEP, "lowhpbeep" }, { SETTING_FIELD_POISON, "fieldpoison" }, { SETTING_SHINY_ALERT, "shinyalert" },
+    { SETTING_LOW_HP_BEEP, "lowhpbeep" }, { SETTING_FIELD_POISON, "fieldpoison" }, { SETTING_SHINY_ALERT, "shinyalert" }, { SETTING_UNCAUGHT_ALERT, "uncaughtalert" },
     { SETTING_NO_HMS, "nohms" }, { SETTING_EXP_SHARE, "expshare" }, { SETTING_LEVEL_CAP, "levelcap" },
     { SETTING_SHINY_ODDS, "shinyodds" }, { SETTING_BOSS_RETRY, "bossretry" }, { SETTING_HEAL_PARTY, "healparty" },
     { SETTING_RUNNING_SHOES, "runningshoes" }, { SETTING_HIDE_BATTLE_MENU, "hidebattlemenu" },
@@ -205,7 +205,7 @@ static void settings_outline(struct pd_canvas* c, int x, int y, int w, int h) {
     pd_fill(c, x + w - 2, y, 2, h, PD_VALUE);
 }
 
-// SHINY ODDS' value: NORMAL (the game's own), else "1 IN 4096" .. "1 IN 128" (the app's shinyOddsLabel).
+// SHINY ODDS' value: NORMAL (the game's own), else "1 IN 4096" .. "1 IN 1" (the app's shinyOddsLabel).
 static const char* shiny_odds_label(int i) {
     static char labels[PD_SHINY_ODDS_CHOICES][32];
     if (i <= 0 || i >= PD_SHINY_ODDS_CHOICES) return pd_tr("NORMAL");
@@ -262,6 +262,8 @@ static void expand_menus_row(struct pd_ui* ui, struct pd_canvas* c, int x, int* 
                              const struct pd_settings* st, const struct pd_host_info* host) {
     if (host && host->expandMenusSupported)
         setting(ui, c, x, y, w, SETTING_EXPAND_MENUS, "EXPAND MENUS", st->expandMenus ? "ON" : "OFF");
+    if (host && host->lookAroundSupported)
+        setting(ui, c, x, y, w, SETTING_LOOK_AROUND, "LOOK AROUND", st->lookAround ? "ON" : "OFF");
 }
 
 // SIDE BARS, under the screen's rows (the app's GAME SCREEN group): what's beside a game that doesn't fill the screen.
@@ -524,6 +526,7 @@ static void compact_rows(struct pd_ui* ui, struct pd_canvas* c, int ix, int* yp,
     const bool lookGroup = host && host->hasFontType && host->hasCoreRows;
     if (host && host->hasCoreRows && !lookGroup) setting(ui, c, ix, yp, iw, SETTING_DARK, "DARK MODE", st->darkMode ? "ON" : "OFF");
     if (host && host->hasPerf) setting(ui, c, ix, yp, iw, SETTING_PERF, "FPS / CPU", st->showPerf ? "ON" : "OFF");
+    if (host && host->hasSpeedChip) setting(ui, c, ix, yp, iw, SETTING_SPEED_CHIP, "SPEED ON SCREEN", st->speedChip ? "ON" : "OFF");
     if (lookGroup) {
         pendingGroup = "LOOK";
         setting(ui, c, ix, yp, iw, SETTING_DARK, "DARK MODE", st->darkMode ? "ON" : "OFF");
@@ -672,8 +675,8 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
                         pd_fill(c, ix + 2, cy - 2, 1, 5, PD_VALUE);
                         pd_fill(c, ix, cy, 5, 1, PD_VALUE);
                     }
-                    // A host-owned list's rows: a tap is the row (its info rows take none).
-                    if (i >= infoCount) ui_add_hit(ui, ix - 4, ry, iw + 8, ROW_H, HIT_OPTION + (i - infoCount));
+                    // A host-owned list's rows: a tap is the row (its info rows take none), a drag from one scrolls the list.
+                    if (i >= infoCount) ui_add_scroll_hit(ui, ix - 4, ry, iw + 8, ROW_H, HIT_OPTION + (i - infoCount));
                 }
             }
             if (!row->heading) parity++;
@@ -810,8 +813,9 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             else muted_row(c, ix, &y, iw, "REUSABLE TMS", host->tmsSupported == 2 ? "ON" : "N/A");
             if (host->textSupported) setting(ui, c, ix, &y, iw, SETTING_INSTANT_TEXT, "INSTANT TEXT", st->instantText ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "INSTANT TEXT", "N/A");
-            // The desktop cores' extra GAMEPLAY rows. A host without the feature leaves them out (the 3DS page).
-            if (host->hasCoreRows) {
+            // The helpers' rows: the desktop cores', and the 3DS's and the Vita's own (pd_helpers.h). A host without them
+            // leaves them out; one without a single row's feature for any game, that row (the hidden battle menu, TURBO).
+            if (host->hasCoreRows || host->hasHelperRows) {
                 if (host->repelRefillSupported) setting(ui, c, ix, &y, iw, SETTING_AUTO_REFILL, "AUTO REFILL", st->autoRefill ? "ON" : "OFF");
                 else muted_row(c, ix, &y, iw, "AUTO REFILL", "N/A");
                 if (host->lowHpBeepSupported) setting(ui, c, ix, &y, iw, SETTING_LOW_HP_BEEP, "LOW HP BEEP", st->lowHpBeep ? "ON" : "OFF");
@@ -823,6 +827,9 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
                     setting(ui, c, ix, &y, iw, SETTING_SHINY_ALERT, "SHINY ALERT", buf);
                 } else
                     muted_row(c, ix, &y, iw, "SHINY ALERT", "N/A");
+                if (host->uncaughtAlertSupported)
+                    setting(ui, c, ix, &y, iw, SETTING_UNCAUGHT_ALERT, "UNCAUGHT ALERT", st->uncaughtAlert ? "ON" : "OFF");
+                else muted_row(c, ix, &y, iw, "UNCAUGHT ALERT", "N/A");
                 if (host->noHmsSupported) setting(ui, c, ix, &y, iw, SETTING_NO_HMS, "NO HMS NEEDED", st->noHms ? "ON" : "OFF");
                 else muted_row(c, ix, &y, iw, "NO HMS NEEDED", "N/A");
                 if (host->expShareSupported) setting(ui, c, ix, &y, iw, SETTING_EXP_SHARE, "EXP SHARE", st->expShare ? "ON" : "OFF");
@@ -856,13 +863,13 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
                 if (host->healPartySupported) setting(ui, c, ix, &y, iw, SETTING_HEAL_PARTY, "HEAL THE PARTY", st->healParty ? "ON" : "OFF");
                 else muted_row(c, ix, &y, iw, "HEAL THE PARTY", "N/A");
                 if (host->runningShoesSupported) setting(ui, c, ix, &y, iw, SETTING_RUNNING_SHOES, "RUNNING SHOES", st->runningShoes ? "ON" : "OFF");
-                else muted_row(c, ix, &y, iw, "RUNNING SHOES", "N/A");
+                else if (host->hasCoreRows) muted_row(c, ix, &y, iw, "RUNNING SHOES", "N/A");
                 if (host->hideBattleMenuSupported) setting(ui, c, ix, &y, iw, SETTING_HIDE_BATTLE_MENU, "HIDE BATTLE MENU", st->hideBattleMenu ? "ON" : "OFF");
-                else muted_row(c, ix, &y, iw, "HIDE BATTLE MENU", "N/A");
+                else if (host->hasCoreRows) muted_row(c, ix, &y, iw, "HIDE BATTLE MENU", "N/A");
                 if (host->turboASupported) setting(ui, c, ix, &y, iw, SETTING_TURBO_A, "TURBO A", st->turboA ? "ON" : "OFF");
-                else muted_row(c, ix, &y, iw, "TURBO A", "N/A");
+                else if (host->hasCoreRows) muted_row(c, ix, &y, iw, "TURBO A", "N/A");
                 if (host->turboBSupported) setting(ui, c, ix, &y, iw, SETTING_TURBO_B, "TURBO B", st->turboB ? "ON" : "OFF");
-                else muted_row(c, ix, &y, iw, "TURBO B", "N/A");
+                else if (host->hasCoreRows) muted_row(c, ix, &y, iw, "TURBO B", "N/A");
             }
             if (host->tradeEvoSupported) setting(ui, c, ix, &y, iw, SETTING_TRADE_EVOS, "TRADE EVOS", st->tradeEvos ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "TRADE EVOS", "N/A");
@@ -873,8 +880,16 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             else muted_row(c, ix, &y, iw, "WILD PIN", "N/A");
             if (host->nuzlockeSupported) setting(ui, c, ix, &y, iw, SETTING_NUZLOCKE, "NUZLOCKE", host->nuzlockeOn ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "NUZLOCKE", "N/A");
-            if (host->hasCheats) setting(ui, c, ix, &y, iw, SETTING_CHEATS, "CHEATS", st->cheats ? "ON" : "OFF");
+            if (host->hasCheats || host->builtInCheats) setting(ui, c, ix, &y, iw, SETTING_CHEATS, "CHEATS", st->cheats ? "ON" : "OFF");
             else muted_row(c, ix, &y, iw, "CHEATS", "N/A");
+            // BUILT IN: cheats with no code, each this game's own, working while CHEATS is ON.
+            static const struct { int bit, row; const char* label; } BUILT_IN[] = {
+                { PD_CHEAT_HP, SETTING_CHEAT_HP, "INFINITE HP" }, { PD_CHEAT_PP, SETTING_CHEAT_PP, "INFINITE PP" },
+                { PD_CHEAT_MONEY, SETTING_CHEAT_MONEY, "MAX MONEY" },
+            };
+            for (int i = 0; i < 3; i++)
+                if (host->builtInCheats & BUILT_IN[i].bit)
+                    setting(ui, c, ix, &y, iw, BUILT_IN[i].row, BUILT_IN[i].label, host->builtInOn & BUILT_IN[i].bit ? "ON" : "OFF");
             // A host with FREE FLIGHT of its own has FLIGHT AREA above with FLY STYLE; one with TAKE OFF alone, here.
             if (host->hasFlightArea && !host->flightSupported) flight_area_row(ui, c, ix, &y, iw, st);
             group(c, ix, &y, "SCREEN");
@@ -926,6 +941,7 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
         if (host && host->hasStatusBar) setting(ui, c, ix, &y, iw, SETTING_STATUS_BAR, "STATUS BAR", st->statusBar ? "ON" : "OFF");
         if (host && host->hasHud) setting(ui, c, ix, &y, iw, SETTING_HUD, "HUD", st->hud ? "ON" : "OFF");
         if (host && host->hasPerf) setting(ui, c, ix, &y, iw, SETTING_PERF, "FPS / CPU", st->showPerf ? "ON" : "OFF");
+        if (host && host->hasSpeedChip) setting(ui, c, ix, &y, iw, SETTING_SPEED_CHIP, "SPEED ON SCREEN", st->speedChip ? "ON" : "OFF");
         if (host && host->hasDisplayFilter)
             setting(ui, c, ix, &y, iw, SETTING_FILTER, "FILTER", st->lcdFilter ? "LCD" : "OFF");
         // The app keeps them in GAMEPLAY; a host without the groups has them by the QUICK MENU, where TAKE OFF is: FLIGHT
@@ -963,7 +979,10 @@ void ui_settings_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
             setting(ui, c, ix, &y, iw, SETTING_ONE_TAP, "ONE-TAP MOVES", st->oneTapMoves ? "ON" : "OFF");
             if (host->battleCoachSupported)
                 setting(ui, c, ix, &y, iw, SETTING_BATTLE_COACH, "BATTLE COACH", st->battleCoach ? "ON" : "OFF");
-            if (host->hasCoreRows) {
+            // HINTS ON GAME: the multipliers in the game's own move list; it needs BATTLE HINTS.
+            if (host->hintsOnGameSupported && !st->noBattleInfo && !st->hideHints)
+                setting(ui, c, ix, &y, iw, SETTING_HINTS_ON_GAME, "HINTS ON GAME", st->noGameHints ? "OFF" : "ON");
+            if (host->hasCoreRows || host->hasHelperRows) {
                 if (host->lastBallSupported) setting(ui, c, ix, &y, iw, SETTING_LAST_BALL, "LAST BALL", st->lastBall ? "ON" : "OFF");
                 else muted_row(c, ix, &y, iw, "LAST BALL", "N/A");
             }
@@ -1434,6 +1453,9 @@ void ui_overlay(struct pd_ui* ui, struct pd_canvas* c) {
     case PD_OVERLAY_CONFIRM_RESET:
         confirm(ui, c, "RESET SETTINGS",
                 "Put every companion setting back to how it started? Your saves and states aren't touched.", "RESET");
+        break;
+    case PD_OVERLAY_CONFIRM_FORGET:
+        confirm(ui, c, "FORGET A MOVE", ui->centerAsk[ui->centerMove & 3], "FORGET");
         break;
     case PD_OVERLAY_CONFIRM_RESTART:
         confirm(ui, c, "RESTART GAME", "Start the game again from its save? Anything since the last save is lost.", "RESTART");
