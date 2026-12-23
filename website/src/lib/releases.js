@@ -65,8 +65,10 @@ export function rawReleases(origin = SITE) {
   return list;
 }
 
-/** The newest release that isn't a pre-release, as GitHub's releases/latest gives it. */
-export const latestRelease = (origin = SITE) => rawReleases(origin).find((r) => !r.prerelease) ?? null;
+/** The newest release that isn't a pre-release and has the APK, as GitHub's releases/latest gives it: a hotfix for one
+ *  computer (1.7.2.4 is Windows only) would leave an Android updater that reads it with nothing to install. */
+export const latestRelease = (origin = SITE) =>
+  rawReleases(origin).find((r) => !r.prerelease && r.assets.some((a) => a.name.endsWith('.apk'))) ?? null;
 
 let cached;
 
