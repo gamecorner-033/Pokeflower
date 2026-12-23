@@ -43,7 +43,7 @@ class BattleOverlayStateTest {
     // The second Pokemon's RUN is BACK, but only with a first one to go back to.
     @Test fun theSecondGoesBackOnlyToAFirstThatStands() {
         val left = MonView(1, "A", 5, 10, 10, "", emptyList(), null)
-        val right = left.copy(speciesId = 2)
+        val right = left.copy(species = 2)
         val s = SnapshotView(connected = true, inBattle = true, isDoubleBattle = true, battlePlayer = listOf(left, right),
             battlePlayerIds = listOf(BATTLE_POS_PLAYER_LEFT, BATTLE_POS_PLAYER_RIGHT), battleActiveBattler = BATTLE_POS_PLAYER_RIGHT)
         assertTrue(s.secondGoesBack())
