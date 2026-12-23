@@ -33,7 +33,6 @@ import com.pokedaisy.app.companion.data.save.BoxSlot
 import com.pokedaisy.app.companion.data.save.Gen3Names
 import com.pokedaisy.app.companion.data.save.Gen3SaveEditor
 import com.pokedaisy.app.companion.data.save.Gen3Species
-import com.pokedaisy.app.companion.data.save.Gen3StatLimits
 import com.pokedaisy.app.companion.data.save.MonRef
 import com.pokedaisy.app.companion.data.save.BoxSort
 import com.pokedaisy.app.companion.data.save.Gen3GameData
@@ -238,11 +237,18 @@ private fun MoreEditOverlays(state: PcBoxesState, e: PcBoxesState.Editing, m: Gb
         is PcBoxesState.Editing.Stat -> {
             val mon = data.mon(e.at)?.first ?: return
             val values = if (e.ev) mon.evs else mon.ivs
-            val max = if (e.ev) minOf(Gen3StatLimits.EV_MAX, Gen3StatLimits.EV_TOTAL - (values.sum() - values[e.stat])) else Gen3StatLimits.IV_MAX
+            val t = mon.game.traits
+            val max = when {
+                !e.ev -> t.ivMax
+                t.evTotal > 0 -> minOf(t.evMax, t.evTotal - (values.sum() - values[e.stat]))
+                else -> t.evMax
+            }
+            // The Game Boy games keep one Special DV and one Special stat experience for both.
+            val special = t.dvs && e.stat >= 4
             AmountPicker(
-                "${statLabel(e.stat)} ${if (e.ev) tk("EV") else tk("IV")}", values[e.stat].toLong(), 0, max.toLong(), m, close,
+                (if (special) tk("SPECIAL") else statLabel(e.stat)) + " " + if (t.dvs) (if (e.ev) tk("EXP") else tk("DV")) else if (e.ev) tk("EV") else tk("IV"), values[e.stat].toLong(), 0, max.toLong(), m, close,
             ) { v ->
-                val next = values.copyOf().also { it[e.stat] = v.toInt() }
+                val next = values.copyOf().also { it[e.stat] = v.toInt(); if (special) { it[4] = v.toInt(); it[5] = v.toInt() } }
                 state.edit { if (e.ev) setEvs(e.at, next) else setIvs(e.at, next) }
             }
         }
@@ -251,7 +257,7 @@ private fun MoreEditOverlays(state: PcBoxesState, e: PcBoxesState.Editing, m: Gb
             NamePicker(tk("NICKNAME"), monLabel(mon), state.editor.nicknameMax(e.at), m, close, state.editor::canWrite) { name -> state.edit { setNickname(e.at, name) } }
         }
         is PcBoxesState.Editing.RenameBox -> {
-            NamePicker(tk("BOX NAME"), data.boxName(e.box).trim(), state.editor.boxNameMax, m, close, state.editor::canWrite) { name -> state.edit { renameBox(e.box, name) } }
+            NamePicker(tk("BOX NAME"), data.boxName(e.box).trim(), state.editor.boxNameMax, m, close, state.editor::canWriteBoxName) { name -> state.edit { renameBox(e.box, name) } }
         }
         is PcBoxesState.Editing.SortBox -> {
             val sorts = BoxSort.entries

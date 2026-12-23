@@ -55,6 +55,9 @@ interface StoredCompanionSettings {
     /** EASY FISHING - see [com.pokedaisy.app.Prefs.easyFishing]. Off by default. */
     val easyFishing: Boolean get() = false
     fun setEasyFishing(on: Boolean) {}
+    /** MIRAGE ISLAND - see [com.pokedaisy.app.Prefs.mirageIsland]. Off by default. */
+    val mirageIsland: Boolean get() = false
+    fun setMirageIsland(on: Boolean) {}
     /** RUNNING SHOES (a Game Boy game): B held while walking moves at the bike's speed. Off by default. */
     val runningShoes: Boolean get() = false
     fun setRunningShoes(on: Boolean) {}

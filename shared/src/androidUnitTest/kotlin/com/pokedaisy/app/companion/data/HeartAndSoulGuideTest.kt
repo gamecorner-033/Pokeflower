@@ -59,6 +59,9 @@ class HeartAndSoulGuideTest {
         assertEquals(3, t.otherTimeSetOf(0, 11, at(12)))
         assertEquals(1, t.otherTimeSetOf(0, 11, at(22)))
         assertTrue(t.isNightSet(3) && !t.isNightSet(1))
+        // The HUD's WILD heading for the other set: AT NIGHT by day, BY DAY after dark (it said AT NIGHT at 21:49).
+        for (h in listOf(7, 12, 18)) assertTrue("$h:00", t.otherTimeIsNight(0, 11, at(h)))
+        for (h in listOf(19, 22, 3)) assertFalse("$h:00", t.otherTimeIsNight(0, 11, at(h)))
         val day = GuideRomSource.encounters(t, 0, 11, 1)!!.grass.map { it.species }
         val night = GuideRomSource.encounters(t, 0, 11, 3)!!.grass.map { it.species }
         assertEquals(day, GuideRomSource.encounters(t, 0, 11, 0)!!.grass.map { it.species }) // morning reads the day's
@@ -67,6 +70,19 @@ class HeartAndSoulGuideTest {
         // The save's clock is read (gLocalTime.hours).
         val hour = readSaveProgress(FixtureMemoryReader.load("heart_and_soul"), NATIVE_HEART_AND_SOUL, t)!!.variable(GBA_VAR_HOUR)
         assertTrue("hour $hour", hour in 0..23)
+    }
+
+    /** Its rock smash table is HEADBUTT's too (a Discord report: bugs listed under ROCK SMASH in New Bark Town): most
+     * maps' hold the trees' Pokemon (Route 29: PINECO, EXEGGCUTE, SPINARAK, LEDYBA), a few the rocks'. HERE and the HUD
+     * call it HEADBUTT / ROCK SMASH, and its rows still pin. */
+    @Test fun `rock smash table is headbutt's too`() {
+        assumeTrue(rom() != null)
+        val e = GuideRomSource.encounters(t, 0, 11, 1)!!
+        assertTrue(e.rockSmashHeadbutt)
+        assertTrue("${e.rockSmash}", e.rockSmash.any { it.species == 204 })
+        assertEquals("HEADBUTT / ROCK SMASH", e.rockSmashHeading)
+        assertEquals(WildPin.Method.ROCK_SMASH, WildPin.Method.forSection(e.rockSmashHeading))
+        assertEquals("ROCK SMASH", MapEncounters(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()).rockSmashHeading)
     }
 
     /**

@@ -26,7 +26,11 @@ object DarkMode {
     /** Screenshot tests / ui-preview: forced on or off, whatever the setting. */
     var override: Boolean? = null
 
-    val on: Boolean get() = override ?: (setting == DarkModeSetting.ON || setting == DarkModeSetting.AUTO && systemDark)
+    /** Screenshot tests / ui-preview: the device's theme AUTO sees, so a picture doesn't follow the computer that draws it. */
+    var systemOverride: Boolean? = null
+
+    val on: Boolean get() = override
+        ?: (setting == DarkModeSetting.ON || setting == DarkModeSetting.AUTO && (systemOverride ?: systemDark))
 
     /** The stored setting ([ThemeStore]); the device's own dark mode comes from AppTheme and the game's activity. */
     fun load() {
@@ -83,6 +87,10 @@ interface ThemeStore {
         set(value) {}
     /** TAB BAR > SHOW AS PLAIN ICONS ([CustomLook.tabIconsPlain]). */
     var tabIconsPlain: Boolean
+        get() = false
+        set(value) {}
+    /** TAB BAR > SHOW AS ICONS + NAMES ([CustomLook.tabIconsNamed]). */
+    var tabIconsNamed: Boolean
         get() = false
         set(value) {}
     /** TAB BAR > POSITION / SIZE and MENU BAR / MENU BAR SIZE ([CustomLook.tabBarPlace] and the rest). */

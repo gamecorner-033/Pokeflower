@@ -21,6 +21,8 @@ class AlwaysCatchTest {
         for ((name, at, value) in listOf(
             Triple("Pokemon - FireRed Version (USA, Europe) (Rev 1).gba", "0802D77A", "0128c046"),
             Triple("Pokemon - Emerald Version (USA, Europe).gba", "0805660E", "0128c046"),
+            // RiverTeal: retail's function behind a wrapper in the table's place (its own ball first), played headless.
+            Triple("Pokemon RiverTeal (2026-12-07).gba", "0805660E", "0128c046"),
             // Retail Sapphire rev 1's code, played headless: caught with the patch, broke free without.
             Triple("Pokemon Royal Sapphire (v1.7).gba", "0802B8C6", "0128c046"),
             // gcc's shape (`cmp r3, #1; bne +0; b <the Master Ball's path>`), played headless the same way.

@@ -64,6 +64,7 @@ class InstantTextTest {
         "Pokemon Royal Sapphire (v1.7).gba" to true,
         "Pokemon Light Platinum (Light Platinum+).gba" to true,
         "Pokemon Emerald Legacy (v1.1.4).gba" to true,
+        "Pokemon FireRed Reignited (v2.19.5).gba" to true,
         "Pokemon Unbound (v2.1.1.1).gba" to true,
         "Pokemon Unbound (v2.1.1.1) (Spanish v1.25).gba" to true,
         "Pokemon Unbound (v2.1.1.1) (ZA Megas v1.2).gba" to true,
