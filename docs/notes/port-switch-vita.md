@@ -41,10 +41,12 @@ No code memory: it interprets. **Its test runs on a PC**: `switch/dsperate/test`
 ARM64 code it makes one instruction at a time (`a64_run.cpp`, written from the instruction set, not from DSperate's
 emitter), with the running address read-only and x18 filled with rubbish at each call, and compares pictures, sound and
 memory with the interpreter's; give it a cart to test real games. `DS_JIT_STRICT=1` must match exactly; without it the
-sound may come a little earlier or later, by DSperate's design. On a console so far: the code memory works and the
-recompiled code started a game, then the program stopped where DSperate read the counter `cntvct_el0`; the copies read
-`cntpct_el0`, as libnx does (a PC can't show this, so another use of the first stops the build). Its speed there isn't
-known yet: a `test-runs.txt` with one run `env POCKET_DS_CORE=melon` and one `env POCKET_DS_CORE=dsperate` times both.
+sound may come a little earlier or later, by DSperate's design. On a player's console
+(2026-12-22, a heavy ROM hack, the CPU at 1785 MHz) it held 60 fps for almost 7 minutes, the core at 7.0 ms a frame on
+average (4.1 to 10.0 over 5 s); melonDS took about 15 there. Its first run stopped where DSperate read the counter
+`cntvct_el0`: the copies read `cntpct_el0`, as libnx does (a PC can't show this, so another use of the first stops the
+build). Not timed yet at the console's own clock. A `test-runs.txt` with one run `env POCKET_DS_CORE=melon` and one
+`env POCKET_DS_CORE=dsperate` times both.
 
 ## PS Vita port (`vita/`)
 
