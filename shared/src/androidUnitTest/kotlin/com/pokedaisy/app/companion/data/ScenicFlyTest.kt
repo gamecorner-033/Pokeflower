@@ -297,8 +297,10 @@ class ScenicFlyTest {
             "Pokemon GS Chronicles (v2.7.6).gba" to FLIGHT_GS_CHRONICLES,
             "Pokemon Emerald Legacy (v1.1.4).gba" to FLIGHT_EMERALD_LEGACY,
             "Pokemon Emerald Kaizo (v2.0).gba" to FLIGHT_EMERALD_KAIZO,
+            "Pokemon RiverTeal (2026-12-07).gba" to FLIGHT_RIVERTEAL,
             "Pokemon FireRed Rocket Edition.gba" to FLIGHT_ROCKET_EDITION,
             "Pokemon Ash Gray (v4.5.3).gba" to FLIGHT_ASH_GRAY,
+            "Pokemon FireRed Reignited (v2.19.5).gba" to FLIGHT_FIRERED_REIGNITED,
             "Pokemon Emerald Imperium (v1.3.1).gba" to FLIGHT_IMPERIUM,
             "Pokemon Lazarus (v2.0).gba" to FLIGHT_LAZARUS,
             "Pokemon Heart and Soul (v2.0.6).gba" to FLIGHT_HEART_AND_SOUL,
@@ -320,8 +322,10 @@ class ScenicFlyTest {
         assertTrue(flightAllowed(GameKind.FIRERED, false, FLIGHT_ROCKET_EDITION))
         assertTrue(flightAllowed(GameKind.FIRERED, false, FLIGHT_ASH_GRAY))
         assertTrue(flightAllowed(GameKind.FIRERED, false, FLIGHT_GHOST_GREY))
+        assertTrue(flightAllowed(GameKind.FIRERED, false, FLIGHT_FIRERED_REIGNITED))
         assertTrue(flightAllowed(GameKind.EMERALD, false, FLIGHT_EMERALD_LEGACY))
         assertTrue(flightAllowed(GameKind.EMERALD, false, FLIGHT_EMERALD_KAIZO))
+        assertTrue(flightAllowed(GameKind.EMERALD, false, FLIGHT_RIVERTEAL))
         assertTrue(!flightAllowed(GameKind.EMERALD, false, FLIGHT_EMERALD))
     }
 
@@ -417,6 +421,25 @@ class ScenicFlyTest {
         assumeTrue(read != null)
         val reached = flies(FLIGHT_EMERALD_KAIZO, FLY_EMERALD, read!!, ScenicFly.MapId(0, 29), 15, 48, EM_TOWNS)
         assertTrue("$reached", reached.size >= 10)
+    }
+
+    @Test
+    fun riverTealFliesItsTowns() {
+        // A retail Emerald save flown to Valleystone City (Rustboro's map, 0.3) lands at its heal spot; RiverTeal's own world
+        // read from the ROM, its towns by land from there.
+        val read = hack("Pokemon RiverTeal (2026-12-07).gba")
+        assumeTrue(read != null)
+        val fly = FLY_EMERALD.copy(getMapsecTypeAltCrc = RIVERTEAL_GET_MAPSEC_TYPE)
+        assertTrue(flyCodeMatches(fly, read!!))
+        val (from, x, y) = ScenicFly.destination(fly, FLIGHT_RIVERTEAL, 10, read)!!
+        val reached = flies(FLIGHT_RIVERTEAL, fly, read, from, x, y, EM_TOWNS)
+        println("RIVERTEAL FROM $from $x,$y REACHED $reached WORDS ${FLIGHT_RIVERTEAL.words().joinToString(" ") { "0x%X".format(it) }}")
+        val world = ScenicFly.read(FLIGHT_RIVERTEAL, from, read)!!
+        for (m in reached) {
+            val (to, tx, ty) = ScenicFly.destination(fly, FLIGHT_RIVERTEAL, m, read)!!
+            println("RIVERTEAL ROUTE $m $to $tx,$ty ${world.route(from, x, y, to, tx, ty)?.let { String(it.map { d -> "?DULR"[d.toInt()] }.toCharArray()) }}")
+        }
+        assertTrue("$reached", reached.size >= 5)
     }
 
     @Test
