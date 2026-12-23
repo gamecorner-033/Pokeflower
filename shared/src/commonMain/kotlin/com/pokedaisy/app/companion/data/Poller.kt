@@ -596,6 +596,7 @@ class TelemetrySampler {
             renegadePlatinum = dsRenegade
             RenegadePlatinum.platinumWorld = dsRenegade && dsFairy
             diamondPearl = dsDiamondPearl
+            pearlVersion = dsDiamondPearl && dsGameCode == "APAE"
             heartfeltGold = dsHeartfelt
             hgReloaded = dsHgReloaded
             sacredGold = dsSacredGold

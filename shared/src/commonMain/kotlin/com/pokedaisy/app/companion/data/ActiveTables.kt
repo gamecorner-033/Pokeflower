@@ -292,6 +292,9 @@ private inline val renegade get() = renegadePlatinum && activeGame == GameKind.P
  * the Poller. */
 @Volatile
 var diamondPearl = false
+/** Which of the two it is, for what differs between them (wild Pokémon): Pearl. Set with [diamondPearl]. */
+@Volatile
+var pearlVersion = false
 private inline val dp get() = diamondPearl && activeGame == GameKind.PLATINUM
 
 /** Pokemon Battle Revolution is running (Wii, docs/plans/battle-revolution.md): it runs as PLATINUM for Platinum's species,

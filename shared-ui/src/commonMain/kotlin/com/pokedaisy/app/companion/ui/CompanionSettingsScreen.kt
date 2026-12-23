@@ -75,6 +75,11 @@ val STATUS_BAR_PLACES = listOf(tk("OFF"), tk("GAME"), tk("COMPANION"))
 
 fun statusBarLabel(on: Boolean, onCompanion: Boolean) = STATUS_BAR_PLACES[if (!on) 0 else if (onCompanion) 2 else 1]
 
+/** Diamond / Pearl's DEX, MAP and GUIDE: the tag on their rows and on TAB BAR's while one of the two runs. */
+private fun dpTabsBadge() = NewFeatures.badge(NewFeatures.DP_TABS).takeIf {
+    com.pokedaisy.app.companion.data.diamondPearl && com.pokedaisy.app.companion.data.activeGame == com.pokedaisy.app.companion.data.GameKind.PLATINUM
+}
+
 internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), HOME_TAB(tk("HOME TAB")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), ACCESS(tk("ACCESSIBILITY")), VOICE(tk("VOICE")), TEXT_COLORS(tk("TEXT COLORS")), AUTO_ZOOM(tk("AUTO ZOOM")), BATTLE(tk("BATTLE")), QOL(tk("QUALITY OF LIFE")), EXPAND_OPTIONS(tk("EXPAND OPTIONS")), FOLD(tk("ROTATION AND FOLD")), DS_PERFORMANCE(tk("DS PERFORMANCE")), TEXT_OPTIONS(tk("TEXT OPTIONS")), LOOK_OPTIONS(tk("LOOK OPTIONS")), MAP_GUIDE(tk("MAP AND GUIDE")), GAME_LIST(tk("GAME LIST")), APP_OPTIONS(tk("APP OPTIONS")), OVERLAYS(tk("OVERLAY")), CHEATS(tk("CHEATS")), CHEAT_ADD(tk("ADD CODE")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), BUG_REPORT(tk("SEND A BUG REPORT")) }
 
 /** The pages that are HOME's own rows ([SETTINGS_PAGES]), by their titles. */
@@ -322,6 +327,7 @@ fun CompanionSettingsScreen(
                                 "MISSIONS" -> NewFeatures.badge(NewFeatures.MISSIONS_TAB)
                                 "TYPES" -> NewFeatures.badge(NewFeatures.TYPES_TAB)
                                 "STATES" -> settings.statesBadge
+                                "DEX", "MAP", "GUIDE" -> dpTabsBadge()
                                 "CARD" -> when (com.pokedaisy.app.companion.data.activeGame) {
                                     com.pokedaisy.app.companion.data.GameKind.CRYSTAL -> NewFeatures.badge(NewFeatures.CRYSTAL_CARD)
                                     com.pokedaisy.app.companion.data.GameKind.GOLD, com.pokedaisy.app.companion.data.GameKind.SILVER -> NewFeatures.badge(NewFeatures.GOLD_SILVER_CARD)
@@ -1841,7 +1847,7 @@ private fun homeRows(
             subtitle = "Hide what the game hasn't shown you yet", labelBadge = NewFeatures.badge(NewFeatures.SPOILER_FREE),
         ) { com.pokedaisy.app.companion.Spoilers.set(!com.pokedaisy.app.companion.Spoilers.hiding); changed() }
             .takeIf { com.pokedaisy.app.companion.FlaggedFeatures.spoilerFree },
-        SettingRow(tk("TAB BAR"), tr("{0} TABS", barTabs), setting = SharedSetting.TAB_BAR, labelBadge = NewFeatures.badge(NewFeatures.TAB_ICONS) ?: NewFeatures.badge(NewFeatures.MORE_TAB) ?: NewFeatures.badge(NewFeatures.BOXES_TAB) ?: NewFeatures.badge(NewFeatures.MISSIONS_TAB)?.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.missions && com.pokedaisy.app.companion.data.activeNativeConfig?.missions != null }, opensPage = true, subtitle = "Which tabs sit next to the gear") { navigate(Page.TABS) },
+        SettingRow(tk("TAB BAR"), tr("{0} TABS", barTabs), setting = SharedSetting.TAB_BAR, labelBadge = NewFeatures.badge(NewFeatures.TAB_ICONS) ?: NewFeatures.badge(NewFeatures.MORE_TAB) ?: NewFeatures.badge(NewFeatures.BOXES_TAB) ?: dpTabsBadge() ?: NewFeatures.badge(NewFeatures.MISSIONS_TAB)?.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.missions && com.pokedaisy.app.companion.data.activeNativeConfig?.missions != null }, opensPage = true, subtitle = "Which tabs sit next to the gear") { navigate(Page.TABS) },
         // Which map MAP and the HUD's minimap start on (AreaMapChoice.mode, kept by the app).
         mapOpensOnRow {
             val modes = MapOpensOn.entries

@@ -456,7 +456,7 @@ internal fun regionMapHead(snapshot: SnapshotView, style: MapLabelStyle): String
     snapshot.game.isPcGame -> com.pokedaisy.app.companion.data.PcTownMap.head
     snapshot.game.isGen5 -> NdsArt.gen5Player(snapshot.game)
     snapshot.game.isHgss -> if (snapshot.playerGender == 1) com.pokedaisy.app.companion.data.PokegearMap.HEAD_F else com.pokedaisy.app.companion.data.PokegearMap.HEAD_M
-    snapshot.game.isDsGame -> if (snapshot.playerGender == 1) NdsArt.PLATINUM_HEAD_F else NdsArt.PLATINUM_HEAD_M
+    snapshot.game.isDsGame -> NdsArt.sinnohHead(female = snapshot.playerGender == 1)
     else -> style.headAsset(snapshot.playerGender, snapshot.game)
 }
 

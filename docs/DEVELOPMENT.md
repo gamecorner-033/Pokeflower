@@ -4812,7 +4812,7 @@ and `nationalDexOff`: the struct's languages array differs in size, so the Natio
 
 **Diamond / Pearl** (USA rev 5, `ADAE` / `APAE`, SHA-1 `a46233d8…` / `99083bf1…`; 2026-11-24): run as PLATINUM on its reader
 with their own config (`GEN4_DIAMOND_US`, one for both: Pearl's RAM is Diamond's) and the `diamondPearl` flag for what differs
-(no GUIDE, no DEX yet, no key items, their own art folders). There was no build of pret/pokediamond to take a `.xMAP` from, so
+(no key items, their own art folders; their battle, maps, DEX and GUIDE came 2026-12-24, see `docs/notes/games-ds.md`). There was no build of pret/pokediamond to take a `.xMAP` from, so
 the save pointer was found in a dump: the headless Diamond save (edited by the save editor's own test to have a party) booted to
 the field, the save file's general block found in RAM by its bytes, and the one static pointing just before it
 (`0x021C59C8` -> SaveData, the body 0x214 in, where Platinum's is 0x14). The body's offsets are the save file's

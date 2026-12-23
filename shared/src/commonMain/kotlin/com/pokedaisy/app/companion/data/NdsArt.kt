@@ -46,6 +46,10 @@ object NdsArt {
     /** Diamond / Pearl ([isDiamondPearl]): their own icon archive (poke_icon.narc, Platinum's palettes) and item icons. */
     const val DIAMOND_ICONS = "nds/diamond/pokemon"
     const val DIAMOND_ITEMS = "nds/diamond/items"
+    /** Their DEX pages (each version its own descriptions and held items) and front pictures (the same in both). */
+    const val DIAMOND_DEX = "nds/diamond/dex.tsv"
+    const val PEARL_DEX = "nds/pearl/dex.tsv"
+    const val DIAMOND_FRONT = "nds/diamond/front"
     const val RENEGADE_ITEMS = "nds/renegade/items"
     const val RENEGADE_DEX = "nds/renegade/dex.tsv"
     const val RENEGADE_FRONT = "nds/renegade/front"
@@ -110,6 +114,12 @@ object NdsArt {
     fun platinumBlock(shape: Int, variant: Int) = "pt_block_${shape}_$variant"
     const val PLATINUM_HEAD_M = "player_lucas"
     const val PLATINUM_HEAD_F = "player_dawn"
+    /** Diamond / Pearl's Town Map is Platinum's to the pixel, but for the two heads. */
+    const val DIAMOND_HEAD_M = "player_lucas_dp"
+    const val DIAMOND_HEAD_F = "player_dawn_dp"
+    /** The player's head on the Sinnoh games' Town Map. */
+    fun sinnohHead(female: Boolean) = if (diamondPearl) (if (female) DIAMOND_HEAD_F else DIAMOND_HEAD_M)
+        else if (female) PLATINUM_HEAD_F else PLATINUM_HEAD_M
     /** The Town Map's map area on the top screen (left, top, right, bottom): its frame and name bar cropped off. */
     val PLATINUM_MAP_CROP = intArrayOf(20, 0, 236, 168)
     private const val EGG = 494
@@ -387,7 +397,7 @@ object NdsArt {
             white -> "nds/white-built"
             black -> "nds/black-built"
             platinum -> "nds/platinum-built"
-            diamondPearl -> "nds/diamond-built"
+            diamondPearl -> if (code == "APAE") "nds/pearl-built" else "nds/diamond-built"
             else -> "nds/heartgold-built"
         }
         // A cart RANDOMIZE made (read just before, [DsRandomizer.shuffle]) can change its species records, learnsets and
@@ -408,7 +418,7 @@ object NdsArt {
         // The Renegade-read builds too (Classic, Following Renegade, the Fairy Type build): their species' records differ.
         val stamp = "v$VERSION $code $rev" + (if (redux) " " + (file(f, header, "/a/0/1/6")?.let { crc32(it) } ?: 0L) else "") +
             (if (renegade) " " + (file(f, header, "/poketool/personal/pl_personal.narc")?.let { crc32(it) } ?: 0L) else "") +
-            (if (hgEngine != null) " dex" else "") + (if (boundless) " dex map" else "") + (if (origin) "" else if (boundless) " forms3" else " forms") +
+            (if (hgEngine != null) " dex" else "") + (if (diamondPearl) " dex map" else "") + (if (boundless) " dex map" else "") + (if (origin) "" else if (boundless) " forms3" else " forms") +
             (if (boundlessBuild != null && boundlessBuild !== BoundlessBlack2.V1_0) " " + boundlessBuild.version else "") + randomized
         if (marker.isFile && runCatching { marker.readText() }.getOrNull() == stamp) return false
         if (origin) {
@@ -466,7 +476,8 @@ object NdsArt {
             }
         }
         if (diamondPearl) {
-            // No Town Map or DEX pages yet: their icons only.
+            file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir, listOf(DIAMOND_HEAD_M, DIAMOND_HEAD_F)) }
+            dex(f, header, dir, if (code == "APAE") DEX_PEARL else DEX_DIAMOND, forms)
         } else if (platinum) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir) }
             dex(f, header, dir, if (renegade) DEX_RENEGADE else DEX_PLATINUM, forms)
@@ -481,9 +492,10 @@ object NdsArt {
             }, forms)
         }
         // The move advice's numbers: retail only (Renegade Platinum and Sacred Gold / Storm Silver changed their moves).
-        if (!renegade && !diamondPearl && !(heartGold && SacredGold.matches { off, len -> f.read(off, len) })) {
-            moveStats(f, header, dir, if (platinum) "/poketool/waza/pl_waza_tbl.narc" else "/a/0/1/1", gen5 = false,
-                if (platinum) DsMoveStats.PLATINUM else DsMoveStats.HEARTGOLD)
+        if (!renegade && !(heartGold && SacredGold.matches { off, len -> f.read(off, len) })) {
+            moveStats(f, header, dir, if (platinum) "/poketool/waza/pl_waza_tbl.narc" else if (diamondPearl) "/poketool/waza/waza_tbl.narc"
+                else "/a/0/1/1", gen5 = false,
+                if (platinum) DsMoveStats.PLATINUM else if (diamondPearl) DsMoveStats.DIAMOND else DsMoveStats.HEARTGOLD)
         }
         marker.writeText(stamp)
         true
@@ -1235,8 +1247,9 @@ object NdsArt {
      * (two tilemaps over one 4bpp tile set and palette) into regionmap/[PLATINUM_MAP] (cropped to [PLATINUM_MAP_CROP]),
      * each fly location's 16x16 block sprite in its three palettes (5 not visited yet, 6 a town's blue, 7 a city's red:
      * fly_locations.c's `5 + palette + isUnlocked`) and the player's two heads (Lucas, Dawn), each in its own palette.
+     * Diamond / Pearl's archive has the same members and draws the same map and blocks; its heads get names of their own.
      */
-    private fun townMap(narc: Narc, dir: Path) {
+    private fun townMap(narc: Narc, dir: Path, headNames: List<String> = listOf(PLATINUM_HEAD_M, PLATINUM_HEAD_F)) {
         val mapPal = palettes(narc.member(0)).flatMap { it.toList() }.toIntArray()
         val sprPal = palettes(narc.member(2))
         val tiles = ncgrData(narc.member(19)) ?: return
@@ -1258,7 +1271,7 @@ object NdsArt {
         }
         val headTiles = ncgrData(narc.member(10)) ?: return
         val heads = ncerCells(narc.member(11) ?: return)
-        for ((i, name) in listOf(PLATINUM_HEAD_M, PLATINUM_HEAD_F).withIndex()) {
+        for ((i, name) in headNames.withIndex()) {
             val cell = heads.getOrNull(i) ?: continue
             val sprite = RomArt.Image(16, 16)
             drawCell(sprite, 8, 8, cell, headTiles, sprPal.getOrNull(cell.firstOrNull()?.pal ?: 0) ?: continue)
@@ -2398,6 +2411,8 @@ object NdsArt {
         val pics: String, val pages: String, val fronts: String,
         /** The forms' own pictures (pret's otherpoke). */
         val otherPics: String = "/a/1/1/4",
+        /** Diamond / Pearl's pictures are scrambled from their last word back ([unscanPokepic]). */
+        val scannedBack: Boolean = false,
     )
 
     private const val PLATINUM_OTHER_PICS = "/poketool/pokegra/pl_otherpoke.narc"
@@ -2425,6 +2440,17 @@ object NdsArt {
         "/application/zukanlist/zkn_data/zukan_data_gira.narc", "/poketool/personal/pl_personal.narc",
         "/poketool/pl_pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
         "/poketool/pokegra/pl_pokegra.narc", PLATINUM_DEX, PLATINUM_FRONT, PLATINUM_OTHER_PICS)
+
+    // Diamond / Pearl (pret/pokediamond): msg.narc's 615 Diamond's descriptions, 616 Pearl's, 621 categories, 552 abilities;
+    // Pearl's species records are its own (six species' held items); Sinnoh's first 150 in pokezukan.
+    private val DEX_DIAMOND = DexFiles("/msgdata/msg.narc", 615, 621, 552,
+        "/application/zukanlist/zkn_data/zukan_data.narc", "/poketool/personal/personal.narc",
+        "/poketool/pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
+        "/poketool/pokegra/pokegra.narc", DIAMOND_DEX, DIAMOND_FRONT, "/poketool/pokegra/otherpoke.narc", scannedBack = true)
+    private val DEX_PEARL = DexFiles("/msgdata/msg.narc", 616, 621, 552,
+        "/application/zukanlist/zkn_data/zukan_data.narc", "/poketool/personal_pearl/personal.narc",
+        "/poketool/pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
+        "/poketool/pokegra/pokegra.narc", PEARL_DEX, DIAMOND_FRONT, "/poketool/pokegra/otherpoke.narc", scannedBack = true)
 
     /** Renegade Platinum's: Platinum's files, its own pages and pictures under rom-art. */
     private val DEX_RENEGADE = DexFiles("/msgdata/pl_msg.narc", 706, 711, 610,
@@ -2497,17 +2523,18 @@ object NdsArt {
         write(dir, d.pages, sb.toString().encodeToByteArray())
         val pics = Narc(file(f, header, d.pics) ?: return)
         for (species in 1..493) {
-            val img = gen4Front(pics, species * 6 + 3, species * 6 + 4) ?: gen4Front(pics, species * 6 + 2, species * 6 + 4) ?: continue
+            val img = gen4Front(pics, species * 6 + 3, species * 6 + 4, d.scannedBack)
+                ?: gen4Front(pics, species * 6 + 2, species * 6 + 4, d.scannedBack) ?: continue
             write(dir, "${d.fronts}/$species.png", img.png())
         }
         val others = file(f, header, d.otherPics)?.let { Narc(it) } ?: return
-        for (form in forms) gen4Front(others, form.front, form.frontPalette)?.let { write(dir, "${d.fronts}/${form.id}.png", it.png()) }
+        for (form in forms) gen4Front(others, form.front, form.frontPalette, d.scannedBack)?.let { write(dir, "${d.fronts}/${form.id}.png", it.png()) }
     }
 
     /** A Gen 4 front picture from member [chars] of [pics] in the colours of member [colours]; null when it's empty. */
-    private fun gen4Front(pics: Narc, chars: Int, colours: Int): RomArt.Image? {
+    private fun gen4Front(pics: Narc, chars: Int, colours: Int, scannedBack: Boolean = false): RomArt.Image? {
         val pal = palettes(pics.member(colours)).firstOrNull() ?: return null
-        val px = unscanPokepic(ncgrData(pics.member(chars))?.takeIf { it.size >= 6400 } ?: return null)
+        val px = unscanPokepic(ncgrData(pics.member(chars))?.takeIf { it.size >= 6400 } ?: return null, scannedBack)
         val img = RomArt.Image(80, 80)
         for (y in 0 until 80) for (x in 0 until 80) {
             val v = u8(px, y * 80 + x / 2).let { if (x and 1 == 1) it shr 4 else it and 15 }
@@ -2517,11 +2544,11 @@ object NdsArt {
     }
 
     /** pokepic.c's UnscanPokepic_PtHGSS: the first 3200 u16s XORed in turn with an LCG (x 1103515245 + 24691) seeded by
-     * the first one's own value, its low half each time. */
-    private fun unscanPokepic(data: ByteArray): ByteArray {
+     * the first one's own value, its low half each time. Diamond / Pearl's ([back], UnscanPokepic_DP) go from the last one. */
+    private fun unscanPokepic(data: ByteArray, back: Boolean): ByteArray {
         val out = data.copyOf()
-        var seed = u16(data, 0).toLong()
-        for (i in 0 until 3200) {
+        var seed = u16(data, if (back) 3199 * 2 else 0).toLong()
+        for (i in if (back) 3199 downTo 0 else 0..3199) {
             val v = u16(out, i * 2) xor (seed and 0xFFFF).toInt()
             out[i * 2] = v.toByte()
             out[i * 2 + 1] = (v shr 8).toByte()

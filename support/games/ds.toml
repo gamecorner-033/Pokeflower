@@ -39,14 +39,13 @@ name = "Diamond / Pearl"
 system = "DS"
 official = true
 manual = [
-  "Pokémon Diamond and Pearl: the USA releases (revision 5). The companion reads their party, bag, money, the place you're in and their battles, with icons from your cart. `EXPAND`, the battle buttons, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH` and `DS LAYOUT`'s floating touch screen work in them; their Pokédex, guide and map picture come later.",
+  "Pokémon Diamond and Pearl: the USA releases (revision 5). The companion has their party, bag, Town Map, Pokédex, guide and battles, with the pictures and pages read from your cart, and each version with its own wild Pokémon. `EXPAND`, the battle buttons, `CATCH`, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH`, `UNDO TURN` and `DS LAYOUT`'s floating touch screen work in them.",
 ]
 
   [[game.tabs]]
   versions = "USA rev 5"
-  yes = ["Party", "Bag"]
-  part = ["Map"]
-  no = ["Battle", "Dex", "Guide"]
+  yes = ["Party", "Bag", "Map", "Dex", "Guide"]
+  part = ["Battle"]
 
   [[game.features]]
   versions = "USA rev 5"

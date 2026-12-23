@@ -17,6 +17,14 @@ HG / SS clears the leaders' trainer flags for rematches; `readGen4Progress` adds
 HG / SS's hidden items go by the entry's own index in `sHiddenItemParam` (its last number), not its place in the table: until 2026-12-26 the
 GUIDE read them by place, so most had another one's item and flag.
 
+**Diamond / Pearl's MAP, DEX, GUIDE and CATCH (USA rev 5, 2026-12-24)**: Platinum's code with `diamondPearl` (and `pearlVersion`, for the
+wild sets). `scripts/gen_dp_world.py` writes everything from pret/pokediamond; its script reader has the 16 commands whose arguments
+aren't Platinum's (`DP_COMMANDS`), so check that list first when a gift is missing. pokediamond names the player's house the rival's
+and the other way round. One rom-art folder serves every DS game: the Town Map's drawing is Platinum's to the pixel, so they share it, but the player's
+heads (`sinnohHead`) and the DEX pictures have names of their own, and Pearl has its own built marker (its DEX pages aren't Diamond's). HMs:
+SURF goes with the Relic Badge, DEFOG with the Fen Badge, HM04 is on the Lost Tower's top floor, HM05 in the Great Marsh.
+`linux/dsperate/gen_data.py` reads `sinnohTownMap` and `NdsArt.townMap` by name.
+
 **DSperate, the second DS core (DS CORE, SCREEN group on both screens, `Prefs.dsCore` AUTO / MELONDS / DSPERATE, NEW tag;
 2026-11-10)**: `third_party/dsperate` (the Linux port's submodule) is built into the APK too, for weak devices (AUTO = DSperate
 where `DevicePerformance.looksWeak` or a 32-bit process: `companion/DsCoreSettings.kt`). `nds/pk_nds_core.cpp` hands pk_nds.h's

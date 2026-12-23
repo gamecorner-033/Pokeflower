@@ -217,7 +217,7 @@ against GBA:
 | D6 | Move advice card on the HUD | M | Needs the DS games' "forget a move" screen read from memory, per cart: not the small job first thought |
 | D7 | Guides, ~~move stats~~ and SUGGESTIONS for the hacks (Renegade, Redux, Origin, Heartfelt, Sacred / Storm, Boundless). Move stats done 2026-12-15 (`DsMoveStats.hackStats` from `NdsArt.readHackMoves`: every hack on the retail move records, not Origin), so LEARN and a TM's party row give verdicts there | M | Read the cart's own tables as `NdsArt` does for names |
 | D8 | AREA map | L | A DS map renderer; later |
-| D9 | Diamond / Pearl: battle, map, dex, guide, every feature | L | Platinum's code at other addresses |
+| D9 | ~~Diamond / Pearl: battle, map, dex, guide~~, every feature | L | Platinum's code at other addresses. The four done 2026-12-24 for the USA carts (ROM_FEATURES note 67); the code helpers and the other languages are left |
 
 ### 2b. Bugs found while listing
 

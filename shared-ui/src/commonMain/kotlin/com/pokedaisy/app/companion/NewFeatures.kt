@@ -160,6 +160,9 @@ object NewFeatures {
     /** Red's, Blue's and Yellow's TRAINER CARD (the CARD tab, Gen1TrainerCard): its row in SETTINGS > TAB BAR, while one of them runs. */
     const val GEN1_CARD = "gen1_card"
 
+    /** Diamond's and Pearl's DEX, MAP and GUIDE tabs: their rows in SETTINGS > TAB BAR, while one of the two runs. */
+    const val DP_TABS = "dp_tabs"
+
     /** SETTINGS > TOUCH CONTROLS: layouts, size, opacity, extra buttons and EDIT LAYOUT (companion.ui.TouchControls). */
     const val TOUCH_CONTROLS = "touch_controls"
 
@@ -628,7 +631,7 @@ object NewFeatures {
         IOS_SETUP_BUTTONS,
         IOS_GAME_BINDINGS,
         IOS_GAME_HOTKEYS,
-        IOS_REWIND,
+        IOS_REWIND, DP_TABS,
         IOS_TOUCH_XY,
         IOS_TOUCH_SKINS,
         IOS_SCREEN_BORDERS,

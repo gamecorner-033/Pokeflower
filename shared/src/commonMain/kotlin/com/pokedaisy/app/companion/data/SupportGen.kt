@@ -171,7 +171,7 @@ internal val SUPPORT_GAMES: List<SupportGame> by lazy { listOf(
     SupportGame("Sapphire", 1, "yyyyyyyymyyyyynyyypyymyypnypymyyyyyyyppvyyyyyyynvpmnyyyyyyyyyyyynyynyyyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyyynynyyyyyynnyyyyyyyyyyyyyyyyyyyyyyy"),
     SupportGame("Mystery Dungeon: Red Rescue Team", 1, "ynnpanynanyyyvnyyynaaaavnnvnaaananvavnnvavavvvvnvvanavnvvvvvyvvvnavvvnynnnnyyyyyyyyyyyyyyyvnyyyyyyyyaynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyvy"),
     SupportGame("Platinum", 2, "yyyynyyynyyyyynyyypynyyvpnvpmmyyynvnvyyvyyyypppnppmnmyyppvvvyppynavvvnyyyyyyyyyyyyyyyyyyyyynyyyyyyyypyyyynyyyyyyyyyyyyypyyyyyyyyyyyyyyyvy"),
-    SupportGame("Diamond / Pearl", 2, "ynnpnnynnyyyyvnyyynynyyvnnvnnnynynvnvyyvyvnvvvvnvpnnnvnvvvvvyvvvnavvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyyynyyyynyyyyyyyyyynyyvyyyyyyyyyyyyyyyvy"),
+    SupportGame("Diamond / Pearl", 2, "yyyynyynnyyyyvnyyypynyyvpnvpnnynynvnvyyvyvnvvvvnvpnnnvyvvvvvyvvvnavvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyyynyyyynyyyyyyyyyynyyvyyyyyyyyyyyyyyyvy"),
     SupportGame("HeartGold", 2, "yyyynyyynyyyyynyyynynyyvnnvnmmyyynvnvyyvyyyyyypnppmpmyyppvvvyppynavvvnyyyyyyyyyyyyyyyyyyyyynyyyyyyyyyyyyynyyyyyyyyyyyyypyyyyyyyyyyyyyyyvy"),
     SupportGame("SoulSilver", 2, "yyyynyyynyyyyynyyynynyyvnnvnmmyyynvnvyyvyyyyyypnppmpmyyppvvvyppynavvvnyyyyyyyyyyyyyyyyyyyyynyyyyyyyyyyyyynyyyyyyyyyyyyypyyyyyyyyyyyyyyyvy"),
     SupportGame("Black", 2, "yyyynyyynyyyyynyyypynyyvpnvpmmyyynvnvyyvypyypppnppmnmyyppvvyypnynavvvnyyyyyyyyyyyyyyyyyyyyyyyyyyyyyypyyyynyyyyyynyyyyyypyyyyyyyyyyyyyyyvy"),

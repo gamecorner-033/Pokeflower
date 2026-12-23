@@ -56,7 +56,7 @@ maps = {'species': string_map('speciesNamesPlatinum'),
         'places': string_map('mapPlacesPlatinum')}
 town = (data / 'Gen4TownMapPlatinum.kt').read_text()
 art = (data / 'NdsArt.kt').read_text()
-model = (data / 'RegionMapModel.kt').read_text().split('private val platinumTownMap:')[1].split('\n}')[0]
+model = (data / 'RegionMapModel.kt').read_text().split('private fun sinnohTownMap(')[1].split('\n}')[0]
 map_cfg = re.search(r'data class Gen4TownMap\((.*?)\n\)', reader, re.S)[1]
 fields['fieldSystemPtr'] = number(config.split('townMap = Gen4TownMap(')[1], 'fieldSystemPtr')
 for key in ['offLocation','offPlayerAvatar','offAvatarMapObject','offObjectX','offObjectZ','offExitLocation','varsOff','numVars','firstArrivalFlag']:
@@ -73,7 +73,7 @@ map_headers = [int(n) for n in re.findall(r'\d+',re.search(r'mainMatrixHeadersPl
 marks = re.findall(r'TownMapMark\((\d+), (\d+), (\d+), (\d+), (\d+), (true|false)\)',town)
 assert len(marks)==20
 maps['mapSections'] = string_map('placeNamesPlatinum',source=town)
-map_art_section=art.split('private fun townMap(narc:')[1].split('private fun townMapBlack')[0]
+map_art_section=art.split('private fun townMap(')[1].split('private fun townMapBlack')[0]
 asset_members=[int(n) for n in re.findall(r'narc.member\((\d+)\)',map_art_section.split('/**')[0])]
 assert asset_members==[0,2,19,16,17,10,11]
 screens=[int(n) for n in re.search(r'for \(screen in intArrayOf\(([^)]*)\)',map_art_section)[1].split(',')]

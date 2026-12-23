@@ -1691,7 +1691,12 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
       battle system + 0x19C as Platinum's, its panel pointer at + 0x4CC, not 0x4D0), its bag and party floating in after their fades.
     - Battle buttons and the POKéMON switch: Platinum's tap layout. FIGHT + a move used it, BAG and back, POKéMON + the panel +
       SHIFT switched (BattleContext.partyOrder at + 0x312C, as Platinum's). The BATTLE tab reads the battlers (Platinum's
-      BattleMon). The ball throw (`catchFamily`) and the bag's cursor weren't checked: no `CATCH` / last ball.
+      BattleMon).
+    - CATCH and the last ball (2026-12-24): the shake routine is overlay 11's at 0x0223BFD8, Platinum's compiled again (the
+      disassembly differs in registers and one spelling of a constant; its two tables are the same bytes), but BattleSystem's
+      terrain, time and Safari Balls are 4 bytes earlier (0x23FC, 0x240C, 0x2410, from the getters it calls). FieldSystem's
+      bag cursor is at + 0x94: a Great Ball thrown headless in Oreburgh Gate came back as its last used item, and the pocket
+      opens on its page.
     - EXPAND: `wide 64` + `widecheck` on Route 201, Twinleaf and Sandgem differ in the middle at the same few overlap pixels as
       Platinum's at the same spots (Route 201 3,150 vs 3,060, Twinleaf 1,980 vs 1,740, Sandgem 1,230 vs 1,650); the pictures read right.
     - WILD ENCOUNTERS: Route 201's grass, 80 steps with none on both carts, the rate back to 30 when turned on (a battle followed),
@@ -1708,6 +1713,13 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
       field is free.
     Left off: the code helpers (EXP SHARE, REUSABLE TMS, NO HMS NEEDED, INSTANT TEXT...), the bag's USE / GIVE / TAKE, key
     items, TRADE EVOS, CENTER, SHINY ODDS, DS RESOLUTION's own check (it rides the same GPU path); bike / surf weren't walked.
+    - MAP, DEX, GUIDE (2026-12-24): `scripts/gen_dp_world.py` writes the wild sets of each version, the bosses, HERE's things
+      and the Town Map's places from pret/pokediamond (`GuideGen4DiamondGen.kt`, `Gen4TownMapDiamond.kt`); run on Platinum's
+      cart its script reader gives the shipped Platinum data. The save has VarsFlags at body + 0xD9C and the Pokédex at
+      0x12DC; the player's avatar is at FieldSystem + 0x38, its map object at + 0x2C. DEX pages and pictures come from the
+      cart (`NdsArt.DEX_DIAMOND` / `DEX_PEARL`); the pictures are scrambled from their last word back, Platinum's from the first.
+      The Town Map's drawing is Platinum's to the pixel, but for the player's heads.
+    - The Linux handhelds' own DS companion (C, `linux/dsperate`) doesn't know these two carts.
     Other revisions and languages of Diamond / Pearl: nothing native.
 
 

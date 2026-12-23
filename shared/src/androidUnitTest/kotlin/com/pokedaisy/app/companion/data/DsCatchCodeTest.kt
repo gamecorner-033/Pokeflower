@@ -17,12 +17,12 @@ import java.io.File
 class DsCatchCodeTest {
     private val dir = File(RETAIL_ROM_DIR).parentFile.resolve("nds")
 
-    /** The cart's battle overlay in RAM where it loads (Platinum's 16, HeartGold / SoulSilver's 12), nothing else. */
-    private fun reader(name: String, family: CatchFamily): MemoryReader {
+    /** The cart's battle overlay in RAM where it loads (Platinum's 16, Diamond / Pearl's 11, HeartGold / SoulSilver's 12). */
+    private fun reader(name: String, family: CatchFamily, overlay: Int = if (family == CatchFamily.PLATINUM) 16 else 12): MemoryReader {
         val f = File(dir, name)
         assumeTrue("$name not here", f.isFile)
         val (ram, bytes) = FileSystem.SYSTEM.openReadOnly(f.path.toPath()).use { h ->
-            DsRetailCode.overlay(h, h.readFully(0, 0x200), if (family == CatchFamily.PLATINUM) 16 else 12)!!
+            DsRetailCode.overlay(h, h.readFully(0, 0x200), overlay)!!
         }
         return object : MemoryReader {
             override fun readCoreMemory(addr: Long, size: Int): ByteArray {
@@ -63,6 +63,12 @@ class DsCatchCodeTest {
         )
         for (name in platinum) if (File(dir, name).isFile) assertTrue(name, proves(name, CatchFamily.PLATINUM))
         for (name in heartGold) if (File(dir, name).isFile) assertTrue(name, proves(name, CatchFamily.HEARTGOLD))
+    }
+
+    @Test fun diamondAndPearlProveThemselves() {
+        for (name in listOf("Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Pearl Version (USA) (Rev 5).nds")) {
+            assertTrue(name, DsCatchCode.proven(reader(name, CatchFamily.PLATINUM, overlay = 11), CatchFamily.PLATINUM))
+        }
     }
 
     @Test fun hacksOnARetailHeader() {

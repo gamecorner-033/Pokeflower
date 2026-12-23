@@ -51,6 +51,13 @@ val POKEDEX_PLATINUM = PokedexTables(
     gen4 = GEN4_DEX_PLATINUM, categorySuffix = "Pokémon",
 )
 
+/** Diamond's and Pearl's dex: Sinnoh's first 150 (and Manaphy, 151st, as their own list has it) and the National Dex's 493,
+ * each version's own pages; their machines are Platinum's. */
+val POKEDEX_DIAMOND = POKEDEX_PLATINUM.copy(
+    regionalCount = 151, gen4 = Gen4DexTables(NdsArt.DIAMOND_DEX, NdsArt.DIAMOND_FRONT, tmMovesPlatinum),
+)
+val POKEDEX_PEARL = POKEDEX_DIAMOND.copy(gen4 = Gen4DexTables(NdsArt.PEARL_DEX, NdsArt.DIAMOND_FRONT, tmMovesPlatinum))
+
 /** Renegade Platinum's dex ([RenegadePlatinum]): Platinum's, its pages and pictures from its own cart, its machines too
  * (five TMs teach other moves). */
 val GEN4_DEX_RENEGADE = Gen4DexTables(

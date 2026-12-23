@@ -187,7 +187,7 @@ object DsWildRates {
     /** Lazy wild-encounter rate loader for retail carts and language ports by 4-character DS cart code. */
     fun retailResolverForCode(code: String): (() -> IntArray)? = when (code) {
         "CPUE", "CPUF" -> PLATINUM_WORLD::wildRates
-        // Diamond / Pearl (USA): from pret/pokediamond (scripts/gen_dp_field_tables.py), no GUIDE world of theirs yet.
+        // Diamond / Pearl (USA): from pret/pokediamond (scripts/gen_dp_field_tables.py), the rates [DIAMOND_WORLD] / [PEARL_WORLD] have too.
         "ADAE" -> ({ DIAMOND_WILD_RATES })
         "APAE" -> ({ PEARL_WILD_RATES })
         "IPKE", "IPKD", "IPKF" -> HEARTGOLD_WORLD::wildRates
