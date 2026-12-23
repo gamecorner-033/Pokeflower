@@ -104,9 +104,17 @@ object FeatureFlags {
      */
     fun saveEditorHacks(context: Context): Boolean = BuildConfig.FEATURE_SAVE_EDITOR_HACKS || marker(context, "save-editor-hacks")
 
-    /** [saveEditorHacks] into [com.pokedaisy.app.companion.data.save.SaveEditorHacks.enabled]. */
+    /**
+     * Game Boy and Game Boy Color saves (Red, Blue, Yellow, Gold, Silver, Crystal) in the SAVE EDITOR, TRADE SAVES, COLLECTION
+     * and MISSING: `-Ppokedaisy.gbSaves=true` / `false`, or the marker `gb-saves`. Read into
+     * [com.pokedaisy.app.companion.data.save.GbSaves.enabled] with [saveEditorHacks].
+     */
+    fun gbSaves(context: Context): Boolean = BuildConfig.FEATURE_GB_SAVES || marker(context, "gb-saves")
+
+    /** [saveEditorHacks] and [gbSaves] into [com.pokedaisy.app.companion.data.save.SaveEditorHacks.enabled]. */
     fun applySaveEditorHacks(context: Context) {
         com.pokedaisy.app.companion.data.save.SaveEditorHacks.enabled = saveEditorHacks(context)
+        com.pokedaisy.app.companion.data.save.GbSaves.enabled = gbSaves(context)
     }
 
     /** [mysteryDungeon] into [com.pokedaisy.app.companion.data.PmdRed.enabled]. */

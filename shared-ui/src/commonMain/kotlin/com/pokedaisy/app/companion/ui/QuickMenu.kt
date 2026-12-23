@@ -58,6 +58,7 @@ import com.pokedaisy.app.companion.REPEL_KINDS
 import com.pokedaisy.app.companion.data.FlyTargets
 import com.pokedaisy.app.companion.data.dsFlySpotName
 import com.pokedaisy.app.companion.data.KeyItems
+import com.pokedaisy.app.companion.data.isGameBoyGame
 import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.activeGame
@@ -759,7 +760,8 @@ private fun FlyDestinations(state: QuickMenuState, targets: FlyTargets, m: GbaTe
     val ids = targets.destinations
     LaunchedEffect(targets) { state.startFly(targets, ids) }
     // A DS game's destinations are its fly spots (Gen 4: spawn ids; Gen 5: the towns' places), not map sections.
-    val name: (Int) -> String? = if (activeGame.isDsGame) ({ dsFlySpotName(activeGame, it) }) else ({ activeMapSecData[it]?.name })
+    val name: (Int) -> String? = if (activeGame.isDsGame) ({ dsFlySpotName(activeGame, it) })
+        else ({ targets.partNames[it] ?: activeMapSecData[it]?.name })
     PickList(tr("FLY"), ids.map { id -> gameCase(name(id) ?: tr("AREA {0}", id)) }, state, m)
 }
 
@@ -918,8 +920,14 @@ private val SLASH_COLORS = mapOf('K' to Color(0xFF301010), 'R' to Color(0xFFE838
 /** The game's own art where there is some (the bag's item icons, the Pokémon that would FLY), pixel art otherwise. */
 @Composable
 internal fun QuickIcon(action: QuickAction, s: SnapshotView, actions: QuickActions, size: Dp, tint: Color = ink.text) {
+    // The game's item picture, else the menu's own drawing: the Game Boy games have none (their bag draws none), and a
+    // game whose pictures weren't read left an empty tile.
     @Composable
-    fun item(ids: List<Int>) = ItemIcon(spriteAsset("items", KeyItems.firstIn(s.items, ids) ?: ids.first()), size)
+    fun item(ids: List<Int>, art: List<String>, colors: Map<Char, Color>) {
+        val drawing = @Composable { Box(Modifier.size(size), contentAlignment = Alignment.Center) { PixelArt(art, colors, Modifier.size(size * 0.8f)) } }
+        if (s.game.isGameBoyGame) drawing()
+        else ItemIcon(spriteAsset("items", KeyItems.firstIn(s.items, ids) ?: ids.first()), size, fallback = drawing)
+    }
     when (action) {
         QuickAction.PC -> PixelArt(PC_ICON, PC_COLORS, Modifier.size(size * 0.8f))
         QuickAction.HEAL -> PixelArt(HEAL_ICON, HEAL_COLORS, Modifier.size(size * 0.8f))
@@ -930,9 +938,9 @@ internal fun QuickIcon(action: QuickAction, s: SnapshotView, actions: QuickActio
         // The wings: up (TAKE OFF) or down (LAND).
         QuickAction.FLIGHT -> PixelArt(if (actions.flying()) LAND_ICON else TAKE_OFF_ICON, WING_COLORS, Modifier.size(size * 0.8f))
         // The strongest one held.
-        QuickAction.REPEL -> item(REPEL_KINDS.map { it.first }.reversed())
-        QuickAction.BIKE -> item(KeyItems.BIKES)
-        QuickAction.ROD -> item(KeyItems.RODS)
+        QuickAction.REPEL -> item(REPEL_KINDS.map { it.first }.reversed(), REPEL_ROW_ICON, REPEL_ROW_COLORS)
+        QuickAction.BIKE -> item(KeyItems.BIKES, BIKE_ROW_ICON, BIKE_ROW_COLORS)
+        QuickAction.ROD -> item(KeyItems.RODS, ROD_ROW_ICON, ROD_ROW_COLORS)
         QuickAction.WILD -> PixelArt(GRASS_ICON, GRASS_COLORS, Modifier.size(size * 0.8f))
         QuickAction.FLASH -> PixelArt(FLASH_ICON, FLASH_COLORS, Modifier.size(size * 0.8f))
         QuickAction.SAVE_STATE -> PixelArt(SAVE_STATE_ICON, STATE_COLORS, Modifier.size(size * 0.8f))

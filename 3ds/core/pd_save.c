@@ -718,22 +718,30 @@ const char* pd_save_editable(const struct pd_save* s, int at) {
     return NULL;
 }
 
+// A Ninjask and the Shedinja left behind as it evolved share a personality: a Shedinja only ever was one (SaveMon.sameAs).
+static bool shedinja(int species) {
+    return species > 0 && species < PD_SAVE_SPECIES && pd_species_national[species] == 292;
+}
+
 int pd_save_level_as_read(const struct pd_save* s, int at) {
     struct pd_box_mon m;
     if (!pd_save_record_at(s, at, &m)) return 1;
     uint32_t p = pd_box_mon_personality(&m), ot = pd_box_mon_ot_id(&m);
+    const bool shell = shedinja(pd_box_mon_species(&m));
     // The same Pokémon in the blocks as read: in the party or anywhere in the PC.
     for (int i = 0; i < PD_SAVE_PARTY && i < s->read1[s->f->partyCountOff]; i++) {
         struct pd_box_mon was;
         const uint8_t* r = s->read1 + s->f->partyOff + i * PD_SAVE_PARTY_MON;
         pd_box_mon_read(&was, r);
-        if (was.checksumOk && pd_box_mon_personality(&was) == p && pd_box_mon_ot_id(&was) == ot)
+        if (was.checksumOk && pd_box_mon_personality(&was) == p && pd_box_mon_ot_id(&was) == ot &&
+            shedinja(pd_box_mon_species(&was)) == shell)
             return pd_save_level_for(pd_box_mon_species(&was), pd_box_mon_exp(&was));
     }
     for (int k = 0; k < PD_SAVE_BOXES * PD_SAVE_BOX_SLOTS; k++) {
         struct pd_box_mon was;
         pd_box_mon_read(&was, s->readStorage + 4 + k * PD_SAVE_RECORD);
-        if (!pd_box_mon_empty(&was) && was.checksumOk && pd_box_mon_personality(&was) == p && pd_box_mon_ot_id(&was) == ot)
+        if (!pd_box_mon_empty(&was) && was.checksumOk && pd_box_mon_personality(&was) == p && pd_box_mon_ot_id(&was) == ot &&
+            shedinja(pd_box_mon_species(&was)) == shell)
             return pd_save_level_for(pd_box_mon_species(&was), pd_box_mon_exp(&was));
     }
     return pd_save_level_for(pd_box_mon_species(&m), pd_box_mon_exp(&m));
