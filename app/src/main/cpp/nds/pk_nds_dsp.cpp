@@ -22,6 +22,7 @@
 #include "pk_nds_cores.h"
 #include "pk_nds_field.h"
 #include "pk_nds_call_memory.h"
+#include "pk_nds_dsp_smooth.h"
 #include "pk_nds_dsp_wide.h"
 
 #include "core/nds.h"
@@ -110,6 +111,7 @@ struct Ds {
     bool promisedNext = true;                // the last frame's drawNext: EXPAND's slices were drawn for this one
     std::vector<ds::cheat::Code> cheats;     // what pk_nds_set_cheats gave (a loaded state's console gets them too)
     PkNdsHelpers helpers {};                 // the code-patch helpers (pk_nds_helpers_tick), as on melonDS
+    bool smooth = false;                     // DS 60 FPS on (pk_ndsd_set_smooth)
     int battleZoom = 100;                    // BATTLE ZOOM, percent (pk_ndsd_set_battle_zoom)
     int32_t zoomShown = 0x1000;                  // the 3D's view as drawn now (Gpu3D::pk_zoom), eased toward the wanted one
     bool hmFree = false;                     // NO HMS NEEDED (pk_nds_call_hm_free: its hooks in or out)
@@ -515,6 +517,7 @@ void pk_ndsd_deinit(void)
     if (d->nds) {
         pk_nds_call_cancel(callMemory(), d->field);   // no job of this game's waits for the next one
         pk_ndsd_flush_save();
+        pk_nds_dsp_smooth_set(nullptr, false);
         pk_nds_dsp_wide_set(nullptr, false);
         detachJit();
         d->nds.reset();
@@ -761,6 +764,7 @@ bool pk_ndsd_load_state(const char* path)
             return false;
         }
         const bool wasDirty = d->nds->cart->sram_dirty();
+        pk_nds_dsp_smooth_set(nullptr, false);
         pk_nds_dsp_wide_set(nullptr, false);   // its hooks go with the console
         detachJit();
         d->nds.reset();
@@ -775,6 +779,7 @@ bool pk_ndsd_load_state(const char* path)
             }
             d->jit = attachJit(*d->nds);
             if (d->wide) pk_nds_dsp_wide_set(d->nds.get(), true);
+            if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
             d->promisedNext = true;
             // Its save memory is the one it had: a save still being written goes on and reaches the file as usual.
             d->saveWrites = d->nds->cart->sram_writes();
@@ -787,11 +792,13 @@ bool pk_ndsd_load_state(const char* path)
         LOGE("loadstate failed: %s (%s)", path, err.c_str());
         return false;
     }
+    pk_nds_dsp_smooth_set(nullptr, false);
     pk_nds_dsp_wide_set(nullptr, false);
     detachJit();
     d->nds = std::move(next);
     d->jit = attachJit(*d->nds);
     if (d->wide) pk_nds_dsp_wide_set(d->nds.get(), true);
+    if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
     d->promisedNext = true;
     d->in.clear();
     d->inHead = 0;
@@ -956,7 +963,12 @@ void pk_ndsd_set_keep_start_menu(bool on)
 }
 
 void pk_ndsd_set_cpu_boost(bool) {}
-void pk_ndsd_set_smooth(bool) {}   // DS 60 FPS: melonDS only
+void pk_ndsd_set_smooth(bool on)
+{
+    if (!d || d->smooth == on) return;
+    d->smooth = on;
+    pk_nds_dsp_smooth_set(on ? d->nds.get() : nullptr, on);
+}
 void pk_ndsd_set_battle_zoom(int percent)
 {
     if (d) d->battleZoom = std::clamp(percent, 100, 200);

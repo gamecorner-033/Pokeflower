@@ -107,6 +107,12 @@ dsperate_fix_header(gpu/gpu3d.h
   void (*wide_sync_hook)(void*) = nullptr;
   void* wide_hook_user = nullptr;
   s32 pk_zoom = 0x1000;
+  friend struct PkSmooth3D;
+  void (*smooth_record_hook)(u8 cmd, const u32* params, u32 num, void*) = nullptr;
+  void (*smooth_swap_hook)(Gpu3D&, void*) = nullptr;
+  void (*smooth_vblank_hook)(Gpu3D&, void*) = nullptr;
+  const Gpu3D* (*smooth_render_hook)(Gpu3D&, void*) = nullptr;
+  void* smooth_hook_user = nullptr;
   int clip_polygon_for_hook(Vertex* v, int nverts) const;
   const std::array<u32, 6>& viewport() const { return viewport_; }
   u32 cur_polygon_attr() const { return cur_polygon_attr_; }
@@ -115,6 +121,8 @@ dsperate_fix_header(gpu/gpu3d.h
   u32 zero_dot_w_limit() const { return zero_dot_w_limit_; }
   u32 flush_attr() const { return flush_attr_; }
   u32 clear_attr2() const { return clear_attr2_; }")
+# DS 60 FPS (pk_nds_dsp_smooth.cpp): each geometry command as it runs, a scene's end at its SWAP_BUFFERS, VBlank, and line
+# 215's render, which draws the engine the hook hands it instead (the next frame is then drawn whatever changed).
 # BATTLE ZOOM (pk_zoom, 4.12: 0x1000 = the game's own view): every vertex's and box test's clip x and y times it.
 dsperate_fix(gpu/gpu3d.cpp
     "  for (int c = 0; c < 3; ++c) vt.col[c] = (vertex_color_[c] << 12) + 0xFFF;"
@@ -152,19 +160,36 @@ retest:
     if (clip_polygon<false>(face, 4, 0, cur_polygon_attr_ & (1 << 12)) > 0) { box_result_ = 1u << 1; return; }
   }
   if (!wide_retried && wide_box_hook && wide_box_hook(*this, cube, wide_hook_user)) { wide_retried = true; goto retest; }"
+    "    exec_single(k, q + pi);"
+    "    if (smooth_record_hook) smooth_record_hook(k, q + pi, CMD_PARAMS[k], smooth_hook_user);
+    exec_single(k, q + pi);"
+    "    num_vertices_ = num_polygons_ = num_opaque_ = 0;
+    break;"
+    "    num_vertices_ = num_polygons_ = num_opaque_ = 0;
+    if (smooth_swap_hook) smooth_swap_hook(*this, smooth_hook_user);
+    break;"
+    "  renderer_.render(*this);"
+    "  if (const Gpu3D* other = smooth_render_hook ? smooth_render_hook(*this, smooth_hook_user) : nullptr) {
+    renderer_.render(*other);
+    render_stale_ = true;
+    return;
+  }
+  renderer_.render(*this);"
     "if (rendering_on_) finalise_list();"
     "if (wide_swap_hook) wide_swap_hook(*this, rendering_on_, wide_hook_user);
     if (rendering_on_) finalise_list();"
     "if (!geometry_on_) return;\n  drain_all();"
-    "if (!geometry_on_) { if (wide_sync_hook) wide_sync_hook(wide_hook_user); return; }\n  drain_all();"
+    "if (!geometry_on_) { if (wide_sync_hook) wide_sync_hook(wide_hook_user); if (smooth_vblank_hook) smooth_vblank_hook(*this, smooth_hook_user); return; }\n  drain_all();"
     "{ std::lock_guard<std::mutex> lk(bank_mu_); pending_bank_ = render_bank_; }"
     "{ std::lock_guard<std::mutex> lk(bank_mu_); pending_bank_ = render_bank_; }
-  if (wide_vblank_hook) wide_vblank_hook(*this, wide_hook_user);"
+  if (wide_vblank_hook) wide_vblank_hook(*this, wide_hook_user);
+  if (smooth_vblank_hook) smooth_vblank_hook(*this, smooth_hook_user);"
     "void Gpu3D::sync_raster() { renderer_.sync_all(); }"
     "void Gpu3D::sync_raster() { if (wide_sync_hook) wide_sync_hook(wide_hook_user); renderer_.sync_all(); }")
 dsperate_fix_header(gpu/gpu.h
     "Engine2D engine[2];"
     "Engine2D engine[2];
+  u32 pk_capcnt() const { return capcnt_; }
   void (*wide_line191_hook)(const Engine2D&, void*) = nullptr;
   void* wide_line191_user = nullptr;")
 dsperate_fix(gpu/gpu.cpp

@@ -81,8 +81,8 @@ enum class DsCore(val id: Int, val label: String) {
         /** DS CPU BOOST runs on this core (melonDS's and BananaDS's melonDS, not DSperate). */
         fun boosts(core: Int) = core != CORE_DSPERATE
 
-        /** DS 60 FPS runs on this core: its hooks are in our melonDS's GPU3D only. */
-        fun smooths(core: Int) = core == CORE_MELONDS
+        /** DS 60 FPS runs on this core: its hooks are in our melonDS's GPU3D and DSperate's Gpu3D, not BananaDS's melonDS. */
+        fun smooths(core: Int) = core != CORE_BANANADS
 
         /** BATTLE ZOOM runs on this core: its view is in our melonDS's GPU3D and DSperate's Gpu3D, not BananaDS's melonDS. */
         fun battleZooms(core: Int) = core != CORE_BANANADS

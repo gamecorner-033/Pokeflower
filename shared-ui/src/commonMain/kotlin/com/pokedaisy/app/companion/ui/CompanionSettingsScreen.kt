@@ -1418,7 +1418,7 @@ private fun homeRows(
                 subtitle = if (boost) "Fewer slowdowns in DS games" else DsCore.unavailableOn(s.dsCoreRunning),
             ) { if (boost) { s.setDsCpuBoost(!on); changed() } }
         },
-        // A DS game: its 30 fps 3D with an in-between scene every other frame. melonDS only.
+        // A DS game: its 30 fps 3D with an in-between scene every other frame. melonDS and DSperate.
         s.dsSmooth?.let { on ->
             val can = DsCore.smooths(s.dsCoreRunning)
             SettingRow(

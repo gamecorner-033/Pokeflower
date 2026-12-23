@@ -39,6 +39,7 @@ As nds_dump's: `wait N`, `keys K`, `press K`, `hold K N`, `touch X Y [N]`, `shot
 | `hmfree 1/0`, `hmowned MASK` | NO HMS NEEDED's hooks (`pk_nds_call_hm_free`, after every frame) and the HMs the bag holds (Gen 5's gate). |
 | `wide MX [MY]`, `wideshot FILE` | EXPAND with MX pixels either side and MY above and below (`wide 0` = off), and its picture (nds_dump's commands; `pk_nds_dsp_wide.cpp`). |
 | `battlezoom PERCENT` | BATTLE ZOOM: a Gen 5 battle's 3D that much further back, eased in (100 = the game's own view). |
+| `smooth 1/0`, `smoothcounts` | DS 60 FPS's in-between scenes (`pk_nds_dsp_smooth.cpp`) and what became of each since last asked (nds_dump's commands). |
 | `flush` | Writes a pending save now (1 if one was pending). |
 | `finishsave N` | Runs up to N frames until the game's save writes are done. |
 | `skip 1` / `skip 0` | Frames not drawn (fast-forward's) from here on / drawn again. |

@@ -328,7 +328,7 @@ object MgbaCore {
     /** DS CPU BOOST: the emulated ARM9 at twice the DS's clock - a game's own slow frames (HeartGold walking) go. Emu thread. */
     external fun pkNdsCpuBoost(on: Boolean)
 
-    /** DS 60 FPS: the 30 fps 3D's in-between scenes (nds/pk_nds_smooth.cpp; melonDS only, EXPAND's margins too). Emu thread. */
+    /** DS 60 FPS: the 30 fps 3D's in-between scenes (nds/pk_nds_smooth.cpp; melonDS and DSperate, EXPAND's margins too). Emu thread. */
     external fun pkNdsSmooth(on: Boolean)
     /** BATTLE ZOOM: a Gen 5 battle's 3D [percent] / 100 times further back (melonDS's GPU3D::PkZoom, DSperate's Gpu3D::pk_zoom, eased). Emu thread. */
     external fun pkNdsBattleZoom(percent: Int)

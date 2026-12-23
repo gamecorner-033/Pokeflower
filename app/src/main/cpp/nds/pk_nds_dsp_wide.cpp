@@ -72,16 +72,20 @@ struct Image {
 };
 
 // Three banks per slice mirror DSperate's Gpu3D (writeBank -> readyBank on SWAP_BUFFERS, readyBank -> pendingBank at
-// VBlank), so helper threads reading pendingBank never race with SWAP_BUFFERS firing early or late in the frame.
+// VBlank), so helper threads reading pendingBank never race with SWAP_BUFFERS firing early or late in the frame. The
+// fourth is DS 60 FPS's in-between scene (pk_nds_dsp_wide_mid_*), pendingBank for the frame that shows it.
+constexpr int MID_BANK = 3;
 struct Slice {
     int sx = 0, sy = 0;
     bool active = false;
-    std::vector<Vertex> verts[3];
-    std::vector<Polygon> polys[3];
-    std::array<const Polygon*, MAX_POLYS> sorted[3] {};
-    u32 sortedCount[3] {};
+    std::vector<Vertex> verts[4];
+    std::vector<Polygon> polys[4];
+    std::array<const Polygon*, MAX_POLYS> sorted[4] {};
+    u32 sortedCount[4] {};
     int writeBank = 0, readyBank = 1, pendingBank = 1;
     u32 numVerts = 0, numPolys = 0, numOpaque = 0;
+    int heldBank = 0;                                       // the game's scene's, while the in-between one is collected
+    u32 heldVerts = 0, heldPolys = 0, heldOpaque = 0;
     int x0 = 0, x1 = 0, y0 = 0, y1 = 0;
     Image image;
     Image shown;
@@ -424,26 +428,31 @@ bool onBoxTest(Gpu3D& g, Vertex* cube, void*)
     return true;
 }
 
+// The write bank's polygons in drawing order: translucent ones after the opaque ones, then Y-sorted, as Gpu3D's.
+void sortBank(Slice& s, u32 flushAttr)
+{
+    const int wb = s.writeBank;
+    auto& out = s.sorted[wb];
+    u32 io = 0, it = s.numOpaque;
+    for (u32 i = 0; i < s.numPolys; i++) {
+        const Polygon* poly = &s.polys[wb][i];
+        if (poly->translucent) out[it++] = poly;
+        else out[io++] = poly;
+    }
+    std::stable_sort(out.begin(), out.begin() + ((flushAttr & 1u) ? s.numOpaque : s.numPolys),
+        [](const Polygon* a, const Polygon* b) { return a->sort_key < b->sort_key; });
+    s.sortedCount[wb] = s.numPolys;
+}
+
 void onSwap(Gpu3D& g, bool rendering, void*)
 {
-    const u32 flushAttr = g.flush_attr();
     for (Slice& s : wide.slices) {
         if (s.verts[0].empty()) continue;
         if (rendering) {
-            const int wb = s.writeBank;
-            auto& out = s.sorted[wb];
-            u32 io = 0, it = s.numOpaque;
-            for (u32 i = 0; i < s.numPolys; i++) {
-                const Polygon* poly = &s.polys[wb][i];
-                if (poly->translucent) out[it++] = poly;
-                else out[io++] = poly;
-            }
-            std::stable_sort(out.begin(), out.begin() + ((flushAttr & 1u) ? s.numOpaque : s.numPolys),
-                [](const Polygon* a, const Polygon* b) { return a->sort_key < b->sort_key; });
-            s.sortedCount[wb] = s.numPolys;
+            sortBank(s, g.flush_attr());
             s.lastCount = (int) s.numPolys;
-            s.readyBank = wb;
-            for (int b = 0; b < 3; b++) {
+            s.readyBank = s.writeBank;
+            for (int b = 0; b < MID_BANK; b++) {
                 if (b != s.readyBank && b != s.pendingBank) { s.writeBank = b; break; }
             }
         }
@@ -1168,6 +1177,44 @@ void pk_nds_dsp_wide_set(NDS* nds, bool on)
     nds->gpu.wide_line191_user = &wide;
     nds->gpu.wide_line191_hook = onLine191;
     applyNeed();
+}
+
+void pk_nds_dsp_wide_mid_begin()
+{
+    if (!wide.on) return;
+    waitSlices();
+    for (Slice& s : wide.slices) {
+        if (s.verts[0].empty()) continue;
+        s.verts[MID_BANK].resize(s.verts[0].size());
+        s.polys[MID_BANK].resize(s.polys[0].size());
+        s.heldBank = s.writeBank;
+        s.heldVerts = s.numVerts;
+        s.heldPolys = s.numPolys;
+        s.heldOpaque = s.numOpaque;
+        s.writeBank = MID_BANK;
+        s.numVerts = s.numPolys = s.numOpaque = 0;
+    }
+}
+
+void pk_nds_dsp_wide_mid_end(uint32_t flushAttr)
+{
+    if (!wide.on) return;
+    for (Slice& s : wide.slices) {
+        if (s.verts[0].empty()) continue;
+        sortBank(s, flushAttr);
+        s.writeBank = s.heldBank;
+        s.numVerts = s.heldVerts;
+        s.numPolys = s.heldPolys;
+        s.numOpaque = s.heldOpaque;
+    }
+}
+
+void pk_nds_dsp_wide_mid_show(bool on)
+{
+    if (!wide.on) return;
+    waitSlices();
+    for (Slice& s : wide.slices)
+        if (!s.verts[MID_BANK].empty()) s.pendingBank = on ? MID_BANK : s.readyBank;
 }
 
 void pk_nds_dsp_wide_ground_fill(bool on) { groundFill = on; }

@@ -47,5 +47,12 @@ void pk_nds_dsp_wide_in_battle(bool inBattle);
 /** Waits for any slice helpers still running (before save/load state, reset, or deinit). */
 void pk_nds_dsp_wide_sync();
 
+/** DS 60 FPS (pk_nds_dsp_smooth.cpp): its in-between scene's margins, as pk_nds_wide.h's. At VBlank: between _begin and _end the
+ *  polygons submitted (the shadow engine's) go into lists of their own; _show draws those instead of the game's scene's,
+ *  until the next VBlank or _show(false). */
+void pk_nds_dsp_wide_mid_begin();
+void pk_nds_dsp_wide_mid_end(uint32_t flushAttr);
+void pk_nds_dsp_wide_mid_show(bool on);
+
 /** EXPAND's margins draw another area's untextured ground in the field's colour (HeartGold / SoulSilver, Platinum). */
 void pk_nds_dsp_wide_ground_fill(bool on);

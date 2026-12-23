@@ -1088,7 +1088,7 @@ class SettingsActivity : ComponentActivity() {
                 prefs.dsCpuBoost = !prefs.dsCpuBoost
                 revision++
             }.takeIf { com.pokedaisy.app.companion.data.TelemetrySampler.NDS_SUPPORT },
-            // DS games: the 30 fps 3D with an in-between scene every other frame (melonDS only).
+            // DS games: the 30 fps 3D with an in-between scene every other frame (melonDS and DSperate).
             SettingRow(
                 tk("DS 60 FPS"), if (!dsSmooths) tk("N/A") else onOff(prefs.dsSmooth), enabled = dsSmooths,
                 subtitle = if (!dsSmooths) dsUnavailable else "Smoother 3D in DS games",

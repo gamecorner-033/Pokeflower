@@ -56,6 +56,13 @@ class DsCoreTest {
     }
 
     @Test
+    fun sixtyFpsRunsOnMelonDsAndDsperateOnly() {
+        assertEquals(true, DsCore.smooths(DsCore.CORE_MELONDS))
+        assertEquals(true, DsCore.smooths(DsCore.CORE_DSPERATE))
+        assertEquals(false, DsCore.smooths(DsCore.CORE_BANANADS))
+    }
+
+    @Test
     fun idsRoundTripAndUnknownIsAuto() {
         for (c in DsCore.entries) assertEquals(c, DsCore.of(c.id))
         assertEquals(DsCore.AUTO, DsCore.of(99))

@@ -4,6 +4,7 @@
 
 #include "pk_nds_cores.h"
 #include "pk_nds_field.h"
+#include "pk_nds_dsp_smooth.h"
 #include "pk_nds_dsp_wide.h"
 #include "pk_nds_call_memory.h"
 
@@ -265,6 +266,13 @@ int main(int argc, char** argv)
         else if (!strcmp(cmd, "matches")) printf("matches %s: %d\n", a, pk_ndsd_state_matches_save(a));
         else if (!strcmp(cmd, "clock")) pk_ndsd_set_clock_offset(strtoll(a, nullptr, 0));
         else if (!strcmp(cmd, "battlezoom")) pk_ndsd_set_battle_zoom(strtol(a, nullptr, 0));
+        else if (!strcmp(cmd, "smooth")) pk_ndsd_set_smooth(strtol(a, nullptr, 0) != 0);
+        else if (!strcmp(cmd, "smoothcounts")) {
+            int c[PK_SMOOTH_COUNT];
+            pk_nds_dsp_smooth_counts(c);
+            printf("smooth scenes=%d shown=%d nolock=%d capture=%d stream=%d share=%d far=%d still=%d empty=%d full=%d "
+                "paired=%d unpaired=%d\n", c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11]);
+        }
         else if (!strcmp(cmd, "flush")) printf("flush: %d\n", pk_ndsd_flush_save());
         else if (!strcmp(cmd, "finishsave")) printf("finishsave: %d frames\n", pk_ndsd_finish_save((int) num(a)));
         else if (!strcmp(cmd, "wildpin")) {

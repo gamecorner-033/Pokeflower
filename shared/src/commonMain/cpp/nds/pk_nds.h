@@ -126,7 +126,7 @@ void pk_nds_set_hm_free(bool on);
 void pk_nds_set_hm_owned(uint32_t mask);
 /** DS CPU BOOST: the ARM9 at twice the DS's clock (fewer of a game's own slow frames). Emu thread, between frames. */
 void pk_nds_set_cpu_boost(bool on);
-/** DS 60 FPS (melonDS only, pk_nds_smooth.cpp): the 30 fps 3D's in-between scenes, EXPAND's margins too. Emu thread,
+/** DS 60 FPS (melonDS: pk_nds_smooth.cpp, DSperate: pk_nds_dsp_smooth.cpp): the 30 fps 3D's in-between scenes, EXPAND's margins too. Emu thread,
  * between frames. */
 void pk_nds_set_smooth(bool on);
 /** BATTLE ZOOM (melonDS and DSperate): a Gen 5 battle's 3D drawn [percent] / 100 times further back (100 = the game's own; the
