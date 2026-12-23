@@ -87,6 +87,7 @@ rem The host's own sources, then every part of the companion the library draws w
 >> "%OBJ%\sources.rsp" echo "%ROOT%\linux\test_runs.c"
 >> "%OBJ%\sources.rsp" echo "%ROOT%\linux\cover_png.c"
 >> "%OBJ%\sources.rsp" echo "%ROOT%\linux\rom_zip.c"
+>> "%OBJ%\sources.rsp" echo "%ROOT%\linux\save_writer.c"
 >> "%OBJ%\sources.rsp" echo "%ROOT%\linux\shared_save.c"
 >> "%OBJ%\sources.rsp" echo "%ROOT%\3ds\desktop\pd_png.c"
 >> "%OBJ%\sources.rsp" echo "%ROOT%\third_party\zlib\adler32.c"

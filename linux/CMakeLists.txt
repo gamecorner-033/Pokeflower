@@ -74,7 +74,7 @@ string(REGEX MATCH "\"[^\"]+\"" POCKET_VERSION "${POCKET_VERSION_LINE}")
 # Bug reports' build number: the app's versionCode.
 file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../app/build.gradle.kts POCKET_BUILD_LINE REGEX "versionCode = [0-9]+")
 string(REGEX MATCH "[0-9]+" POCKET_BUILD "${POCKET_BUILD_LINE}")
-add_executable(pokedaisy-linux main.c battery.c library.c licenses.c test_runs.c bug_report.c cover_png.c side_bars.c rom_zip.c texture_pack.c shared_save.c status_bar.c web.c ra.c settings_file.c
+add_executable(pokedaisy-linux main.c battery.c library.c licenses.c test_runs.c bug_report.c cover_png.c side_bars.c save_writer.c rom_zip.c texture_pack.c shared_save.c status_bar.c web.c ra.c settings_file.c
   discord.c pick.c screenscraper.c second_panel.c)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   include(CheckIncludeFile)
@@ -255,6 +255,13 @@ if(BUILD_TESTING)
   target_compile_options(linux-shared-save-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
   target_compile_definitions(linux-shared-save-test PRIVATE _GNU_SOURCE)
   add_test(NAME shared-save COMMAND linux-shared-save-test)
+  # The battery save on a thread of its own, over a slow card and one that refuses.
+  add_executable(linux-save-writer-test test_save_writer.c save_writer.c)
+  target_compile_options(linux-save-writer-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+  target_include_directories(linux-save-writer-test PRIVATE ${SDL2_INCLUDE_DIR})
+  target_compile_definitions(linux-save-writer-test PRIVATE SDL_MAIN_HANDLED)
+  target_link_libraries(linux-save-writer-test PRIVATE ${SDL2_LIBRARY} Threads::Threads)
+  add_test(NAME save-writer COMMAND linux-save-writer-test)
   # SEND A BUG REPORT's pure parts (its zip, redaction, meta, code): bug_report.c without SDL.
   add_executable(linux-screenscraper-test test_screenscraper.c screenscraper.c)
   target_compile_options(linux-screenscraper-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)

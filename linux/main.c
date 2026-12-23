@@ -101,6 +101,7 @@ static bool open_url(const char *url) {
 #endif
 }
 #include "pd_env.h"
+#include "save_writer.h"
 #include "side_bars.h"
 #include "pd_version.h"
 
@@ -5573,32 +5574,49 @@ static bool shared_write(const char *sav, const unsigned char *now, size_t n, co
   }
   return ok;
 }
-static void sram_write(const char *sav, struct save_baseline *copy, bool sync) {
-  static unsigned char *now;
-  static size_t nowSize;
-  size_t n = save_image(NULL);
-  if (!n)
+// A write that finished on save_writer.c's thread: the save as it now is on the card is the one to compare with. One that
+// failed leaves the comparison as it was, so the next look at the save writes it again.
+static void sram_written(struct save_baseline *copy, bool wait) {
+  bool ok;
+  unsigned char *data;
+  size_t size;
+  if (!save_writer_take(wait, &ok, &data, &size))
     return;
-  if (n > nowSize) {
-    free(now);
-    now = malloc(n);
-    nowSize = now ? n : 0;
-    if (!now)
-      return;
+  if (ok) {
+    free(copy->data);
+    copy->data = data;
+    copy->size = size;
+  } else {
+    free(data);
+    notice("Save write failed");
   }
-  save_image(now);
-  if (n == copy->size && !memcmp(now, copy->data, n))
+}
+// The save to its file when it changed. While the game runs ([closing] false) the write is on a thread of its own; as it
+// closes, one still going is waited for and the last one is written here, so the save is on the card when this returns.
+static void sram_write(const char *sav, struct save_baseline *copy, bool closing) {
+  sram_written(copy, closing);
+  if (save_writer_busy())
+    return; // the card is slow: what changed meanwhile goes at the next look
+  size_t n = save_image(NULL);
+  unsigned char *now = n ? malloc(n) : NULL;
+  if (!now)
     return;
-  if (!(sharedSave ? shared_write(sav, now, n, copy, sync) : write_file(sav, now, n, sync))) {
+  save_image(now);
+  if (n == copy->size && !memcmp(now, copy->data, n)) {
+    free(now);
+    return;
+  }
+  // A save shared with the firmware's emulators is written from the core's memory sizes and the file it had: here.
+  if (!closing && !sharedSave && save_writer_start(write_file, sav, now, n))
+    return;
+  if (!(sharedSave ? shared_write(sav, now, n, copy, true) : write_file(sav, now, n, true))) {
+    free(now);
     notice("Save write failed");
     return;
   }
-  unsigned char *previous = copy->data;
-  size_t previousSize = copy->size;
+  free(copy->data);
   copy->data = now;
   copy->size = n;
-  now = previous;
-  nowSize = previousSize;
 }
 // The settings the old host kept in DATA/settings.ini become the core's (SAVES/pokedaisy/settings.ini), once.
 static void settings_migrate(void) {
@@ -7320,8 +7338,9 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
         break;
       }
     }
+    sram_written(&sramCopy, false);
     if (++frames % 120 == 0)
-      sram_write(sav, &sramCopy, true);
+      sram_write(sav, &sramCopy, false);
 #ifdef POCKET_DISCORD
     if (hostSet.discord) { // the list's name for the game, else the companion's (one it knows), with the place it reads
       const char *known = library_status_name(path);
@@ -7339,7 +7358,8 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     if (!runs)
       audio_repeat_last(); // a slow GAME SPEED turn: no new frame, so its sound plays again
 #ifdef POCKET_CLOUD
-    cloud_host_playing(); // a copy of the save every 10 minutes when it changed; the "open on" lease
+    if (!save_writer_busy()) // it looks at the save's file: not while that is being replaced
+      cloud_host_playing(); // a copy of the save every 10 minutes when it changed; the "open on" lease
 #endif
 #ifdef PD_SWITCH
     if (dsGame && frames == 600)
