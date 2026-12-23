@@ -8265,7 +8265,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         if (::engine.isInitialized) engine.ndsCore = dsCoreId
     }
 
-    /** EXP SHARE and LEVEL CAP on the DS: Gen 4's and Gen 5's US carts, on every DS core (ExpShare.dsFind, LevelCap.dsFind;
+    /** EXP SHARE and LEVEL CAP on the DS: the Gen 4 and Gen 5 carts with a table, on every DS core (ExpShare.dsFind, LevelCap.dsFind;
      * none = N/A), into this game's options; again when DS CORE changes. */
     private fun syncDsExpShare() {
         val options = currentGameOptions() ?: return

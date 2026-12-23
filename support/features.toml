@@ -958,7 +958,7 @@ labels = ["EXP SHARE"]
 new = ["EXP_SHARE"]
 flag = { app = "expShareSupported", core = "expShareSupported", ds = "hasExpShare" }
 games = ["gba", "gen1", "gen2", "HeartGold", "SoulSilver", "Green (Translated)", "SoulGold", "Lazarus", "Emerald Seaglass", "Wishes of Tomorrow", "Unbound", "Radical Red", "Amethyst", "Renegade Platinum", "Platinum Kaizo", "Sacred Gold", "Storm Silver", "Blaze Black 2 Redux", "Volt White 2 Redux", "Quetzal", "Moemon Quetzal", "Monomyth", "R.O.W.E.", "Super Mariomon", "Epsilon Emerald", "Pisces", "Platinum Emerald", "Celia's Stupid Romhack", "Team Rocket Dragonsden", "Clover", "Elysium (Part A)", "Elysium (Part B)", "Crystal Advance Redux", "Odyssey", "Let's Go Pikachu / Eevee", "Light and Shadow", "Wild Indigo"]
-some = ["Platinum", "gen5", "Boundless Black 2"]
+some = ["Platinum", "Diamond / Pearl", "gen5", "Boundless Black 2"]
 others = "varies"
 [feature.on]
 android = "1.6.0"

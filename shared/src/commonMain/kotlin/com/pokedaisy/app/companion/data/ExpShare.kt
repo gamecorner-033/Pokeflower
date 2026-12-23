@@ -76,16 +76,19 @@ object ExpShare {
         code == BoundlessBlack2.CODE -> if (BoundlessBlack2.gen5QolProven(boundless)) Found(0, emptyList(), ds = true, gameDivides = true) else null
         hack -> null
         code == "CPUE" && rev == 1 || rev == 0 && code in setOf("IPKE", "IPGE", "IRBO", "IRAO", "IREO", "IRDO") -> Found(0, emptyList(), ds = true)
+        // Diamond / Pearl (USA rev 5): Platinum's routine in their battle overlay (pokediamond's CalcExperienceGain).
+        code in setOf("ADAE", "APAE") && rev == 5 -> Found(0, emptyList(), ds = true)
         (code to rev) in GEN4_OTHER_CARTS -> Found(0, emptyList(), ds = true)
         else -> null
     }
 
     /** The other Gen 4 carts (2026-11-24): their BtlCmd_CalcExpGain is the US carts' code at their own address
      * (pk_nds_field.cpp's EXP_GEN4_CARTS, found in each one's battle overlay; played on European SoulSilver: OFF / SPLIT /
-     * FULL EXP gave a Pokémon that didn't fight 0 / a quarter / all of a win's EXP). German Platinum isn't on this Mac. */
+     * FULL EXP gave a Pokémon that didn't fight 0 / a quarter / all of a win's EXP). German Platinum's is worked out from the French and Spanish carts and proven on the player's own
+     * cart ([DsExpRoutine], through [DsWildRates.expShareUnproven]'s `hack`). */
     private val GEN4_OTHER_CARTS = setOf(
         "CPUE" to 0, "CPUE" to 10,   // Platinum rev 1's code (DsBag.SAME_CODE_BUILDS)
-        "CPUF" to 0, "CPUS" to 0, "IPKD" to 0, "IPGD" to 0, "IPKF" to 0, "IPGF" to 0, "IPKE" to 10, "IPGE" to 10,
+        "CPUF" to 0, "CPUS" to 0, "CPUD" to 0, "IPKD" to 0, "IPGD" to 0, "IPKF" to 0, "IPGF" to 0, "IPKE" to 10, "IPGE" to 10,
         "IPKS" to 0, "IPGS" to 0, "IPKI" to 0, "IPGI" to 0, "IPKK" to 0, "IPGK" to 0, "IPKJ" to 0, "IPGJ" to 0,
     )
 

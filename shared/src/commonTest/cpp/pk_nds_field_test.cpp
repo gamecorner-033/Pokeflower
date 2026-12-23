@@ -130,6 +130,28 @@ void testGen4FullExpRestoredOnFreshCoreWhenOffOrSplit() {
     CHECK(read16(s0) == 0x9901u, "Gen 4 s0 not restored");
 }
 
+void testGen4FullExpOnTheOtherCarts() {
+    // Diamond / Pearl's own row, and German Platinum's worked-out one: the three sites in, and back.
+    struct { const char* code; int rev; uint32_t at; } carts[] = {
+        {"ADAE", 5, 0x022338FCu}, {"APAE", 5, 0x022338FCu}, {"CPUF", 0, 0x0224201Cu}, {"CPUD", 0, 0x02241FDCu},
+    };
+    for (const auto& c : carts) {
+        const PkNdsFieldGame* g = pk_nds_field_game(c.code, c.rev);
+        CHECK(g != nullptr, "no field game for %s", c.code);
+        if (!g) continue;
+        clearMem();
+        const uint32_t s0 = c.at + 0x102u, s1 = c.at + 0x104u, s2 = c.at + 0x142u;
+        write16(s0, 0x9901u);
+        write16(s1, 0x1C20u);
+        write16(s2, 0x9901u);
+        bool in = false;
+        for (int i = 0; i < 8 && !in; i++) in = pk_nds_exp_share_tick(g, 2, 0x3u, false, read32, write32, write16);
+        CHECK(in && read16(s0) == 0x2101u && read16(s1) == 0x1C00u && read16(s2) == 0x2101u, "%s: FULL EXP not in", c.code);
+        CHECK(!pk_nds_exp_share_tick(g, 1, 0x3u, true, read32, write32, write16), "%s: SPLIT should take it out", c.code);
+        CHECK(read16(s0) == 0x9901u && read16(s1) == 0x1C20u && read16(s2) == 0x9901u, "%s: not put back", c.code);
+    }
+}
+
 void testGen5FullExpRestoredOnFreshCoreWhenOff() {
     const PkNdsFieldGame* black = pk_nds_field_game("IRBO", 0);
     CHECK(black != nullptr, "expected Black field game");
@@ -1019,6 +1041,7 @@ int main() {
     testKitPortIsItsBasesPort();
     testBoundlessKitBuildsArm9Size();
     testBoundlessBuildsByArm9Size();
+    testGen4FullExpOnTheOtherCarts();
     testGen4FullExpRestoredOnFreshCoreWhenOffOrSplit();
     testGen5FullExpRestoredOnFreshCoreWhenOff();
     testGen4WildRatesRestoredAfterStateLoadResetOnSameMap();

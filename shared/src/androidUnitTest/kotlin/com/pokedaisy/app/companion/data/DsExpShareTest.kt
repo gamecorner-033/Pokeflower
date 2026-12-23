@@ -1,8 +1,13 @@
 package com.pokedaisy.app.companion.data
 
+import okio.Path.Companion.toOkioPath
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
+import java.io.File
 
 /** EXP SHARE on the DS ([ExpShare.dsFind]): Gen 4's and Gen 5's US carts, on every DS core. */
 class DsExpShareTest {
@@ -13,8 +18,8 @@ class DsExpShareTest {
         }
         assertNull("Renegade Platinum", ExpShare.dsFind("CPUE", 1, hack = true))
         assertNull("a Redux build", ExpShare.dsFind("IREO", 0, hack = true))
-        // German Platinum and Gen 5's other languages (other addresses): not checked.
-        for ((code, rev) in listOf("CPUD" to 0, "IRBF" to 0, "IREF" to 0))
+        // Gen 5's other languages, and Diamond / Pearl's other revisions (other addresses): not checked.
+        for ((code, rev) in listOf("IRBF" to 0, "IREF" to 0, "ADAE" to 0, "ADAF" to 5))
             assertNull("$code rev $rev", ExpShare.dsFind(code, rev, hack = false))
     }
 
@@ -24,6 +29,35 @@ class DsExpShareTest {
             "IPGI" to 0, "IPKK" to 0, "IPGJ" to 0)) {
             assertTrue("$code rev $rev", ExpShare.dsFind(code, rev, hack = false)?.ds == true)
         }
+    }
+
+    @Test
+    fun `Diamond and Pearl, their USA revision 5`() {
+        for (code in listOf("ADAE", "APAE")) assertTrue(code, ExpShare.dsFind(code, 5, hack = false)?.ds == true)
+    }
+
+    @Test
+    fun `German Platinum only where its own cart has the routine`() {
+        assertTrue(ExpShare.dsFind("CPUD", 0, hack = false)?.ds == true)
+        assertNull(ExpShare.dsFind("CPUD", 0, hack = true))
+        val nds = File(File(RETAIL_ROM_DIR).parentFile, "nds")
+        // The check itself, on the carts here: each has the routine at its own address and not at a neighbour's.
+        val carts = mapOf(
+            "Pokemon - Platinum Version (USA) (Rev 1).nds" to 0x02241D34L, "Pokemon - Platinum Version (USA).nds" to 0x02241D34L,
+            "Pokemon - Platinum Version (Europe) (Rev 10).nds" to 0x02241D34L, "Pokemon - Version Platine (France).nds" to 0x0224201CL,
+            "Pokemon - Edicion Platino (Spain).nds" to 0x0224203CL,
+        ).filterKeys { File(nds, it).isFile }
+        assumeTrue("no Platinum in $nds", carts.isNotEmpty())
+        val german = DsExpRoutine.UNSEEN_CARTS.getValue("CPUD" to 0)
+        for ((name, at) in carts) {
+            val rom = File(nds, name).toOkioPath()
+            assertTrue(name, DsExpRoutine.at(rom, DsExpRoutine.Place(16, at)))
+            assertFalse("$name at the German address", DsExpRoutine.at(rom, german))
+            assertTrue("$name taken for a German cart", DsWildRates.expShareUnproven(rom, "CPUD", 0))
+        }
+        // The German one is where both neighbours put it: 0x40 below France's, 0x60 below Spain's (NdsPortsGen's own words).
+        assertEquals(german.address, 0x0224201CL - 0x40)
+        assertEquals(german.address, 0x0224203CL - 0x60)
     }
 
     @Test

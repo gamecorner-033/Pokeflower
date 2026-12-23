@@ -1732,15 +1732,21 @@ const ExpGame EXP_GAMES[] = {
     {4, {{0x021CB388, 0x1A09, THUMB_NOP}, {0x021CB40E, 0x1C31, 0x2101}}, 2},   // White
     {5, {{0x021AEEB0, 0x1A09, THUMB_NOP}, {0x021AEF36, 0x1C31, 0x2101}}, 2},   // Black 2 (overlay 167)
     {6, {{0x021AEEF0, 0x1A09, THUMB_NOP}, {0x021AEF76, 0x1C31, 0x2101}}, 2},   // White 2
+    // Diamond / Pearl (overlay 11; pokediamond's CalcExperienceGain): Platinum's routine but for two constants, the
+    // BattleContext words and the three sites at the same offsets.
+    {11, {{0x022338FC + 0x102, 0x9901, 0x2101}, {0x022338FC + 0x104, 0x1C20, 0x1C00}, {0x022338FC + 0x142, 0x9901, 0x2101}}, 3},
 };
 
 // The other Gen 4 carts (2026-11-24): BtlCmd_CalcExpGain is the US carts' code byte for byte in each one's battle overlay
 // (Platinum's 16, HeartGold / SoulSilver's 12; found by its code with the BLs and literal pools masked, one match each),
 // at its own address, the three sites at the same offsets with the same bytes. By the game table's name: the German and
-// French HeartGold / SoulSilver share a table (and an address); Spain's two don't.
+// French HeartGold / SoulSilver share a table (and an address); Spain's two don't. German Platinum's was worked out, not
+// read: its overlays sit 0x40 below the French cart's and 0x60 below the Spanish one's, and both give this address. The app
+// offers it only where the player's cart has the routine there (DsExpRoutine.kt).
 struct ExpGen4Cart { const char* name; uint32_t calcExpGain; };
 const ExpGen4Cart EXP_GEN4_CARTS[] = {
     {"Platinum (France)", 0x0224201C}, {"Platinum (Spain)", 0x0224203C},
+    {"Platinum (Germany)", 0x02241FDC},
     {"HeartGold / SoulSilver (Germany)", 0x0223E680}, {"HeartGold / SoulSilver (France)", 0x0223E6C0},
     {"HeartGold (Europe, rev 10)", 0x0223E6A0}, {"SoulSilver (Europe, rev 10)", 0x0223E6A0},
     {"HeartGold (Spain)", 0x0223E6C0}, {"SoulSilver (Spain)", 0x0223E6E0},

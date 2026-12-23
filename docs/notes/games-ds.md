@@ -64,6 +64,9 @@ file with the retail cart's code at every address a helper's native table names 
 the retail carts at hand; `--hack FILE` says what a hack proves). `DsWildRates.cartFeatures` / `expShareUnproven` gate EXP SHARE, NO
 HMS NEEDED, TRADE EVOS and the bag on it: Renegade Platinum, Sacred Gold / Storm Silver and the Redux pair prove all (a Gen 5 hack's
 bag stays off anyway: its USE goes by the app's list of retail item effects), Heartfelt Gold the party move checks and the PC / FLY calls.
+A cart whose address was only worked out (German Platinum's EXP routine) goes in `DsExpRoutine.UNSEEN_CARTS`: the row is offered only where
+the player's own file has the routine there. A plain cart in the `EXP_GAMES` tables gets no such check. Diamond / Pearl's routine is Platinum's
+but for two constants, so its masked checksum differs. The computers' C companion doesn't read Diamond / Pearl, so EXP SHARE does nothing there.
 Windows are one routine each, by RAM address (the Redux battle overlay loads lower and keeps its code in place). `DsRetailCodeTest`; docs/DEVELOPMENT.md's "DS hacks proven by their code".
 
 **NO HMS NEEDED on the other Gen 4 DS carts (2026-12-02)**: `scripts/gen_ds_hm_ports.py <nds dir>` finds the helper's two party move

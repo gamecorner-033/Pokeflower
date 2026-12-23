@@ -87,8 +87,10 @@ object DsWildRates {
     }
 
     /** EXP SHARE's answer for [ExpShare.dsFind]'s `hack`: a hack on a retail header whose battle EXP code isn't proven the
-     * retail cart's ([DsRetailCode]: Heartfelt Gold's is its own engine's). */
+     * retail cart's ([DsRetailCode]: Heartfelt Gold's is its own engine's), or a cart never seen here whose own file doesn't
+     * have the routine where it should be ([DsExpRoutine]: German Platinum). */
     fun expShareUnproven(path: Path, code: String, revision: Int?): Boolean =
+        DsExpRoutine.UNSEEN_CARTS[code to (revision ?: 0)]?.let { !DsExpRoutine.at(path, it) } == true ||
         isBattleHack(path, code) && DsHelper.EXP !in DsRetailCode.proven(path, code, revision)
 
     /** Whether [game] is a DS game whose Repel step counter offset is known (Platinum, HG/SS, B/W/B2/W2). */

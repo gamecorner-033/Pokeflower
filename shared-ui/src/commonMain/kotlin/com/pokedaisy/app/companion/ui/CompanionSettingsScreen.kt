@@ -75,7 +75,8 @@ val STATUS_BAR_PLACES = listOf(tk("OFF"), tk("GAME"), tk("COMPANION"))
 
 fun statusBarLabel(on: Boolean, onCompanion: Boolean) = STATUS_BAR_PLACES[if (!on) 0 else if (onCompanion) 2 else 1]
 
-/** Diamond / Pearl's DEX, MAP and GUIDE: the tag on their rows and on TAB BAR's while one of the two runs. */
+/** Diamond / Pearl's DEX, MAP and GUIDE: the tag on their rows and on TAB BAR's while one of the two runs; EXP SHARE's too,
+ * which came to them in the same version. */
 private fun dpTabsBadge() = NewFeatures.badge(NewFeatures.DP_TABS).takeIf {
     com.pokedaisy.app.companion.data.diamondPearl && com.pokedaisy.app.companion.data.activeGame == com.pokedaisy.app.companion.data.GameKind.PLATINUM
 }
@@ -1197,7 +1198,7 @@ private fun homeRows(
                 else -> s.expShare.effective(s.expShareModernSupported).label
             },
             setting = SharedSetting.EXP_SHARE,
-            enabled = s.expShareSupported && !s.expShareBuiltIn, labelBadge = s.gameplayModifiersBadge ?: NewFeatures.badge(NewFeatures.EXP_SHARE),
+            enabled = s.expShareSupported && !s.expShareBuiltIn, labelBadge = s.gameplayModifiersBadge ?: NewFeatures.badge(NewFeatures.EXP_SHARE) ?: dpTabsBadge(),
             subtitle = if (s.expShareBuiltIn) "This game shares EXP by itself" else unlessCoreLacks(s, SharedSetting.EXP_SHARE, "The whole party gains EXP from a win"),
             alwaysSubtitle = SharedSetting.EXP_SHARE in s.dsCoreLacks,
         ) {
