@@ -25,6 +25,12 @@ is one file, so the game list's SETTINGS > LICENSES carries NOTICE and every lic
 (`linux/licenses.cmake`, devkitPro's libraries' texts in `switch/licenses/`): a library added to its link adds its text
 there and its line to NOTICE.
 
+**DS speed on the Switch** (a player's log, 2026-12-18, 1785 MHz): about 57 fps at `ORIGINAL` (core 16 ms) and 37 at `2x`
+(core 25 ms), 0.7 ms of it in present, so the time is the DS core's. `pk_nds_gl_frame` draws the 1x copy and the last
+frame's window (`Ahead`) before it reads either, one wait for the GPU a frame where there were two; a window at another
+place is drawn when it's asked for. The log's `perf: DS RESOLUTION` line says where a frame's time went. melonDS's core
+is built at `-O3` on the Switch. Neither has been timed on a console yet.
+
 ## PS Vita port (`vita/`)
 
 A homebrew `.vpk` (`vita/README.md`) on the 3DS port's portable C (`3ds/core`, `3ds/host`, `linux/*.c`,
