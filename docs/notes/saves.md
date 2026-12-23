@@ -24,6 +24,12 @@ state and before `pkDeinit`): frames run unheard while mGBA's savedata `dirty` f
 then swiping the app from recents used to leave the newer slot half written ("The save file is corrupted"; checked
 headless on Emerald: 276 frames to finish).
 
+**The SDL host writes the battery save on a thread of its own** (`linux/save_writer.c`, from `sram_write` in `linux/main.c`,
+every 120 frames when it changed): on a Switch the main thread's write, flush and rename held the picture for 80 to 265 ms at
+each save. One write at a time, from a copy; only a finished write moves the comparison on, so a failed one is written
+again. As the game closes, a write still going is waited for and the last one is on the main thread, before the resume state
+and the cloud copy. A save shared with the firmware's emulators stays on the main thread. `linux/test_save_writer.c`.
+
 **Sleep (screen off) doesn't stop the game**: `onPause` with the device non-interactive calls `EmulatorEngine.sleep`, which
 finishes a save in progress, writes the resume state (in case Android ends the app meanwhile) and holds the loop between
 frames with the core up; `startGame` wakes it (`engine.sleeping`) and drops that state - no core restart or state load on
