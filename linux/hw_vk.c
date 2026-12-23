@@ -234,7 +234,7 @@ static bool make_instance(void) {
   if (has_ext(exts, n, VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME))
     want[wantN++] = VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME;
   // Nothing is presented here, but Azahar turns VK_KHR_swapchain on for its device, and that extension needs the surface
-  // one on the instance (VUID-vkCreateDevice-ppEnabledExtensionNames-01387; PD-3YVWTU: AMD's driver crashed making an image).
+  // one on the instance (VUID-vkCreateDevice-ppEnabledExtensionNames-01387).
   static const char *const surfaces[] = {
       "VK_KHR_surface",
 #ifdef _WIN32
