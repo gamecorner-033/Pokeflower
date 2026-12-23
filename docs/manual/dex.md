@@ -3,7 +3,7 @@ title: Pokédex
 summary: Your Pokédex with seen and caught marks, and full entries with stats, evolutions, where to catch each Pokémon and the moves it learns.
 section: companion
 order: 7
-keywords: [search, find, filter, by type, by name, where is, box, boxes, pc, pokedex, dex, entry, seen, caught, owned, national, regional, evolution, evolve, how to evolve, where to catch, location, encounter, form, forms, regional form, variant, alternate form, mega, learnset, level up moves, tm, base stats, ability, ability description, what does an ability do, egg group, catch rate]
+keywords: [search, find, filter, by type, by name, where is, box, boxes, pc, pokedex, dex, entry, seen, caught, owned, national, regional, evolution, evolve, how to evolve, where to catch, location, encounter, form, forms, regional form, variant, alternate form, mega, learnset, level up moves, tm, move description, move details, what does a move do, accuracy, pp, base stats, ability, ability description, what does an ability do, egg group, catch rate]
 ---
 
 The `DEX` tab is your Pokédex, read from your save, with entries that go further than the game's own: how each Pokémon evolves, where to catch it and which moves it learns, all from your game's own data. It's the page to check when you're wondering "does this one evolve?" or "where do I find that?".
@@ -34,7 +34,7 @@ The right side has up to four sections, switched with the chips at the top:
 - `INFO`: the dex text, base stats with their `TOTAL`, `ABILITY` (and `HIDDEN` ability in games that have them), `EGG GROUP`, `GENDER` ratio and `CATCH RATE`. Tap `ABILITY` or `HIDDEN` to see what each ability does, in your game's own words. That works in FireRed, LeafGreen, Ruby, Sapphire, Emerald and most ROM hacks of them; where your game's text can't be found, the names can't be tapped.
 - `EVOLVE`: the whole family, both ways, and how each step happens.
 - `AREA`: where it's found in the wild, and any gifts or trades.
-- `MOVES`: what it learns by leveling up, and by TM.
+- `MOVES`: what it learns by leveling up, and by TM. Tap a move for its page.
 
 Only the sections a game has data for appear; `INFO` is always there. The section you pick stays open as you move between entries, so you can step through the dex comparing evolutions, for example.
 
@@ -71,6 +71,8 @@ Gifts, eggs and in-game trades for that Pokémon are listed too, where the game'
 
 `MOVES` starts with `LEVEL UP`: each level and the move learned there (`EVO.` for a move learned on evolving). Below that is `TM / HM`, the machines it can use. In newer hack engines the list is `TM / TUTOR` instead.
 
+Tap a move to open its page, the same one the [party summary](party.md#a-moves-own-page) shows: its type and kind, `POWER`, `ACCURACY`, `PP` and `PRIORITY`, `LEARNS` (the level or machine this Pokémon gets it from), what the move does in your game's own words, and the types it hits hard or weakly. BACK, the arrow on the move's band or the `MOVES` button returns to the list where you left it.
+
 Some hacks only have their level-up moves read so far, and say so under the list.
 
 ## What comes from your ROM
@@ -81,7 +83,7 @@ That also means what you see depends on the game:
 
 - The **original games** (FireRed, LeafGreen, Ruby, Sapphire, Emerald) have every section.
 - **Hacks** vary. Most get the full entry; some don't have `EVOLVE`, `AREA` or the TM half of `MOVES` yet. A hack with only one dex has no regional / national button.
-- **Forms** show in the GBA hacks that keep them as Pokémon of their own. The original GBA games, the Game Boy games and the DS games have no form icons.
+- **Forms** show in the GBA hacks that keep them as Pokémon of their own, and in the DS games for the forms with stats of their own (their regional forms in the hacks too). Forms that only look different, with the same stats, show as the Pokémon itself. The original GBA games and the Game Boy games have no form icons.
 - **Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2** have `AREA` too: the places a Pokémon lives in the wild, with the time of day when it's only out at some (in Black and White and their sequels, every season counts). Their hacks have `EVOLVE` and `MOVES` but no `AREA` yet.
 - **Pokémon Red, Blue and Yellow** (and PureRed, PureBlue, PureGreen, Yellow Legacy and Brown) show their five stats with one `SPECIAL`, and no abilities, egg groups or genders, since that generation had none. Red, Blue, Yellow (in every language), Yellow Legacy and Green (Translated) have `AREA`, from the same data as the [guide](guide.md)'s HERE. The English Red, Blue and Yellow, and Red and Yellow with the Gen II Graphics patch, also have `EVOLVE` (a level, a stone or a trade) and `MOVES`: the moves a Pokémon starts with show as level 1.
 - **Pokémon Gold, Silver, Crystal**, **Crystal Legacy** and **Crystal Clear** show all 251 in number order, with six stats and the gender split, but no abilities or egg groups on the page. The English Gold, Silver and Crystal have `EVOLVE` (a level, an item, a trade, a trade holding an item, high friendship by day or by night, or how its ATTACK and DEFENSE compare) and `MOVES`, with Crystal's move tutor moves at the end of `TM / HM`, unnumbered. The English Gold and Silver, Crystal (in every language) and Crystal Legacy have `AREA`, with the time of day for a Pokémon that's only out in the morning, by day or at night. Crystal Legacy, Crystal Clear and the other languages have no `EVOLVE` yet, and Crystal Clear and Gold and Silver in other languages no `AREA`.

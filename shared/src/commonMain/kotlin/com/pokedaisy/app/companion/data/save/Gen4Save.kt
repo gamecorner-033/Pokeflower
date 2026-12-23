@@ -1,5 +1,9 @@
 package com.pokedaisy.app.companion.data.save
 
+import com.pokedaisy.app.companion.data.GEN4_JOHTO_BADGES
+import com.pokedaisy.app.companion.data.GEN4_ORIGIN_BADGES
+import com.pokedaisy.app.companion.data.GEN4_SINNOH_BADGES
+import com.pokedaisy.app.companion.data.Gen4BadgeBytes
 import com.pokedaisy.app.companion.data.Gen4Text
 import com.pokedaisy.app.companion.data.gen3ExperienceTables
 import com.pokedaisy.app.companion.i18n.tr
@@ -43,6 +47,7 @@ enum class Gen4Layout(
     val boxCount: Int = 18,
     /** The seen bits and the two seen-gender arrays in struct Pokedex (Heartfelt Gold moved them past its widened caught bits). */
     val dexSeen: Int = 0x44, val dexGender0: Int = 0x84, val dexGender1: Int = 0xC4,
+    val badges: Gen4BadgeBytes = GEN4_SINNOH_BADGES,
     /** The last species with a language byte ([dexLanguages] + species). */
     val languageLast: Int = 493,
     /** Spinda's personality, the four form bytes (Shellos, Gastrodon, Burmy, Wormadam) and Unown's seen letters. */
@@ -55,7 +60,7 @@ enum class Gen4Layout(
         boxes = 0, boxStride = 0x1000, curBox = 0x12000, boxNames = 0x12008, modifiedFlags = 0x12004,
         bag = 0x644, pocketSizes = intArrayOf(165, 50, 101, 12, 40, 64, 24, 30),
         dex = 0x12B8, dexLanguages = 0x144, dexInternational = 0x335, dexUnownCaught = 0x128, dexPichu = 0x33E,
-        dexRotom = 0x338, dexShaymin = 0x33C, dexGiratina = 0x33D, dexNational = 0x337, region = "JOHTO",
+        dexRotom = 0x338, dexShaymin = 0x33C, dexGiratina = 0x33D, dexNational = 0x337, region = "JOHTO", badges = GEN4_JOHTO_BADGES,
     ),
     PLATINUM(
         "PLATINUM", 0xCF2C, 0xCF2C, 0x121E4, trainer = 0x68, party = 0x98, aprijuice = -1,
@@ -83,7 +88,7 @@ enum class Gen4Layout(
         bag = 0x644, pocketSizes = intArrayOf(245, 92, 101, 12, 40, 64, 26, 30),
         dex = 0x14A8, dexLanguages = 0x144, dexInternational = 0x335, dexUnownCaught = 0x128, dexPichu = 0x33E,
         dexRotom = 0x338, dexShaymin = 0x33C, dexGiratina = 0x33D, dexNational = 0x337, region = "JOHTO",
-        boxCount = 30, dexSeen = 0x400, dexGender0 = 0x500, dexGender1 = 0x600,
+        boxCount = 30, dexSeen = 0x400, dexGender0 = 0x500, dexGender1 = 0x600, badges = GEN4_JOHTO_BADGES,
     ),
     // Origin HeartGold (hg-engine over the Japanese HeartGold, a player's save): 24 PC boxes (the PC block 0x18408 at 0xF800),
     // the TM pocket 151 and everything after it 0xC8 later. Its Pokédex is HeartGold's with the four flag arrays 0xC8 bytes
@@ -97,7 +102,7 @@ enum class Gen4Layout(
         dex = 0x13A8, dexLanguages = -1, dexInternational = 0x365, dexUnownCaught = 0x348, dexPichu = 0x36E,
         dexRotom = 0x368, dexShaymin = 0x36C, dexGiratina = 0x36D, dexNational = 0x367, region = "JOHTO",
         boxCount = 24, dexSeen = 0xCC, dexGender0 = 0x194, dexGender1 = 0x25C,
-        dexSpinda = 0x324, dexForms = 0x328, dexUnownSeen = 0x32C, dexDeoxys = 0xC4,
+        dexSpinda = 0x324, dexForms = 0x328, dexUnownSeen = 0x32C, dexDeoxys = 0xC4, badges = GEN4_ORIGIN_BADGES,
     ),
     ;
 
@@ -578,6 +583,8 @@ class Gen4GameData(
     val originRecord: Boolean = false,
     /** A (species, form) record's own species id, where the game's forms have ids (HG Reloaded): the BOXES tab's. */
     val formSpecies: ((species: Int, form: Int) -> Int)? = null,
+    /** The personal record of a form's own id that isn't in [personal] ([com.pokedaisy.app.companion.data.DsForms]). */
+    private val formPersonal: ((id: Int) -> ByteArray?)? = null,
 ) : SaveGameData {
     /** The species ids the Pokédex lists, in National Dex order (its bits go by species id). */
     val dexIds: List<Int> = nationalNumbers?.let { n -> (1..lastSpecies).filter { n.getOrElse(it) { 0 } > 0 }.sortedBy { n[it] } }
@@ -629,7 +636,7 @@ class Gen4GameData(
 
     /** Item ids past the last that names or has a pocket. */
     val itemCount: Int get() = maxOf(items.size, itemPockets.size)
-    private fun p(species: Int): ByteArray? = personal.getOrNull(species)?.takeIf { it.size >= 0x2C }
+    private fun p(species: Int): ByteArray? = (personal.getOrNull(species) ?: formPersonal?.invoke(species))?.takeIf { it.size >= 0x2C }
     override fun abilities(species: Int): List<Int> {
         abilityLists?.let { lists ->
             val l = lists.getOrNull(species) ?: return listOf(0)
@@ -642,6 +649,13 @@ class Gen4GameData(
     }
     override fun genderRatio(species: Int): Int = p(species)?.let { it[0x10].toInt() and 0xFF } ?: 255
     override fun baseStats(species: Int): IntArray = p(species)?.let { r -> IntArray(6) { r[it].toInt() and 0xFF } } ?: IntArray(6)
+    /** CalculateMonStats takes a form's own base stats (GetMonBaseStat_HandleAlternateForm): a Rotom's, a Deoxys's. The
+     * species' were written for a form put in the party, until the game worked them out again (a box, a level up). */
+    override fun stats(mon: SaveMon, level: Int): IntArray {
+        val form = (mon as? Gen4BoxMon)?.form ?: 0
+        val id = formSpecies?.takeIf { form != 0 }?.invoke(mon.species, form)?.takeIf { it != mon.species && p(it) != null } ?: mon.species
+        return stats(id, level, mon.ivs, mon.evs, mon.nature)
+    }
     override fun expForLevel(species: Int, level: Int): Long {
         val rate = p(species)?.let { it[0x13].toInt() and 0xFF } ?: return 0
         return gen3ExperienceTables.getOrNull(rate)?.getOrNull(level)?.toLong() ?: 0
@@ -862,12 +876,7 @@ class Gen4SaveEditor(val file: Gen4SaveFile, val game: Gen4GameData) : MonSaveEd
     override val money: Long get() = u32(general, l.trainer + 0x14)
     override val maxMoney: Long get() = MAX_MONEY
     override val playTime: String? get() = null
-    // The trainer card's badges: a bit each in the trainer's +0x1A (Sinnoh's, Johto's), and HeartGold / SoulSilver's
-    // Kanto ones in +0x1F (pret's PlayerProfile: name, id, money, gender, language, badges, avatar, version, flags, kanto).
-    override val badges: Pair<Int, Int> get() {
-        fun bits(o: Int) = (general[l.trainer + o].toInt() and 0xFF).countOneBits()
-        return if (l.region == "JOHTO") (bits(0x1A) + bits(0x1F)) to 16 else bits(0x1A) to 8
-    }
+    override val badges: Pair<Int, Int> get() = l.badges.mask(general, l.trainer).countOneBits() to l.badges.total
 
     override fun setMoney(amount: Long) {
         require(amount in 0..MAX_MONEY) { "money $amount" }
@@ -1318,8 +1327,8 @@ class Gen4SaveEditor(val file: Gen4SaveFile, val game: Gen4GameData) : MonSaveEd
     override fun levelAsRead(at: MonRef): Int {
         val mon = monAt(at) ?: return 1
         val read = Gen4SaveData(game, file.general, file.pc, file.layout)
-        val was = read.partyMons.map { it.mon }.firstOrNull { it.personality == mon.personality && it.otTid == mon.otTid }
-            ?: (0 until read.boxCount).asSequence().flatMap { read.boxMons(it) }.firstOrNull { !it.isEmpty && it.personality == mon.personality && it.otTid == mon.otTid }
+        val was = read.partyMons.map { it.mon }.firstOrNull { it.sameAs(mon) }
+            ?: (0 until read.boxCount).asSequence().flatMap { read.boxMons(it) }.firstOrNull { !it.isEmpty && it.sameAs(mon) }
         return was?.level ?: mon.level
     }
 

@@ -197,6 +197,7 @@ object GameTitleCatalog {
         "dacb6e40e7f572ddefd2dfa10e99c0da6835b062" to "Pokémon SoulGold",
         "e10105d8544469c6a11ca2cf510289981df3c3b0" to "Pokémon Glazed",
         "a7c4e34fafb53f2d5283eb6d43dad285c0dd40a8" to "Pokémon Emerald Kaizo",
+        "2a15013b8f8729a903f3b467d6fbee5657a53870" to "Pokémon RiverTeal",
         "bfe52fb1b279792bc02aa5ebb7e162cb91435f4f" to "Pokémon Emerald, MWisBest's RTC + RNG fix",
         "cbd71af65ee3dcd53280a6a12014bfb11e8f626a" to "Pokémon Emerald Legacy",
         "1d20091c4d936f5eb122db8780554dd0829ffb63" to "Pokémon Emerald Imperium",
@@ -219,6 +220,7 @@ object GameTitleCatalog {
         "7eca3ef1580e21b96027b721ecd3ba1aa36a6ea2" to "Pokémon Clover",
         "d2440fd6bae5a12dfc3cecc129b9bbff22d74b2e" to "Pokémon Elysium (Part A)",
         "71bf40178a1f5c69dc1c22099623434ba1e74318" to "Pokémon Elysium (Part B)",
+        "32deb6855a9893d10a0bf8136c113de738b4c83a" to "Pokémon Phoenix Red",
         "9e8256086f1e41ac137ccd895444e93ee3fc4132" to "Pokémon Crystal Advance Redux",
         "b0d6b91356ee4d4c8f8c70020fe0352c391a12e2" to "Pokémon Rhythm",
         "6df2b5dcf6bcea936c643929146b336246c4a210" to "Pokémon Rhythm",
@@ -228,6 +230,7 @@ object GameTitleCatalog {
         TelemetrySampler.AZOTH_BETA_33_EN_SHA1 to "Pokémon Azoth",
         TelemetrySampler.AZOTH_BETA_32_EN_SHA1 to "Pokémon Azoth",
         TelemetrySampler.FRLG_PLUS_V1_5_1_SHA1 to "Pokémon FireRed & LeafGreen+",
+        TelemetrySampler.FIRERED_REIGNITED_V2_19_5_SHA1 to "Pokémon FireRed Reignited",
         TelemetrySampler.PISCES_V1_5_4_SHA1 to "Pokémon Pisces",
         TelemetrySampler.PLATINUM_EMERALD_V0_52_1_SHA1 to "Pokémon Platinum Emerald",
         TelemetrySampler.PLATINUM_EMERALD_V0_54_8_SHA1 to "Pokémon Platinum Emerald",
@@ -261,6 +264,9 @@ object GameTitleCatalog {
         TelemetrySampler.HOMESTEAD_V1_0_1_SHA1 to "Pokémon Homestead",
         TelemetrySampler.SUPER_EMERALD_V1_8_SHA1 to "Pokémon Super Emerald",
         TelemetrySampler.ROUGEROGUE_V1_0_2_SHA1 to "Pokémon RougeRogue",
+        TelemetrySampler.LIGHT_AND_SHADOW_V2_0_4_SHA1 to "Pokémon Light and Shadow",
+        TelemetrySampler.FIRE_OF_SKY_V1_0_3_SHA1 to "Pokémon Fire of Sky",
+        TelemetrySampler.WILD_INDIGO_V1_0_2_SHA1 to "Pokémon Wild Indigo",
         TelemetrySampler.MERCURY_DE_B28_SHA1 to "Pokémon Mercury",
         "9c0100b78a76b1e71a14571239ff369cd8a6aeea" to "Pokémon Petalburg Dynasty",
         "0d2e71cb8302567d4bade87ffe4e75b67daedbbd" to "Pokémon Petalburg Dynasty",
@@ -323,6 +329,7 @@ object GameTitleCatalog {
         "74a6727e4406c35bc2d4f81347a5c5fdb8970663" to "Pokémon Crystal Legacy",
         "44a9b6063f2a18197d4aea662da3eab0612f3981" to "Pokémon Ambrosia",
         "d4bec2e218b5f215e8be0cc026a730bc6dca56ba" to "Pokémon Ambrosia",   // v3.2.0
+        "2b66e7fab2d180f823ffc378bc854b1c51830fee" to "Pokémon Ambrosia",   // v3.2.2
         // Polished Crystal 3.2.0 - 3.2.3: every official release build (normal, faithful, their debug builds).
         "6930b48af5844d373e3c9130f26d6dd1084cf4ed" to "Pokémon Polished Crystal",
         "beb8b38280af59e9ef84be12684a6ecf09021c9b" to "Pokémon Polished Crystal",

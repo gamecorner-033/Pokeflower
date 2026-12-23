@@ -154,6 +154,9 @@ object CustomLook {
     /** SHOW AS PLAIN ICONS: the icons in the tab's one colour ([tabIcons] on too); Compose state. */
     var tabIconsPlain by mutableStateOf(false)
         private set
+    /** SHOW AS ICONS + NAMES: each tab's icon with its name beside it ([tabIcons] on too); Compose state. */
+    var tabIconsNamed by mutableStateOf(false)
+        private set
     /** TAB BAR > POSITION / SIZE, MENU BAR / MENU BAR SIZE; Compose state. */
     var tabBarPlace by mutableStateOf(TabBarPlace.BOTTOM)
         private set
@@ -186,6 +189,7 @@ object CustomLook {
         sideBars = SideBars.of(store?.sideBars ?: 0)
         tabIcons = store?.tabIcons ?: false
         tabIconsPlain = store?.tabIconsPlain ?: false
+        tabIconsNamed = store?.tabIconsNamed ?: false
         tabBarPlace = TabBarPlace.of(store?.tabBarPlace ?: 0)
         tabBarCompact = store?.tabBarCompact ?: false
         menuBarPlace = MenuBarPlace.of(store?.menuBarPlace ?: 0)
@@ -322,12 +326,32 @@ object CustomLook {
         sideBars = choice
     }
 
-    /** SHOW AS: names ([on] false), the icons in their colours, or [plain]: in the tab's one colour. */
-    fun changeTabIcons(on: Boolean, plain: Boolean = false) {
+    /** SHOW AS: names ([on] false), the icons in their colours, [plain]: in the tab's one colour, and with [named] each
+     * with its name beside it. */
+    fun changeTabIcons(on: Boolean, plain: Boolean = false, named: Boolean = false) {
         ThemeStore.current?.tabIcons = on
         ThemeStore.current?.tabIconsPlain = on && plain
+        ThemeStore.current?.tabIconsNamed = on && named
         tabIcons = on
         tabIconsPlain = on && plain
+        tabIconsNamed = on && named
+    }
+
+    /** SHOW AS's choices, in its pick-list's order (English: the rows translate them). */
+    val tabShowOptions: List<String> get() = listOf(
+        com.pokedaisy.app.companion.i18n.tk("NAMES"), com.pokedaisy.app.companion.i18n.tk("ICONS"),
+        com.pokedaisy.app.companion.i18n.tk("PLAIN ICONS"), com.pokedaisy.app.companion.i18n.tk("ICONS + NAMES"),
+        com.pokedaisy.app.companion.i18n.tk("PLAIN ICONS + NAMES"),
+    )
+
+    /** The SHOW AS choice these flags make. */
+    fun tabShowLabel(icons: Boolean = tabIcons, plain: Boolean = tabIconsPlain, named: Boolean = tabIconsNamed): String =
+        tabShowOptions[if (!icons) 0 else if (named) (if (plain) 4 else 3) else if (plain) 2 else 1]
+
+    /** SHOW AS picked by its label ([tabShowOptions]). */
+    fun changeTabShow(label: String) {
+        val i = tabShowOptions.indexOf(label).coerceAtLeast(0)
+        changeTabIcons(on = i > 0, plain = i == 2 || i == 4, named = i >= 3)
     }
 
     /** The worn theme's picture for [slot], if it's an added theme that has one. */

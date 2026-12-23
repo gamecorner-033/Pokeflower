@@ -384,6 +384,18 @@ object PixelIcons {
         "11....",
     )
 
+    /** Three bars: a row the player drags to another place ([RowDrag]: TAB BAR's tabs, HOME TAB's cards and shortcuts). */
+    val dragHandle = listOf(
+        "111111111",
+        "111111111",
+        ".........",
+        "111111111",
+        "111111111",
+        ".........",
+        "111111111",
+        "111111111",
+    )
+
     /** An empty party slot, for [PixelArt]: K rim, G fill. */
     val disc = listOf(
         "....KKKK....",
