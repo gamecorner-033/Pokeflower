@@ -41,6 +41,9 @@ struct pk_session {
     // WIDE (pk_wide.c): the window around the frame with the rebuilt scene, wideW x wideH (0 = not
     // drawn: the screen shows `video`). The window comes from WideCamera (ZOOM, the look-around) per frame.
     uint32_t* wide;
+    uint32_t* wideOut;                  // optional caller-owned output buffer for zero-copy WIDE publish
+    size_t wideOutCap;                  // capacity of wideOut in uint32_t pixels (0 = draw into g.wide)
+    bool wideUsedOut;                   // true when the last WIDE frame was drawn directly into wideOut
     int wideW, wideH;
     uint32_t wideCrc;                   // the game WIDE draws (its ROM's CRC32; 0 = off)
     volatile int viewX, viewY, viewW, viewH;

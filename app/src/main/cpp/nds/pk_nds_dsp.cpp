@@ -84,6 +84,11 @@ struct Ds {
     u32 keys = 0;
     u32 top[PK_NDS_W * PK_NDS_H] {};
     u32 bottom[PK_NDS_W * PK_NDS_H] {};
+    u32* topOut = nullptr;                   // optional caller-owned RGBA output buffer (EmulatorView's writeBuf)
+    size_t topOutCap = 0;
+    bool usedTopOut = false;
+    bool topStale = false;                   // true when d->top has not been updated since the last drawn direct frame
+    bool bottomNeeded = true;                // whether any view is currently showing the bottom screen
     // Audio: DSperate's mixer runs at ~32728 Hz (its output_rate_hz); the engine wants [rate] a second.
     std::vector<s16> in;                     // stereo frames taken from the SPU, not yet resampled
     size_t inHead = 0;                       // read offset into `in` (avoids O(N) erase(begin) every frame)
@@ -93,6 +98,7 @@ struct Ds {
     double pos = 0;                          // the next output frame's place in `in`, in input frames
     const PkNdsFieldGame* field = nullptr;   // the field read's table entry for this cart, if any
     int fieldBits = 0;
+    bool fieldBitsValid = false;             // cached for this frame (avoid recomputing in pkFieldState)
     bool wildOff = false;
     bool keepStartMenu = false;
     int menuLitFrames = 0;
@@ -198,7 +204,23 @@ void convert(const u32* src, u32* dst)
 {
     constexpr int count = PK_NDS_W * PK_NDS_H;
     int i = 0;
-#if defined(__aarch64__) || defined(__ARM_NEON)
+#if defined(__aarch64__)
+    const uint8_t* s = reinterpret_cast<const uint8_t*>(src);
+    uint8_t* out = reinterpret_cast<uint8_t*>(dst);
+    static constexpr uint8_t kPerm[16] = {2, 1, 0, 3, 6, 5, 4, 7, 10, 9, 8, 11, 14, 13, 12, 15};
+    const uint8x16_t perm = vld1q_u8(kPerm);
+    const uint8x16_t alpha = vreinterpretq_u8_u32(vdupq_n_u32(0xFF000000u));
+    for (; i + 16 <= count; i += 16) {
+        uint8x16_t v0 = vld1q_u8(s + i * 4);
+        uint8x16_t v1 = vld1q_u8(s + i * 4 + 16);
+        uint8x16_t v2 = vld1q_u8(s + i * 4 + 32);
+        uint8x16_t v3 = vld1q_u8(s + i * 4 + 48);
+        vst1q_u8(out + i * 4,      vorrq_u8(vqtbl1q_u8(v0, perm), alpha));
+        vst1q_u8(out + i * 4 + 16, vorrq_u8(vqtbl1q_u8(v1, perm), alpha));
+        vst1q_u8(out + i * 4 + 32, vorrq_u8(vqtbl1q_u8(v2, perm), alpha));
+        vst1q_u8(out + i * 4 + 48, vorrq_u8(vqtbl1q_u8(v3, perm), alpha));
+    }
+#elif defined(__ARM_NEON)
     const uint8_t* s = reinterpret_cast<const uint8_t*>(src);
     uint8_t* out = reinterpret_cast<uint8_t*>(dst);
     const uint8x16_t ff = vdupq_n_u8(0xFF);
@@ -243,15 +265,21 @@ int resample(ds::spu::Spu& spu, std::vector<s16>& in, size_t& inHead, double& po
     const s16* base = in.data() + inHead;
     const double step = spu.output_rate_hz() / rate;
     int got = 0;
-    while (got < cap && pos + 1 < (double) have) {
-        size_t i = (size_t) pos;
-        int64_t frac = (int64_t) ((pos - (double) i) * 65536.0 + 0.5);
-        int32_t a0 = base[i * 2], b0 = base[(i + 1) * 2];
-        int32_t a1 = base[i * 2 + 1], b1 = base[(i + 1) * 2 + 1];
-        out[got * 2]     = (s16) (a0 + (((int64_t) (b0 - a0) * frac + 32768) >> 16));
-        out[got * 2 + 1] = (s16) (a1 + (((int64_t) (b1 - a1) * frac + 32768) >> 16));
-        got++;
-        pos += step;
+    if (have > 1 && step > 0.0) {
+        uint64_t posFix = pos > 0.0 ? (uint64_t) (pos * 4294967296.0) : 0u;
+        const uint64_t stepFix = (uint64_t) (step * 4294967296.0 + 0.5);
+        const uint64_t limitFix = ((uint64_t) (have - 1)) << 32;
+        while (got < cap && posFix < limitFix) {
+            const size_t i = (size_t) (posFix >> 32);
+            const int64_t frac = (int64_t) ((posFix >> 16) & 0xFFFFu);
+            const int32_t a0 = base[i * 2], b0 = base[(i + 1) * 2];
+            const int32_t a1 = base[i * 2 + 1], b1 = base[(i + 1) * 2 + 1];
+            out[got * 2]     = (s16) (a0 + (((int64_t) (b0 - a0) * frac + 32768) >> 16));
+            out[got * 2 + 1] = (s16) (a1 + (((int64_t) (b1 - a1) * frac + 32768) >> 16));
+            got++;
+            posFix += stepFix;
+        }
+        pos = (double) posFix * (1.0 / 4294967296.0);
     }
     // Keep from the frame the next output frame starts at (it and the one after are what it mixes).
     size_t used = std::min((size_t) pos, have);
@@ -502,16 +530,31 @@ void pk_ndsd_run_frame(void)
     const bool draw = d->draw && !skipped;
     const bool drawNext = d->drawNext || (d->draw && !draw);
     n.gpu.set_frame_skip(!drawNext);
+    // When no view displays the bottom screen and the game is in a steady lit scene (no fade, menu, touch prompt or
+    // dark screen), tell DSperate to skip Engine B's 2D scanline rendering on the emu thread. Engine A and LCD-swapped
+    // top screens are unaffected by set_screen_visible(1, false).
+    const bool needBottomGpu = d->bottomNeeded
+        || pk_ndsd_fade() != 0
+        || (d->fieldBits & (PK_NDS_FIELD_MENU | PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_DARK_TOP | PK_NDS_FIELD_DARK_BOTTOM)) != 0
+        || (n.gpu.engine[1].dispcnt() & 0x30000u) == 0;
+    n.gpu.set_screen_visible(1, needBottomGpu);
     n.io.set_buttons(d->keys);
     const u32 t = touch.load();
     n.io.set_touch((int) ((t >> 8) & 0xFF), (int) (t & 0xFF), (t & 0x80000000u) != 0);
     n.run_frame();
     d->drawn = draw;
+    d->usedTopOut = false;
     if (draw) {
-        convert(n.gpu.framebuffer(0), d->top);
-        convert(n.gpu.framebuffer(1), d->bottom);
+        u32* topDst = (d->topOut && d->topOutCap >= sizeof(d->top)) ? d->topOut : d->top;
+        convert(n.gpu.framebuffer(0), topDst);
+        d->usedTopOut = (topDst == d->topOut);
+        d->topStale = d->usedTopOut;
+        if (d->bottomNeeded) {
+            convert(n.gpu.framebuffer(1), d->bottom);
+        }
     }
     takeAudio();
+    d->fieldBitsValid = false;
     d->fieldBits = pk_ndsd_field_bits();
     // The code-patch helpers after every frame, as melonDS's runFrame (pk_nds_helpers_tick), then NO HMS NEEDED's hooks.
     if (d->field) {
@@ -530,6 +573,29 @@ void pk_ndsd_run_frame(void)
 
 uint32_t* pk_ndsd_top(void) { return d ? d->top : nullptr; }
 uint32_t* pk_ndsd_bottom(void) { return d ? d->bottom : nullptr; }
+
+bool pk_ndsd_set_top_out(uint32_t* dst, size_t capBytes)
+{
+    if (!d) return false;
+    d->topOut = dst;
+    d->topOutCap = dst ? capBytes : 0;
+    return true;
+}
+
+bool pk_ndsd_used_top_out(void) { return d && d->usedTopOut; }
+
+void pk_ndsd_sync_top(void)
+{
+    if (d && d->topStale && d->nds) {
+        convert(d->nds->gpu.framebuffer(0), d->top);
+        d->topStale = false;
+    }
+}
+
+void pk_ndsd_set_bottom_needed(bool needed)
+{
+    if (d) d->bottomNeeded = needed;
+}
 
 int pk_ndsd_read_audio(int16_t* out, int maxFrames)
 {
@@ -681,6 +747,9 @@ bool pk_ndsd_load_state(const char* path)
     if (!d->nds->cart->sram().empty()) writeSaveFile();
     d->nds->cart->clear_sram_dirty();
     d->saveQuiet = 0;
+    d->usedTopOut = false;
+    d->topStale = false;
+    d->fieldBitsValid = false;
     pk_nds_field_reset_wild();   // a new RAM image (WILD ENCOUNTERS, WILD PIN), as melonDS's load
     return true;
 }
@@ -746,10 +815,11 @@ bool pk_ndsd_write(uint32_t addr, const uint8_t* src, int len)
 int pk_ndsd_field_bits(void)
 {
     if (!d || !d->field) return 0;
+    if (d->fieldBitsValid) return d->fieldBits;
     ds::NDS& n = *d->nds;
     int bits = pk_nds_field_state(d->field, mainRead32, mainWrite32, d->wildOff);
     bits |= pk_nds_field_screen_touch(d->field, bits, n.gpu.engine[0].dispcnt());
-    const bool darkTop = oneColour(d->top), darkBottom = oneColour(d->bottom);
+    const bool darkTop = oneColour(n.gpu.framebuffer(0)), darkBottom = oneColour(n.gpu.framebuffer(1));
     bits = pk_nds_field_screen_bits(bits, darkTop, darkBottom);
     if (!(bits & PK_NDS_FIELD_MENU)) d->menuLitFrames = 0;
     else if (!darkTop || !darkBottom) d->menuLitFrames++;
@@ -757,6 +827,8 @@ int pk_ndsd_field_bits(void)
     if ((bits & PK_NDS_FIELD_TEXT) && !bgTiles(d->field->textBg ? d->field->textBg : 3)) bits &= ~PK_NDS_FIELD_TEXT;
     if ((bits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_command(d->field, mainRead32) == pk_nds_battle_selecting(d->field))
         bits |= PK_NDS_FIELD_BATTLE_INPUT;
+    d->fieldBits = bits;
+    d->fieldBitsValid = true;
     return bits;
 }
 
@@ -769,7 +841,10 @@ void pk_ndsd_action_cancel(void) {}
 
 void pk_ndsd_set_wild_off(bool off)
 {
-    if (d) d->wildOff = off;
+    if (d && d->wildOff != off) {
+        d->wildOff = off;
+        d->fieldBitsValid = false;
+    }
 }
 
 // INSTANT TEXT / REUSABLE TMS's code (pk_ndsm_code_write's rules): main RAM, or our part of the ITCM.

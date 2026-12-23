@@ -345,9 +345,21 @@ class BattleInputController(
     private fun exclusiveLocked() = queue.isNotEmpty() || framesLeft > 0 || switchTarget != null || runPresses > 0 || pickCell >= 0 ||
         gbPickCell >= 0
 
+    private var lastSentBits = 0
+    private var lastSentExclusive = false
+
     /** Call once per real emulated frame, before MgbaCore.pkSetKeys. */
     fun tick() {
-        val (bitsToSend, exclusive) = synchronized(lock) {
+        var bitsToSend = 0
+        var exclusive = false
+        synchronized(lock) {
+            if (steerKey == 0 && !busyLocked() && throwFns == null && holdTail <= 0 &&
+                !holdFrame && !muteGame && cursorAddrs == null && (!gen1 || switchAddrs?.gb == null) &&
+                currentBits == 0 && lastSentBits == 0 && !lastSentExclusive
+            ) {
+                if (menuCursor != -1) menuCursor = -1
+                return
+            }
             steerLocked()
             readMenuCursorLocked()
             if (gbPickCell >= 0) gbPickFrames++
@@ -398,13 +410,18 @@ class BattleInputController(
             holdFrame = switchTarget != null || holdTail > 0 || throwFns != null
             if (!exclusiveLocked()) finalPress = false
             muteGame = (exclusiveLocked() || pendingMoveIndex != null) && !finalPress
-            currentBits to exclusiveLocked()
+            bitsToSend = currentBits
+            exclusive = exclusiveLocked()
         }
         if (bitsToSend != lastLoggedBits) {
             log("tick sending bits=$bitsToSend")
             lastLoggedBits = bitsToSend
         }
-        input.setScript(bitsToSend, exclusive)
+        if (bitsToSend != lastSentBits || exclusive != lastSentExclusive) {
+            lastSentBits = bitsToSend
+            lastSentExclusive = exclusive
+            input.setScript(bitsToSend, exclusive)
+        }
     }
 
     /**

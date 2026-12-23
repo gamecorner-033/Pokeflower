@@ -244,6 +244,10 @@ void pk_api_deinit(void) {
     g.wideW = 0;
     g.wideSkipNext = false;
     g.wideProbed = false;
+    g.wideOut = NULL;
+    g.wideOutCap = 0;
+    g.wideUsedOut = false;
+    pk_wide_drop_cached_out();
     free(g.wide);
     g.wide = NULL;
     pthread_rwlock_unlock(&pk_coreLock);
@@ -772,6 +776,12 @@ const void* pk_api_wide_video(void) { return g.wide; }
 int pk_api_wide_width(void) { return g.wideW; }
 int pk_api_wide_height(void) { return g.wideH; }
 void pk_api_wide_set_draw(bool draw) { g.wideSkipNext = !draw; }
+void pk_api_wide_set_out(void* ptr, size_t bytes) {
+    if (!ptr) pk_wide_drop_cached_out();
+    g.wideOut = (uint32_t*) ptr;
+    g.wideOutCap = ptr ? bytes / sizeof(uint32_t) : 0;
+}
+bool pk_api_wide_used_out(void) { return g.wideUsedOut; }
 void pk_api_wide_menu_wide(bool wide) { pk_wide_menu_bars(!wide); }
 bool pk_api_wide_skipped(void) { return g.wideSkipped; }
 int pk_api_wide_fault(void) { return g.core ? pk_wide_fault() : 0; }
@@ -901,14 +911,18 @@ void pk_api_run_frame(void) {
     struct PkWideView v = { g.viewX, g.viewY, g.viewW, g.viewH };
     g.wideSkipped = false;
     g.wideProbed = false;
+    g.wideUsedOut = false;
     if (g.wide && g.wideCrc && v.w > 0 && v.h > 0 && v.w <= PK_WIDE_MAX_VIEW_W && v.h <= PK_WIDE_MAX_VIEW_H &&
         sizeof(color_t) == 4 && pkWideFrameFits() && g.wideSkipNext) {
         pk_wide_skip(g.core, (const uint32_t*) g.video);
         g.wideSkipped = true;
     } else if (g.wide && g.wideCrc && v.w > 0 && v.h > 0 && v.w <= PK_WIDE_MAX_VIEW_W && v.h <= PK_WIDE_MAX_VIEW_H &&
         sizeof(color_t) == 4 && pkWideFrameFits()) {
-        pk_wide_view(g.core, (const uint32_t*) g.video, g.wide, v, NULL);
-        pk_flight_draw_wide(g.wide, v.w, v.h, v.x, v.y);   // FREE FLIGHT's clouds over the whole picture
+        size_t need = (size_t) v.w * (size_t) v.h;
+        uint32_t* dst = (g.wideOut && need <= g.wideOutCap) ? g.wideOut : g.wide;
+        pk_wide_view(g.core, (const uint32_t*) g.video, dst, v, NULL);
+        pk_flight_draw_wide(dst, v.w, v.h, v.x, v.y);   // FREE FLIGHT's clouds over the whole picture
+        g.wideUsedOut = (dst == g.wideOut && g.wideOut != NULL);
         g.wideW = v.w;
         g.wideH = v.h;
         if (pk_wide_fault()) {

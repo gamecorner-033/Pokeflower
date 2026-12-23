@@ -801,7 +801,10 @@ private fun CompanionScreenBody(
             val nothingAbove = topStrip == null && statusBar == null && !(loaded && !snapshot.connected)
             // The window's X (no room beside it): at the end of the companion's top bar - the status bar, else SETTINGS' title.
             val barClose = LocalTopBarClose.current.takeIf { topStrip == null }
-            Column(modifier = Modifier.fillMaxSize().padding(top = topInset).padding(margin)) {
+            val offscreenForeground = if (!modernView && !com.pokedaisy.app.companion.LightCompanion.on) {
+                Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            } else Modifier
+            Column(modifier = Modifier.fillMaxSize().then(offscreenForeground).padding(top = topInset).padding(margin)) {
                 if (topStrip != null) {
                     Box { topStrip() }
                     Spacer(Modifier.height(8.dp))

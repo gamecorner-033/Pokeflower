@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -361,6 +362,8 @@ private fun rememberTargetScreen(battleInput: BattleInput?, state: Int): com.pok
  * through EmulatorEngine for what's ultimately a cosmetic affordance. */
 @Composable
 internal fun rememberBattleInputBusy(battleInput: BattleInput?): Boolean {
+    val flow = battleInput?.busyFlow
+    if (flow != null) return flow.collectAsState().value
     var busy by remember(battleInput) { mutableStateOf(battleInput?.busy ?: false) }
     androidx.compose.runtime.LaunchedEffect(battleInput) {
         // Once per frame (not a delay() timer): paused along with rendering,

@@ -436,6 +436,53 @@ Java_com_pokedaisy_app_MgbaCore_pkWideSetDraw(JNIEnv* env, jobject thiz, jboolea
     pk_api_wide_set_draw(draw == JNI_TRUE);
 }
 
+// WIDE: set an optional caller-owned direct ByteBuffer for zero-copy WIDE rendering (null restores g.wide).
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkWideSetOut(JNIEnv* env, jobject thiz, jobject buf) {
+    if (!buf) {
+        pk_api_wide_set_out(NULL, 0);
+        return;
+    }
+    void* p = (*env)->GetDirectBufferAddress(env, buf);
+    jlong cap = (*env)->GetDirectBufferCapacity(env, buf);
+    pk_api_wide_set_out(p, (p && cap > 0) ? (size_t) cap : 0);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkWideUsedOut(JNIEnv* env, jobject thiz) {
+    return pk_api_wide_used_out() ? JNI_TRUE : JNI_FALSE;
+}
+
+// The DS bottom screen's change count (pk_nds_bottom_changes): NdsBottomFrame.publish copies the picture only when it moved.
+JNIEXPORT jint JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsBottomChanges(JNIEnv* env, jobject thiz) {
+    return (jint) pk_nds_bottom_changes();
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsSetTopOut(JNIEnv* env, jobject thiz, jobject buf, jint capBytes) {
+    if (!buf || capBytes <= 0) {
+        return pk_nds_set_top_out(NULL, 0) ? JNI_TRUE : JNI_FALSE;
+    }
+    void* p = (*env)->GetDirectBufferAddress(env, buf);
+    return pk_nds_set_top_out((uint32_t*) p, p ? (size_t) capBytes : 0) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsUsedTopOut(JNIEnv* env, jobject thiz) {
+    return pk_nds_used_top_out() ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsSyncTop(JNIEnv* env, jobject thiz) {
+    pk_nds_sync_top();
+}
+
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsSetBottomNeeded(JNIEnv* env, jobject thiz, jboolean needed) {
+    pk_nds_set_bottom_needed(needed == JNI_TRUE);
+}
+
 // EXPAND MENUS: a menu screen's sides wide (true) or plain black (false, the default). Any thread.
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkWideMenuWide(JNIEnv* env, jobject thiz, jboolean wide) {

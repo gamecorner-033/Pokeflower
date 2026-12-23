@@ -9,6 +9,7 @@
 #define PK_API_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -150,6 +151,8 @@ int pk_api_wide_width(void);
 int pk_api_wide_height(void);
 /** Skip drawing for unshown fast-forward frames while retaining scene/RAM history. */
 void pk_api_wide_set_draw(bool draw);
+void pk_api_wide_set_out(void* ptr, size_t bytes);
+bool pk_api_wide_used_out(void);
 /** EXPAND MENUS: true keeps a menu screen's sides wide (its back layer carried on), false (the default) plain black. */
 void pk_api_wide_menu_wide(bool wide);
 bool pk_api_wide_skipped(void);

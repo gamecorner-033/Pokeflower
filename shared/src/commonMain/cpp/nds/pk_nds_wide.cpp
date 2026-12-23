@@ -1788,6 +1788,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
     } else if (draw) {
         wide.edgeRowsHave = 0;
     }
+    bool planUniform3D = false;
     if (draw) {
         u32 mb = unitA.MasterBrightness;
         if (!(unitA.DispCnt & 0x30000)) mb = 0;   // display off / VRAM modes: the 2D engine's call
@@ -1889,9 +1890,21 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
         wide.cx1 = W3D + wide.needR;
         wide.cy0 = -wide.needT;
         wide.cy1 = H3D + wide.needB;
-        for (int y = wide.cy0; y < wide.cy1; y++) {
+        const bool anyOverlay = compose.count > 0 || compose.weather;
+        bool anyFullOverlay = false;
+        for (int i = 0; i < compose.count; i++) anyFullOverlay |= compose.layers[i].full;
+        constexpr u32 kPlan3D = PK_NDS_PLAN_3D << 24;
+        if (wide.gpu && threeDOnTop && planning && !battleBg && !anyOverlay) {
+            bool anyBlack = false;
+            for (int y = 0; y < H3D; y++) {
+                if (blackL[y] || blackR[y]) { anyBlack = true; break; }
+            }
+            planUniform3D = !anyBlack;
+        }
+        for (int y = wide.cy0; y < wide.cy1 && !planUniform3D; y++) {
             u32* row = &wide.out[(size_t) (y + MY) * OW + MX];   // row[x], x from -MX
-            if (y >= 0 && y < H3D && !planning) {
+            const bool inY = y >= 0 && y < H3D;
+            if (inY && !planning) {
                 const u32* src = top + y * W3D;
                 for (int x = 0; x < W3D; x++) row[x] = toRgba(src[x]);
             }
@@ -1902,12 +1915,60 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                 if (!planning) return toRgba(top[sy * W3D + sx]);
                 return PK_NDS_PLAN_SCREEN << 24 | (u32) (sx & 0xFF) | (u32) sy << 8 | (u32) (sx >> 8) << 16;
             };
+            auto edge = [&](int x) {
+                // Repeat the last two pixels so a dithered band (the field menu's bar) keeps its pattern.
+                int ex = x < 0 ? ((x % 2) + 2) % 2 : W3D - 2 + (x - (W3D - 2)) % 2;
+                return screen(ex, y);
+            };
+            auto plan3D = [&](int x) {
+                bool blend = true;
+                u16 o = anyOverlay ? overlayPixel(compose, x, y, &blend) : 0;
+                return !o ? kPlan3D : blend ? PK_NDS_PLAN_3D_OVER << 24 | widen(o)
+                    : color(compose.finish(widen(o)));
+            };
+            if (threeDOnTop && planning && !battleBg) {
+                // With only edge overlays, the plan is uniform on each side except for repeated screen pixels.
+                if (!compose.weather && !anyFullOverlay) {
+                    if (!inY) {
+                        std::fill_n(row + wide.cx0, wide.cx1 - wide.cx0, kPlan3D);
+                    } else {
+                        auto fillSide = [&](int start, int end, bool repeat, int sample) {
+                            if (repeat) {
+                                for (int x = start; x < end; x++) row[x] = edge(x);
+                            } else {
+                                std::fill_n(row + start, end - start, plan3D(sample));
+                            }
+                        };
+                        fillSide(wide.cx0, 0, blackL[y], -1);
+                        fillSide(W3D, wide.cx1, blackR[y], W3D);
+                    }
+                    continue;
+                }
+                // Full-layer or weather overlay: pre-decode full rows once per scanline before the x loop.
+                if (anyFullOverlay) {
+                    for (int i = 0; i < compose.count; i++) {
+                        Compose::Layer& l = compose.layers[i];
+                        if (!l.full) continue;
+                        int by = (y + l.sy) & (l.h - 1);
+                        if (!l.rowDone[by]) {
+                            decodeRow(nds, l, by, &l.rows[(size_t) by * l.w]);
+                            l.rowDone[by] = 1;
+                        }
+                    }
+                }
+            }
+            // Fast path B: pre-filter crossing sprites overlapping this scanline once per row.
+            const Crossing* rowCross[128];
+            int numRowCross = 0;
+            if (battleBg && numCrossing > 0) {
+                for (int i = 0; i < numCrossing; i++) {
+                    const Crossing& o = crossing[i];
+                    if (y >= o.y && y < o.y + o.h) rowCross[numRowCross++] = &o;
+                }
+            }
             auto margin = [&](int x) {
-                if (y >= 0 && y < H3D && (x < 0 ? blackL[y] : x >= W3D && blackR[y])) {
-                    // The screen's own edge pixels as shown (brightness and fades included), the last two repeated so
-                    // a dithered band (the field menu's bar) keeps its pattern.
-                    int ex = x < 0 ? ((x % 2) + 2) % 2 : W3D - 2 + (x - (W3D - 2)) % 2;
-                    row[x] = screen(ex, y);
+                if (inY && (x < 0 ? blackL[y] : x >= W3D && blackR[y])) {
+                    row[x] = edge(x);
                     return;
                 }
                 if (battleBg) {
@@ -1916,15 +1977,15 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                     u32 obj = 0;
                     int objPrio = 4;
                     bool objSemi = false;
-                    for (int i = 0; i < numCrossing && !obj; i++) {
-                        const Crossing& o = crossing[i];
-                        if (x < o.x || x >= o.x + o.w || y < o.y || y >= o.y + o.h) continue;
+                    for (int i = 0; i < numRowCross && !obj; i++) {
+                        const Crossing& o = *rowCross[i];
+                        if (x < o.x || x >= o.x + o.w) continue;
                         obj = objPixel(nds, o.a0, o.a1, o.a2, o.w, o.h, x - o.x, y - o.y) & 0xFFFF;
                         objPrio = o.prio;
                         objSemi = ((o.a0 >> 10) & 3) == 1;
                     }
                     int side = x < 0 ? 0 : 1;
-                    if (y >= 0 && y < H3D && carry[side][y]) {
+                    if (inY && carry[side][y]) {
                         int d = side ? x - (W3D - 1) : -x;   // 1 = the first column past the screen
                         int t = capW[side][y];
                         int k = std::min(y - runTop[side][y], runBottom[side][y] - y);   // rows from the box's top / bottom
@@ -1940,7 +2001,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                         }
                         // Past the box's end: the scene, as anywhere else in the margin.
                     }
-                    u16 c = y >= 0 && y < H3D ? marginBgPixel(nds, unitA, x + bgx, y + bgy) : 0;
+                    u16 c = inY ? marginBgPixel(nds, unitA, x + bgx, y + bgy) : 0;
                     // The background, else the backdrop (its palette's colour 0), or a sprite over it - under the
                     // battle's 3D where it's drawn: its Pokemon slide in from past the screen's sides too.
                     u32 under = bg6(c ? c : bd);
@@ -1967,18 +2028,13 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                     return;
                 }
                 if (threeDOnTop && planning) {
-                    bool blend = true;
-                    u16 o = compose.count || compose.weather ? overlayPixel(compose, x, y, &blend) : 0;
-                    // (A sheet drawn over the 3D as it is: its colour through the master brightness, as composed() puts it.)
-                    row[x] = !o ? PK_NDS_PLAN_3D << 24
-                        : blend ? PK_NDS_PLAN_3D_OVER << 24 | widen(o)
-                        : color(compose.finish(widen(o)));
+                    row[x] = plan3D(x);
                     return;
                 }
                 row[x] = threeDOnTop ? composed(compose, x, y, marginPixel(x, y)) : color(off);
             };
             for (int x = wide.cx0; x < 0; x++) margin(x);
-            if (y < 0 || y >= H3D)
+            if (!inY)
                 for (int x = 0; x < W3D; x++) margin(x);
             for (int x = W3D; x < wide.cx1; x++) margin(x);
         }
@@ -2025,6 +2081,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
     if (draw && planning) {
         PkNdsWidePlan& p = wide.plan;
         p.valid = true;
+        p.uniform3D = planUniform3D;
         p.px = &wide.out[(size_t) MY * OW + MX];
         p.stride = OW;
         p.x0 = wide.cx0;

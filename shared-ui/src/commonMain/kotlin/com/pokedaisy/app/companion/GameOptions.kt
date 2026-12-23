@@ -75,6 +75,7 @@ class GameOptions internal constructor(
     private val closed = atomic(false)
     private val generation = atomic(0)
     private var revision by mutableIntStateOf(0)
+    private var appliedSource: Patches? = null
     private var applied: Patches? = null
     private var appliedAny = false
     private var appliedPin = false
@@ -143,13 +144,17 @@ class GameOptions internal constructor(
     /** A DS game's LEVEL CAP ([LevelCap.Found.ds]: its native side patches the battle's checks itself, each frame): the cap
      * while it's on, else 0. */
     val dsLevelCap: Int get() = if (!closed.value && allowed()) desired.value.takeIf { it.cap?.ds == true }?.level ?: 0 else 0
-    val dirty get() = !closed.value && if (allowed()) wanted() != applied else appliedAny
+    val dirty get() = !closed.value && if (allowed()) wanted(desired.value) != applied else appliedAny
 
-    /** [desired] with the wild gate's patch in while WILD ENCOUNTERS is OFF (it follows [inputs], not a setter), and ALWAYS
-     * CATCH's out during a Nuzlocke run (read each [tick], so starting or ending a run takes effect by itself). */
-    private fun wanted(): Patches = desired.value.let { d ->
-        d.copy(wildOff = wildGate.value.takeIf { inputs.value.wild == 0 && !wildGateRefused.value },
-            catchAll = d.catchAll.takeUnless { Nuzlocke.on })
+    /** Read both overrides every frame. Reuse the applied patches while their source and both overrides
+     * are unchanged, even when a wild gate or Nuzlocke makes the effective settings differ from [desired]. */
+    private fun wanted(source: Patches): Patches {
+        val wild = wildGate.value.takeIf { inputs.value.wild == 0 && !wildGateRefused.value }
+        val catchPatch = source.catchAll.takeUnless { Nuzlocke.on }
+        val previous = applied
+        if (source === appliedSource && previous != null && previous.wildOff == wild && previous.catchAll == catchPatch) return previous
+        if (source.wildOff == wild && source.catchAll == catchPatch) return source
+        return source.copy(wildOff = wild, catchAll = catchPatch)
     }
 
     var autoRun: Boolean
@@ -380,7 +385,7 @@ class GameOptions internal constructor(
     }
 
     /** A new core has no patches, even if its desired settings equal the previous run. */
-    fun coreStarted() { applied = null; appliedAny = false; appliedPin = false }
+    fun coreStarted() { appliedSource = null; applied = null; appliedAny = false; appliedPin = false }
 
     /** A Game Boy game's battle seen (or over): [tick] holds EXP SHARE's change meanwhile. */
     internal fun gbBattleSeen(battling: Boolean) { gbBattling.value = battling }
@@ -389,11 +394,15 @@ class GameOptions internal constructor(
         if (closed.value) return null
         if (!allowed()) {
             if (!appliedAny) return null
-            core.unpatch(); applied = null; appliedAny = false; appliedPin = false
+            core.unpatch(); appliedSource = null; applied = null; appliedAny = false; appliedPin = false
             return GameOptionPatches.Result(false, false)
         }
-        val state = wanted()
-        if (state == applied) return null
+        val source = desired.value
+        val state = wanted(source)
+        if (state == applied) {
+            appliedSource = source
+            return null
+        }
         // A Game Boy battle: EXP SHARE's patch changes once it's over. MODERN prints its line from a routine in the ROM's
         // padding and returns into it; taken away while that line waits for A, the game would return into nothing.
         val before = applied
@@ -403,6 +412,7 @@ class GameOptions internal constructor(
         // A gate whose code isn't the config's: WILD ENCOUNTERS goes N/A rather than being retried every frame.
         val gateRefused = state.wildOff != null && !result.wild
         if (gateRefused) { wildGateRefused.value = true; revision++ }
+        appliedSource = source
         applied = if (gateRefused) state.copy(wildOff = null) else state
         appliedPin = result.pin
         appliedAny = result.pin || result.tms || result.text || result.hm || result.full || result.cap || result.beep || result.poison || result.run || result.wild || result.evo || result.catchAll || result.fish || result.mirage
@@ -431,7 +441,7 @@ class GameOptions internal constructor(
         cancelDiscovery(); scope.cancel()
         if (restorePatches) {
             if (appliedAny) core.unpatch()
-            appliedAny = false; applied = null
+            appliedAny = false; appliedSource = null; applied = null
         }
     }
 }

@@ -115,6 +115,7 @@ constexpr uint32_t PK_NDS_PLAN_UNDER_OBJ = 0x80;
 /** After pk_nds_wide_frame in GPU mode: the margins' plan and what the compositor needs to follow it. */
 struct PkNdsWidePlan {
     bool valid = false;
+    bool uniform3D = false;         // true when every margin pixel is PK_NDS_PLAN_3D (compositor skips uPlan fetch/upload)
     const uint32_t* px = nullptr;   // the screen's (0, 0) at px[0]; stride words a row
     int stride = 0;
     int x0 = 0, y0 = 0, x1 = 0, y1 = 0;   // what it covers, in the screen's pixels (the screen itself not filled)

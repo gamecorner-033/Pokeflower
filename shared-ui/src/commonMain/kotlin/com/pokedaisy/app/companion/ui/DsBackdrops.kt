@@ -13,11 +13,13 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.data.GameKind
 
@@ -146,7 +148,7 @@ fun BattleBackdrop(modifier: Modifier = Modifier.fillMaxSize()) {
     val scrim = OptionColors.backdropScrim
     val wash = com.pokedaisy.app.companion.ui.theme.AppColors.theme.gameWash
     val t = battleTones()
-    Canvas(modifier) {
+    Canvas(modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }) {
         val k = kotlin.math.floor(size.height / DS_ROWS).coerceAtLeast(1f)
         drawRect(t.base)
         var edge = 0f

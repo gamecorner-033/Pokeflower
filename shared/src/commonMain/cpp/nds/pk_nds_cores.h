@@ -36,6 +36,10 @@ static inline bool pk_nds_abi_translated(void)
     X(void, run_frame, (void), ()) \
     X(uint32_t*, top, (void), ()) \
     X(uint32_t*, bottom, (void), ()) \
+    X(bool, set_top_out, (uint32_t* dst, size_t capBytes), (dst, capBytes)) \
+    X(bool, used_top_out, (void), ()) \
+    X(void, sync_top, (void), ()) \
+    X(void, set_bottom_needed, (bool needed), (needed)) \
     X(int, read_audio, (int16_t* out, int maxFrames), (out, maxFrames)) \
     X(void, set_audio_rate, (double rate), (rate)) \
     X(bool, flush_save, (void), ()) \

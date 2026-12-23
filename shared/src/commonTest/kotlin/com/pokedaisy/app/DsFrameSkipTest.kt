@@ -131,4 +131,32 @@ class DsFrameSkipTest {
         s.frameDone(20_000_001L, 5_000_000L, drawn = false)
         assertTrue(s.describe().contains("50% of that"))
     }
+
+    @Test fun lowAudioSkipsAtOnceKeepsItsPromisesAndStops() {
+        val s = DsFrameSkip()
+        var promised = true
+        fun step(low: Boolean): Boolean {
+            val (draw, next) = s.plan(low)
+            assertEquals(promised, draw)
+            promised = next
+            return draw
+        }
+        assertEquals(List(6) { true }, List(6) { step(false) })
+        assertEquals(listOf(true, false, false, true, false, false, true), List(7) { step(true) })
+        assertEquals(0, s.skip)
+        // Made up again: at most the frame already promised, then every one is drawn.
+        step(false)
+        assertEquals(List(6) { true }, List(6) { step(false) })
+    }
+
+    /** Power saving on a slow device: the audio never comes back, and one picture in three for good looked far worse. */
+    @Test fun audioThatStaysLowStopsSkippingAfterAWhile() {
+        val s = DsFrameSkip()
+        repeat(DsFrameSkip.LOW_AUDIO_FRAMES + 2) { s.plan(true) }
+        assertTrue((1..300).all { s.plan(true).first })
+        // Made up once: the next burst gets its skips again.
+        s.plan(false)
+        s.plan(true)
+        assertEquals(listOf(false, false, true), List(3) { s.plan(true).first })
+    }
 }
