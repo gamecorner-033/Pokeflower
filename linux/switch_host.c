@@ -358,6 +358,8 @@ void pd_switch_boost(bool on) {
   clkrstExit();
 }
 
+bool pd_switch_handheld(void) { return appletGetOperationMode() == AppletOperationMode_Handheld; }
+
 long pd_switch_self(const char *argv0, char *out, size_t size) {
   if (argv0 && !strncmp(argv0, "sdmc:/", 6))
     snprintf(self, sizeof self, "%s", argv0);

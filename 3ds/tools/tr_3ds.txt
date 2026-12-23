@@ -3,6 +3,11 @@
 // already is refused. A key with printf conversions ("%d TABS": the code snprintfs pd_tr's answer) keeps them, in
 // order. The app's writing rules: plain words, no dashes, the localized games' own terms, about as short as the English.
 
+// --- the Switch held upright (linux/main.c's UPRIGHT SCREEN; a menu row's label and value share 39 bytes) ---
+"UPRIGHT SCREEN" to Tr(fr = "ÉCRAN VERTICAL", de = "HOCHKANT", it = "SCHERMO VERTICALE", es = "PANTALLA VERTICAL", br = "TELA EM PÉ", pt = "ECRÃ AO ALTO"),
+"LEFT SIDE UP" to Tr(fr = "GAUCHE EN HAUT", de = "LINKS OBEN", it = "SINISTRA IN ALTO", es = "IZQUIERDA ARRIBA", br = "ESQUERDA EM CIMA", pt = "ESQUERDA EM CIMA"),
+"RIGHT SIDE UP" to Tr(fr = "DROITE EN HAUT", de = "RECHTS OBEN", it = "DESTRA IN ALTO", es = "DERECHA ARRIBA", br = "DIREITA EM CIMA", pt = "DIREITA EM CIMA"),
+
 // --- the library (top screen and its pages) ---
 "Put your games in" to Tr(fr = "Mettez vos jeux dans", de = "Leg deine Spiele in", it = "Metti i giochi in", es = "Pon tus juegos en", br = "Coloque seus jogos em", pt = "Coloca os teus jogos em"),
 "No games in this view." to Tr(fr = "Aucun jeu dans cette vue.", de = "Keine Spiele in dieser Ansicht.", it = "Nessun gioco in questa vista.", es = "No hay juegos en esta vista.", br = "Nenhum jogo nesta visão.", pt = "Nenhum jogo nesta vista."),

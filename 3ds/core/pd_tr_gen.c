@@ -2,7 +2,7 @@
 // hand: change those and run `make -C 3ds tables`. The keys the 3DS / Linux code uses, in strcmp order (pd_tr.h).
 #include "pd_tr.h"
 
-const struct pd_tr_entry pd_tr_table[1492] = {
+const struct pd_tr_entry pd_tr_table[1495] = {
     { "  HACK", { "  HACK", NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL } },
     { "  NONE", { "  NONE", "  AUCUN", "  KEINS", "  NESSUNO", "  NINGUNO", "  NENHUM", "  NENHUM", NULL, NULL, NULL } },
     { "  SHINY", { "  SHINY", "  CHROMATIQUE", "  SCHILLERND", "  CROMATICO", "  VARIOCOLOR", "  BRILHANTE", "  BRILHANTE", NULL, NULL, NULL } },
@@ -593,6 +593,7 @@ const struct pd_tr_entry pd_tr_table[1492] = {
     { "LEAVE THE GAME?", { "LEAVE THE GAME?", "QUITTER LE JEU ?", "SPIEL VERLASSEN?", "LASCIARE IL GIOCO?", "¿SALIR DEL JUEGO?", "SAIR DO JOGO?", "SAIR DO JOGO?", NULL, NULL, NULL } },
     { "LEFT", { "LEFT", "GAUCHE", "LINKS", "SINISTRA", "IZQUIERDA", "ESQUERDA", "ESQUERDA", "ひだり", "왼쪽", "左侧" } },
     { "LEFT RIGHT: CHANGE   A: PICK   L R: NEXT   X: SAVE   B: BACK", { "LEFT RIGHT: CHANGE   A: PICK   L R: NEXT   X: SAVE   B: BACK", "GAUCHE DROITE : CHANGER   A : CHOISIR   L R : SUIVANT   X : SAUVER   B : RETOUR", "LINKS RECHTS: ÄNDERN   A: WÄHLEN   L R: NÄCHSTES   X: SICHERN   B: ZURÜCK", "SINISTRA DESTRA: CAMBIA   A: SCEGLI   L R: AVANTI   X: SALVA   B: INDIETRO", "IZQ. DCHA.: CAMBIAR   A: ELEGIR   L R: SIGUIENTE   X: GUARDAR   B: ATRÁS", "ESQ. DIR.: MUDAR   A: ESCOLHER   L R: PRÓXIMO   X: SALVAR   B: VOLTAR", "ESQ. DIR.: MUDAR   A: ESCOLHER   L R: SEGUINTE   X: GUARDAR   B: VOLTAR", NULL, NULL, NULL } },
+    { "LEFT SIDE UP", { "LEFT SIDE UP", "GAUCHE EN HAUT", "LINKS OBEN", "SINISTRA IN ALTO", "IZQUIERDA ARRIBA", "ESQUERDA EM CIMA", "ESQUERDA EM CIMA", NULL, NULL, NULL } },
     { "LET IT GO", { "LET IT GO", "LE RELÂCHER", "FREILASSEN", "LIBERALO", "LIBERARLO", "SOLTAR", "LIBERTAR", NULL, NULL, NULL } },
     { "LEVEL", { "LEVEL", "NIVEAU", NULL, "LIVELLO", "NIVEL", "NÍVEL", "NÍVEL", "レベル", "레벨", "等级" } },
     { "LEVEL CAP", { "LEVEL CAP", "NIVEAU MAX", "LEVELGRENZE", "LIVELLO MAX", "NIVEL MÁXIMO", "NÍVEL MÁXIMO", "NÍVEL MÁXIMO", "レベルじょうげん", "레벨 제한", "等级上限" } },
@@ -992,6 +993,7 @@ const struct pd_tr_entry pd_tr_table[1492] = {
     { "REWIND is off: turn it on in the menu", { "REWIND is off: turn it on in the menu", "RETOUR ARRIÈRE est désactivé : activez-le dans le menu", "ZURÜCKSPULEN ist aus: schalte es im Menü an", "RIAVVOLGI è spento: attivalo nel menu", "REBOBINAR está desactivado: actívalo en el menú", "REBOBINAR está desligado: ligue no menu", "REBOBINAR está desligado: liga-o no menu", NULL, NULL, NULL } },
     { "RIDE ON", { "RIDE ON", "MONTURE AU SOL", "FAHRZEUG", "VEICOLO", "VEHÍCULO", "VEÍCULO", "VEÍCULO", "じてんしゃの かわり", "탈것", "骑乘" } },
     { "RIGHT", { "RIGHT", "DROITE", "RECHTS", "DESTRA", "DERECHA", "DIREITA", "DIREITA", "みぎ", "오른쪽", "右侧" } },
+    { "RIGHT SIDE UP", { "RIGHT SIDE UP", "DROITE EN HAUT", "RECHTS OBEN", "DESTRA IN ALTO", "DERECHA ARRIBA", "DIREITA EM CIMA", "DIREITA EM CIMA", NULL, NULL, NULL } },
     { "RING", { "RING", "ANNEAU", NULL, "ANELLO", "ANILLO", "ANEL", "ANEL", "リング", "링", "圆环" } },
     { "RIVAL LOOK", { "RIVAL LOOK", "RIVAL", "RIVALE", "RIVALE", "RIVAL", "RIVAL", "RIVAL", "ライバル", "라이벌 외형", "劲敌外观" } },
     { "ROCK", { "ROCK", "ROCHER", "FELS", "ROCCIA", "ROCA", "ROCHA", "ROCHA", NULL, NULL, NULL } },
@@ -1366,6 +1368,7 @@ const struct pd_tr_entry pd_tr_table[1492] = {
     { "UNSEEN", { "UNSEEN", "INCONNU", "UNBEKANNT", "IGNOTO", "OCULTO", "OCULTO", "OCULTO", "みかくにん", "미확인", "未知" } },
     { "UP DOWN: STEP   L R: PAGE   B: BACK", { "UP DOWN: STEP   L R: PAGE   B: BACK", "HAUT BAS : PAS   L R : PAGE   B : RETOUR", "HOCH RUNTER: SCHRITT   L R: SEITE   B: ZURÜCK", "SU GIÙ: PASSO   L R: PAGINA   B: INDIETRO", "ARRIBA ABAJO: PASO   L R: PÁGINA   B: ATRÁS", "CIMA BAIXO: PASSO   L R: PÁGINA   B: VOLTAR", "CIMA BAIXO: PASSO   L R: PÁGINA   B: VOLTAR", NULL, NULL, NULL } },
     { "UPLOADED", { "UPLOADED", "ENVOYÉE", "HOCHGELADEN", "CARICATO", "SUBIDA", "ENVIADO", "CARREGADA", "アップロード", "업로드됨", NULL } },
+    { "UPRIGHT SCREEN", { "UPRIGHT SCREEN", "ÉCRAN VERTICAL", "HOCHKANT", "SCHERMO VERTICALE", "PANTALLA VERTICAL", "TELA EM PÉ", "ECRÃ AO ALTO", NULL, NULL, NULL } },
     { "USE", { "USE", "UTILISER", "EINSETZEN", "USA", "USAR", "USAR", "USAR", "つかう", "사용", "使用" } },
     { "USE A CODE", { "USE A CODE", "UTILISER UN CODE", "CODE NUTZEN", "USA UN CODICE", "USAR UN CÓDIGO", "USAR UM CÓDIGO", "USAR UM CÓDIGO", "コードを つかう", "코드 사용", NULL } },
     { "USE THE CLOUD'S", { "USE THE CLOUD'S", "CELLE DU CLOUD", "DEN DER CLOUD", "QUELLO DEL CLOUD", "LA DE LA NUBE", "O DA NUVEM", "A DA NUVEM", "クラウドの ほう", "클라우드 것", NULL } },
@@ -1496,4 +1499,4 @@ const struct pd_tr_entry pd_tr_table[1492] = {
     { "{0}'s Time Capsule isn't open: meet Bill in Ecruteak City, then come back the next day", { "{0}'s Time Capsule isn't open: meet Bill in Ecruteak City, then come back the next day", "La Capsule Temps de {0} n'est pas ouverte : rencontrez Léo à Rosalia, puis revenez le lendemain", "Die Zeitkapsel von {0} ist nicht offen: triff Bill in Teak City und komm am nächsten Tag wieder", "La Capsula del Tempo di {0} non è aperta: incontra Bill ad Amarantopoli e torna il giorno dopo", "La Cápsula del Tiempo de {0} no está abierta: conoce a Bill en Ciudad Iris y vuelve al día siguiente", "A Cápsula do Tempo de {0} não está aberta: encontre Bill em Ecruteak City e volte no dia seguinte", "A Cápsula do Tempo de {0} não está aberta: encontra o Bill em Ecruteak City e volta no dia seguinte", "{0}の タイムカプセルは まだ つかえません。 エンジュシティで マサキに あって、 つぎの ひに きてください", "{0}: 타임캡슐이 아직 열리지 않았어요. 인주시티에서 이수재를 만나고 다음 날 다시 오세요", "{0} 的时间胶囊还没开放：先在圆朱市见过正辉，第二天再来" } },
     { "{0}'s party is full", { "{0}'s party is full", "L'équipe de {0} est pleine", "Das Team von {0} ist voll", "La squadra di {0} è piena", "El equipo de {0} está lleno", "A equipe de {0} está cheia", "A equipe de {0} está cheia", "{0}の てもちは いっぱいです", "{0}의 파티가 가득 찼어요", "{0} 的队伍已满" } },
 };
-const int pd_tr_table_count = 1492;
+const int pd_tr_table_count = 1495;

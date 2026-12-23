@@ -35,6 +35,8 @@ void pd_switch_ds_running(void);
 void pd_switch_boost(bool on);
 /* While boosted: puts the boost back when the system has changed the clocks (docking does). Every 10 s at most. */
 void pd_switch_boost_check(void);
+/* The console is in handheld mode (its own screen), not in the dock. */
+bool pd_switch_handheld(void);
 /* The closing down after a save is on the card: armed (on), the program ends by itself if it isn't disarmed within
  * 5 s (it has stopped for good on this console). */
 void pd_switch_exit_watch(bool on);
