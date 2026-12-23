@@ -41,6 +41,8 @@ class GameOptions internal constructor(
                          val catchAll: InstantText.Patch? = null,
                          /** EASY FISHING's patch ([EasyFishing]). */
                          val fish: InstantText.Patch? = null,
+                         /** MIRAGE ISLAND's patch ([MirageIsland]). */
+                         val mirage: InstantText.Patch? = null,
                          /** A DS game's ALWAYS CATCH ([AlwaysCatch.dsFind]: its native side patches the battle's code, each frame). */
                          val dsCatch: Boolean = false,
                          /** A DS game's LOW HP BEEP OFF ([QuietPatches.dsBeepFind]: its native side patches the battle's code). */
@@ -59,7 +61,7 @@ class GameOptions internal constructor(
                                val wildOff: InstantText.Patch? = null, val evo: HmFree.Patch? = null,
                                val catchAll: InstantText.Patch? = null, val fish: InstantText.Patch? = null,
                                /** WILD PIN's slots on a Game Boy game that reads them from ROM ([setWildPin]). */
-                               val pin: InstantText.Patch? = null)
+                               val pin: InstantText.Patch? = null, val mirage: InstantText.Patch? = null)
     private data class Inputs(val autoRun: Boolean = false, val indoors: Boolean = false, val wild: Int = 100)
     private val desired = atomic(Patches())
     private val inputs = atomic(Inputs())
@@ -87,6 +89,8 @@ class GameOptions internal constructor(
     private val poisonWanted = atomic(true)
     /** EASY FISHING's setting, the same way. */
     private val fishWanted = atomic(false)
+    /** MIRAGE ISLAND's setting, the same way. */
+    private val mirageWanted = atomic(false)
     private val capNow = atomic<LevelCap.Cap?>(null)
     private val capBosses = atomic<Boolean?>(null)
     private val expMode = atomic(ExpShare.Mode.OFF)
@@ -128,6 +132,9 @@ class GameOptions internal constructor(
         (desired.value.catchAll != null || found.value.dsCatch && catchWanted.value)
     /** A DS game's ALWAYS CATCH ([Discovery.dsCatch]): on while it's wanted, never in a Nuzlocke run. */
     val dsAlwaysCatch: Boolean get() = alwaysCatchActive && found.value.dsCatch
+    val mirageIslandSupported get() = allowed() && discovery.mirage != null
+    /** MIRAGE ISLAND is in (RetroAchievements idle meanwhile, like ALWAYS CATCH). */
+    val mirageIslandActive get() = !closed.value && allowed() && desired.value.mirage != null
     val easyFishingSupported get() = allowed() && (discovery.fish != null || discovery.dsFish)
     /** A DS game's EASY FISHING ([Discovery.dsFish]): in while it's wanted. */
     val dsEasyFishing: Boolean get() = !closed.value && allowed() && found.value.dsFish && fishWanted.value
@@ -188,6 +195,12 @@ class GameOptions internal constructor(
         catchWanted.value = on
         val patch = found.value.catchAll
         desired.update { it.copy(catchAll = patch.takeIf { on }) }
+    }
+    /** MIRAGE ISLAND: the ROM's patch ([Discovery.mirage]) in while [on]. */
+    fun setMirageIsland(on: Boolean) {
+        mirageWanted.value = on
+        val patch = found.value.mirage
+        desired.update { it.copy(mirage = patch.takeIf { on }) }
     }
     /** EASY FISHING: the ROM's patch ([Discovery.fish]) in while [on]. */
     fun setEasyFishing(on: Boolean) {
@@ -333,6 +346,7 @@ class GameOptions internal constructor(
         setRunningShoes(metadata.gbRun, s.runningShoes)
         setAlwaysCatch(s.alwaysCatch)
         setEasyFishing(s.easyFishing)
+        setMirageIsland(s.mirageIsland)
     }
 
     /** Discovery reads files off-thread; publication, availability checks and host notifications use its UI dispatcher. */
@@ -350,13 +364,14 @@ class GameOptions internal constructor(
             val result = if (finds == null) Discovery(sites = gb?.tms.orEmpty(), text = gb?.text, hm = runCatching { HmFreeGb.find(path) }.getOrNull() ?: gb?.hm, exp = gb?.exp, cap = gb?.cap, gbBeep = gb?.beep, gbPoison = gb?.poison, gbRun = gb?.run, catchAll = gb?.catchAll, fish = gb?.fish) else Discovery(
                 finds.wild(), finds.tms(), finds.text(), finds.hm(), finds.exp(), finds.cap(), finds.center(), quiet = finds.quiet(), tmsBuiltIn = finds.tmsBuiltIn(),
                 evo = runCatching { EvolutionUnlock.find(path) }.getOrNull(), catchAll = finds.catchAll(),
-                fish = runCatching { EasyFishing.find(path) }.getOrNull())
+                fish = runCatching { EasyFishing.find(path) }.getOrNull(), mirage = runCatching { MirageIsland.find(path) }.getOrNull())
             finds?.refused?.forEach { (f, why) -> Logs.i("game kit: ${f.key} not found at the kit's place: $why") }
             withContext(publish) {
                 if (closed.value || ticket != generation.value || !allowed()) return@withContext
                 found.value = result
                 desired.update { it.copy(sites = result.sites, text = result.text, evo = result.evo,
-                    catchAll = result.catchAll.takeIf { catchWanted.value }, fish = result.fish.takeIf { fishWanted.value }) }
+                    catchAll = result.catchAll.takeIf { catchWanted.value }, fish = result.fish.takeIf { fishWanted.value },
+                    mirage = result.mirage.takeIf { mirageWanted.value }) }
                 wildAvailable.value = configureWild(result.wildFlag, wildEncounters == 0)
                 revision++
                 ready(result)
@@ -384,13 +399,13 @@ class GameOptions internal constructor(
         val before = applied
         if (gbBattling.value && before != null && !sameWrites(state.full, before.full)) return null
         val result = GameOptionPatches.apply(core, state.sites.takeIf { state.tms }.orEmpty(), state.text.takeIf { state.instant },
-            state.hm, state.full, state.cap?.takeUnless { it.ds }, state.level, state.beep, state.poison, state.run, state.wildOff, state.evo, state.catchAll, state.fish, state.pin)
+            state.hm, state.full, state.cap?.takeUnless { it.ds }, state.level, state.beep, state.poison, state.run, state.wildOff, state.evo, state.catchAll, state.fish, state.pin, state.mirage)
         // A gate whose code isn't the config's: WILD ENCOUNTERS goes N/A rather than being retried every frame.
         val gateRefused = state.wildOff != null && !result.wild
         if (gateRefused) { wildGateRefused.value = true; revision++ }
         applied = if (gateRefused) state.copy(wildOff = null) else state
         appliedPin = result.pin
-        appliedAny = result.pin || result.tms || result.text || result.hm || result.full || result.cap || result.beep || result.poison || result.run || result.wild || result.evo || result.catchAll || result.fish
+        appliedAny = result.pin || result.tms || result.text || result.hm || result.full || result.cap || result.beep || result.poison || result.run || result.wild || result.evo || result.catchAll || result.fish || result.mirage
         Logs.i("game-option patches: text=${result.text}, reusableTms=${result.tms}" +
             if (state.wildOff != null) ", wild gate=${result.wild}" else "")
         return result

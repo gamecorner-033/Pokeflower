@@ -81,6 +81,7 @@ class SiteDataExportTest {
                 TelemetrySampler.AZOTH_BETA_32_EN_SHA1 to "Beta 32 (English)",
                 TelemetrySampler.QUETZAL_V9_1_ALPHA_DE_V017_SHA1 to "Alpha 9 v1 (DE v0.17)",
                 TelemetrySampler.SOULGOLD_V1_2_DE_ALPHA1_SHA1 to "v1.2 German Alpha 1",
+                TelemetrySampler.RIVERTEAL_2026_12_07_UNVERSIONED_SHA1 to "2026-12-07 build",
             )
     }
 
@@ -103,7 +104,7 @@ class SiteDataExportTest {
             val revs = (0..3).filter { TelemetrySampler.otherRetailConfig(code, it) != null }
             if (revs.isEmpty()) null else Triple(code, revs, codeTitles.getValue(code))
         }
-        // A game its makers asked PokéDaisy not to read (BlockedGames) isn't on the site at all: not supported, no title.
+        // A game its makers asked PokeDaisy not to read (BlockedGames) isn't on the site at all: not supported, no title.
         val blocked = com.pokedaisy.app.companion.data.BlockedGames.ALL.flatMap { it.sha1s }.toSet()
         val hackSha1s = TelemetrySampler.SUPPORTED_HACK_SHA1S - blocked
         // A game whose README row is all "—" plays but has no companion yet (R.O.W.E.): the site lists it

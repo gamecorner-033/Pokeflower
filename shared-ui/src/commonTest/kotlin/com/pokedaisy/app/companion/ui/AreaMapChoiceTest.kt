@@ -1,6 +1,8 @@
 package com.pokedaisy.app.companion.ui
 
 import com.pokedaisy.app.companion.data.AreaMap
+import com.pokedaisy.app.companion.data.GameKind
+import com.pokedaisy.app.companion.data.areaMapFirst
 import kotlin.test.*
 
 /** SETTINGS > MAP OPENS ON and REGION MAP / AREA MAP's picks ([AreaMapChoice]). */
@@ -29,6 +31,35 @@ class AreaMapChoiceTest {
         assertEquals(listOf(false), kept)
         AreaMapChoice.pickItems(true)
         assertEquals(listOf(false, true), kept)
+    }
+
+    /** A crash report from Unbound: fitted, a small map was already past a pinch's largest zoom (13.275 of 12). */
+    @Test fun aPinchOnASmallMapOnABigScreenDoesNothing() {
+        assertFalse(areaCanZoom(fit = 13.275f, gbaPx = 3f))
+        assertFalse(areaCanZoom(fit = 12f, gbaPx = 3f))
+        assertTrue(areaCanZoom(fit = 11.9f, gbaPx = 3f))
+        assertEquals(12f, areaPinch(wanted = 40f, fit = 11.9f, gbaPx = 3f))   // as far in as it goes
+        assertEquals(6f, areaPinch(wanted = 6f, fit = 2f, gbaPx = 3f))
+        assertNull(areaPinch(wanted = 1.5f, fit = 2f, gbaPx = 3f))             // pinched out: fitted again
+    }
+
+    /** Light and Shadow: towns and routes open on the AREA map under AUTO too; the player's pick and REGION still win. */
+    @Test fun areaFirstOpensOutdoorsUnderAuto() {
+        assertFalse(AreaMapChoice.showsArea(town, id(5)))
+        assertTrue(AreaMapChoice.showsArea(town, id(5), areaFirst = true))
+        assertTrue(GameKind.LIGHT_AND_SHADOW.areaMapFirst && !GameKind.EMERALD.areaMapFirst)
+        AreaMapChoice.showRegion(town)
+        assertFalse(AreaMapChoice.showsArea(town, id(5), areaFirst = true))
+        AreaMapChoice.reset()
+        AreaMapChoice.load(MapOpensOn.REGION)
+        assertFalse(AreaMapChoice.showsArea(town, id(5), areaFirst = true))
+    }
+
+    /** Their heroes are their own: no Red or Brendan on the map, whichever retail ROM's heads were scanned. */
+    @Test fun noBorrowedHeadForHeroesOfTheirOwn() {
+        for (game in listOf(GameKind.FIRE_OF_SKY, GameKind.WILD_INDIGO)) for (gender in 0..1) {
+            assertEquals(null, MapLabelStyle.of(game).headAsset(gender, game), "$game $gender")
+        }
     }
 
     @Test fun autoFollowsEachPlace() {

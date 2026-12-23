@@ -8,7 +8,7 @@ keywords: [flash, dark cave, light up cave, remap, rebind, keybind, reset contro
 
 PokeDaisy works out of the box on handhelds like the AYN Thor: the face buttons, shoulders, START and SELECT are the GBA's, and a few button combinations do emulator things like saving a state. Everything here is about changing that: which button presses what, which shortcuts exist, and what happens when you plug in a controller or play by touch.
 
-The button settings live in the `CONTROLS` group, on both screens: the top screen's Settings (from the library) and the companion's `SETTINGS`. `AUTO-RUN`, `RUN INDOORS`, `RUNNING SHOES`, `WILD ENCOUNTERS`, `SHINY ODDS`, `SHINY ALERT`, `UNCAUGHT ALERT`, `ALWAYS CATCH`, `LOW HP BEEP`, `FIELD POISON`, `BOSS RETRY`, `UNDO TURN`, `EXP SHARE`, `LEVEL CAP` and `NO HMS NEEDED` change the game itself, so they're in the companion's `GAMEPLAY` group, near the top.
+The button settings live in the `CONTROLS` group, on both screens: the top screen's Settings (from the library) and the companion's `SETTINGS`. `AUTO-RUN`, `RUN INDOORS`, `RUNNING SHOES`, `WILD ENCOUNTERS`, `SHINY ODDS`, `SHINY ALERT`, `UNCAUGHT ALERT`, `ALWAYS CATCH`, `MIRAGE ISLAND`, `LOW HP BEEP`, `FIELD POISON`, `BOSS RETRY`, `UNDO TURN`, `EXP SHARE`, `LEVEL CAP` and `NO HMS NEEDED` change the game itself, so they're in the companion's `GAMEPLAY` group, near the top.
 
 ## Game buttons
 
@@ -89,7 +89,7 @@ When SELECT or START is part of a chord, the game gets it when you let go rather
 | `SLOWMO HOLD` | Half speed while held | | minus |
 | `REWIND HOLD` | Plays the last moments backwards (needs `REWIND` on) | | R |
 | `ZOOM` | Steps the zoom (needs `ASPECT` set to `EXPAND`). In a battle that has `BATTLE ZOOM`, steps that instead | R3 (shown as `THUMBR`) | C |
-| `SOFT RESET` | The game's own soft reset: holds A + B + SELECT + START (L + R + SELECT + START in a DS game), back to the title screen. Anything since your last in game save is lost, as on the console | | H |
+| `SOFT RESET` | The game's own soft reset: holds A + B + SELECT + START (L + R + SELECT + START in a DS game), back to the title screen. Anything since your last in game save is lost, as on the console. Boundless Black 2's Definitive Edition and Overworld Encounters add-ons crash on their own reset, so there the app starts the game again from its save instead | | H |
 | `EXIT GAME` | Leaves the game, back to the library | SELECT + START | Esc |
 | `RESTART GAME` | Starts the game again from its save, like `RESTART GAME` in the companion's `SETTINGS` | | |
 | `CLOSE APP` | Leaves the game (it saves as usual) and closes PokeDaisy completely, so it's gone from your recent apps | | |
@@ -332,10 +332,10 @@ Two of the games' old habits, each a switch in the companion's `GAMEPLAY` > `QUA
 - **`LOW HP BEEP`** `OFF`: no more beeping in battle while your Pokémon's health bar is in the red. Every other sound stays.
 - **`FIELD POISON`** `OFF`: a poisoned Pokémon no longer loses health while you walk around, and never faints from it on the way. In battle poison works as ever, and it stays poisoned until you heal it.
 
-They work in FireRed, LeafGreen, Emerald, Ruby and Sapphire (every language and release PokeDaisy supports) and in many hacks built on their code, Heart and Soul too; `FIELD POISON` also works in Dreamstone Mysteries and Platinum Emerald. On the Game Boy they work too, in Red, Blue, Yellow, Gold, Silver and Crystal, Green (Translated) and the hacks built on them. On the DS, `LOW HP BEEP` works in the American Platinum, HeartGold and SoulSilver and the English Black, White, Black 2 and White 2 and in Boundless Black 2 (versions 1.0.9 and 1.1.0 and the Definitive Edition), on any DS core: `OFF` keeps the battle's low-health sound from starting, and one already playing gives way to the battle's music. `FIELD POISON` works in the American Platinum, HeartGold and SoulSilver, also on any DS core. Black, White, Black 2 and White 2 never hurt a poisoned Pokémon while you walk, so `FIELD POISON` shows `N/A` there. Elsewhere they show `N/A`. The change applies at once, no restart needed.
+They work in FireRed, LeafGreen, Emerald, Ruby and Sapphire (every language and release PokeDaisy supports) and in many hacks built on their code, Heart and Soul too; `FIELD POISON` also works in Dreamstone Mysteries and Platinum Emerald. On the Game Boy they work too, in Red, Blue, Yellow, Gold, Silver and Crystal, Green (Translated) and the hacks built on them. On the DS, `LOW HP BEEP` works in the English (American and European) Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 and in Boundless Black 2 (versions 1.0.9 and 1.1.0 and the Definitive Edition), on any DS core: `OFF` keeps the battle's low-health sound from starting, and one already playing gives way to the battle's music. `FIELD POISON` works in the English Platinum, HeartGold and SoulSilver, also on any DS core. Black, White, Black 2 and White 2 never hurt a poisoned Pokémon while you walk, so `FIELD POISON` shows `N/A` there. Elsewhere they show `N/A`. The change applies at once, no restart needed.
 
-On the Windows and Linux desktop cores these two rows are for the Game Boy Advance games for now: the Game Boy, DS and
-GameCube cores don't offer them yet.
+On a computer, a Linux handheld or the Switch, both rows are there for the Game Boy Advance games, and `LOW HP BEEP` for the
+DS games too. The Game Boy and GameCube cores don't offer them yet.
 
 ## EASY FISHING
 
@@ -344,6 +344,16 @@ With `EASY FISHING` on, in the companion's `GAMEPLAY` > `QUALITY OF LIFE`, the r
 It works in FireRed, LeafGreen, Emerald, Ruby and Sapphire (every language and release PokeDaisy supports) and in many hacks built on their code, and on the Game Boy in Red, Blue, Yellow, Gold, Silver, Crystal and Ambrosia. On the DS it works in the English Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, on any DS core: every cast gets its bite wherever there's something to fish, and you still press A in time to reel it in, as the game asks. Elsewhere it shows `N/A`. The change applies at once, no restart needed.
 
 On the Game Boy the rod has no rounds of dots to wait through: with `EASY FISHING` on, the cast simply never comes up empty where the water has fish. In Red, Blue and Yellow that's the two better rods (the first rod always bites anyway).
+
+## MIRAGE ISLAND
+
+In Ruby, Sapphire and Emerald a small island off Route 130 shows up only on days when one of your party's Pokémon happens to match that day's number, which can mean never. With `MIRAGE ISLAND` on, in the companion's `GAMEPLAY` > `QUALITY OF LIFE`, the island is there every day. It's `OFF` (the game's own rule) until you turn it on.
+
+The route decides what it looks like as you arrive, so if you're already on Route 130, leave it and come back. Nothing in your save changes: turn it off and the island goes back to the game's own days.
+
+While it's on, [achievements](achievements.md) are paused, since the island holds things you'd otherwise wait for.
+
+It works in Ruby, Sapphire and Emerald in every release PokeDaisy supports, and in the hacks that kept their code. Other games, and hacks rebuilt from newer source code, show `N/A`.
 
 ## BOSS RETRY
 
@@ -377,7 +387,7 @@ It goes well with `SHINY ODDS`. Elsewhere it shows `N/A`.
 
 `UNCAUGHT ALERT` is for filling your Pokédex. Turn it on in the companion's `GAMEPLAY` > `QUALITY OF LIFE` and the moment a wild Pokémon you haven't caught yet shows up, a green line on the game screen names it. Fast-forward and turbo keep going, so it never holds you up; only a shiny one, with `SHINY ALERT` on, stops them (its line is gold). It's `OFF` until you turn it on.
 
-It goes by your Pokédex's caught marks, so a Pokémon you've only seen still counts as not caught, and one you caught and traded away counts as caught. It says so once a battle, and never in a trainer's battle, where nothing can be caught. A shiny one that `SHINY ALERT` already named isn't named twice. It works in the games whose Pokédex the companion reads; elsewhere it shows `N/A`. The Linux, Windows, Switch and 3DS versions don't have it yet.
+It goes by your Pokédex's caught marks, so a Pokémon you've only seen still counts as not caught, and one you caught and traded away counts as caught. It says so once a battle, and never in a trainer's battle, where nothing can be caught. A shiny one that `SHINY ALERT` already named isn't named twice. It works in the games whose Pokédex the companion reads; elsewhere it shows `N/A`. On a 3DS and the PS Vita it works in the Game Boy and GBA games; the Linux, Windows and Switch versions don't have it yet.
 
 ## ALWAYS CATCH
 
@@ -416,7 +426,7 @@ A Pokémon at the cap gains nothing from a win until you beat that boss. One tha
 
 Only EXP from battles is capped: items that raise a level and the day care still work. Pair it with `EXP SHARE` to keep the whole team at the cap.
 
-It works in FireRed, LeafGreen, Emerald, Ruby and Sapphire, in every language and release PokeDaisy supports, and in many hacks built on their code. In Heart and Soul, which has a level cap of its own in its challenge settings, `LEVEL CAP` on puts the companion's cap in its place for battles. On the Game Boy it works in Red, Blue, Yellow, Gold, Silver and Crystal, the games with a NEXT BOSS page (in Gold and Silver, the English carts). On the DS it works in the American Platinum, HeartGold and SoulSilver, and in the American and European Black, White, Black 2 and White 2, on any DS core (on the Linux, Steam Deck and Windows versions, with `DS CORE` set to `MELONDS`). In Platinum, HeartGold and SoulSilver a Pokémon that reaches the cap during a win keeps the rest of that win's EXP, as those games keep it: it stays at the cap and gets those levels once the cap moves up, or when it comes out of the PC or the day care. Where it can't work, or the game has no NEXT BOSS page to follow, the row shows `N/A`. Turning it off puts the game back as it was.
+It works in FireRed, LeafGreen, Emerald, Ruby and Sapphire, in every language and release PokeDaisy supports, and in many hacks built on their code. In Heart and Soul, which has a level cap of its own in its challenge settings, `LEVEL CAP` on puts the companion's cap in its place for battles. On the Game Boy it works in Red, Blue, Yellow, Gold, Silver and Crystal, the games with a NEXT BOSS page (in Gold and Silver, the English carts). On the DS it works in the English (American and European) Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, on any DS core (on the Linux, Steam Deck and Windows versions, with `DS CORE` set to `MELONDS`). In Platinum, HeartGold and SoulSilver a Pokémon that reaches the cap during a win keeps the rest of that win's EXP, as those games keep it: it stays at the cap and gets those levels once the cap moves up, or when it comes out of the PC or the day care. Where it can't work, or the game has no NEXT BOSS page to follow, the row shows `N/A`. Turning it off puts the game back as it was.
 
 ## NO HMS NEEDED
 

@@ -402,6 +402,12 @@ object PokeDaisyHost {
                                         panels.captureOverlay(IosGameScreen.Overlay.BATTLE, it)
                                     },
                                     style = currentSettings?.battleStyle ?: com.pokedaisy.app.companion.BattleStyle.GEN4)
+                                // HINTS ON GAME: each move's verdict inside the game's own move box, as on Android.
+                                com.pokedaisy.app.companion.ui.GameMoveHints(snapshot,
+                                    currentSettings?.hintsOnGame == true && currentSettings.showHints && currentSettings.battleInfo,
+                                    panels.coreFrame(),
+                                    modifier = Modifier.graphicsLayer { alpha = hudAlpha },
+                                    wideView = panels.wideFrame())
                             }
                             quickActions?.let { actions ->
                                 com.pokedaisy.app.companion.ui.QuickMenu(panels.quickMenu, snapshot, actions,
@@ -588,7 +594,7 @@ object PokeDaisyHost {
             deliver = { action -> onMain { if (game === g) action() } },
             onAchievementsActive = ra::setWildPinActive,
         ).also { wildPin = it } else null
-        com.pokedaisy.app.companion.WildPins.load(iosPreferences.wildPin) { iosPreferences.wildPin = it }
+        com.pokedaisy.app.companion.WildPins.load(iosPreferences.wildPin, { iosPreferences.wildPin = it }, iosPreferences.wildPinKeep) { iosPreferences.wildPinKeep = it }
         com.pokedaisy.app.companion.WildPins.setPinned(null)
         com.pokedaisy.app.companion.WildPins.host = currentWildPin?.createHost()
         g.onForeground = {
@@ -688,13 +694,15 @@ object PokeDaisyHost {
             if (nds && g.isPauseParked) DsGpuBootGuard.clear()
             saved
         }
+        val restart: () -> Unit = {
+            // SHINY HUNT: not over a shiny (as Android's).
+            if (currentRuntime?.resetHeldForShiny() == true) screen?.showItemNotice(0, tr("A shiny is out: RESTART waits a moment"))
+            else if (!currentCoop.refuseBattle() && game === g && prepareClose()) { restartFresh = true; onRestartRequested() }
+        }
+        g.onResetRestarts = { dispatch_async(dispatch_get_main_queue()) { restart() } }
         settings = IosCompanionSettings(romPath, code, g,
             onClose = { if (game === g) finishClose() },
-            onRestart = {
-                // SHINY HUNT: not over a shiny (as Android's).
-                if (currentRuntime?.resetHeldForShiny() == true) screen?.showItemNotice(0, tr("A shiny is out: RESTART waits a moment"))
-                else if (!currentCoop.refuseBattle() && game === g && prepareClose()) { restartFresh = true; onRestartRequested() }
-            },
+            onRestart = restart,
             onDisableResume = {
                 runCatching { resume.startFresh(); true }.getOrElse { resumeFailed(); false }
             }, onEditTouch = { if (game === g) touch.edit() }, readTouchStage = { touch.readStage().takeIf { game === g } }, gameScreen = { screen.takeIf { game === g } }, playback = { currentRuntime },
@@ -745,6 +753,7 @@ object PokeDaisyHost {
                 taps = g.ndsTaps,
                 audioSilent = { g.audioSilent },
                 snapshot = { telemetry.snapshot.value },
+                readTargetScreen = telemetry::targetScreen,
                 closeCompanionWindow = { onMain { if (screen?.state?.side?.windowOpen == true) screen?.state?.hide() } },
             )
         } else battle
@@ -1191,6 +1200,7 @@ object PokeDaisyHost {
                 ra.setShinyOddsActive(p.shiny?.active == true)
                 ra.setExpShareActive(currentOptions.expShareActive)
                 ra.setAlwaysCatchActive(currentOptions.alwaysCatchActive)
+                ra.setMirageIslandActive(currentOptions.mirageIslandActive)
                 ra.setFlightAnywhere(false)
                 achievementsAttached = true
                 IosAchievements.attach(romPath.toPath(), restoredProgress, track = !blocked)
@@ -1249,6 +1259,7 @@ object PokeDaisyHost {
                 ra.setShinyOddsActive(p.shiny?.active == true)
                 ra.setExpShareActive(currentOptions.expShareActive)
                 ra.setAlwaysCatchActive(currentOptions.alwaysCatchActive)
+                ra.setMirageIslandActive(currentOptions.mirageIslandActive)
                 if (flewAnywhere && currentSettings.flightArea == com.pokedaisy.app.companion.FlightAreaMode.SEEN) {
                     flewAnywhere = false
                     ra.setFlightAnywhere(false)

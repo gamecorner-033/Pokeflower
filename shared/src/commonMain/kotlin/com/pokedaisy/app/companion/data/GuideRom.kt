@@ -1,5 +1,6 @@
 package com.pokedaisy.app.companion.data
 
+import com.pokedaisy.app.companion.i18n.tk
 import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -39,6 +40,8 @@ data class GuideTables(
     /** The record holds a POINTER to the name at [trainerNameOff], not the name (Elite Redux). */
     val trainerNamePtr: Boolean = false,
     val trainerSizeOff: Int = 0x20,
+    /** The size byte's bits that hold the party size (FireRed Reignited keeps doubleBattle in its top bit: 0x7F). */
+    val trainerSizeMask: Int = 0xFF,
     val trainerPartyOff: Int = 0x24,
     /** pokeemerald-expansion's struct TrainerMon (always custom moves); null = vanilla's party structs. */
     val trainerMon: TrainerMonLayout? = null,
@@ -101,6 +104,9 @@ data class GuideTables(
     /** The save's progress also carries SaveBlock2's trainer ID ([GBA_VAR_TRAINER_ID]): Wishes of Tomorrow's randomizer
      * swaps the wild Pokémon by it ([WishesRandomizer]). */
     val trainerIdVar: Boolean = false,
+    /** The rock smash table is also the one HEADBUTT on trees reads (Heart and Soul: most maps' hold Pineco, Aipom,
+     * Heracross, a few Geodude): HERE and the HUD call it HEADBUTT / ROCK SMASH ([MapEncounters.rockSmashHeadbutt]). */
+    val rockSmashHeadbutt: Boolean = false,
 )
 
 /** GetCurrentMapWildMonHeaderId's `i++` at night: the next header when it's the same map, while gLocalTime's hour
@@ -175,6 +181,12 @@ fun GuideTables.otherTimeSetOf(group: Int, num: Int, p: SaveProgress?): Int? =
 
 /** Whether [set] (from [wildSetOf] / [otherTimeSetOf]) is the night's. */
 fun GuideTables.isNightSet(set: Int): Boolean = wildSetVar?.let { set == it.nightSet } ?: timeOfDayWild?.let { set == it.night } ?: (set == 1)
+
+/** Whether map [group].[num]'s other time-of-day set ([otherTimeSetOf]) is the night's: its own Pokémon go under AT NIGHT,
+ * else BY DAY. By the game's own sets, never a set number (Heart and Soul's night is its fourth: the HUD's WILD of
+ * 1.7.2's betas called its day-only Pokémon AT NIGHT after dark, a Discord report). */
+fun GuideTables.otherTimeIsNight(group: Int, num: Int, p: SaveProgress?): Boolean =
+    otherTimeSetOf(group, num, p)?.let { isNightSet(it) } == true
 
 /** A WildPokemonHeader's size and the pointer slot (after the 4-byte map id) of each method. */
 /** A WildPokemonHeader's own shape: which pointer each method's table is (by its place after the map id), [sand] the
@@ -375,7 +387,16 @@ data class MapEncounters(
     val sand: List<EncounterSlot> = emptyList(),
     /** DIVE from here: the water table of the map the header's dive connection leads to ([MapSections.diveTarget]). */
     val dive: List<EncounterSlot> = emptyList(),
+    /** [rockSmash] is also HEADBUTT's ([GuideTables.rockSmashHeadbutt]). */
+    val rockSmashHeadbutt: Boolean = false,
 ) {
+    /** [rockSmash]'s heading (an English key): HEADBUTT / ROCK SMASH where trees read it too. */
+    val rockSmashHeading: String get() = if (rockSmashHeadbutt) HEADBUTT_ROCK_SMASH else "ROCK SMASH"
+
+    companion object {
+        val HEADBUTT_ROCK_SMASH = tk("HEADBUTT / ROCK SMASH")
+    }
+
     val isEmpty get() = listOf(grass, water, rockSmash, oldRod, goodRod, superRod, headbutt, headbuttRare, sand, dive).all { it.isEmpty() }
 }
 
@@ -574,7 +595,7 @@ object GuideRomSource {
                 ?.takeIf { it[0].toInt() != 0 || u32le(it, t.trainerPartyOff) != 0L }
                 ?: rd(t.trainers + local * t.trainerStride, t.trainerStride)
             val flags = rec[0].toInt() and 0xFF
-            val sizeByte = rec[t.trainerSizeOff].toInt() and 0xFF
+            val sizeByte = rec[t.trainerSizeOff].toInt() and t.trainerSizeMask
             val hard = t.trainerHardPartyOff >= 0 && id shr TRAINER_TABLE_SHIFT == 1
             val size = when {
                 t.trainerHardPartyOff < 0 -> sizeByte
@@ -699,6 +720,7 @@ object GuideRomSource {
             goodRod = merge(fishing.drop(2).take(3), odds.goodRod),
             superRod = merge(fishing.drop(5), odds.superRod),
             sand = if (l != null && l.sand >= 0) merge(slots(u32le(h, 4 + 4 * l.sand), odds.sand.size), odds.sand) else emptyList(),
+            rockSmashHeadbutt = t.rockSmashHeadbutt,
         )
     }
 
@@ -772,6 +794,7 @@ val GUIDE_TABLES_HEART_AND_SOUL = GuideTables(
     wildSet = 1,
     mapGroups = 0x092DF5A4L,
     timeOfDayWild = TimeOfDayWild.HEART_AND_SOUL,
+    rockSmashHeadbutt = true,
 )
 
 /**
@@ -946,6 +969,14 @@ val GUIDE_TABLES_EMERALD_LEGACY = GUIDE_TABLES_EMERALD.copy(
 // Pokémon Glazed: retail Emerald's gTrainers / gLevelUpLearnsets at retail's addresses (its literal
 // pools still name them), its gWildMonHeaders repointed to 0x094CA3F4 (all 13 refs); retail's
 // SaveBlock1 flags / vars. Its first gym leader, SPARKY, holds ROXANNE's slot.
+/** Pokémon RiverTeal: retail Emerald's tables in place (learnsets, gMapGroups), its own gTrainers (0x08FF2000, 31 pool
+ * refs; 0x28-byte records, ROXANNE still 265) and gWildMonHeaders (0x08F91540, 13 refs). GuideRiverTeal.kt. */
+val GUIDE_TABLES_RIVERTEAL = GUIDE_TABLES_EMERALD.copy(
+    trainers = 0x08FF2000L,
+    wildHeaders = 0x08F91540L,
+    guide = GuideId.RIVERTEAL,
+)
+
 val GUIDE_TABLES_GLAZED = GUIDE_TABLES_EMERALD.copy(
     wildHeaders = 0x094CA3F4L,
     probeName = "SPARKY",
@@ -1170,6 +1201,15 @@ val GUIDE_TABLES_ELYSIUM_A = GUIDE_TABLES_ULTRA_VIOLET.copy(
     guide = GuideId.ELYSIUM,
     mapGroups = 0x083526A8L,
     probeName = "HUNTER",   // trainer 414 (BROCK in FireRed)
+)
+
+/** Pokémon Phoenix Red v2.0: rev 0's gTrainers, learnsets and gMapGroups, its own gWildMonHeaders (the one table its
+ * literal pools moved). FireRed's gyms and League (GuidePhoenixRed.kt). */
+val GUIDE_TABLES_PHOENIX_RED = GUIDE_TABLES_ULTRA_VIOLET.copy(
+    wildHeaders = 0x087331C0L,
+    guide = GuideId.PHOENIX_RED,
+    mapGroups = 0x083526A8L,
+    probeName = "BROCK",
 )
 
 /** Pokémon Elysium v2.5.0 Part B: rev 0's gTrainers, its own learnsets and gWildMonHeaders. */

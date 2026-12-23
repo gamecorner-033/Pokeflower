@@ -261,8 +261,12 @@ class Gen5GameData(
     /** As [Gen4GameData.family]: Blaze Black 2 / Volt White 2 Redux are one ("redux"), Blaze Black / Volt White v3.1 another
      * ("blaze-black"). */
     val family: String = RETAIL,
+    /** As [Gen4GameData.formSpecies]: a form's own species id for the BOXES tab (Boundless Black 2's); null = none. */
+    val formSpecies: ((species: Int, form: Int) -> Int)? = null,
+    /** As [Gen4GameData.formPersonal]. */
+    private val formPersonal: ((id: Int) -> ByteArray?)? = null,
 ) : SaveGameData {
-    private fun p(s: Int): ByteArray? = personal.getOrNull(s)?.takeIf { it.size >= 0x1A }
+    private fun p(s: Int): ByteArray? = (personal.getOrNull(s) ?: formPersonal?.invoke(s))?.takeIf { it.size >= 0x1A }
     override fun speciesName(species: Int): String? = this.species.getOrNull(species)?.takeIf { species in 1..LAST_SPECIES && it.isNotBlank() }
     override fun moveName(move: Int): String? = moveNames.getOrNull(move)?.takeIf { it.isNotBlank() }
     override fun itemName(item: Int): String? = items.getOrNull(item)?.takeIf { it.isNotBlank() && it != "???" }
@@ -272,6 +276,12 @@ class Gen5GameData(
         p(species)?.let { r -> listOf(r[0x18].toInt() and 0xFF, r[0x19].toInt() and 0xFF).filter { it != 0 }.distinct() }.orEmpty().ifEmpty { listOf(0) }
     override fun genderRatio(species: Int): Int = p(species)?.let { it[0x12].toInt() and 0xFF } ?: 127
     override fun baseStats(species: Int): IntArray = p(species)?.let { r -> IntArray(6) { r[it].toInt() and 0xFF } } ?: IntArray(6)
+    /** As [Gen4GameData.stats]: a form's own base stats (a Therian form's, Kyurem's). */
+    override fun stats(mon: SaveMon, level: Int): IntArray {
+        val form = (mon as? Gen5BoxMon)?.form ?: 0
+        val id = formSpecies?.takeIf { form != 0 }?.invoke(mon.species, form)?.takeIf { it != mon.species && p(it) != null } ?: mon.species
+        return stats(id, level, mon.ivs, mon.evs, mon.nature)
+    }
     override fun expForLevel(species: Int, level: Int): Long {
         val rate = p(species)?.let { it[0x15].toInt() and 0xFF }?.takeIf { it in gen3ExperienceTables.indices } ?: 0
         return gen3ExperienceTables[rate][level.coerceIn(1, 100)].toLong()
@@ -622,8 +632,8 @@ class Gen5SaveEditor(val file: Gen5SaveFile, val game: Gen5GameData) : MonSaveEd
     override fun levelAsRead(at: MonRef): Int {
         val mon = monAt(at) ?: return 1
         val read = Gen5SaveData(game, file.data)
-        val was = read.partyMons.map { it.mon }.firstOrNull { it.personality == mon.personality && it.otTid == mon.otTid }
-            ?: (0 until read.boxCount).asSequence().flatMap { read.boxMons(it) }.firstOrNull { !it.isEmpty && it.personality == mon.personality && it.otTid == mon.otTid }
+        val was = read.partyMons.map { it.mon }.firstOrNull { it.sameAs(mon) }
+            ?: (0 until read.boxCount).asSequence().flatMap { read.boxMons(it) }.firstOrNull { !it.isEmpty && it.sameAs(mon) }
         return was?.level ?: mon.level
     }
 
