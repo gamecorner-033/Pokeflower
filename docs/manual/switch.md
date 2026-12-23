@@ -68,7 +68,7 @@ yourself.
 If DS games run slowly for you, there's a second DS emulator to try. With a DS game open, press `+` and `-` together,
 open `DS CORE` and pick `DSPERATE`: the next DS game you open runs on it. It asks much less of the console than
 `MELONDS`, the one PokeDaisy starts with, and leaves some things out: `EXPAND` has no extra map to show, and
-`DS RESOLUTION`, `DS CPU BOOST` and the companion's `PC` and `FLY` aren't there. It's new on the Switch and still being
+`DS RESOLUTION` and `DS CPU BOOST` aren't there. It's new on the Switch and still being
 tried. Save in the game before you change it: your saves work on both, but each keeps its own save states. If a game
 doesn't get going on `DSPERATE`, the next start goes back to `MELONDS` by itself.
 
