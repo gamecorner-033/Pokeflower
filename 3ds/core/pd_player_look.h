@@ -38,6 +38,9 @@ int pd_look_self(int engine, bool female);
 struct pd_look_scan;
 struct pd_look_scan* pd_look_scan_rom(const uint8_t* rom, size_t size);
 void pd_look_scan_free(struct pd_look_scan* s);
+// A scan kept at [path] and read back for the same ROM (the caller names the file by the ROM), NULL when it can't be used.
+bool pd_look_scan_save(const struct pd_look_scan* s, const char* path);
+struct pd_look_scan* pd_look_scan_load(const uint8_t* rom, size_t size, const char* path);
 // The heroes all of whose graphics the scanned ROM has, a bit each.
 unsigned pd_look_scan_chars(const struct pd_look_scan* s);
 

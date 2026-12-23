@@ -32,7 +32,15 @@ What each button does:
 Elite Redux has no bag in its battle menu, so there the tab shows `RUN` and `POKéMON` side by side under `FIGHT`, with no `BAG`.
 
 > [!NOTE]
-> The touch buttons work in FireRed and Emerald and a growing list of hacks, in single battles. In other games, and in double battles, use your controls as usual: `INFO` and `SUGGESTIONS` still work. The [Supported games](supported-games.md) page lists what each game has.
+> The touch buttons work in FireRed and Emerald and a growing list of hacks, in single battles. In double battles they work in the DS games (see [Double battles](#double-battles)). In other games, and in other games' double battles, use your controls as usual: `INFO` and `SUGGESTIONS` still work. The [Supported games](supported-games.md) page lists what each game has.
+
+### Double battles
+
+In HeartGold, SoulSilver, Platinum, Black, White, Black 2, White 2 and Origin HeartGold the buttons work in a double battle too. They follow the game's turn: first your Pokémon on the left, then the one on the right. On the second one's turn `RUN` becomes `BACK`, which takes you back to the first one's choice, as in the game.
+
+After you pick a move, the tab shows the game's own choice of who to hit: the two foes on top and your two Pokémon below, in the places the game puts them. The ones the move can reach are lit, and each foe shows how hard the move hits it (`2x`, `½x` and so on). Tap one to use the move on it. A move that hits more than one at once lights them all and says `HITS ALL LIT`; tap any of them. `CANCEL` goes back to your moves.
+
+In HeartGold and SoulSilver on Android, `POKéMON` opens your team on the tab in a double battle too, for either of your two: both that are out are tagged `OUT`, and on the second one's turn the Pokémon the first is switching to can't be picked either. With a partner battling beside you, it opens the game's own party screen. In the other games, and on other devices, `POKéMON` opens the game's own party screen in a double battle, so pick who comes in there. In Black, White, Black 2 and White 2, triple battles, rotation battles and battles with a partner beside you stay on the game's own menu.
 
 ## Moves and their verdicts
 
@@ -46,7 +54,7 @@ Each move card shows its name, type, an icon for physical, special or status whe
 | `NEUTRAL 1x` | Normal damage. |
 | `RESISTED ½x` | Not very effective. |
 | `IMMUNE 0x` | It won't affect the foe at all. |
-| `STATUS` | A move that doesn't deal damage. In FireRed, LeafGreen, Ruby, Sapphire and Emerald it says what the move does instead: `SLEEP`, `POISON`, `BAD POISON`, `PARALYZE`, `CONFUSE`, a stat it raises for you (`ATK +1`, `SPD +2`, ...) or lowers for the foe (`FOE DEF -1`, ...), `HEAL 1/2`, `SLEEP, FULL HP` or `PROTECT`. |
+| `STATUS` | A move that doesn't deal damage. In FireRed, LeafGreen, Ruby, Sapphire and Emerald it says what the move does instead: `SLEEP`, `POISON`, `BAD POISON`, `PARALYZE`, `CONFUSE`, a stat it raises for you (`ATK +1`, `SPD +2`, ...) or lowers for the foe (`FOE DEF -1`, ...), `HEAL 1/2`, `SLEEP, FULL HP` or `PROTECT`. Radical Red has these too, by its own moves, with the harsher drops (`FOE ATK -2`, `FOE SP. DEF -2`, ...); a move that does more than one thing there stays `STATUS`. |
 | `NO PP` | Out of uses. You can't pick it. |
 
 ![The move grid: PAW SWIPE, WARY GLARE, CINDER SPIT and IRON NIP, each with its type, power, PP and verdict, and a CANCEL bar below](shots/companion-battle-moves.png "Picking a move")
@@ -55,7 +63,7 @@ When you move the game's cursor with your buttons, the battle buttons show where
 
 ### BATTLE INFO
 
-Want to work the battle out yourself? Turn off `BATTLE INFO` in SETTINGS (the `BATTLE` page, in the `COMPANION` group). The `BATTLE` tab then has only your battle buttons: no `INFO`, no `SUGGESTIONS` and no ratings on your moves. In a double battle, or in the window over the game, it just reminds you to use the game's own menu.
+Want to work the battle out yourself? Turn off `BATTLE INFO` in SETTINGS (the `BATTLE` page, in the `COMPANION` group). The `BATTLE` tab then has only your battle buttons: no `INFO`, no `SUGGESTIONS` and no ratings on your moves. In a double battle (other than in the games listed under [Double battles](#double-battles)), or in the window over the game, it just reminds you to use the game's own menu.
 
 ### BATTLE VIEW
 
@@ -80,7 +88,7 @@ The line of advice shows on every screen. On a lower screen, such as a phone's, 
 
 ### HINTS ON GAME
 
-`HINTS ON GAME` (in SETTINGS, on the `BATTLE` page, under `BATTLE COACH`) marks each move in the game's own move list, on the game's screen, the way newer games mark their move buttons: a small tag at the right end of each move's line with how hard it hits the foe, `2x` or `4x` in green, `1x` in grey, `½x` in red and `0x` in dark grey. Where a long move name leaves no room for the tag, a dot in the same colour stands in for it (with `ASPECT` on `EXPAND` the list's box is wide enough for every tag). Moves that do no damage and moves with no PP left get no tag. It shows while the game's list waits for your pick, in a single battle. It needs `BATTLE HINTS`, and the row is there only in the games that have it: Red, Blue, Yellow, Gold, Silver and Crystal (not the Japanese releases, and not the fan-made games built on them).
+`HINTS ON GAME` (in SETTINGS, on the `BATTLE` page, under `BATTLE COACH`) marks each move in the game's own move list, on the game's screen, the way newer games mark their move buttons: a small tag at the right end of each move's line with how hard it hits the foe, `2x` or `4x` in green, `1x` in grey, `½x` in red and `0x` in dark grey. Where a long move name leaves no room for the tag, a dot in the same colour stands in for it (with `ASPECT` on `EXPAND` the list's box is wide enough for every tag). Moves that do no damage and moves with no PP left get no tag. It shows while the game's list waits for your pick, in a single battle. It needs `BATTLE HINTS`, and the row is there only in the games that have it: Red, Blue, Yellow, Gold, Silver and Crystal (not the Japanese releases, and not the fan-made games built on them). On the 3DS and the PS Vita it's on the companion's `BATTLE` page too, on the top screen's game picture; there it's left off while `EXPAND` draws the battle.
 
 ### LAST BALL
 
@@ -107,7 +115,7 @@ In `GEN 5`, `FIGHT!` grows the band into a dark field with your four moves on it
 Tap `INFO` for the battle at a glance. It's split down the middle, you on the left and the foe on the right, each part in its own ruled box (yours in the menus' colour, the foe's in rose):
 
 - **Top**: a card for each Pokémon in battle with its icon, name, level, status, types and HP. Your card also warns you when the foe's type hits you hard (for example `ROCK 2x`), or says `RESISTS` when you shrug off its types. Against a single foe, with `BATTLE HINTS` on, the foe's card says who moves first: `FASTER` when it acts before you, `SLOWER` when you do, `SPEED TIE` when it's a coin flip. That goes by both Pokémon's Speed and its changes, and paralysis, which quarters it (halves it in ROM hacks built on the newer engine). A move that always goes first (a quick strike) still beats a faster foe. In Quetzal (Alpha 9 v1), a Pokémon that has terastallized shows its Tera type instead, and the verdicts and suggestions go by it. Tap a card's picture or name to open that Pokémon's `DEX` entry; BACK brings you back to the battle ([Pokédex](dex.md#from-other-screens)).
-- **Bottom left**: your moves, each with its type tag and name, then its verdict against the foe, power and PP. Against a single foe, a damaging move also shows how much of the foe's HP it takes, as a range for the game's random roll (`40-47%`). `KO` means even the lowest roll finishes the foe off, and `KO?` means only a high roll does. When it takes more than one hit, the count follows from the HP the foe has left: `2HKO` means two hits do it whatever the rolls, `2HKO?` that two do it only with high rolls (up to four hits are counted). The move that finishes the foe in the fewest hits is tagged `BEST`; ties go to the surer move, then the harder hitting one. It's worked out from both Pokémon's stats and stat changes, the move's power and type, and the same-type bonus. In ROM hacks built on the newer engine (Heart and Soul, Lazarus, SoulGold and others like them), each move's own physical or special kind comes from the game, and the damage follows that engine's rounding, which can be a point off the older games'.
+- **Bottom left**: your moves, each with its type tag and name, then its verdict against the foe, power and PP. Against a single foe, a damaging move also shows how much of the foe's HP it takes, as a range for the game's random roll (`40-47%`). `KO` means even the lowest roll finishes the foe off, and `KO?` means only a high roll does. When it takes more than one hit, the count follows from the HP the foe has left: `2HKO` means two hits do it whatever the rolls, `2HKO?` that two do it only with high rolls (up to four hits are counted). The move that finishes the foe in the fewest hits is tagged `BEST`; ties go to the surer move, then the harder hitting one. It's worked out from both Pokémon's stats and stat changes, the move's power and type, and the same-type bonus. In ROM hacks built on the newer engine (Heart and Soul, Lazarus, SoulGold and others like them), each move's own physical or special kind comes from the game, and the damage follows that engine's rounding, which can be a point off the older games'. Radical Red's own split and damage are read from the game the same way.
 
 The move's own effect counts too, where the game's move data says what it is:
 
@@ -209,7 +217,7 @@ The same pane appears when the game asks you to choose, for example after one of
 
 This works in the Game Boy games too (Red, Blue, Yellow, Yellow Legacy, PureRed, PureBlue, PureGreen, Brown, Gold, Silver, Crystal, Crystal Legacy, Ambrosia, Crystal Clear, Prism and Polished Crystal). There the game asks what to do with the Pokémon you picked, and PokeDaisy answers its switch option for you.
 
-On the DS it works in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, in every language PokeDaisy supports, and in Diamond and Pearl (the USA releases), in a single battle. PokeDaisy taps the game's own touch screen for you: `POKéMON`, then your pick's panel, then its `SHIFT`. You'll see the touch screen do it, so it takes about a second. After one of your Pokémon faints, the game's own party screen is yours to tap, as usual.
+On the DS it works in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, in every language PokeDaisy supports, and in Diamond and Pearl (the USA releases), in a single battle; in HeartGold and SoulSilver on Android in a double battle too. PokeDaisy taps the game's own touch screen for you: `POKéMON`, then your pick's panel, then its `SHIFT`. You'll see the touch screen do it, so it takes about a second. After one of your Pokémon faints, the game's own party screen is yours to tap, as usual.
 
 ![The switch pane: the party in the game's slots, one Pokémon tagged BEST, EMBERPUP tagged OUT and GALEFINCH fainted, with Choose a POKéMON. and CANCEL below](shots/companion-battle-switch.png "Choosing who to send in")
 
@@ -219,7 +227,9 @@ With the companion on a second screen, its battle buttons do the choosing, so th
 
 Your game's buttons work on the companion's buttons too. The one the game's cursor is on is lit from the start of your turn, and the D-pad moves it the way the companion lays them out: up to `FIGHT`, down from `FIGHT` to `RUN`, left and right along `BAG`, `RUN` and `POKéMON`. A picks the lit one and B goes back, as in the game. In your moves the D-pad walks the four cards. While the menu is hidden, `FIGHT` and `POKéMON` on the companion open the game's own moves and party screen, so your buttons always work on what you see. The menu comes back by itself where the companion has no buttons for it: in a double battle, in the Safari Zone and in the games' tutorial battles (your very first battle, and the catching lessons). Nothing in the game changes; only the picture does.
 
-This is in FireRed, LeafGreen, Emerald, Ruby and Sapphire in every language, several hacks built on them, and Gold, Silver and Crystal in English, German, French, Italian and Spanish. In those three your moves are a list: up and down walk it. To see the game's menu again, turn off `HIDE BATTLE MENU` in SETTINGS (ON THE GAME group, on either screen). It's on by default, and only there on a device with two screens.
+This is in FireRed, LeafGreen, Emerald, Ruby and Sapphire in every language, several hacks built on them, and Gold, Silver and Crystal in English, German, French, Italian and Spanish. In those three your moves are a list: up and down walk it. To see the game's menu again, turn off `HIDE BATTLE MENU` in SETTINGS (ON THE GAME group, on either screen). It's on by default, and only there on a device with two screens. On a 3DS it's in FireRed, LeafGreen and Emerald, on every GBA core, in the companion's SETTINGS under GAMEPLAY.
+
+In a DS or 3DS game the menu is on the touch screen, which the companion covers while it's on your bottom screen. Press the D-pad when it's your turn and your buttons move down to the companion's battle buttons, with a ring round the one you're on: the D-pad moves it, A picks and B goes back. Once the turn starts your buttons are the game's again, and they go back down by themselves on your next turn, until you tap the companion or press START. In a double battle that includes picking who a move hits in the DS games ([Double battles](#double-battles)); in a 3DS game use the touch screen.
 
 ## On one screen: BATTLE BUTTONS
 

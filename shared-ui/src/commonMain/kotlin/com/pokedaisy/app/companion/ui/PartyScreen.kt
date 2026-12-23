@@ -83,7 +83,7 @@ private const val DRAGGED_SLOT_SCALE = 1.06f
 fun PartyScreen(party: List<MonView>, onMonClick: (MonView) -> Unit, onSwap: ((Int, Int) -> Unit)? = null) {
     PartyGrid(party, selected = 0, onSlotClick = onMonClick, onDragSwap = onSwap) { mon ->
         // NUZLOCKE: a Pokémon that fainted once carries a gravestone beside what it holds.
-        val dead = com.pokedaisy.app.companion.Nuzlocke.isDead(mon.personality)
+        val dead = com.pokedaisy.app.companion.Nuzlocke.isDead(mon.personality, mon.species)
         if (mon.heldItemId != 0 || dead) Row(
             Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
@@ -528,6 +528,26 @@ private fun flatSlot(outline: Color, fill: Color, text: Color? = null) =
     PartySlotColors(outline, fill, fill, fill, text = text, textShadow = if (text != null) Color.Transparent else null)
 
 /**
+ * Pokémon Fire of Sky (headless, its party screen: the cursor's Pokémon in a sandy card, the rest round it over brown checks):
+ * its card's and its egg card's colours on FireRed's slot, the cursor's orange line.
+ */
+val FireOfSkyPartyPalette = FireRedPartyPalette.copy(
+    normal = PartySlotColors(Color(0xFF312929), Color(0xFFBD9484), Color(0xFF8C635A), Color(0xFF73635A)),
+    selected = PartySlotColors(Color(0xFFF77B42), Color(0xFFE7C6BD), Color(0xFFB5948C), Color(0xFF8C635A)),
+    empty = flatSlot(Color(0xFF312929), Color(0xFF4A3942)),
+)
+
+/**
+ * Pokémon Wild Indigo (headless, its party screen): white pills with black text over a night sky, the cursor's black with
+ * white text.
+ */
+val WildIndigoPartyPalette = FireRedPartyPalette.copy(
+    normal = PartySlotColors(Color(0xFFD6D6CE), Color.White, Color.White, Color.White, text = Color(0xFF101010), textShadow = Color(0xFFD6D6CE)),
+    selected = PartySlotColors(Color(0xFF6B52CE), Color.Black, Color.Black, Color.Black, text = Color.White, textShadow = Color(0xFF5A5A5A)),
+    empty = flatSlot(Color(0xFF292963), Color(0xFF212142)),
+)
+
+/**
  * Pokémon Yellow (Game Boy): the GBC party menu's few colours - black text and frames
  * on white, no shadows, the HP bar's GBC green / orange / red on white (pokeyellow's
  * CGB PAL_GREENBAR / YELLOWBAR / REDBAR) - and no Poké Ball (Gen 1 draws none). The
@@ -716,6 +736,8 @@ fun partyPaletteFor(game: GameKind): PartyPalette = when (game) {
     // Dreamstone Mysteries' party grid is Imperium's, colour for colour (sampled headless: boxes, cursor, empty slots).
     GameKind.DREAMSTONE -> ImperiumPartyPalette
     GameKind.MONOMYTH -> MonomythPartyPalette
+    GameKind.FIRE_OF_SKY -> FireOfSkyPartyPalette
+    GameKind.WILD_INDIGO -> WildIndigoPartyPalette
     GameKind.SWORD_SHIELD -> SwordShieldPartyPalette
     GameKind.MARIOMON -> MariomonPartyPalette
     GameKind.HEARTGOLD, GameKind.SOULSILVER -> HeartGoldPartyPalette
@@ -807,6 +829,8 @@ fun partySlotStyleFor(game: GameKind): PartySlotStyle? = when (game) {
     GameKind.WISHES -> EliteReduxPartyStyle
     // Emerald Ex's party menu is Emerald's slots and list in mixed case (headless, its battle party screen).
     GameKind.EMERALD_EX -> EliteReduxPartyStyle
+    // So is Light and Shadow's, on its olive stripes (Theme's backdropColors).
+    GameKind.LIGHT_AND_SHADOW -> EliteReduxPartyStyle
     GameKind.HEART_AND_SOUL, GameKind.HNS_LEGENDS -> HeartAndSoulPartyStyle
     // Unbound FR redrew "HP" / "Lv" as "PV" / "N." and its status icons (GitHub #227): its own art, English's layout.
     GameKind.UNBOUND -> if (romGameCode == com.pokedaisy.app.companion.data.UNBOUND_FR_TEXT) UnboundFrPartyStyle else UnboundPartyStyle
@@ -1228,7 +1252,7 @@ internal fun StatusChip(status: String, u: Int, m: GbaTextMetrics, modifier: Mod
             .padding(horizontal = dp * 3),
         contentAlignment = Alignment.Center,
     ) {
-        GbaText(status, Color.White, lerp(color, Color.Black, 0.5f), m)
+        GbaText(com.pokedaisy.app.companion.i18n.statusTag(status), Color.White, lerp(color, Color.Black, 0.5f), m)
     }
 }
 

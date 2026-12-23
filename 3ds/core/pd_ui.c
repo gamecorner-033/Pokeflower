@@ -212,6 +212,7 @@ void pd_ui_init(struct pd_ui* ui, struct pd_settings* settings) {
     ui->optionSelectedSeen = ui->optionFollowY = ui->optionTotalSeen = ui->optionViewSeen = -1;
     ui->tab = PD_TAB_PARTY;
     ui->summarySlot = -1;
+    ui->hiddenMenuCursor = -1;
     ui->summaryMove = -1;
     ui->bagSelected = -1;
     ui->boxDragFrom = ui->boxDragTo = -1;
@@ -272,7 +273,7 @@ void pd_ui_update(struct pd_ui* ui, const struct pd_snapshot* s) {
     }
     if (ui->foeSelected >= s->foeCount) ui->foeSelected = -1;
     if (ui->summarySlot >= s->partyCount) ui->summarySlot = -1;
-    if (ui->summarySlot < 0) ui->summaryMove = -1;
+    if (ui->summarySlot < 0) ui->summaryMove = -1, ui->summaryCenter = 0;
 }
 
 static const struct pd_hit* hit_at(const struct pd_ui* ui, int x, int y) {
@@ -521,6 +522,7 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
     view.h = BAR_Y(c) - 2;
     if (view.cy1 > view.h) view.cy1 = view.h;
     c = &view;
+    if (ui->tab != PD_TAB_MAP) ui_map_closed();
     if (ui->overlay == PD_OVERLAY_MORE) {
         ui_more_page(ui, c, g);
     } else if (g->blocked && ui->tab != PD_TAB_SETTINGS && !ui->content) {
@@ -628,6 +630,7 @@ bool ui_summary_learn(struct pd_ui* ui) {
     if (!ui->handheldParty || ui->summarySlot < 0 || !ui->summaryCanLearn) return false;
     ui->summaryLearn = !ui->summaryLearn;
     ui->summaryStats = ui->summaryInfo = false;
+    ui->summaryCenter = 0;
     ui->summaryLearnRow = 0;
     return true;
 }
@@ -719,6 +722,9 @@ static void act(struct pd_ui* ui, int id) {
         } else if (id == HIT_YES && ui->overlay == PD_OVERLAY_CONFIRM_RESET) {
             pd_settings_defaults(ui->settings);
             close_overlay(ui, PD_ACTION_SETTINGS_CHANGED);
+        } else if (id == HIT_YES && ui->overlay == PD_OVERLAY_CONFIRM_FORGET) {
+            ui->summaryCenter = 0;
+            close_overlay(ui, PD_ACTION_CENTER_FORGET);
         } else if (id == HIT_YES) {
             enum pd_action a = ui->overlay == PD_OVERLAY_CONFIRM_SAVE ? PD_ACTION_SAVE_STATE
                 : ui->overlay == PD_OVERLAY_CONFIRM_LOAD ? PD_ACTION_LOAD_STATE
@@ -850,6 +856,9 @@ static void act(struct pd_ui* ui, int id) {
         pd_spoil.dirty = true;
     } else if (id == HIT_SETTING + SETTING_SIDE_BARS) {
         ui->overlay = PD_OVERLAY_PICK_SIDE_BARS;
+    } else if (id == HIT_SETTING + SETTING_LOOK_AROUND) {
+        ui->settings->lookAround = !ui->settings->lookAround;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_EXPAND_MENUS) {
         ui->settings->expandMenus = !ui->settings->expandMenus;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
@@ -867,6 +876,7 @@ static void act(struct pd_ui* ui, int id) {
                id == HIT_SETTING + SETTING_INSTANT_TEXT || id == HIT_SETTING + SETTING_AUTO_REFILL ||
                id == HIT_SETTING + SETTING_LOW_HP_BEEP || id == HIT_SETTING + SETTING_FIELD_POISON ||
                id == HIT_SETTING + SETTING_SHINY_ALERT || id == HIT_SETTING + SETTING_TRADE_EVOS ||
+               id == HIT_SETTING + SETTING_UNCAUGHT_ALERT ||
                id == HIT_SETTING + SETTING_QUICK_HATCH || id == HIT_SETTING + SETTING_UNDO_TURN || id == HIT_SETTING + SETTING_WILD_PIN || id == HIT_SETTING + SETTING_DAY_NIGHT || id == HIT_SETTING + SETTING_FOLLOWER || id == HIT_SETTING + SETTING_TEXT_LOOK || id == HIT_SETTING + SETTING_RIVAL_LOOK ||
                id == HIT_SETTING + SETTING_REWIND || id == HIT_SETTING + SETTING_NO_HMS ||
                id == HIT_SETTING + SETTING_EXP_SHARE || id == HIT_SETTING + SETTING_LEVEL_CAP ||
@@ -875,6 +885,7 @@ static void act(struct pd_ui* ui, int id) {
                id == HIT_SETTING + SETTING_HIDE_BATTLE_MENU || id == HIT_SETTING + SETTING_LAST_BALL || id == HIT_SETTING + SETTING_GUIDE_HINTS ||
                id == HIT_SETTING + SETTING_TURBO_A || id == HIT_SETTING + SETTING_TURBO_B ||
                id == HIT_SETTING + SETTING_BATTLE_COACH || id == HIT_SETTING + SETTING_ALWAYS_CATCH ||
+               id == HIT_SETTING + SETTING_HINTS_ON_GAME ||
                id == HIT_SETTING + SETTING_EASY_FISHING) {
         struct pd_settings* st = ui->settings;
         bool* flag = id == HIT_SETTING + SETTING_MUTE ? &st->gameMuted : id == HIT_SETTING + SETTING_WILD ? &st->wildOff
@@ -886,6 +897,7 @@ static void act(struct pd_ui* ui, int id) {
             : id == HIT_SETTING + SETTING_INSTANT_TEXT ? &st->instantText : id == HIT_SETTING + SETTING_AUTO_REFILL ? &st->autoRefill
             : id == HIT_SETTING + SETTING_LOW_HP_BEEP ? &st->lowHpBeep : id == HIT_SETTING + SETTING_FIELD_POISON ? &st->fieldPoison
             : id == HIT_SETTING + SETTING_SHINY_ALERT ? &st->shinyAlert : id == HIT_SETTING + SETTING_TRADE_EVOS ? &st->tradeEvos
+            : id == HIT_SETTING + SETTING_UNCAUGHT_ALERT ? &st->uncaughtAlert
             : id == HIT_SETTING + SETTING_QUICK_HATCH ? &st->quickHatch : id == HIT_SETTING + SETTING_UNDO_TURN ? &st->undoTurn
             : id == HIT_SETTING + SETTING_WILD_PIN ? &st->wildPin
             : id == HIT_SETTING + SETTING_DAY_NIGHT ? &st->dayNight
@@ -901,6 +913,7 @@ static void act(struct pd_ui* ui, int id) {
             : id == HIT_SETTING + SETTING_TURBO_B ? &st->turboB
             : id == HIT_SETTING + SETTING_ALWAYS_CATCH ? &st->alwaysCatch : id == HIT_SETTING + SETTING_EASY_FISHING ? &st->easyFishing
             : id == HIT_SETTING + SETTING_BATTLE_COACH ? &st->battleCoach
+            : id == HIT_SETTING + SETTING_HINTS_ON_GAME ? &st->noGameHints
             : &st->battleGen5;
         *flag = !*flag;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
@@ -929,10 +942,12 @@ static void act(struct pd_ui* ui, int id) {
         }
         ui->summarySlot = id - HIT_SLOT;
         ui->summaryStats = ui->summaryInfo = ui->summaryLearn = false;
+        ui->summaryCenter = 0;
         ui->summaryLearnRow = ui->summaryMoveRow = 0;
         ui->summaryMove = -1;
     } else if (id >= HIT_SUMMARY_MON && id < HIT_SUMMARY_MON + PD_PARTY_SIZE) {
         ui->summarySlot = id - HIT_SUMMARY_MON;
+        if (ui->summaryCenter == 2) ui->summaryCenter = 1;
         ui->summaryLearnRow = ui->summaryMoveRow = 0;
         ui->summaryMove = -1;
     } else if (id >= HIT_SUMMARY_MOVE && id < HIT_SUMMARY_MOVE + PD_NUM_MOVES) {
@@ -945,10 +960,27 @@ static void act(struct pd_ui* ui, int id) {
         ui->summaryMove = -1;
         ui->summaryStats = !ui->summaryStats;
         ui->summaryInfo = ui->summaryLearn = false;
+        ui->summaryCenter = 0;
     } else if (id == HIT_SUMMARY_INFO) {
         ui->summaryMove = -1;
         ui->summaryInfo = !ui->summaryInfo;
         ui->summaryStats = ui->summaryLearn = false;
+        ui->summaryCenter = 0;
+    } else if (id == HIT_SUMMARY_CENTER) {
+        ui->summaryMove = -1;
+        ui->summaryCenter = ui->summaryCenter ? 0 : 1;
+        ui->summaryStats = ui->summaryInfo = ui->summaryLearn = false;
+    } else if (id == HIT_CENTER_HEAL) {
+        ui->action = PD_ACTION_CENTER_HEAL;
+    } else if (id == HIT_CENTER_RELEARN) {
+        ui->action = PD_ACTION_CENTER_RELEARN;
+    } else if (id == HIT_CENTER_NICKNAME) {
+        ui->action = PD_ACTION_CENTER_NICKNAME;
+    } else if (id == HIT_CENTER_FORGET) {
+        ui->summaryCenter = 2;
+    } else if (id >= HIT_CENTER_MOVE && id < HIT_CENTER_MOVE + PD_NUM_MOVES) {
+        ui->centerMove = id - HIT_CENTER_MOVE;
+        ui->overlay = PD_OVERLAY_CONFIRM_FORGET;
     } else if (id == HIT_SUMMARY_TAKE) {
         ui->action = PD_ACTION_ITEM_TAKE;
     } else if (id == HIT_BACK) {
@@ -970,9 +1002,16 @@ static void act(struct pd_ui* ui, int id) {
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_STATUS_BAR) {
         ui->settings->statusBar = !ui->settings->statusBar;
+        ui->settings->statusBarSet = true;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_PERF) {
         ui->settings->showPerf = !ui->settings->showPerf;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id >= HIT_SETTING + SETTING_CHEAT_HP && id <= HIT_SETTING + SETTING_CHEAT_MONEY) {
+        ui->actionSlot = 1 << (id - HIT_SETTING - SETTING_CHEAT_HP);
+        ui->action = PD_ACTION_BUILTIN_CHEAT;
+    } else if (id == HIT_SETTING + SETTING_SPEED_CHIP) {
+        ui->settings->speedChip = !ui->settings->speedChip;
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_VIEW) {
         ui->overlay = PD_OVERLAY_PICK_VIEW;
@@ -1255,6 +1294,7 @@ void pd_ui_next_tab(struct pd_ui* ui, int dir) {
     ui->overlay = next == PD_TAB_COUNT ? PD_OVERLAY_MORE : PD_OVERLAY_NONE;
     ui->tab = next == PD_TAB_COUNT ? PD_TAB_SETTINGS : next;
     ui->summarySlot = -1;
+    ui->hiddenMenuCursor = -1;
     ui->moreOpened = false;
 }
 
@@ -1333,6 +1373,10 @@ bool pd_ui_back(struct pd_ui* ui) {
     }
     if (ui->summaryMove >= 0) {
         ui->summaryMove = -1;
+        return true;
+    }
+    if (ui->summaryCenter) { // FORGET's pick back to the services, the services back to the moves
+        ui->summaryCenter = ui->summaryCenter == 2 ? 1 : 0;
         return true;
     }
     if (ui->summarySlot >= 0) {

@@ -188,12 +188,14 @@ class PcBoxesState(editor: MonSaveEditor) {
             moving = null
             if (at == from) return
             val before = revision
+            // A Game Boy box keeps no gaps: a tap on an empty place puts it after the last one.
+            val lands = editor.landing(from, at)
             edit { move(from, at) }
             if (revision != before) {
                 // Where it went: a deposit closes the party up, a withdraw lands at its end.
                 selected = when {
-                    at is MonRef.Party -> MonRef.Party(at.index.coerceAtMost(data.partyCount - 1))
-                    else -> at
+                    lands is MonRef.Party -> MonRef.Party(lands.index.coerceAtMost(data.partyCount - 1))
+                    else -> lands
                 }
             }
             return
@@ -323,7 +325,8 @@ fun PcBoxesScreen(
         if (state.confirmSave) {
             OptionConfirm(
                 title = tk("SAVE CHANGES?"),
-                message = tr("Written the way the game saves: the save as it is now stays in the file as the game's fallback, and a copy goes to pokedaisy-backups. The game starts from the save next time, not from a resume state."),
+                message = if (data.game.traits.fallbackSave) tr("Written the way the game saves: the save as it is now stays in the file as the game's fallback, and a copy goes to pokedaisy-backups. The game starts from the save next time, not from a resume state.")
+                    else tr("Written the way the game saves, with a copy of the save as it is now in pokedaisy-backups. The game starts from the save next time, not from a resume state."),
                 confirmLabel = tk("SAVE"),
                 m = m,
                 onDismiss = { state.confirmSave = false },
@@ -401,7 +404,7 @@ private fun BoxWindow(state: PcBoxesState, data: MonSave, m: GbaTextMetrics, cel
             OptionButton(null, t, onClick = { state.editing = PcBoxesState.Editing.Search }, pixelIcon = PixelIcons.search,
                 sidePadding = 4, modifier = Modifier.semantics { contentDescription = tr("Search the boxes") })
             OptionButton(tk("SORT"), t, onClick = { state.editing = PcBoxesState.Editing.SortBox(state.box) }, sidePadding = 4)
-            if (state.editor.canWriteNames) {
+            if (state.editor.canWriteNames && data.game.traits.boxNames) {
                 OptionButton(tk("RENAME"), t, onClick = { state.editing = PcBoxesState.Editing.RenameBox(state.box) }, sidePadding = 4)
             }
         },
@@ -431,9 +434,12 @@ private fun PreviewCard(state: PcBoxesState, data: MonSave, m: GbaTextMetrics, i
                 if (!mon.isEgg && !mon.isBadEgg) {
                     val f = rememberGbaTextMetrics(textScale = 0.8f)
                     Spacer(Modifier.height(m.u * 2))
-                    InfoPair(tk("NATURE"), caps(natureName(mon.nature)), f)
-                    InfoPair(tk("ABILITY"), mon.game.abilityName(mon.ability), f)
-                    InfoPair(tk("ITEM"), if (mon.heldItem == 0) tk("NONE") else itemLabel(mon.game, mon.heldItem), f)
+                    val t = mon.game.traits
+                    if (t.nature) InfoPair(tk("NATURE"), caps(natureName(mon.nature)), f)
+                    if (t.ability) InfoPair(tk("ABILITY"), mon.game.abilityName(mon.ability), f)
+                    if (t.heldItem) InfoPair(tk("ITEM"), if (mon.heldItem == 0) tk("NONE") else itemLabel(mon.game, mon.heldItem), f)
+                    // A Game Boy Pokémon has neither nature nor ability: its moves instead.
+                    if (!t.nature) mon.moves.filter { it != 0 }.forEachIndexed { i, id -> InfoPair(if (i == 0) tk("MOVES") else "", moveLabel(id, mon.game), f) }
                 }
             }
             Spacer(Modifier.height(m.u * 2))
@@ -509,7 +515,7 @@ fun interface MonSpriteLoader {
 }
 
 /**
- * One PC box of [data] as the game lays it out (6 x 5), its name between box arrows ([onBox] gets the new box); a
+ * One PC box of [data], 6 x 5 as the game lays it out (a Game Boy one, a list of 20 there, 5 x 4), its name between box arrows ([onBox] gets the new box); a
  * [title] over it (whose save, on the trade screen). Shared by PC BOXES and TRADE.
  */
 @Composable
@@ -533,10 +539,12 @@ internal fun BoxGrid(
                 tools?.invoke()
             }
             Spacer(Modifier.height(cell.u * 4))
+            val slots = data.game.traits.boxSlots
+            val columns = if (slots < 30) 5 else 6
             Column(Modifier.weight(1f).fillMaxWidth()) {
-                for (row in 0 until 5) Row(Modifier.weight(1f).fillMaxWidth()) {
-                    for (col in 0 until 6) {
-                        val at = BoxSlot(box, row * 6 + col)
+                for (row in 0 until slots / columns) Row(Modifier.weight(1f).fillMaxWidth()) {
+                    for (col in 0 until columns) {
+                        val at = BoxSlot(box, row * columns + col)
                         MonCell(
                             boxMons[at.slot].takeIf { !it.isEmpty }, null, cell, Modifier.weight(1f).fillMaxHeight(), icons,
                             selected = selected(at), target = target(at), onClick = { onTap(at) },

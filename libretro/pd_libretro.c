@@ -42,6 +42,7 @@
 #include "pd_player_look.h"
 #ifndef PD_ARMGBA
 #include "pk_gb_follow.h"
+#include "pk_gb_audio.h"
 #endif
 #include "pk_call.h"
 #ifndef PD_ARMGBA
@@ -591,6 +592,9 @@ static void draw_game_fast(void) {
     const int ws = canvasScale; // wide_window's pixels: 1:1 (ZOOM's canvas is shown smaller by the frontend)
     int wx = (CW - (int)wideW * ws) / 2, wy = (CH - (int)wideH * ws) / 2;
     side_bars_fill(wx, wy, (int)wideW, (int)wideH, out565);
+    // The canvas can have shrunk since this view was made (ASPECT to ORIGINAL): only the columns that are on it.
+    const unsigned x0 = wx < 0 ? (unsigned)((-wx + ws - 1) / ws) : 0;
+    const unsigned x1 = wx + (int)wideW * ws > CW ? (unsigned)((CW - wx) / ws) : wideW;
     for (unsigned y = 0; y < wideH; y++) {
       int cy = wy + (int)y * ws;
       if (cy < 0 || cy + ws > CH)
@@ -598,13 +602,13 @@ static void draw_game_fast(void) {
       uint16_t *row = out565 + (size_t)cy * CW + wx;
       const uint32_t *src = wideFrame + (size_t)y * wideW;
       if (ws == 1) {
-        row_to565(row, src, wideW);
+        row_to565(row + x0, src + x0, x1 - x0);
       } else {
-        for (unsigned x = 0; x < wideW; x++)
+        for (unsigned x = x0; x < x1; x++)
           for (int j = 0; j < ws; j++)
             row[x * ws + j] = xbgr_to565(src[x]);
         for (int k = 1; k < ws; k++)
-          memcpy(row + (size_t)k * CW, row, (size_t)wideW * ws * sizeof *row);
+          memcpy(row + (size_t)k * CW + x0 * ws, row + x0 * ws, (size_t)(x1 - x0) * ws * sizeof *row);
       }
     }
     return;
@@ -1021,11 +1025,7 @@ static bool pickGuess; // BEST EFFORT's guess is the running game (the pick sect
 #define TRADE_MON_SIZE 100
 #define EVO_MODE_TRADE 1
 static bool tradeEvoOk;
-static int hatchCounterOff; // QUICK HATCH: the daycare's step counter in SaveBlock1, 0 = not offered
-// Heart and Soul v2.0.6 (the app's FIELD_ITEMS_HEART_AND_SOUL): the counter is a u32 that hatches past 255, and its
-// MON_DATA_IS_EGG is 54 (not the shifted 45).
-static bool hatchCounterU32;
-static int hatchEggField;
+static struct pd_hatch hatch; // QUICK HATCH: what this game needs for it, counter 0 = not offered
 static char nuzPath[1200];
 static char nuzText[48 * 1024];
 static char cheatText[64 * 1024];
@@ -1223,8 +1223,8 @@ static void nuz_edit(void) {
   struct pd_nuz_run *r = &nuzTracker.run;
   switch ((enum pd_nuz_edit) ui.nuzEdit) {
   case PD_NUZ_EDIT_OUTCOME: pd_nuz_set_outcome(r, ui.nuzArea, ui.nuzValue); break;
-  case PD_NUZ_EDIT_DEAD: pd_nuz_set_dead(r, ui.nuzPersonality, true, host.nuzAreaName); break;
-  case PD_NUZ_EDIT_ALIVE: pd_nuz_set_dead(r, ui.nuzPersonality, false, ""); break;
+  case PD_NUZ_EDIT_DEAD: pd_nuz_set_dead(r, ui.nuzPersonality, ui.nuzSpecies, true, host.nuzAreaName); break;
+  case PD_NUZ_EDIT_ALIVE: pd_nuz_set_dead(r, ui.nuzPersonality, ui.nuzSpecies, false, ""); break;
   case PD_NUZ_EDIT_NEW_RUN: pd_nuz_new_run(r); break;
   case PD_NUZ_EDIT_DUPES: r->dupes = !r->dupes; break;
   case PD_NUZ_EDIT_WARNINGS: r->warnings = !r->warnings; break;
@@ -1305,117 +1305,22 @@ static void trade_evolve(void) {
   memset(host.evolveTo, 0, sizeof(host.evolveTo));
 }
 
-/* QUICK HATCH (QuickHatch.kt's hatchSoon, keep in sync): the Egg's cycles (MON_DATA_FRIENDSHIP) to 0 through the game's
- * SetMonData and SaveBlock1's daycare step counter to 254, so the game's own TryProduceOrHatchEgg hatches it on the next
- * step ("Huh?", the scene, the nickname question). Offered on the English retail carts (FireRed / LeafGreen 0x309A,
- * Emerald 0x314C; their randomized builds and collection dumps too) and English Ruby / Sapphire (0x30B6 in the static
- * gSaveBlock1), where the app checked it headless. */
-#define MON_DATA_PERSONALITY 0
-#define MON_DATA_SANITY_IS_BAD_EGG 4
-#define MON_DATA_FRIENDSHIP 32
-#define MON_DATA_IS_EGG 45
-static int quick_hatch_counter(void) {
-  const struct pd_config *cfg = game.cfg;
-  if (!cfg || !cfg->partyFns || !cfg->playerParty || !cfg->saveBlock1Ptr) return 0;
-  const struct pd_party_fns *p = cfg->partyFns;
-  if (!p->getMonData || !p->setMonData || !p->scratch || !p->partyCount) return 0;
-  hatchCounterU32 = false;
-  hatchEggField = MON_DATA_IS_EGG + p->monFieldShift;
-  // English Heart and Soul v2.0.6 by its hash (the app's own config: not the German build or Hasep, whose save blocks
-  // weren't checked): its daycare's u32 stepCounter (SaveBlock1 0x3750 + two DaycareMons + offspringPersonality).
-  if (game.entry && game.entry->sha1 && !strcmp(game.entry->sha1, "79ee6df0869c1773c8c6a5f764afc1f8d833d8bb") &&
-      !strcmp(game.code, "BPEE")) {
-    hatchCounterU32 = true;
-    hatchEggField = 54;
-    return 0x386C;
-  }
-  // English Ruby / Sapphire (a 16 MB cart: a bigger one is a hack, which detect leaves without a config).
-  if (game.kind == PD_GAME_EMERALD && cfg->staticSaveBlocks && (!strcmp(game.code, "AXVE") || !strcmp(game.code, "AXPE")))
-    return 0x30B6;
-  // The other languages' carts: known by hash under their No-Intro names (a hack's entry is named after the hack:
-  // Legacy and Recharged share Emerald's code but not its save block). They share English's save layout.
-  const bool retailCart = game.retail || (game.entry && game.entry->file &&
-                                          (!strncmp(game.entry->file, "Pokemon - ", 10) ||
-                                           !strncmp(game.entry->file, "Pocket Monsters - ", 18) ||
-                                           // Emerald Kaizo: retail Emerald edited in place, its save retail's (the app's too)
-                                           !strncmp(game.entry->file, "Pokemon Emerald Kaizo ", 22)));
-  if (!retailCart) return 0;
-  const bool japanese = game.code[3] == 'J';
-  if (game.kind == PD_GAME_EMERALD && cfg->staticSaveBlocks && (!strncmp(game.code, "AXV", 3) || !strncmp(game.code, "AXP", 3)) &&
-      !japanese)
-    return 0x30B6;
-  if (cfg->staticSaveBlocks) return 0;
-  if (game.kind == PD_GAME_FIRERED && (!strncmp(game.code, "BPR", 3) || !strncmp(game.code, "BPG", 3)) && !japanese)
-    return 0x309A;
-  if (game.kind == PD_GAME_EMERALD && !strncmp(game.code, "BPE", 3)) return 0x314C;
-  return 0;
+/* QUICK HATCH (pd_qol.h): the summary's HATCH. */
+static uint32_t hatch_call(void *ctx, uint32_t fn, uint32_t a0, uint32_t a1, uint32_t a2, bool *ok) {
+  (void)ctx;
+  return game_call(fn, a0, a1, a2, 0, ok);
 }
 static void quick_hatch(void) {
-  const struct pd_config *cfg = game.cfg;
   const int slot = ui.summarySlot;
-  if (!hatchCounterOff || !settings.quickHatch || !cfg || slot < 0 || slot >= 6) return;
+  if (!hatch.counter || !settings.quickHatch || !game.cfg || slot < 0 || slot >= 6) return;
   if (!trade_evo_field() || !pk_call_safe(core)) {
     notice("Not now: close the game's menus first");
     return;
   }
-  const struct pd_party_fns *p = cfg->partyFns;
-  uint8_t count = 0;
-  if (!pd_lr_read_memory(core, p->partyCount, &count, 1) || slot >= count || slot >= snap.partyCount) {
-    notice("The party changed");
-    return;
-  }
-  bool ok = true;
-  const uint32_t mon = cfg->playerParty + (uint32_t) (slot * TRADE_MON_SIZE);
-  const int shift = p->monFieldShift;
-  if (game_call(p->getMonData, mon, MON_DATA_PERSONALITY, 0, 0, &ok) != snap.party[slot].personality) {
-    notice("The party changed");
-    return;
-  }
-  if (!game_call(p->getMonData, mon, hatchEggField, 0, 0, &ok) ||
-      game_call(p->getMonData, mon, MON_DATA_SANITY_IS_BAD_EGG, 0, 0, &ok)) {
-    notice(ok ? "That isn't an Egg that can hatch" : "Couldn't hatch it");
-    return;
-  }
-  // The game hatches the first Egg at 0 cycles in party order: one ahead of this one would hatch in its place.
-  for (int i = 0; i < slot && ok; i++) {
-    const uint32_t ahead = cfg->playerParty + (uint32_t) (i * TRADE_MON_SIZE);
-    if (!game_call(p->getMonData, ahead, hatchEggField, 0, 0, &ok)) continue;
-    if (game_call(p->getMonData, ahead, MON_DATA_SANITY_IS_BAD_EGG, 0, 0, &ok)) continue;
-    if (!game_call(p->getMonData, ahead, MON_DATA_FRIENDSHIP + shift, 0, 0, &ok)) {
-      notice("An Egg higher in the party hatches first");
-      return;
-    }
-  }
-  // SaveBlock1: behind gSaveBlock1Ptr, or (Ruby / Sapphire) the static block itself.
-  uint8_t sb[4];
-  if (!ok || (!cfg->staticSaveBlocks && !pd_lr_read_memory(core, cfg->saveBlock1Ptr, sb, 4))) {
-    notice("Couldn't hatch it");
-    return;
-  }
-  const uint32_t base = cfg->staticSaveBlocks ? cfg->saveBlock1Ptr : (sb[0] | sb[1] << 8 | sb[2] << 16 | (uint32_t) sb[3] << 24);
-  const uint32_t counter = base + (uint32_t) hatchCounterOff;
-  if (counter < 0x02000000u || counter > 0x0203FFFFu) {
-    notice("Couldn't hatch it");
-    return;
-  }
-  // The cycles to 0: SetMonData reads the value through a pointer (a byte for FRIENDSHIP), from the scratch word.
-  uint8_t before[2], zero[2] = {0, 0};
-  if (!pd_lr_read_memory(core, p->scratch, before, 2) || !pd_lr_write_memory(core, p->scratch, zero, 2)) {
-    notice("Couldn't hatch it");
-    return;
-  }
-  game_call(p->setMonData, mon, MON_DATA_FRIENDSHIP + shift, p->scratch, 0, &ok);
-  pd_lr_write_memory(core, p->scratch, before, 2);
-  // One below where TryProduceOrHatchEgg hatches: 254 for the u8 counter, 255 for a u32 one that hatches past 255.
-  uint8_t next[4] = {hatchCounterU32 ? 255 : 254, 0, 0, 0}, check[4] = {0};
-  const size_t size = hatchCounterU32 ? 4 : 1;
-  if (!ok || game_call(p->getMonData, mon, MON_DATA_FRIENDSHIP + shift, 0, 0, &ok) != 0 || (hatchCounterU32 && counter % 4) ||
-      counter + size - 1 > 0x0203FFFFu || !pd_lr_write_memory(core, counter, next, size) ||
-      !pd_lr_read_memory(core, counter, check, size) || memcmp(check, next, size)) {
-    notice("Couldn't hatch it");
-    return;
-  }
-  notice("It hatches on your next step");
+  bool done = false;
+  notice(pd_quick_hatch(&game, &hatch, slot, slot < snap.partyCount ? snap.party[slot].personality : 0, hatch_call,
+                        pd_lr_read_memory, pd_lr_write_memory, core, &done));
+  if (!done) return;
   ui.summarySlot = -1;
   companion = false; // the walk is the game's: back to it
 }
@@ -1705,23 +1610,8 @@ static struct pd_xauto xauto;
 static void xauto_setup(void) {
   pd_xauto_free(xautoCfg);
   xautoCfg = NULL;
-  if (!PD_BE_IS_GBA() || game.cfg || game.blocked || !game.rom || !pd_xauto_describe(game.rom, game.romSize, &xauto))
+  if (!PD_BE_IS_GBA() || !(xautoCfg = pd_xauto_setup(&game, &xauto)))
     return;
-  uint32_t sites[PD_ES_COUNT] = {0};
-  pd_engine_sites_find(game.rom, game.romSize, sites);
-  xautoCfg = pd_xauto_config(&xauto, sites, game.rom);
-  if (!xautoCfg) {
-    fprintf(stderr, "pokedaisy: expansion %d.%d.%d, but a RAM global wasn't found in its code\n", xauto.major, xauto.minor,
-            xauto.patch);
-    return;
-  }
-  game.cfg = xautoCfg;
-  game.kind = PD_GAME_EMERALD;
-  game.unsupported = NULL;
-  game.guessed = true; // the ROM-side parts check themselves (icons)
-  game.guide = PD_GUIDE_NONE;
-  game.hackMaps = false;
-  game.entry = NULL;
   fprintf(stderr, "pokedaisy: expansion %d.%d.%d read by itself (%d species, %d moves, %d items, %d places)\n", xauto.major,
           xauto.minor, xauto.patch, xauto.speciesCount, xauto.moveCount, xauto.itemCount, xauto.sectionCount);
 }
@@ -1934,7 +1824,6 @@ static void ball_setup(void); // LAST BALL (below)
 static void shiny_setup(void); // SHINY ODDS (below)
 static void shiny_tick(void);
 static void wild_pin_reset(void); // WILD PIN (below)
-static bool wild_pin_game(void);
 static void game_clock_setup(void) {
   settings.gameClock = 0;
   clockPath[0] = 0;
@@ -3298,6 +3187,28 @@ static size_t quiet_audio(const int16_t *d, size_t frames) {
   }
   return frames;
 }
+#ifndef PD_ARMGBA
+/* A Game Boy game's sound the app's way (pk_gb_audio.c): mGBA 0.10.5's own resampling pops a few times a second, and its
+ * full volume clips loud passages. Taken after each frame; mGBA's own callback, replaced, never runs. */
+static struct pk_gb_audio gbSound;
+static void gb_sound_start(void) {
+  if (pk_gb_audio_attach(&gbSound, core, SAMPLE_RATE))
+    core->opts.volume = ((struct GB *)core->board)->audio.masterVolume = PK_GB_VOLUME;
+}
+static void gb_sound_frame(void) {
+  static int16_t buf[2 * 1024];
+  for (int n; gbSound.left && (n = pk_gb_audio_read(&gbSound, buf, 1024)) > 0;) {
+    if (audioLowPassEnabled)
+      _audioLowPassFilter(buf, n);
+    quiet_audio(buf, (size_t)n);
+  }
+}
+static void gb_sound_stop(void) { pk_gb_audio_detach(&gbSound, core); }
+#else
+static void gb_sound_start(void) {}
+static void gb_sound_frame(void) {}
+static void gb_sound_stop(void) {}
+#endif
 RETRO_API void retro_set_audio_sample_batch(retro_audio_sample_batch_t a) {
   realAudio = a;
   mgba_retro_set_audio_sample_batch(quiet_audio);
@@ -3631,6 +3542,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
   /* No game: armGBA offers "Start Core" (SET_SUPPORT_NO_GAME), but the companion needs one (PD_BE_AFTER_LOAD reads it). */
   if (!g || !mgba_retro_load_game(g))
     return false;
+  gb_sound_start();
   snprintf(pdGamePath, sizeof pdGamePath, "%s", g->path ? g->path : "");
   PD_BE_AFTER_LOAD(g);
   choose_canvas();
@@ -3931,7 +3843,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
   host.bossRetrySupported = PD_BE_IS_GBA() && game.cfg; // the snapshot tells a trainer's battle from a wild one
   // WILD PIN: HERE's PINs where the app has them.
   wild_pin_reset();
-  host.wildPinSupported = wild_pin_game();
+  host.wildPinSupported = PD_BE_IS_GBA() && pd_wild_pin_game(&game);
   host.dayNightSupported = day_night_game();
   day_night_reset();
   follower_setup(crc);
@@ -4001,9 +3913,9 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
   companion = hudFocus = false;
   nuz_load();
   tradeEvoOk = trade_evo_check();
-  hatchCounterOff = quick_hatch_counter();
+  pd_quick_hatch_find(&game, &hatch);
   host.tradeEvoSupported = tradeEvoOk;
-  host.quickHatchSupported = hatchCounterOff != 0;
+  host.quickHatchSupported = hatch.counter != 0;
   memset(host.evolveTo, 0, sizeof(host.evolveTo));
   companionClosing = false;
   haveGame = true;
@@ -4054,18 +3966,6 @@ static bool pinBattleHold, pinWasBattle, pinRaIdle;
 static uint32_t pinAddr; // 0 = no pin in
 static int pinLen, pinGroup, pinNum;
 static uint8_t pinOrig[PIN_MAX_BYTES], pinData[PIN_MAX_BYTES];
-
-static bool wild_pin_game(void) {
-  const struct pd_config *cfg = game.cfg;
-  if (!PD_BE_IS_GBA() || !cfg || cfg->gb || game.code[3] != 'E') return false;
-  // The cart itself (a hack under the same header has its own name in KNOWN_ROMS), or a collection's / randomizer's copy.
-  if (!game.retail && !(game.entry && game.entry->file && !strncmp(game.entry->file, "Pokemon - ", 10))) return false;
-  const int r = game.revision;
-  const bool listed = (!strcmp(game.code, "BPRE") && r == 1) || (!strcmp(game.code, "BPGE") && r <= 1) ||
-                      !strcmp(game.code, "BPEE") || ((!strcmp(game.code, "AXVE") || !strcmp(game.code, "AXPE")) && (r == 1 || r == 2));
-  // The pin's own lookup must find a header there (vanilla's one-set shape).
-  return listed && cfg->wildHeaders && !cfg->wildLayout && cfg->wildSets <= 1;
-}
 
 /* ---- SHINY ODDS (the app's ShinyOdds.Roller): a new wild foe made shiny at the odds picked, before the battle draws it
  * (pd_shiny_odds.c). The games whose hash gave them a shiny check (pd_shiny_target); foes only, not the app's gifts. */
@@ -4254,12 +4154,52 @@ static void day_night_tick(void) {
 #define FOLLOW_THREADS 1
 #ifdef _WIN32
 #include <windows.h>
-static HANDLE followThread;
 #else
 #include <pthread.h>
-static pthread_t followThread;
 #endif
-static bool followThreadOn;
+// A thread of the companion's own (the ROMs' scan, the looks' scan): started, then joined once.
+struct bg_thread {
+#ifdef _WIN32
+  HANDLE id;
+#else
+  pthread_t id;
+#endif
+  void (*run)(void);
+  bool on;
+};
+#ifdef _WIN32
+static DWORD WINAPI bg_main(LPVOID arg) {
+  ((struct bg_thread *)arg)->run();
+  return 0;
+}
+#else
+static void *bg_main(void *arg) {
+  ((struct bg_thread *)arg)->run();
+  return NULL;
+}
+#endif
+static bool bg_start(struct bg_thread *t, void (*run)(void)) {
+  t->run = run;
+#ifdef _WIN32
+  t->id = CreateThread(NULL, 0, bg_main, t, 0, NULL);
+  t->on = t->id != NULL;
+#else
+  t->on = pthread_create(&t->id, NULL, bg_main, t) == 0;
+#endif
+  return t->on;
+}
+static void bg_join(struct bg_thread *t) {
+  if (!t->on)
+    return;
+#ifdef _WIN32
+  WaitForSingleObject(t->id, INFINITE);
+  CloseHandle(t->id);
+#else
+  pthread_join(t->id, NULL);
+#endif
+  t->on = false;
+}
+static struct bg_thread followThread;
 static volatile int followScanDone; // the thread's done: the row and the sprite look again
 static bool followOwn;              // this game is a source (its own followers)
 static int followSent = -1;         // the national number whose sprite pk_wide.c has; 0 none, -1 nothing sent yet
@@ -4267,20 +4207,40 @@ static bool followShown;
 static int followFrames;
 
 #ifdef FOLLOW_THREADS
-static bool follow_scanned(const char* list, const char* id) {
-  FILE *f = fopen(list, "r");
-  char line[1200];
-  bool seen = false;
-  while (f && !seen && fgets(line, sizeof line, f)) {
-    line[strcspn(line, "\r\n")] = 0;
-    seen = !strcmp(line, id);
-  }
-  if (f)
-    fclose(f);
-  return seen;
-}
-
 static char followRomsDir[1050]; // the host's ROMs folder (PD_ENV_GET_ROMS_DIR), "" = beside the game only
+
+// The files already read (look/scanned.txt): "4|name|size|time" a line. NULL when there are none.
+static char *follow_list_read(const char *list) {
+  FILE *f = fopen(list, "rb");
+  if (!f)
+    return NULL;
+  fseek(f, 0, SEEK_END);
+  const long n = ftell(f);
+  rewind(f);
+  char *text = n > 0 ? malloc((size_t)n + 1) : NULL;
+  if (text)
+    text[fread(text, 1, (size_t)n, f)] = 0;
+  fclose(f);
+  return text;
+}
+static bool follow_listed(const char *text, const char *id) {
+  const size_t n = strlen(id);
+  for (const char *at = text; at && (at = strstr(at, id)); at += n)
+    if ((at == text || at[-1] == '\n') && (at[n] == '\n' || at[n] == '\r' || !at[n]))
+      return true;
+  return false;
+}
+static void follow_list_add(const char *list, const char *id) {
+  FILE *out = fopen(list, "a");
+  if (out) {
+    fprintf(out, "%s\n", id);
+    fclose(out);
+  }
+}
+static void follow_id(char *id, size_t len, const char *name, const struct stat *st) {
+  // 4: FOLLOWER's sprites as one file a source (files read for less are read once more).
+  snprintf(id, len, "4|%s|%lld|%lld", name, (long long)st->st_size, (long long)st->st_mtime);
+}
 
 // Every source is kept: nothing left to read.
 static bool follow_all_kept(void) {
@@ -4288,12 +4248,25 @@ static bool follow_all_kept(void) {
          pd_look_kept(pdDir) == 0xFFu;
 }
 
-// The GBA ROMs in [folder] (and its folders, [depth] more levels), each read once (by name, size and time).
-static void follow_scan_dir(const char *folder, char sep, const char *list, int depth) {
+// FOLLOWER's sprites, TEXT LOOK's boxes and PLAYER LOOK's heroes of one ROM, those not kept yet.
+static void follow_keep(const uint8_t *rom, size_t size) {
+  if (pd_mon_art_sources(pdDir) < 4)
+    pd_mon_art_keep(rom, size, pdDir);
+  pd_text_look_keep(rom, size, pdDir);
+  if (pd_look_kept(pdDir) != 0xFFu)
+    pd_look_keep_rom(rom, size, pdDir);
+}
+
+// The GBA ROMs in [folder] (and its folders, [depth] more levels), each read once (by name, size and time); true once every
+// source is kept. Everything looked for comes from a game with one of the main games' codes (the hacks keep theirs), so any
+// other game is passed over by its header.
+static bool follow_scan_dir(const char *folder, char sep, const char *list, int depth) {
   char path[2200], id[1300];
   DIR *d = opendir(folder);
+  char *seen = d ? follow_list_read(list) : NULL;
   struct dirent *e;
-  while (d && !pd_romart_stop && (e = readdir(d)) && !follow_all_kept()) {
+  bool all = false;
+  while (d && !all && !pd_romart_stop && (e = readdir(d))) {
     if (e->d_name[0] == '.')
       continue;
     snprintf(path, sizeof path, "%s%c%s", folder, sep, e->d_name);
@@ -4302,7 +4275,7 @@ static void follow_scan_dir(const char *folder, char sep, const char *list, int 
       continue;
     if (S_ISDIR(st.st_mode)) {
       if (depth > 0)
-        follow_scan_dir(path, sep, list, depth - 1);
+        all = follow_scan_dir(path, sep, list, depth - 1);
       continue;
     }
     const char *dot = strrchr(e->d_name, '.');
@@ -4314,45 +4287,38 @@ static void follow_scan_dir(const char *folder, char sep, const char *list, int 
       continue;
     if (!strcmp(path, pdGamePath) || st.st_size < 0x800000 || st.st_size > 0x2000000)
       continue;
-    // 3: FOLLOWER's sprites, TEXT LOOK's boxes and PLAYER LOOK's heroes (files read for less are read once more).
-    snprintf(id, sizeof id, "3|%s|%lld|%lld", e->d_name, (long long)st.st_size, (long long)st.st_mtime);
-    if (follow_scanned(list, id))
+    follow_id(id, sizeof id, e->d_name, &st);
+    if (follow_listed(seen, id))
       continue;
     FILE *f = fopen(path, "rb");
-    uint8_t *bytes = f ? malloc((size_t)st.st_size) : NULL;
-    size_t got = 0, n = 0;
-    while (bytes && !pd_romart_stop && got < (size_t)st.st_size &&
-           (n = fread(bytes + got, 1, (size_t)st.st_size - got < 1u << 20 ? (size_t)st.st_size - got : 1u << 20, f)) > 0)
-      got += n;
-    if (bytes && got == (size_t)st.st_size) {
-      pd_mon_art_keep(bytes, (size_t)st.st_size, pdDir);
-      pd_text_look_keep(bytes, (size_t)st.st_size, pdDir);
-      pd_look_keep_rom(bytes, (size_t)st.st_size, pdDir);
+    char head[0xB0];
+    if (f && fread(head, 1, sizeof head, f) == sizeof head && pd_look_engine(head + 0xAC) != PD_LOOK_NONE) {
+      uint8_t *bytes = malloc((size_t)st.st_size);
+      size_t got = 0, n = 0;
+      rewind(f);
+      while (bytes && !pd_romart_stop && got < (size_t)st.st_size &&
+             (n = fread(bytes + got, 1, (size_t)st.st_size - got < 1u << 20 ? (size_t)st.st_size - got : 1u << 20, f)) > 0)
+        got += n;
+      if (bytes && got == (size_t)st.st_size) {
+        follow_keep(bytes, got);
+        all = follow_all_kept();
+      }
+      free(bytes);
     }
-    free(bytes);
     if (f)
       fclose(f);
     if (pd_romart_stop)
       break; // the game is closing: this file is read again next time
-    FILE *out = fopen(list, "a");
-    if (out) {
-      fprintf(out, "%s\n", id);
-      fclose(out);
-    }
+    follow_list_add(list, id);
   }
+  free(seen);
   if (d)
     closedir(d);
+  return all;
 }
 
-// The GBA ROMs beside the game, then in the host's ROMs folder (four levels down), until all four sources are kept.
-static void *follow_scan(void *arg) {
-  (void)arg;
-  if (followOwn && game.rom)
-    pd_mon_art_keep(game.rom, game.romSize, pdDir);
-  if (game.rom && pd_text_look_host(&game)) // TEXT LOOK's own look of this game, for the other one
-    pd_text_look_keep(game.rom, game.romSize, pdDir);
-  if (game.rom && (pd_look_engine(game.code) != PD_LOOK_NONE || strstr(game.title ? game.title : "", "Heart and Soul")))
-    pd_look_keep_rom(game.rom, game.romSize, pdDir); // PLAYER LOOK: this game's heroes, for the others
+// The game itself, then the GBA ROMs beside it and in the host's ROMs folder (four levels down), until every source is kept.
+static void follow_scan(void) {
   char folder[1050], list[1100];
   snprintf(folder, sizeof folder, "%s", pdGamePath);
   char *slash = strrchr(folder, '/');
@@ -4364,39 +4330,29 @@ static void *follow_scan(void *arg) {
   const char sep = slash ? *slash : '/';
   if (slash)
     *slash = 0;
+  snprintf(list, sizeof list, "%s/look", pdDir);
+  pd_mkdir(list); // for the list, when nothing is found to keep
   snprintf(list, sizeof list, "%s/look/scanned.txt", pdDir);
-  if (slash)
-    follow_scan_dir(folder, sep, list, 0);
-  if (followRomsDir[0] && (!slash || strcmp(followRomsDir, folder)))
+  bool all = follow_all_kept();
+  struct stat st;
+  if (!all && stat(pdGamePath, &st) == 0) {
+    char id[1300];
+    follow_id(id, sizeof id, slash ? slash + 1 : folder, &st);
+    char *seen = follow_list_read(list);
+    if (!follow_listed(seen, id)) {
+      follow_keep(game.rom, game.romSize);
+      if (!pd_romart_stop) {
+        follow_list_add(list, id);
+        all = follow_all_kept();
+      }
+    }
+    free(seen);
+  }
+  if (!all && slash)
+    all = follow_scan_dir(folder, sep, list, 0);
+  if (!all && followRomsDir[0] && (!slash || strcmp(followRomsDir, folder)))
     follow_scan_dir(followRomsDir, sep, list, 4);
   followScanDone = 1;
-  return NULL;
-}
-
-#ifdef _WIN32
-static DWORD WINAPI follow_scan_win(LPVOID arg) {
-  follow_scan(arg);
-  return 0;
-}
-#endif
-
-static bool follow_thread_start(void) {
-#ifdef _WIN32
-  followThread = CreateThread(NULL, 0, follow_scan_win, NULL, 0, NULL);
-  return followThread != NULL;
-#else
-  return pthread_create(&followThread, NULL, follow_scan, NULL) == 0;
-#endif
-}
-
-static void follow_thread_join(void) {
-#ifdef _WIN32
-  WaitForSingleObject(followThread, INFINITE);
-  CloseHandle(followThread);
-  followThread = NULL;
-#else
-  pthread_join(followThread, NULL);
-#endif
 }
 #endif
 
@@ -4508,6 +4464,86 @@ static bool rideShown;
 static bool dressSupported; // PLAYER LOOK / RIDE ON's carts (pd_ride_supported)
 static int lookEngine = PD_LOOK_NONE, lookSent = -1, lookRivalSent = -1, lookRefreshFrames;
 static struct pd_look_scan *lookScan;
+/* A look is built from a pass over the whole ROM and the kept art. The pass takes a handheld a second or more, so it's made
+ * once a ROM, on a thread, the game playing on, and kept (look/scan-<sha1>.bin); the patch goes in when it's done. */
+struct look_want { int me, look, rival, vehicle, mons[6], monCount; };
+static struct look_want lookJob;       // what the thread builds
+static struct pd_look_patch lookPatch; // and what came of it
+static bool lookBuilt, lookScanned;
+static volatile bool lookJobEnded;
+static struct bg_thread lookThread;
+// The scan as kept from an earlier start, if it is.
+static bool look_scan_kept(char *path, size_t len) {
+  if (!lookScanned && *pdDir && game.sha1[0]) {
+    snprintf(path, len, "%s/look/scan-%s.bin", pdDir, game.sha1);
+    lookScan = pd_look_scan_load(game.rom, game.romSize, path);
+    lookScanned = lookScan != NULL;
+  }
+  return lookScanned;
+}
+static void look_job(void) {
+  const struct look_want w = lookJob;
+  char path[1200] = "";
+  if (!look_scan_kept(path, sizeof path)) {
+    lookScan = pd_look_scan_rom(game.rom, game.romSize);
+    lookScanned = true;
+    if (*path && !pd_romart_stop) // stopped, it isn't whole
+      pd_look_scan_save(lookScan, path);
+  }
+  if (w.look >= PD_LOOK_MON) {
+    // The Pokémon, the party's others for the palettes a state may hold; no vehicle under a Pokémon (the app's).
+    static uint8_t recs[6][PD_MON_ART_SIZE];
+    const uint8_t *party[6];
+    int np = 0, mine = -1;
+    for (int k = 0; k < w.monCount; k++)
+      if (pd_mon_art_record(pdDir, w.mons[k], recs[k])) {
+        if (PD_LOOK_MON + w.mons[k] == w.look)
+          mine = k;
+        else
+          party[np++] = recs[k];
+      }
+    lookBuilt = mine >= 0 && pd_look_build_mon(lookScan, w.me, recs[mine], party, np, pdDir, &lookPatch);
+  } else {
+    lookBuilt = pd_look_build(lookScan, w.me, w.look, w.rival, w.vehicle, pdDir, &lookPatch);
+  }
+  lookJobEnded = true;
+}
+static void look_patch_drop(void) {
+  if (lookBuilt)
+    pd_look_patch_free(&lookPatch);
+  lookBuilt = false;
+}
+// Whether [w]'s patch is there (lookBuilt, lookPatch: the caller's now); asked again each frame until it is.
+static bool look_ready(const struct look_want *w) {
+  if (lookThread.on) {
+    if (!lookJobEnded)
+      return false;
+    bg_join(&lookThread);
+    if (!memcmp(w, &lookJob, sizeof *w))
+      return true;
+    look_patch_drop(); // changed meanwhile
+  }
+  lookJob = *w;
+  lookJobEnded = false;
+  char path[1200];
+  if (w->look >= 0 && look_scan_kept(path, sizeof path)) { // quick then: worn from the first picture on
+    look_job();
+    return true;
+  }
+  if (bg_start(&lookThread, look_job))
+    return false;
+  look_job(); // no thread to be had: here
+  return true;
+}
+static void look_job_stop(void) {
+  pd_romart_stop = true;
+  bg_join(&lookThread);
+  pd_romart_stop = false;
+  look_patch_drop();
+  pd_look_scan_free(lookScan);
+  lookScan = NULL;
+  lookScanned = false;
+}
 static struct pd_look_pal lookPals[4];
 static int lookPalCount;
 static uint8_t lookPlayerPal[32];
@@ -4612,8 +4648,7 @@ static void ride_stop(void) {
   rideSentGender = -2;
   rideShown = false;
   host.rideSupported = dressSupported = false;
-  pd_look_scan_free(lookScan);
-  lookScan = NULL;
+  look_job_stop();
   pd_map_head_worn(NULL, NULL);
   lookEngine = PD_LOOK_NONE;
   host.playerLooks = 0;
@@ -4663,34 +4698,19 @@ static void ride_tick(void) {
     if (settings.playerLook == PD_LOOK_MON + host.lookMons[k])
       look = settings.playerLook;
   const int rival = look >= 0 && look < PD_LOOK_CHARS && host.rivalLookSupported && settings.rivalLook ? 1 : 0;
-  if (want != rideSentVehicle || gender != rideSentGender || look != lookSent || rival != lookRivalSent) {
+  // Their own look and the bike needs nothing, unless a look was worn: then its palettes go back.
+  const bool build = me >= 0 && (want || look >= 0 || lookWorn);
+  struct look_want job = {me, look, rival, want, {0}, look >= PD_LOOK_MON ? host.lookMonCount : 0};
+  for (int k = 0; k < job.monCount; k++)
+    job.mons[k] = host.lookMons[k];
+  if ((want != rideSentVehicle || gender != rideSentGender || look != lookSent || rival != lookRivalSent) && (!build || look_ready(&job))) {
     ride_unblock();
     static uint8_t frames[PD_RIDE_SPRITE_BYTES], pal[32];
     int width = 32;
     bool sprite = false;
-    struct pd_look_patch patch;
-    // Their own look and the bike needs nothing, unless a look was worn: then its palettes go back.
-    const bool build = me >= 0 && (want || look >= 0 || lookWorn);
-    if (build && !lookScan)
-      lookScan = pd_look_scan_rom(game.rom, game.romSize);
-    bool built = false;
-    if (build && look >= PD_LOOK_MON) {
-      // The Pokémon, the party's others for the palettes a state may hold; no vehicle under a Pokémon (the app's).
-      static uint8_t recs[6][PD_MON_ART_SIZE];
-      const uint8_t *party[6];
-      int np = 0, mine = -1;
-      for (int k = 0; k < host.lookMonCount; k++)
-        if (pd_mon_art_record(pdDir, host.lookMons[k], recs[k])) {
-          if (PD_LOOK_MON + host.lookMons[k] == look)
-            mine = k;
-          else
-            party[np++] = recs[k];
-        }
-      built = mine >= 0 && pd_look_build_mon(lookScan, me, recs[mine], party, np, pdDir, &patch);
-    } else if (build) {
-      built = pd_look_build(lookScan, me, look, rival, want, pdDir, &patch);
-    }
-    if (built) {
+    if (build && lookBuilt) {
+      struct pd_look_patch patch = lookPatch;
+      lookBuilt = false; // freed below
       bool all = true;
       for (int i = 0; i < patch.n && all; i++) {
         const uint32_t addr = 0x08000000u + patch.blocks[i].off;
@@ -4714,6 +4734,7 @@ static void ride_tick(void) {
       uint8_t head[128], headPal[32];
       const bool worn = look >= 0 && look < PD_LOOK_CHARS && all && pd_look_head(pdDir, look, head, headPal);
       pd_map_head_worn(worn ? head : NULL, worn ? headPal : NULL);
+      hudDrawnKey = 0; // the minimap's head
       sprite = want && look < PD_LOOK_MON && rideBlockCount > 0 && pd_ride_sprite(want, frames, pal, &width);
     }
     pk_ride_set(sprite ? frames : NULL, sprite ? pal : NULL, width);
@@ -4784,7 +4805,7 @@ static void follower_setup(uint32_t crc) {
   followRomsDir[0] = 0;
   if (realEnv && realEnv(PD_ENV_GET_ROMS_DIR, (void *)&roms) && roms && *roms)
     snprintf(followRomsDir, sizeof followRomsDir, "%s", roms);
-  followThreadOn = follow_thread_start();
+  bg_start(&followThread, follow_scan);
 #endif
 }
 
@@ -4799,11 +4820,12 @@ static void follower_stop(void) {
   gbFollowLead = 0;
 #ifdef FOLLOW_THREADS
   // A folder of hundreds of ROMs takes the scan half a minute or more: it stops here, the rest is read in the next game.
+  // The look's scan stops with it, before the flag goes down: one that broke off on it and then found it down would keep its
+  // half as the whole ROM's.
   pd_romart_stop = true;
-  if (followThreadOn)
-    follow_thread_join();
+  bg_join(&followThread);
+  bg_join(&lookThread);
   pd_romart_stop = false;
-  followThreadOn = false;
   if (followSent > 0 || followShown) {
     pk_follower_show(core, 0);
     pk_follower_set(NULL, NULL);
@@ -5102,7 +5124,7 @@ static void ball_tick(void) {
   const uint8_t id[2] = {(uint8_t)ballThrowItem, (uint8_t)(ballThrowItem >> 8)};
   const uint32_t cwci = ballFns.completeWhenChose | 1u;
   const uint8_t fn[4] = {(uint8_t)cwci, (uint8_t)(cwci >> 8), (uint8_t)(cwci >> 16), (uint8_t)(cwci >> 24)};
-  const uint8_t still = fade & 0x7F;
+  const uint8_t still = fade & (uint8_t)~ballFns.paletteActiveMask;
   if (pd_lr_write_memory(core, ballFns.itemIdVar, id, 2) &&
       pd_lr_write_memory(core, ballFns.controllerFuncs + 4u * (uint32_t)battler, fn, 4) &&
       pd_lr_write_memory(core, ballFns.paletteFade + (uint32_t)ballFns.paletteActiveOff, &still, 1))
@@ -5292,6 +5314,7 @@ RETRO_API void retro_unload_game(void) {
     memset(&off, 0, sizeof off);
     realEnv(PD_ENV_SET_STATUS_BAR, &off);
   }
+  gb_sound_stop();
   mgba_retro_unload_game();
   free(cvs);
   free(webPixels);
@@ -5341,7 +5364,7 @@ RETRO_API void retro_unload_game(void) {
   host.achievements = NULL;
   achievementData.available = 0;
   tradeEvoOk = false;
-  hatchCounterOff = 0;
+  hatch.counter = 0;
   host.tradeEvoSupported = false;
   host.quickHatchSupported = false;
   host.undoTurnSupported = false;
@@ -5587,8 +5610,10 @@ static int hud_hit_at(int x, int y) {
 static void hud_field_tick(void) {
   const bool field = PD_BE_IS_GB()
                          ? wideSupported && pk_wide_scene() == PK_WIDE_SCENE_FIELD && !snap.inBattle && flyStage == 0
-                         : (fieldFlags & PK_FIELD_KNOWN) && !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE)) &&
+                         : (fieldFlags & PK_FIELD_KNOWN) && !(fieldFlags & (PK_FIELD_LOCKED | PK_FIELD_BATTLE | PK_FIELD_WINDOW)) &&
                                (!wideSupported || pk_wide_scene() == PK_WIDE_SCENE_FIELD) && flyStage == 0;
+  // WINDOW: a START menu that leaves the controls free (Recharged Yellow's) is a menu too: the HUD sat over its rows on a
+  // 4:3 screen (GitLab #11, a TrimUI Brick).
   hudFieldFrames = field ? hudFieldFrames + 1 : 0;
 }
 
@@ -5701,7 +5726,7 @@ static void draw_dual_companion(const struct pd_dual_screen *dual, bool ff, bool
     state_refresh();
   stateTabWas = statesOpen;
   ui.focusId = companion ? focusId : -1;
-  host.ffOn = false;
+  host.ffOn = ffShown;
   host.hasState = false;
   host.flightReady = freeFlight && fly_flyer(&snap) >= 0;
   host.flying = freeFlight && pk_flight_state() != PK_FLIGHT_IDLE;
@@ -5801,6 +5826,7 @@ static void scene_speed_tick(void) {
 RETRO_API void retro_run(void) {
   if (!haveGame) {
     mgba_retro_run();
+    gb_sound_frame();
     return;
   }
   PF_T(t0);
@@ -5940,6 +5966,11 @@ RETRO_API void retro_run(void) {
     // Stay paused until the button is let go: a frontend that maps X to A can otherwise make the game read the A.
     if (wasCompanion && !companion)
       companionClosing = true, shortcutBlocked |= held;
+    // The frame it opens, no press reaches its page either: a frontend that reports the button as A too pressed the row
+    // the cursor was left on (Discord, 1.7.2-beta.6 on an RG34XXSP: SETTINGS opened in FF SPEED's pick-list). A key
+    // held through the open gives no new press until it's let go.
+    if (!wasCompanion && companion)
+      pressedKeys = 0;
   }
   // The HUD button: the cursor goes onto the HUD, the D-pad moves it, A presses what it is on, B / the button leave.
   if (hudFocus && (companion || !hudShown)) {
@@ -6607,6 +6638,7 @@ RETRO_API void retro_run(void) {
                       ? 1u << B : 0;
     PF_T(pa);
     mgba_retro_run();
+    gb_sound_frame();
 #ifdef PD_ARMGBA
     if (settings.cheats)
       pd_agba_cheats_frame();

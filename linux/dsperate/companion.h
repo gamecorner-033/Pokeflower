@@ -6,10 +6,20 @@
 #include <vector>
 #include <string>
 
-// N3ds: a 3DS game, whose names and tables come from external.h.
-enum class DsGame { Unsupported, Platinum, Johto, Black, White, Black2, White2, N3ds };
+// N3ds: a 3DS game, whose names and tables come from external.h. Boundless: the hack Boundless Black 2 (boundless.h), a Black 2
+// with its own species, moves, items, zones and types: whatever goes by Black 2's own tables stays off for it. Saved by
+// number (GAME CLOCK, the hunt's file), so a new one goes last.
+enum class DsGame { Unsupported, Platinum, Johto, Black, White, Black2, White2, N3ds, Boundless };
 bool ds_unova(DsGame game);
 bool ds_unova_sequel(DsGame game);
+// Whether [id] is a species a [game] can have, and the last id there is (Boundless Black 2's forms included).
+bool ds_known_species(int id,DsGame game);
+int ds_last_species(DsGame game);
+// A species in its form [form] (a record's or a battler's own number): Boundless Black 2's forms have ids of their own, with
+// their own icon, types, stats and moves (boundless.h). Every other game's read as their species.
+int ds_form_species(int species,int form,DsGame game);
+// The species behind an id, whatever its form: what a hunt, a dex or "the same Pokemon" goes by.
+int ds_base_species(int id,DsGame game);
 DsGame ds_companion_game(const char* sha1);
 // Maps the digest of a known decrypted dump to the digest of the retail dump it
 // is the same ROM as, so every digest check downstream sees one id per game.
@@ -54,6 +64,16 @@ struct DsCompanion {
   std::vector<DsItem> bag;
   std::vector<DsBox> boxes; // read by ds_read_boxes, beside the party
 };
+// A Unova Town Map: rows of seven (zone, place, x, y, kind, arrival flag, what shows it) and each zone's row (-1 = none).
+struct DsMapPoints {
+  const int* rows=nullptr; size_t count=0;
+  const int* zones=nullptr; size_t zoneCount=0;
+  const int* row(size_t i) const {return rows+i*7;}
+  const int* of_zone(int zone) const {return zone>=0 && size_t(zone)<zoneCount && zones[zone]>=0?row(zones[zone]):nullptr;}
+};
+DsMapPoints ds_map_points(DsGame);
+// DsCompanion::arrivals' bit for a place of the map, -1 when nothing marks it.
+int ds_map_mark_bit(DsGame,const int* row);
 bool ds_event_flag(const DsCompanion&,unsigned flag);
 int ds_unova_month(const uint8_t* ram,size_t size,DsGame game);
 bool ds_decode_mon(const uint8_t* raw, size_t size, DsMon& mon, DsGame game=DsGame::Platinum);

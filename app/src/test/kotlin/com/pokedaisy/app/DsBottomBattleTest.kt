@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_BUSY
 import com.pokedaisy.app.companion.data.BATTLE_INPUT_PARTY_OPEN
+import com.pokedaisy.app.companion.data.BATTLE_INPUT_TARGET_SELECT
 import com.pokedaisy.app.companion.data.GameField
 
 /** Two screens, a DS battle's bag / party: the touch screen comes up over the companion and goes again after. */
@@ -43,6 +44,15 @@ class DsBottomBattleTest {
         assertTrue(d.wantsTouchScreen(screenUp = false, prompt = true, nowMs = 10_000))
         assertTrue(d.wantsTouchScreen(screenUp = false, prompt = false, nowMs = 11_000))
         assertFalse(d.wantsTouchScreen(screenUp = false, prompt = false, nowMs = 12_001))
+    }
+
+    // A double battle's "who does this hit" reads TOUCH as the prompts do: the touch screen went over the companion's own picker.
+    @Test fun aDoubleBattlesTargetStaysOnTheCompanionThatPicksIt() {
+        val target = GameField.BATTLE or GameField.TOUCH
+        assertFalse(DsBottomBattle.asksOnTouchScreen(target, BATTLE_INPUT_TARGET_SELECT, picksTargets = true))
+        assertTrue(DsBottomBattle.asksOnTouchScreen(target, BATTLE_INPUT_TARGET_SELECT))
+        // A triple's reads BUSY: the touch screen's, as before.
+        assertTrue(DsBottomBattle.asksOnTouchScreen(target, BATTLE_INPUT_BUSY, picksTargets = true))
     }
 
     @Test fun theCommandsMovesPartyAndFieldAreNotPrompts() {
@@ -101,6 +111,14 @@ class DsBottomBattleTest {
     // Platinum's and Black 2's main menus are on the top screen, the touch screen blank.
     @Test fun aMainMenuOnTheTopScreenLeavesTheCompanion() {
         assertEquals(emptyList<Pair<Long, Boolean>>(), replay(250 to 0x1, 117 to 0x18001, 172 to 0x10001, 45 to 0x18001, 600 to 0x181))
+    }
+
+    // A double battle's switch only where its party screen is read (HeartGold's: gen4DoublePlayed); else the game's party shows.
+    @Test fun aDoubleBattlesPartyIsTheCompanionsWhereItsRead() {
+        assertTrue(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = false, doublePlayed = false))
+        assertTrue(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = true, doublePlayed = true))
+        assertFalse(DsBottomBattle.companionSwitches(mapped = true, doubleBattle = true, doublePlayed = false))
+        assertFalse(DsBottomBattle.companionSwitches(mapped = false, doubleBattle = true, doublePlayed = true))
     }
 
     @Test fun noPromptNoHold() {
