@@ -32,7 +32,9 @@ val SnapshotView.takenMons: List<com.pokedaisy.app.companion.data.MonView>
  * the first one down there's nothing to go back to, and the game leaves RUN as it is. */
 fun SnapshotView.secondGoesBack(battler: Int = battleActiveBattler): Boolean =
     isDoubleBattle && battler == BATTLE_POS_PLAYER_RIGHT &&
-        (battlePlayer.getOrNull(battlePlayerIds.indexOf(BATTLE_POS_PLAYER_LEFT))?.hp ?: 0) > 0
+        // (3DS games give no battler ids: two out are the left one, then the right.)
+        ((if (battlePlayerIds.isEmpty()) battlePlayer.takeIf { it.size > 1 }?.first()
+        else battlePlayer.getOrNull(battlePlayerIds.indexOf(BATTLE_POS_PLAYER_LEFT)))?.hp ?: 0) > 0
 
 /** Rightmost lane in the supplied vertical band that leaves touch controls reachable. */
 fun battleButtonsLane(box: Rect, width: Float, avoid: List<Rect>): Rect? {

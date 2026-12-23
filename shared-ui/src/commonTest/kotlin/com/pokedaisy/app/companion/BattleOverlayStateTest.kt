@@ -51,6 +51,9 @@ class BattleOverlayStateTest {
         assertFalse(s.copy(battlePlayer = listOf(left.copy(hp = 0), right)).secondGoesBack())
         assertFalse(s.copy(battlePlayer = listOf(right), battlePlayerIds = listOf(BATTLE_POS_PLAYER_RIGHT)).secondGoesBack())
         assertFalse(s.copy(isDoubleBattle = false).secondGoesBack())
+        // A 3DS game's: no battler ids.
+        assertTrue(s.copy(battlePlayerIds = emptyList()).secondGoesBack())
+        assertFalse(s.copy(battlePlayerIds = emptyList(), battlePlayer = listOf(right)).secondGoesBack())
     }
 
     // BEST on the party screen: in a double never one that can't come in (out already, or the first's own switch).
