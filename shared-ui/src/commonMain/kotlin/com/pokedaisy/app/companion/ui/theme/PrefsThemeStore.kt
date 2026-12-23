@@ -16,6 +16,7 @@ class PrefsThemeStore(prefs: Prefs) : ThemeStore {
     override var sideBars by prefs::sideBars
     override var tabIcons by prefs::tabIcons
     override var tabIconsPlain by prefs::tabIconsPlain
+    override var tabIconsNamed by prefs::tabIconsNamed
     override var tabBarPlace by prefs::tabBarPlace
     override var tabBarCompact by prefs::tabBarCompact
     override var menuBarPlace by prefs::menuBarPlace

@@ -1,5 +1,6 @@
 package com.pokedaisy.app.companion.ui
 
+import com.pokedaisy.app.companion.data.CfruMoves
 import com.pokedaisy.app.companion.data.moveStats
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -833,7 +834,7 @@ internal fun MoveVerdict(mv: MoveView, foeCount: Int, short: Boolean = false, th
     when {
         mv.pp == 0 -> VerdictPill(tr("NO PP"), VerdictGrey)
         // A status move says what it does where its effect is known (the original games' moves), else STATUS.
-        mv.power == 0 -> if (!short) VerdictPill(moveStats(mv.id)?.let { statusMoveTag(it.effect) } ?: tr("STATUS"), VerdictGrey)   // short: its "PWR -" says it
+        mv.power == 0 -> if (!short) VerdictPill(statusMoveTag(mv.id) ?: tr("STATUS"), VerdictGrey)   // short: its "PWR -" says it
         mv.vs.isEmpty() -> {}
         foeCount > 1 || mv.vs.size > 1 -> Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             mv.vs.forEach { v -> VerdictPill("${v.vsName} ${v.label}", color(v.pct)) }
@@ -851,6 +852,10 @@ internal fun MoveVerdict(mv: MoveView, foeCount: Int, short: Boolean = false, th
         }
     }
 }
+
+/** What status move [id] does in a few words, or null where that isn't known or would only be a part of it. */
+internal fun statusMoveTag(id: Int): String? = moveStats(id)?.takeIf { CfruMoves.told(id) }
+    ?.let { statusMoveTag(it.effect) ?: cfruStatusMoveTag(it.effect) }
 
 /** A status move's effect in a few words for its verdict pill (the move page says it in full: [moveEffectWords]); null for
  * effects without a short word. The user's own stats with +, the foe's with -. */
@@ -878,6 +883,17 @@ internal fun statusMoveTag(effect: String): String? = when (effect) {
     "RESTORE_HP" -> tr("HEAL 1/2")
     "REST" -> tr("SLEEP, FULL HP")
     "PROTECT" -> tr("PROTECT")
+    else -> null
+}
+
+/** The harsher drops, in a CFRU game (Radical Red) only for now: the other games' status moves still say STATUS. */
+internal fun cfruStatusMoveTag(effect: String): String? = if (!CfruMoves.known) null else when (effect) {
+    "ATTACK_DOWN_2" -> tr("FOE ATK -2")
+    "DEFENSE_DOWN_2" -> tr("FOE DEF -2")
+    "SPEED_DOWN_2" -> tr("FOE SPD -2")
+    "SPECIAL_ATTACK_DOWN" -> tr("FOE SP. ATK -1")
+    "SPECIAL_ATTACK_DOWN_2" -> tr("FOE SP. ATK -2")
+    "SPECIAL_DEFENSE_DOWN_2" -> tr("FOE SP. DEF -2")
     else -> null
 }
 

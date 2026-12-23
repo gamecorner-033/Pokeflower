@@ -350,6 +350,13 @@ static const uint32_t* area_image(const struct pd_game* g, const struct pd_area_
     return areaImg.px;
 }
 
+void ui_map_closed(void) {
+    if (!pd_area_budget() || !areaImg.px) return;
+    free(areaImg.px);
+    areaImg.px = NULL;
+    areaImg.group = -1;
+}
+
 // AreaMapChoice.showsArea: REGION MAP / AREA MAP's pick for this area, else MAP OPENS ON's. Under AUTO a big indoor
 // floor opens on its AREA map, and with MAP ITEMS on a small indoor room with an item still there too, held until the
 // player leaves that floor.

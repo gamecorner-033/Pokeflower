@@ -116,6 +116,9 @@ class FieldHudScreenshotTest {
 
     @Test fun cornersGlass() = shot(FieldHudStyle())
 
+    /** Wild Indigo's own Oxygen gauge at the top right: the minimap steps under it (`build/field-hud/wi.png`, else drawn). */
+    @Test fun cornersOxygenGauge() = shot(FieldHudStyle(), snap = snapshot.copy(game = GameKind.WILD_INDIGO), frame = "wi")
+
     @Test fun cornersWindow() = shot(FieldHudStyle(look = FieldHudLook.WINDOW))
 
     /** In a building with its own map (Silph Co. 5F, from the ROM): the minimap is its AREA map around the player, the
@@ -309,8 +312,26 @@ class FieldHudScreenshotTest {
 
     @Test fun wildOpen() = shot(FieldHudStyle(), panel = FieldHudPanel.WILD)
 
+    /** WILD in a game whose rock smash table is HEADBUTT's too (Heart and Soul): the longest heading, its rows pinned as
+     * ROCK SMASH. FireRed's slots stand in for the hack's. */
+    @Test fun wildOpenHeadbutt() {
+        val enc = GuideRomSource.encounters(GUIDE_TABLES_FIRERED_REV1, 3, 43) ?: return
+        val saved = wild
+        wild = hudWild(enc.copy(rockSmash = enc.grass.take(3), rockSmashHeadbutt = true), snapshot.pokedex)
+        try { shot(FieldHudStyle(), panel = FieldHudPanel.WILD) } finally { wild = saved }
+    }
+
     /** A party icon tapped: the first Pokémon's summary over the game. */
     @Test fun summaryOpen() = shot(FieldHudStyle(), panel = FieldHudPanel.SUMMARY)
+
+    /** The party tab's DEPOSIT and DEX in the HUD's summary too: a game whose PC moves work, with its boxes and Pokédex read. */
+    @Test fun summaryDepositAndDex() = paparazzi.snapshot {
+        val boxes = com.pokedaisy.app.companion.data.BoxesView(0, List(3) { com.pokedaisy.app.companion.data.BoxView("BOX ${it + 1}", 0, emptyList()) })
+        FieldHud(
+            snapshot.copy(pcBoxes = boxes, pokedex = SampleCompanion.snapshot.pokedex), shown = true, FieldHudStyle(),
+            wild = wild, initialPanel = FieldHudPanel.SUMMARY, itemUse = SwapItemUse, onOpenDex = { _, _ -> false },
+        )
+    }
 
     // ---- Dark mode, fewer parts, the touch pad, another game ----
 
@@ -556,6 +577,13 @@ internal fun FieldHudScene(
             frame = gameRect ?: if (expand) null else Rect(150f, 0f, 1770f, 1080f),
         )
     }
+}
+
+/** An [ItemUse] whose game moves Pokémon in and out of the PC. */
+private object SwapItemUse : com.pokedaisy.app.companion.ItemUse {
+    override fun canUse(itemId: Int) = false
+    override fun use(itemId: Int, done: (com.pokedaisy.app.companion.data.ItemUseOutcome) -> Unit) = Unit
+    override fun canSwapBox() = true
 }
 
 /** An [ItemUse] whose game has the PC (BAG > PC). */
