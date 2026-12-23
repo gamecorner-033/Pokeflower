@@ -732,11 +732,6 @@ private fun setTabs(s: CompanionSettings, tabs: List<String>, changed: (List<Str
     changed(ordered)
 }
 
-/** A DS game on DSPERATE, which has no EXPAND: ASPECT says so rather than NOT YET (GitHub #1064: a HeartGold hack read
- * as one EXPAND doesn't know). */
-// (BananaDS has EXPAND: only a core without it, DSperate, turns it off.)
-private fun wideOffOnDsperate(s: CompanionSettings): Boolean = s.dsCore != null && !DsCore.hasExpand(s.dsCoreRunning)
-
 private fun autoZoomLabel(m: AutoZoomMode): String = when (m) {
     AutoZoomMode.PULL_IN -> tk("1x")
     AutoZoomMode.KEEP -> tk("KEEP ZOOM")
@@ -778,7 +773,6 @@ private fun autoZoomRows(
 /** WIDE on a game it doesn't know yet (it shows as ORIGINAL there). */
 private fun wideBadge(s: CompanionSettings, aspect: GameAspect): String? = when {
     aspect != GameAspect.WIDE -> null
-    wideOffOnDsperate(s) -> null
     !s.wideSupported -> tk("NOT YET")
     else -> tk("BETA")   // still not perfect (the user's call)
 }
@@ -1322,8 +1316,7 @@ private fun homeRows(
         // A blocked game has no EXPAND: ORIGINAL or STRETCH, a saved EXPAND reading as ORIGINAL (what it plays as).
         run {
             val aspect = if (s.gameBlocked && s.gameAspect == GameAspect.WIDE) GameAspect.ORIGINAL else s.gameAspect
-            val subtitle = if (aspect == GameAspect.WIDE && wideOffOnDsperate(s)) "Unavailable on DSPERATE" else "Original shape, stretched, or more of the map"
-            SettingRow(tk("ASPECT"), aspectLabel(aspect), if (s.gameBlocked) null else wideBadge(s, aspect), setting = SharedSetting.ASPECT, subtitle = subtitle, labelBadge = s.pictureBadge) {
+            SettingRow(tk("ASPECT"), aspectLabel(aspect), if (s.gameBlocked) null else wideBadge(s, aspect), setting = SharedSetting.ASPECT, subtitle = "Original shape, stretched, or more of the map", labelBadge = s.pictureBadge) {
                 val aspects = GameAspect.entries.filter { !s.gameBlocked || it != GameAspect.WIDE }
                 select(
                     Selector(

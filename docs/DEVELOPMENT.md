@@ -5421,8 +5421,15 @@ tiny-AES-c is renamed (`pk_dsp_AES_*`: melonDS bundles its own). The app side: `
 to the core that's up (`pk_nds_set_core` before `pk_nds_init`, from `EmulatorEngine.ndsCore`, from `companion.DsCore`: AUTO =
 DSperate where `DevicePerformance.looksWeak` or the process is 32-bit). On DSperate the field read is the same RAM-only
 `pk_nds_field.cpp` (BG tiles and master brightness from DSperate's GPU), saves the same quiet-frames flush, audio resampled
-linearly from its ~32728 Hz mixer; EXPAND, DS RESOLUTION and DS CPU BOOST are melonDS internals and report off (what each core
-runs: `companion.DsCore`'s `hasExpand`, `runsGameCalls`, ...). The game's own functions (PC, FLY, the bag's items, TRADE EVOS)
+linearly from its ~32728 Hz mixer; DS RESOLUTION and DS CPU BOOST are melonDS internals and report off (what each core
+runs: `companion.DsCore`'s `runsGameCalls`, `movesClock`, ...). EXPAND is `pk_nds_dsp_wide.cpp` (2026-12-23), `pk_nds_wide.cpp`'s
+way on DSperate: each polygon clipped again for the slices round the screen, four helper threads drawing them with a
+`Renderer3D` each (`render_slice`, a column clip), the margins composed the same way (sheets, weather sprites, battle
+backgrounds and boxes, the edge fix). Its hooks (polygon submit, box test, SWAP_BUFFERS, VBlank, line 191's registers) go into
+the build copies through `dsperate_fix` / `dsperate_fix_header`; a change to one of the two files belongs in the other. Checked
+on a Mangmi Air X (Platinum, Boundless Black 2): the game's own 256 x 192 the same pixels with it on and off, the margins
+melonDS's but for lone pixels the two rasterizers round differently. A frame there, 16:9 (43 px a side): 3.2 -> 6.0 ms in
+Platinum's field, 4.1 -> 7.5 ms in Boundless's; far zoomed out (128 x 64 px) 21 and 27 ms. The game's own functions (PC, FLY, the bag's items, TRADE EVOS)
 run there since 2026-12-23: `pk_nds_call.cpp`'s jobs over `callMemory()`, every write through `ds::mem::store_code` so the
 recompiler drops its copies, a job in flight cancelled before a state is saved and disarmed in one that's loaded. BananaDS
 has none. STEADY music (2026-12-06) is

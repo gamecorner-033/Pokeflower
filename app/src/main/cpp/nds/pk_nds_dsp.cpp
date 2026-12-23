@@ -5,9 +5,9 @@
 //
 // What it does as melonDS does (pk_nds.cpp): the screens as RGBA, the audio resampled to the engine's rate, the save
 // written once the game's writes have been quiet for SAVE_QUIET_FRAMES, states behind our header carrying the save's
-// CRC32 (pk_nds_state_matches_save), the field read (pk_nds_field.cpp, RAM only, as on the Linux port). What it
-// doesn't have yet, all melonDS internals: EXPAND (pk_nds_wide), DS RESOLUTION (pk_nds_gl), DS CPU BOOST - those calls
-// do nothing here and report off; the settings grey them out.
+// CRC32 (pk_nds_state_matches_save), the field read (pk_nds_field.cpp, RAM only, as on the Linux port), EXPAND
+// (pk_nds_dsp_wide.cpp). What it doesn't have yet, all melonDS internals: DS RESOLUTION (pk_nds_gl), DS CPU BOOST -
+// those calls do nothing here and report off; the settings grey them out.
 // The game's own functions (pk_nds_call: PC, FLY, the bag, TRADE EVOS) run as on melonDS, through callMemory().
 // STEADY music is here, its own way: a second DSperate from the game's state, its ARM9 stopped (pk_ndsd_music_start).
 // The code helpers (EXP SHARE ... REUSABLE TMS, NO HMS NEEDED's hooks) are here too: they write the game's code through
@@ -22,6 +22,7 @@
 #include "pk_nds_cores.h"
 #include "pk_nds_field.h"
 #include "pk_nds_call_memory.h"
+#include "pk_nds_dsp_wide.h"
 
 #include "core/nds.h"
 #include "core/state/state.h"
@@ -105,6 +106,8 @@ struct Ds {
     int menuLitFrames = 0;
     bool draw = true, drawNext = true;       // pk_nds_set_draw
     bool drawn = true;                       // pk_nds_frame_drawn
+    bool wide = false;                       // EXPAND on (pk_ndsd_wide_enable)
+    bool promisedNext = true;                // the last frame's drawNext: EXPAND's slices were drawn for this one
     std::vector<ds::cheat::Code> cheats;     // what pk_nds_set_cheats gave (a loaded state's console gets them too)
     PkNdsHelpers helpers {};                 // the code-patch helpers (pk_nds_helpers_tick), as on melonDS
     bool hmFree = false;                     // NO HMS NEEDED (pk_nds_call_hm_free: its hooks in or out)
@@ -510,6 +513,7 @@ void pk_ndsd_deinit(void)
     if (d->nds) {
         pk_nds_call_cancel(callMemory(), d->field);   // no job of this game's waits for the next one
         pk_ndsd_flush_save();
+        pk_nds_dsp_wide_set(nullptr, false);
         detachJit();
         d->nds.reset();
     }
@@ -537,10 +541,12 @@ void pk_ndsd_run_frame(void)
     if (!d) return;
     ds::NDS& n = *d->nds;
     // DSperate's frameskip is decided a frame ahead (at line 215) as drawNext is; the frame now starting was decided
-    // by the last one. A frame it skips can't be shown, so the next one is drawn in its place (as pk_nds.cpp does).
+    // by the last one. A frame it skips can't be shown, nor (with EXPAND) one whose slices weren't drawn after the
+    // previous frame, so the next one is drawn in its place (as pk_nds.cpp does).
     const bool skipped = n.gpu.frame_begun() && n.gpu.will_skip_frame();
-    const bool draw = d->draw && !skipped;
+    const bool draw = d->draw && !skipped && (!d->wide || d->promisedNext);
     const bool drawNext = d->drawNext || (d->draw && !draw);
+    d->promisedNext = drawNext;
     n.gpu.set_frame_skip(!drawNext);
     // When no view displays the bottom screen and the game is in a steady lit scene (no fade, menu, touch prompt or
     // dark screen), tell DSperate to skip Engine B's 2D scanline rendering on the emu thread. Engine A and LCD-swapped
@@ -553,7 +559,14 @@ void pk_ndsd_run_frame(void)
     n.io.set_buttons(d->keys);
     const u32 t = touch.load();
     n.io.set_touch((int) ((t >> 8) & 0xFF), (int) (t & 0xFF), (t & 0x80000000u) != 0);
+    // EXPAND: another area's map chunk keeps its props to itself for the frame (pk_nds_field_foreign_props), and the
+    // margins' ground fill, as in pk_nds.cpp.
+    const bool foreignProps = d->wide && (d->fieldBits & PK_NDS_FIELD_SCREEN)
+        && !(d->fieldBits & (PK_NDS_FIELD_MENU | PK_NDS_FIELD_BATTLE));
+    if (foreignProps) pk_nds_field_foreign_props(d->field, mainRead32, mainWrite32, 1);
+    pk_nds_dsp_wide_ground_fill(d->field && d->field->gen == 0);
     n.run_frame();
+    if (foreignProps) pk_nds_field_foreign_props(d->field, mainRead32, mainWrite32, 0);
     d->drawn = draw;
     d->usedTopOut = false;
     if (draw) {
@@ -568,6 +581,15 @@ void pk_ndsd_run_frame(void)
     takeAudio();
     d->fieldBitsValid = false;
     d->fieldBits = pk_ndsd_field_bits();
+    if (d->wide) {
+        const bool inBattle = (d->fieldBits & PK_NDS_FIELD_BATTLE) != 0;
+        const bool overworld = ((d->fieldBits & PK_NDS_FIELD_SCREEN)
+                                   && !(d->fieldBits & (PK_NDS_FIELD_MENU | PK_NDS_FIELD_BATTLE)))
+            || (inBattle && pk_nds_battle_3d(d->field));
+        const bool battle = inBattle && pk_nds_battle_margins(d->field);
+        pk_nds_dsp_wide_in_battle(inBattle);
+        pk_nds_dsp_wide_frame(&n, n.gpu.framebuffer(0), draw, overworld, drawNext, battle);
+    }
     // The code-patch helpers after every frame, as melonDS's runFrame (pk_nds_helpers_tick), then the job in flight (PC,
     // FLY...) and NO HMS NEEDED's hooks.
     if (d->field) {
@@ -656,6 +678,7 @@ int pk_ndsd_finish_save(int maxFrames)
 bool pk_ndsd_save_state(const char* path)
 {
     if (!d) return false;
+    pk_nds_dsp_wide_sync();
     pk_nds_call_cancel(callMemory(), d->field);   // never a state with a job's hook armed (as melonDS's stateBytes)
     ds::state::Writer w;
     std::string err;
@@ -728,6 +751,7 @@ bool pk_ndsd_load_state(const char* path)
             return false;
         }
         const bool wasDirty = d->nds->cart->sram_dirty();
+        pk_nds_dsp_wide_set(nullptr, false);   // its hooks go with the console
         detachJit();
         d->nds.reset();
         next = consoleWithState(state, stateLen, err, noMemory);
@@ -740,6 +764,8 @@ bool pk_ndsd_load_state(const char* path)
                 return false;
             }
             d->jit = attachJit(*d->nds);
+            if (d->wide) pk_nds_dsp_wide_set(d->nds.get(), true);
+            d->promisedNext = true;
             // Its save memory is the one it had: a save still being written goes on and reaches the file as usual.
             d->saveWrites = d->nds->cart->sram_writes();
             if (!wasDirty) d->nds->cart->clear_sram_dirty();
@@ -751,9 +777,12 @@ bool pk_ndsd_load_state(const char* path)
         LOGE("loadstate failed: %s (%s)", path, err.c_str());
         return false;
     }
+    pk_nds_dsp_wide_set(nullptr, false);
     detachJit();
     d->nds = std::move(next);
     d->jit = attachJit(*d->nds);
+    if (d->wide) pk_nds_dsp_wide_set(d->nds.get(), true);
+    d->promisedNext = true;
     d->in.clear();
     d->inHead = 0;
     d->pos = 0;
@@ -1053,10 +1082,26 @@ void pk_ndsd_music_fade_out(int frames)
 
 void pk_ndsd_music_stop(void) { music.playing = false; }
 
-// EXPAND draws melonDS's polygons past the screen: none here.
-void pk_ndsd_wide_enable(bool) {}
-bool pk_ndsd_wide_draw(uint32_t*, int, int, int, int) { return false; }
-void pk_ndsd_wide_window(int, int, int, int) {}
+// EXPAND (pk_nds_dsp_wide.cpp): DSperate's polygons drawn in slices past the screen's edges.
+void pk_ndsd_wide_enable(bool on)
+{
+    if (!d || d->wide == on) return;
+    d->wide = on;
+    d->promisedNext = true;
+    pk_nds_dsp_wide_set(d->nds.get(), on);
+}
+
+bool pk_ndsd_wide_draw(uint32_t* out, int x, int y, int w, int h)
+{
+    if (!d || !d->wide) return false;
+    pk_nds_dsp_wide_view(out, x, y, w, h);
+    return true;
+}
+
+void pk_ndsd_wide_window(int x, int y, int w, int h)
+{
+    pk_nds_dsp_wide_need(-x, x + w - PK_NDS_W, -y, y + h - PK_NDS_H);
+}
 
 void pk_ndsd_set_draw(bool draw, bool drawNext)
 {

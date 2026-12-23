@@ -157,7 +157,6 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
                    coopPairList: List<com.pokedaisy.app.companion.coop.CoopPair> = emptyList(),
                    lock: com.pokedaisy.app.companion.coop.lock.CoopLockUi? = null,
                    style: com.pokedaisy.app.companion.BattleStyle = com.pokedaisy.app.companion.BattleStyle.GEN4,
-                   private val dsperate: Boolean = false,
                    /** A 3DS game on an Adreno device: 3DS RESOLUTION and 3DS CORE (AZAHAR RF picked, Azahar running). */
                    private val n3ds: Boolean = false) : CompanionSettings {
     private var battleFocusOn = battleFocus
@@ -178,9 +177,6 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     override val n3dsResolution get() = if (n3ds) 3 else null
     override val n3dsCore get() = if (n3ds) com.pokedaisy.app.companion.N3dsCore.AZAHAR_RF else null
     override val n3dsCoreRunning get() = com.pokedaisy.app.companion.N3dsCore.AZAHAR
-    // A DS game on DS CORE DSPERATE (no EXPAND): the `*-settings-expand-dsperate` shot.
-    override val dsCore get() = if (dsperate) com.pokedaisy.app.companion.DsCore.DSPERATE else null
-    override val dsMelonDs get() = !dsperate
     override val battleFocus get() = battleFocusOn
     // RAOfflineProxy's row: the stand-in's state (src/shims/RaOfflineProxy.kt), flipped by a tap.
     override val raProxy get() = com.pokedaisy.app.achievements.RaOfflineProxy.choice.value
@@ -656,7 +652,6 @@ fun companion(
     coop: com.pokedaisy.app.companion.coop.CoopState? = null,
     coopPairList: List<com.pokedaisy.app.companion.coop.CoopPair> = emptyList(),
     lock: com.pokedaisy.app.companion.coop.lock.CoopLockUi? = null,
-    dsperate: Boolean = false,
     /** A 3DS game's rows in SETTINGS (3DS RESOLUTION, 3DS CORE). */
     n3ds: Boolean = false,
     partyStorage: Boolean = false,
@@ -682,7 +677,7 @@ fun companion(
     val back = com.pokedaisy.app.companion.ui.CompanionBack().also { previewBack = it }
     val content: @Composable () -> Unit = {
         CompanionScreen(
-            sv, FakeSlots(), FakeSettings(hints, initialTabs = barTabs, oneTap = oneTap, expandOffer = expandOffer, expand = expand, battleFocus = battleFocus, coop = coop, coopPairList = coopPairList, lock = lock, style = style, dsperate = dsperate, n3ds = n3ds), FakeBattleInput(busy), initialTab = tab,
+            sv, FakeSlots(), FakeSettings(hints, initialTabs = barTabs, oneTap = oneTap, expandOffer = expandOffer, expand = expand, battleFocus = battleFocus, coop = coop, coopPairList = coopPairList, lock = lock, style = style, n3ds = n3ds), FakeBattleInput(busy), initialTab = tab,
             initialMonIndex = mon, initialCardBack = cardBack, back = back, keys = keys, initialSettingsRow = settingsRow, itemUse = if (items) PreviewItemUse(sv.party, bagFull, partyStorage, pcItems) else null, fly = fly,
             quickActions = PreviewQuick(),
         )
@@ -3273,10 +3268,6 @@ fun main(args: Array<String>) {
         // One AUTO ZOOM row's pick-list.
         Shot("$g-settings-autozoom", bw, bh, bd, companion("SETTINGS", expand = true)) {
             onNodeWithText("AUTO ZOOM: BATTLES").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-        },
-        // A DS game on DSPERATE: ASPECT's EXPAND says it's unavailable there, not NOT YET (GitHub #1064).
-        Shot("$g-settings-expand-dsperate", bw, bh, bd, companion("SETTINGS", expand = true, dsperate = true)) {
-            onNodeWithText("ASPECT").performScrollTo()
         },
         // A 3DS game on an Adreno device: 3DS CORE (AZAHAR RF picked, the game on Azahar until it restarts), then its pick-list.
         Shot("$g-settings-3ds-core", bw, bh, bd, companion("SETTINGS", n3ds = true)) {

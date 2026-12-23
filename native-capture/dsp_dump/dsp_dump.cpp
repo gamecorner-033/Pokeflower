@@ -4,6 +4,7 @@
 
 #include "pk_nds_cores.h"
 #include "pk_nds_field.h"
+#include "pk_nds_dsp_wide.h"
 #include "pk_nds_call_memory.h"
 
 #include <zlib.h>
@@ -408,7 +409,19 @@ int main(int argc, char** argv)
         else if (!strcmp(cmd, "expshare")) { pk_ndsd_set_exp_share((int) num(a), num(b)); printf("expshare: mode %d mask %X\n", (int) num(a), num(b)); }
         else if (!strcmp(cmd, "hmfree")) { pk_ndsd_set_hm_free(num(a) != 0); printf("hmfree %d\n", (int) num(a)); }
         else if (!strcmp(cmd, "hmowned")) { hmOwned = num(a); printf("hmowned %X\n", hmOwned); }
-        else if (!strcmp(cmd, "skip")) pk_ndsd_set_draw(num(a) == 0, num(a) == 0);   // skip 1: frames not drawn (FF)
+        else if (!strcmp(cmd, "wide")) {
+            // wide MX [MY]: EXPAND with MX DS pixels left and right, MY above and below (0 = off; MY defaults to 0)
+            const int mx = (int) num(a), my = b[0] ? (int) num(b) : 0;
+            pk_ndsd_wide_enable(mx > 0 || my > 0);
+            // Twice: a window that grew has more drawn ahead of it until it's asked for again, as the app does each frame.
+            for (int i = 0; i < 2; i++) pk_ndsd_wide_window(-mx, -my, PK_NDS_W + 2 * mx, PK_NDS_H + 2 * my);
+        } else if (!strcmp(cmd, "wideshot")) {
+            int x = 0, y = 0, w = 0, h = 0;
+            pk_nds_dsp_wide_rect(&x, &y, &w, &h);
+            std::vector<u32> px((size_t) std::max(w, 0) * std::max(h, 0));
+            if (px.empty() || !pk_ndsd_wide_draw(px.data(), x, y, w, h)) { fprintf(stderr, "wideshot: no wide frame\n"); continue; }
+            writePng(a, px.data(), w, h);
+        } else if (!strcmp(cmd, "skip")) pk_ndsd_set_draw(num(a) == 0, num(a) == 0);   // skip 1: frames not drawn (FF)
         else if (!strcmp(cmd, "ff")) {
             // ff G N: N groups of G frames, only each group's last one drawn, as fast-forward runs them
             const int g = (int) num(a), groups = (int) num(b);

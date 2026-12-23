@@ -2063,7 +2063,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private lateinit var n3dsDim: View
     private lateinit var n3dsTouchButton: android.widget.TextView
     /** A DS game on another core than melonDS (DS CORE, companion.DsCore: DSperate or BananaDS; what each one runs is
-     * DsCore's hasExpand / runsGameCalls / ...). Picked as the game loads and again on RESTART GAME (pickDsCore); the core keeps it until then. */
+     * DsCore's runsGameCalls / movesClock / ...). Picked as the game loads and again on RESTART GAME (pickDsCore); the core keeps it until then. */
     @Volatile private var dsperate = false
     /** The DS core picked for the loaded DS game (DsCore.CORE_*; [dsperate] = it isn't melonDS). */
     @Volatile private var dsCoreId = DsCore.CORE_MELONDS
@@ -7824,14 +7824,14 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         null
     }
 
-    /** DS CORE for the DS game that's loaded ([dsperate]), and what follows from it: EXPAND only on melonDS (a cart its
-     * field read knows). The engine starts the game on it ([startGame], [restartGame]). */
+    /** DS CORE for the DS game that's loaded ([dsperate]), and what follows from it: EXPAND for a cart the field
+     * read knows, on every core. The engine starts the game on it ([startGame], [restartGame]). */
     private fun pickDsCore() {
         dsCoreId = if (romIsNds) Prefs(this).dsCore.runs() else DsCore.CORE_MELONDS
         dsperate = dsCoreId != DsCore.CORE_MELONDS
         syncDsHmFree()   // NO HMS NEEDED on a DS cart, handed to the core just picked
         if (!romIsNds) return
-        wideGame = if (DsCore.hasExpand(dsCoreId) && (WideScreen.ndsKnows(romCode, romRev) || romOrigin)) WideScreen.NDS else WideScreen.OFF
+        wideGame = if (WideScreen.ndsKnows(romCode, romRev) || romOrigin) WideScreen.NDS else WideScreen.OFF
         if (::view.isInitialized) view.gpuFrames = romIsNds && dsCoreId == DsCore.CORE_MELONDS
         if (::engine.isInitialized) engine.ndsCore = dsCoreId
     }
