@@ -27,7 +27,7 @@ Some cheats need no code at all. In a GBA game whose battles and money the compa
 - `INFINITE PP`: your moves never run out of PP in battle.
 - `MAX MONEY`: your money stays at the most the game allows. Your save keeps it once you save in the game.
 
-Each one is off until you turn it on, works only while `CHEATS` is on, and belongs to the game you turned it on in. Like any cheat, it pauses [achievements](achievements.md) while it's on.
+Each one is off until you turn it on, works only while `CHEATS` is on, and belongs to the game you turned it on in. On the 3DS and the PS Vita the three rows sit under `CHEATS` in the companion's `SETTINGS`, for GBA games. Like any cheat, it pauses [achievements](achievements.md) while it's on.
 
 ## Add a code
 
@@ -63,7 +63,7 @@ PokeDaisy tells you how many cheats came in. Imported cheats start switched off,
 
 ### A cheat database for DS games
 
-Many DS players keep one big cheat database, a `usrcheat.dat` with codes for every game. For a DS game, pick that file with `IMPORT FILE` like any other: PokeDaisy takes only the codes for the game you're adding cheats to (it finds them by the cartridge's game code), keeps each folder's name in front of its cheats' names (`Money: Max money`), and adds them all switched off. Turn on just the ones you want. The database is your own file: PokeDaisy doesn't come with one or download it.
+Many DS players keep one big cheat database, a `usrcheat.dat` with codes for every game. For a DS game, pick that file with `IMPORT FILE` like any other: PokeDaisy takes only the codes for the game you're adding cheats to (it finds them by the cartridge's game code), keeps each folder's name in front of its cheats' names (`Money: Max money`), and adds them all switched off. Turn on just the ones you want. On Linux, the Steam Deck's desktop, Mac and Windows it's the last row of a DS game's `CHEATS` page in the game list. The database is your own file: PokeDaisy doesn't come with one or download it.
 
 ## Bad lines are reported
 
@@ -78,7 +78,7 @@ You don't have to leave the game. On the companion, open `SETTINGS` > `CHEATS`: 
 
 If the list says `NO CHEATS FOR THIS GAME`, add some on the top screen first.
 
-On the top screen's `CHEATS` page you can flip them the same way, and `REMOVE` lets you delete cheats you don't need any more (tap `DONE` when you're finished).
+On the top screen's `CHEATS` page you can flip them the same way, and `REMOVE` lets you delete cheats you don't need any more (tap `DONE` when you're finished). To clear a whole imported list in one go, tap `REMOVE`, then `REMOVE ALL`: it asks once and removes every code of that game.
 
 ![The top screen's CHEATS page: the master switch, the GAME row, a CODES list with each cheat ON or OFF, and ADD CODE and IMPORT FILE buttons](shots/settings-cheats.png)
 

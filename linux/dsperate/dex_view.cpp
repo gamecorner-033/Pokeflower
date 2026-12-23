@@ -33,6 +33,24 @@ void ds_move_row(const void* ctx, bool machine, int index, pd_dex_move_row* row)
 std::string evolution_requirement(const DsDexEvolution& evo,DsGame game){
   if(const auto* x3=ds_external_for(game))return x3->requirement(evo);
   int method=evo.method,param=evo.param;
+  if(game==DsGame::Boundless && method>27){ // Gen4Dex.boundlessEvoReqs: its own methods
+    const int low=param&0xff;
+    const std::string at=low>=1 && low<=100?"Lv"+std::to_string(low):"Level up",up=param>=1 && param<=100?at:"Level up";
+    switch(method){
+      case 32:return up+" / day";
+      case 33:return up+" / night";
+      case 34:return at+" / Dark type in party";
+      case 35:return up+" / in rain";
+      case 36:return "Friendship by day";
+      case 37:return "Friendship by night";
+      case 38:return "Level up after "+std::to_string(param)+" steps";
+      case 39:return "Level up with friendship";
+      case 41:case 44:return std::string("Use ")+ds_item(param,game);
+      case 42:return std::string("Friendship / knows a ")+pd_type_name(nullptr,low>=9?low+1:low)+" move";
+      case 45:return at+" / special";
+      default:return "Special condition";
+    }
+  }
   if(ds_unova(game)){
     if(method==7)return param?std::string("Trade for ")+ds_species(param,game):"Trade";
     if(method>7)--method;
@@ -64,9 +82,14 @@ std::string evolution_requirement(const DsDexEvolution& evo,DsGame game){
 }
 }
 
+unsigned ds_dex_sections(DsGame game){
+  const unsigned all=(1u<<PD_DEX_SECTIONS)-1;
+  return game==DsGame::Boundless?all&~(1u<<unsigned(DsDexSection::Area)):all; // where its wild Pokemon are isn't read
+}
+
 void ds_dex_view(pd_canvas* c,const DsCompanion& s,int filter,int selected,int filterFocus,
                  const std::vector<std::vector<uint32_t>>* icons,const std::vector<int>* regional,const char* modeLabel,
-                 std::vector<ds_touch_hit>* hits){
+                 std::vector<ds_touch_hit>* hits,ds_list_area* list){
   ds_companion_backdrop(c,s.game,PD_TAB_DEX);
   const auto all=ds_dex_rows(s,0,regional);
   int seen=0,owned=0;
@@ -81,6 +104,7 @@ void ds_dex_view(pd_canvas* c,const DsCompanion& s,int filter,int selected,int f
   if(hits)for(int i=0;i<filterUi.hitCount;++i){
     const auto& h=filterUi.hits[i];
     if(h.id>=HIT_DEX_FILTER && h.id<HIT_DEX_FILTER+4)ds_touch_add(hits,h.x,h.y,h.w,h.h,DS_HIT_DEX_FILTER+(h.id-HIT_DEX_FILTER));
+    else if(h.id==HIT_DEX_TOGGLE)ds_touch_add(hits,h.x,h.y,h.w,h.h,DS_HIT_DEX_MODE);
   }
   const int listW = c->w - listX - 4;
 
@@ -93,7 +117,9 @@ void ds_dex_view(pd_canvas* c,const DsCompanion& s,int filter,int selected,int f
     return;
   }
   selected=std::clamp(selected,0,count-1);
-  const int first=std::clamp(selected-rows/2,0,std::max(0,count-rows));
+  const ds_list_area area{listX,4,listW,c->h-8,rowH,rows,count};
+  if(list)*list=area;
+  const int first=area.first(selected);
   for(int index=first;index<count && index<first+rows;++index){
     const auto [species,number]=entries[index];
     const size_t n=species;
@@ -111,7 +137,7 @@ void ds_dex_view(pd_canvas* c,const DsCompanion& s,int filter,int selected,int f
 void ds_dex_entry(pd_canvas* c,const DsCompanion& s,int species,int number,const std::vector<std::vector<uint32_t>>& icons,
                   const DsDexDetails* details,const DsDexPage& page,const std::vector<DsDexEvolution>& evolutions,
                   const std::vector<DsGuideSpot>& spots,int row,int count,DsDexSection section,int detailRow,
-                  std::vector<ds_touch_hit>* hits){
+                  std::vector<ds_touch_hit>* hits,ds_list_area* list){
   ds_companion_backdrop(c,s.game,PD_TAB_DEX);
   const auto n = size_t(species);
   const bool caught = n < s.dexCaught.size() && s.dexCaught[n];
@@ -127,12 +153,12 @@ void ds_dex_entry(pd_canvas* c,const DsCompanion& s,int species,int number,const
   }
   const pd_dex_card card{ds_species(species, s.game), types, size, details ? details->category.c_str() : nullptr, nullptr,
     picture, front ? page.side : 32, front ? 1 : 2, 0, number, row, count, caught,
-    (1u << PD_DEX_SECTIONS) - 1, static_cast<pd_dex_section>(section)};
+    ds_dex_sections(s.game), static_cast<pd_dex_section>(section)};
   pd_ui cardUi{};cardUi.pressedId=-1;cardUi.dexSection=static_cast<int>(section);
   const auto pane = pd_ui_dex_card(&cardUi, c, &card);
   if(hits)for(int i=0;i<cardUi.hitCount;++i){
     const auto& h=cardUi.hits[i];
-    if(h.id>=HIT_DEX_SECTION && h.id<HIT_DEX_SECTION+4)ds_touch_add(hits,h.x,h.y,h.w,h.h,DS_HIT_DEX_SECTION+(h.id-HIT_DEX_SECTION));
+    if(h.id>=HIT_DEX_PAGE && h.id<HIT_DEX_PAGE+PD_DEX_SECTIONS)ds_touch_add(hits,h.x,h.y,h.w,h.h,DS_HIT_DEX_SECTION+(h.id-HIT_DEX_PAGE)); // pd_ui_dex_card's own ids
     else if(h.id==HIT_DEX_PREV)ds_touch_add(hits,h.x,h.y,h.w,h.h,DS_HIT_DEX_PREV);
     else if(h.id==HIT_DEX_NEXT)ds_touch_add(hits,h.x,h.y,h.w,h.h,DS_HIT_DEX_NEXT);
     else if(h.id==HIT_BACK)ds_touch_add(hits,h.x,h.y,h.w,h.h,DS_HIT_DEX_BACK);
@@ -153,12 +179,15 @@ void ds_dex_entry(pd_canvas* c,const DsCompanion& s,int species,int number,const
       std::snprintf(row->requirement, sizeof row->requirement, "%s", req.c_str());
     }, int(evolutions.size())};
     pd_ui_dex_links(c, pane, &links, detailRow);
+    if(list)*list={pane.x,pane.y,pane.w,pane.h,33,pane.h/33,links.count};
   }else if(section==DsDexSection::Area){
     if(spots.empty())
       pd_text_wrap(c,tx+4,40,tw-8,15,3,"No ordinary wild encounters listed.",PD_MUTED,PD_MUTED_SHADOW);
     constexpr int rowH=46;
     const int visible=std::max(1,(h-54)/rowH);
-    const int first=std::clamp(detailRow-visible/2,0,std::max(0,int(spots.size())-visible));
+    const ds_list_area area{pane.x,pane.y,pane.w,pane.h,rowH,visible,int(spots.size())};
+    if(list)*list=area;
+    const int first=area.first(detailRow);
     const bool seasons=ds_unova(s.game);
     const unsigned all=seasons?15:7;
     const char* const times[]={"MORN","DAY","NIGHT"};
@@ -193,6 +222,8 @@ void ds_dex_entry(pd_canvas* c,const DsCompanion& s,int species,int number,const
     const pd_dex_moves_source source{&context, int(page.moves.size()), int(page.machines.size()),
       details != nullptr, details && details->hasMachines ? "TM / HM" : nullptr, ds_move_row};
     pd_ui_dex_moves(c, tx + 1, 39, tw - 2, h - 54, &source, detailRow);
+    const int rowH = pd_list_row(18);
+    if(list)*list={pane.x,pane.y,pane.w,pane.h,rowH,(h-54)/rowH,pd_ui_dex_machine_row(source.levels)+1+source.machines};
   }else{
     int stats[6];
     if (details) {

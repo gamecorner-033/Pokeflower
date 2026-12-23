@@ -69,6 +69,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -85,7 +87,8 @@ import com.pokedaisy.app.companion.data.PlayerMapTile
 import com.pokedaisy.app.companion.data.RegionMapModel
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.activeGame
-import com.pokedaisy.app.companion.data.activeRegionMap
+import com.pokedaisy.app.companion.data.areaMapFirst
+import com.pokedaisy.app.companion.data.regionMapAt
 import com.pokedaisy.app.companion.data.flySpotName
 import com.pokedaisy.app.companion.data.gameCase
 import com.pokedaisy.app.companion.data.isDsGame
@@ -93,6 +96,16 @@ import com.pokedaisy.app.companion.data.isGen5
 import com.pokedaisy.app.companion.data.isHgss
 import com.pokedaisy.app.companion.data.isPcGame
 import kotlin.math.floor
+
+/** The running game's region map for where the player stands ([regionMapAt]); null = none to show. Made again once
+ * RomRegionMap has landed a hack's own map (announced as new art), when a PC fan game's player changes region
+ * (PcTownMap.version), and from place to place only where it depends on the place ([areaMapFirst]). */
+@Composable
+internal fun rememberRegionMap(snapshot: SnapshotView): RegionMapModel? {
+    val section = snapshot.regionMapSectionId
+    val pcVersion = if (snapshot.game.isPcGame) com.pokedaisy.app.companion.data.PcTownMap.version else 0
+    return remember(snapshot.game, rememberArtGeneration(), pcVersion, section.takeIf { snapshot.game.areaMapFirst }) { regionMapAt(section) }
+}
 
 /**
  * The game's region map, stretched to the whole tab (cropped to the map
@@ -114,15 +127,14 @@ fun MapScreen(
     fly: com.pokedaisy.app.companion.FlyAction? = null,
     /** FLY's destinations open first - for screenshot tests, which can't tap. */
     initialFly: com.pokedaisy.app.companion.data.FlyTargets? = null,
+    /** Over the game (the HUD's MAP), VIEW MODERN: the way out, an arrow in the map's own bar ([mapHasBar]). */
+    onClose: (() -> Unit)? = null,
 ) {
-    val gen = rememberArtGeneration()
-    // RomRegionMap lands a hack's own map in the background and announces it as new art.
-    // A PC fan game's map follows the region its player is in (PcTownMap.version).
-    val model = remember(snapshot.game, gen, com.pokedaisy.app.companion.data.PcTownMap.version) { activeRegionMap() }
+    val model = rememberRegionMap(snapshot)
     // A town, a route, a cave or a building (AreaMap.kt): the map SETTINGS > MAP OPENS ON picks first (under AUTO a
     // small indoor room with an item still on it opens on its AREA map), the other a button away.
     val area = rememberPlayerArea(snapshot)
-    val showArea = rememberShowsArea(area, snapshot)
+    val showArea = rememberShowsArea(area, snapshot, hasRegionMap = model != null)
     // Another place's AREA map, opened from its card (its name with it); REGION MAP / BACK come back.
     var placeArea by remember(model) { mutableStateOf<Pair<String, com.pokedaisy.app.companion.data.AreaMap.Area>?>(null) }
     // The places that have a map of their own (a GBA game's map table, read once per ROM), and each picked one's AREA map
@@ -135,9 +147,9 @@ fun MapScreen(
     val other = placeArea
     CompanionBackHandler(enabled = other != null) { placeArea = null }
     if (other != null) {
-        AreaMapPane(other.second, snapshot, onRegion = { placeArea = null }, modifier = modifier, title = other.first)
+        AreaMapPane(other.second, snapshot, onRegion = { placeArea = null }, modifier = modifier, title = other.first, onClose = onClose)
     } else if (area != null && showArea) {
-        AreaMapPane(area, snapshot, onRegion = { AreaMapChoice.showRegion(area) }, modifier = modifier)
+        AreaMapPane(area, snapshot, onRegion = if (model == null) null else ({ AreaMapChoice.showRegion(area) }), modifier = modifier, onClose = onClose)
     } else Box(modifier = modifier.fillMaxSize()) {
         val playerRegion = model?.sections?.get(snapshot.regionMapSectionId)?.region?.takeIf { it in model.images.indices }
         var selection by remember(model) { mutableStateOf<MapSelection?>(null) }
@@ -347,6 +359,7 @@ fun MapScreen(
                       dungeon = dungeon?.let(::gameCase),
                       m = m,
                       modifier = Modifier.fillMaxWidth().padding(bottom = m.u * 4),
+                      onClose = onClose,
                   ) { buttons(MapButtonsPlace.TITLE_BAR) }
               }
               BoxWithConstraints(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
@@ -492,7 +505,8 @@ internal enum class MapLabelStyle(val width: Int, val height: Int) {
         // Wishes of Tomorrow's JOKAIM map keeps Emerald's Brendan / May heads (by gender, checked headless).
         // Team Rocket Edition 2026's player is a Rocket recruit of the player's choosing: no head of ours fits either.
         // Monomyth's ATHANTO MAP has one head of its own for either gender.
-        EMERALD -> if (game == GameKind.DREAMSTONE || game == GameKind.TEAM_ROCKET) null
+        // Fire of Sky's and Wild Indigo's heroes are their own.
+        EMERALD -> if (game == GameKind.DREAMSTONE || game == GameKind.TEAM_ROCKET || game == GameKind.FIRE_OF_SKY || game == GameKind.WILD_INDIGO) null
             else if (game == GameKind.MONOMYTH) "player_monomyth"
             else if (com.pokedaisy.app.companion.data.runningRechargedEmerald) { if (gender == 1) "player_may_re" else "player_brendan_re" }
             else if (gender == 1) "player_may" else if (game == GameKind.MARIOMON) "player_mario" else "player_brendan"
@@ -520,7 +534,7 @@ internal enum class MapLabelStyle(val width: Int, val height: Int) {
         private val EMERALD_FAMILY = setOf(
             GameKind.EMERALD, GameKind.EMERALD_SEAGLASS, GameKind.TMT2, GameKind.ROWE,
             GameKind.EMERALD_ROGUE, GameKind.HEART_AND_SOUL, GameKind.LAZARUS, GameKind.SOULGOLD,
-            GameKind.GLAZED, GameKind.IMPERIUM, GameKind.MARIOMON, GameKind.WISHES,
+            GameKind.GLAZED, GameKind.IMPERIUM, GameKind.MARIOMON, GameKind.WISHES, GameKind.LIGHT_AND_SHADOW,
             // Dreamstone Mysteries' TOWN MAP: its place name in a framed window bottom right, like Emerald's.
             GameKind.DREAMSTONE,
             // Team Rocket Edition: Emerald's region_map.c screen (its 2026 rebuild's seven maps).
@@ -529,6 +543,8 @@ internal enum class MapLabelStyle(val width: Int, val height: Int) {
             GameKind.MONOMYTH,
             // Emerald Ex's Hoenn (Emerald's region_map.c, its own tilemap).
             GameKind.EMERALD_EX,
+            // Fire of Sky's and Wild Indigo's PokeNav is Emerald's too (and no hero of ours fits: ownHeadAsset).
+            GameKind.FIRE_OF_SKY, GameKind.WILD_INDIGO,
         )
 
         fun of(game: GameKind?) = when (game) {
@@ -675,7 +691,8 @@ private fun RegionMap(
             .drawWithContent {
                 drawContent()
                 val px = (MAP_FRAME / 5).toPx().coerceAtLeast(1f)
-                drawLayeredFrame(
+                if (cutBoxes) drawCutLine(boxCut(gbaPixelPx()), cutLineWidth(gbaPixelPx()), cutLine)
+                else drawLayeredFrame(
                     // The list window's inner white band; dark mode's title window slate.
                     listOf(OptionColors.frameDark to 2 * px, OptionColors.frameLight to px, (if (OptionColors.dark) OptionColors.titleFill else Color.White) to 2 * px),
                     radius = 12.dp.toPx(),
@@ -1044,12 +1061,13 @@ private fun PlacesList(
                                 modifier = Modifier.padding(start = m.u * 8, top = m.u * 8, bottom = m.u * 2),
                             )
                         }
-                        items(ids, key = { it }) { id ->
+                        items(ids.size, key = { ids[it] }) { i ->
+                            val id = ids[i]
                             val s = model.sections.getValue(id)
                             OptionLine(
                                 // Only places off the first map say which one (FireRed's Sevii Islands).
                                 gameCase(placeText(s.name)), if (s.region > 0) regionName(model.images, s.region) else null,
-                                selected = false, m, labelWeight = 0.62f, divider = true,
+                                selected = false, m, labelWeight = 0.62f, divider = true, stripe = i % 2 == 1,
                             ) { onPick(id) }
                         }
                     }
@@ -1074,13 +1092,16 @@ private fun FlyList(model: RegionMapModel?, targets: com.pokedaisy.app.companion
                 if (targets.destinations.isEmpty()) {
                     GbaText(tr("No town to fly to yet."), OptionColors.label, OptionColors.labelShadow, m, modifier = Modifier.padding(m.u * 8))
                 } else LazyColumn(Modifier.fillMaxSize()) {
-                    items(targets.destinations, key = { it }) { mapsec ->
+                    items(targets.destinations.size, key = { targets.destinations[it] }) { i ->
+                        val mapsec = targets.destinations[i]
                         // A DS game's destinations are its fly spots (spawn ids), named by their town.
                         val ds = if (activeGame.isDsGame) com.pokedaisy.app.companion.data.gen4ConfigFor(activeGame)?.flySpotName(mapsec) else null
-                        val s = if (ds != null) null else model?.sections?.get(mapsec)
+                        // A town's second landing spot (Ever Grande's POKéMON LEAGUE) goes by the game's own name for it.
+                        val part = if (ds != null) null else targets.partNames[mapsec]
+                        val s = if (ds != null) null else model?.sections?.get(com.pokedaisy.app.companion.data.flyMapsecOf(mapsec))
                         OptionLine(
-                            gameCase(placeText(ds ?: s?.name ?: "#$mapsec")), s?.takeIf { it.region > 0 && model != null }?.let { regionName(model!!.images, it.region) },
-                            selected = false, m, labelWeight = 0.62f, divider = true,
+                            gameCase(placeText(ds ?: part ?: s?.name ?: "#$mapsec")), s?.takeIf { it.region > 0 && model != null }?.let { regionName(model!!.images, it.region) },
+                            selected = false, m, labelWeight = 0.62f, divider = true, stripe = i % 2 == 1,
                         ) { onPick(mapsec) }
                     }
                 }
@@ -1351,7 +1372,8 @@ private fun PokegearMapView(
                 .drawWithContent {
                     drawContent()
                     val px = (MAP_FRAME / 5).toPx().coerceAtLeast(1f)
-                    drawLayeredFrame(
+                    if (cutBoxes) drawCutLine(boxCut(gbaPixelPx()), cutLineWidth(gbaPixelPx()), cutLine)
+                    else drawLayeredFrame(
                         listOf(OptionColors.frameDark to 2 * px, OptionColors.frameLight to px, (if (OptionColors.dark) OptionColors.titleFill else Color.White) to 2 * px),
                         radius = 12.dp.toPx(),
                     )
@@ -1449,17 +1471,30 @@ private fun PokegearMapView(
 /** How much nearer the map is zoomed in (ZOOM / X). */
 private fun zoomFactor(zoomed: Boolean) = if (zoomed) 2f else 1f
 
+/** Whether [MapScreen] draws a bar of its own with the place's name over this game's map, so that a window round it needs
+ * no title: VIEW MODERN, but the Pokégear's map (HeartGold / SoulSilver) and a game with no map picture. */
+@Composable
+internal fun mapHasBar(snapshot: SnapshotView, hasPicture: Boolean): Boolean = modernView && hasPicture && !snapshot.game.isHgss
+
 /** VIEW MODERN's bar over the map: the place's name (a dungeon's on a line under it) and the map's buttons right of it.
  * The buttons drop to a line of their own, right-aligned, when they don't fit beside the name (FireRed's region, PLACES,
  * FLY, TAKE OFF and ME beside a long name ran out of room in a title window, which keeps its title whole). */
 @Composable
-private fun MapTitleBar(name: String, dungeon: String?, m: GbaTextMetrics, modifier: Modifier, buttons: @Composable () -> Unit) {
+private fun MapTitleBar(name: String, dungeon: String?, m: GbaTextMetrics, modifier: Modifier, onClose: (() -> Unit)? = null, buttons: @Composable () -> Unit) {
     val u = m.u
+    if (onClose != null) CompanionBackHandler(onBack = onClose)
     Layout(
         content = {
-            Column {
-                GbaText(name, OptionColors.headerText, OptionColors.headerShadow, m, maxLines = 1)
-                if (dungeon != null) GbaText(dungeon, OptionColors.headerText, OptionColors.headerShadow, m, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onClose != null) Box(Modifier.focusProperties { canFocus = false }.soundClickable(onClick = onClose).padding(end = u * 6)) {
+                    Box(Modifier.size(m.lineHeight).semantics { contentDescription = tr("Back") }, contentAlignment = Alignment.Center) {
+                        ShadowedPixelIcon(PixelIcons.arrowBack, OptionColors.headerText, OptionColors.headerShadow, m, cell = with(LocalDensity.current) { m.fontPixel.toDp() })
+                    }
+                }
+                Column {
+                    GbaText(name, OptionColors.headerText, OptionColors.headerShadow, m, maxLines = 1)
+                    if (dungeon != null) GbaText(dungeon, OptionColors.headerText, OptionColors.headerShadow, m, maxLines = 1)
+                }
             }
             Box { buttons() }
         },

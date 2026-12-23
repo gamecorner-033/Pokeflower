@@ -86,6 +86,7 @@ import com.pokedaisy.app.companion.NewFeatures
 import com.pokedaisy.app.companion.data.GuideRomSource
 import com.pokedaisy.app.companion.data.wildSetOf
 import com.pokedaisy.app.companion.data.otherTimeSetOf
+import com.pokedaisy.app.companion.data.otherTimeIsNight
 import com.pokedaisy.app.companion.data.ItemUseOutcome
 import com.pokedaisy.app.companion.data.ItemUseResult
 import com.pokedaisy.app.companion.data.ItemView
@@ -104,7 +105,6 @@ import com.pokedaisy.app.companion.data.PokedexState
 import com.pokedaisy.app.companion.data.SlotVerdict
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.activeGame
-import com.pokedaisy.app.companion.data.activeRegionMap
 import com.pokedaisy.app.companion.data.gameCase
 import com.pokedaisy.app.companion.data.speciesName
 import com.pokedaisy.app.companion.data.spriteAsset
@@ -183,7 +183,8 @@ internal fun rememberWildHere(snapshot: SnapshotView): List<HudWild>? {
     val clock = remember(world, snapshot.progress) { world?.clockNote(snapshot.progress) }
     return when {
         live != null -> remember(read, other, snapshot.pokedex) {
-            hudWild(read, snapshot.pokedex, other = other.takeIf { otherSet != null }, otherIsNight = wildSet != 1)
+            hudWild(read, snapshot.pokedex, other = other.takeIf { otherSet != null },
+                otherIsNight = live.otherTimeIsNight(snapshot.mapGroup, snapshot.mapNum, snapshot.progress))
         }
         world != null -> remember(worldHere, clock, snapshot.pokedex) { hudWild(worldHere, snapshot.pokedex, clock = clock) }
         else -> null
@@ -196,7 +197,7 @@ fun hudWild(enc: MapEncounters?, dex: PokedexState?, other: MapEncounters? = nul
     if (enc == null) return emptyList()
     fun national(species: Int) = dex?.let { PokedexSource.nationalOf(it.tables, species) } ?: 0
     fun methods(e: MapEncounters) = listOf(
-        tk("GRASS / CAVE") to e.grass, tk("SAND") to e.sand, tk("SURFING") to e.water, tk("DIVING") to e.dive, tk("ROCK SMASH") to e.rockSmash,
+        tk("GRASS / CAVE") to e.grass, tk("SAND") to e.sand, tk("SURFING") to e.water, tk("DIVING") to e.dive, tk(e.rockSmashHeading) to e.rockSmash,
         tk("OLD ROD") to e.oldRod, tk("GOOD ROD") to e.goodRod, tk("SUPER ROD") to e.superRod,
     )
     fun rows(method: String, slots: List<com.pokedaisy.app.companion.data.EncounterSlot>, clock: String? = null) =
@@ -644,6 +645,8 @@ fun FieldHud(
     /** The touch controls' buttons (px, this box's): CORNERS' party, minimap and balls / buttons each move off them, the
      * least way that's clear, and stay in their corners where nothing's there (GitHub #493). */
     avoid: List<Rect> = emptyList(),
+    /** EXPAND's ZOOM step (1 = 1x): where the game's own gauge is, if it has one ([fieldGaugeRect]). */
+    zoom: Float = 1f,
     wild: List<HudWild>? = null,
     initialPanel: FieldHudPanel? = null,
     /** Bumped to close whatever panel is open (the QUICK MENU opening over it). */
@@ -802,7 +805,8 @@ fun FieldHud(
                             ) {
                                 // The buttons in the layout's own space: from the padded box's corner, before the scale.
                                 val oy = inT + padT
-                                val obstacles = avoid.map { Rect((it.left - inL) / scale, (it.top - oy) / scale, (it.right - inL) / scale, (it.bottom - oy) / scale) }
+                                val inTheWay = avoid + listOfNotNull(fieldGaugeRect(snapshot.game, boxW, boxH, frame, zoom))
+                                val obstacles = inTheWay.map { Rect((it.left - inL) / scale, (it.top - oy) / scale, (it.right - inL) / scale, (it.bottom - oy) / scale) }
                                 Box(Modifier.fillMaxSize().hudScale(scale)) {
                                     when (style.layout) {
                                         // (WINGS whose wings have no room between the touch controls' rows: CORNERS, clear of them.)
@@ -849,7 +853,7 @@ fun FieldHud(
                 FieldHudPanel.MAP -> HudMapPanel(snapshot, m, fly, close)
                 FieldHudPanel.BAG -> HudBagPanel(snapshot, m, itemUse, dock, top, inset, bagPocket, close)
                 FieldHudPanel.WILD -> HudWildPanel(snapshot, wildHere.orEmpty(), m, dock, top, inset, wildKept, { wildKept = !wildKept }, onOpenDex) { wildKept = false; close() }
-                FieldHudPanel.SUMMARY -> HudSummaryPanel(snapshot, summary, { summary = it }, m, itemUse, close)
+                FieldHudPanel.SUMMARY -> HudSummaryPanel(snapshot, summary, { summary = it }, m, itemUse, close, onOpenDex)
                 null -> Unit
             }
         }
@@ -1519,7 +1523,7 @@ internal fun HudMonIcon(mon: MonView, size: Dp, u: Dp, tag: Boolean = true, pict
             }
         }
         // NUZLOCKE: out of the run, healed or not - a small gravestone in its bottom-right corner.
-        if (com.pokedaisy.app.companion.Nuzlocke.isDead(mon.personality)) {
+        if (com.pokedaisy.app.companion.Nuzlocke.isDead(mon.personality, mon.species)) {
             PixelArt(TabIcons.grave.bitmap, TabIcons.grave.palette, Modifier.align(Alignment.BottomEnd).size(size * 0.45f))
         }
     }
@@ -1542,7 +1546,7 @@ internal fun HudStatusChip(status: String, u: Dp, m: GbaTextMetrics, /** Its box
                 drawPixelRoundRect(color, Offset(px, 4 * px), Size(size.width - 2 * px, h - 2 * px), radius = px, step = px)
             }.padding(horizontal = u * 4),
             contentAlignment = Alignment.Center,
-        ) { GbaText(status, Color.White, androidx.compose.ui.graphics.lerp(color, Color.Black, 0.5f), m) }
+        ) { GbaText(com.pokedaisy.app.companion.i18n.statusTag(status), Color.White, androidx.compose.ui.graphics.lerp(color, Color.Black, 0.5f), m) }
         return
     }
     Box(
@@ -1552,7 +1556,7 @@ internal fun HudStatusChip(status: String, u: Dp, m: GbaTextMetrics, /** Its box
             .background(color, PixelRoundedShape(u))
             .padding(horizontal = u * 3),
         contentAlignment = Alignment.Center,
-    ) { GbaText(status, Color.White, androidx.compose.ui.graphics.lerp(color, Color.Black, 0.5f), m) }
+    ) { GbaText(com.pokedaisy.app.companion.i18n.statusTag(status), Color.White, androidx.compose.ui.graphics.lerp(color, Color.Black, 0.5f), m) }
 }
 
 /** The party menu's HP bar in the running game's colours, without the "HP" label. */
@@ -1850,10 +1854,7 @@ internal class MiniMap(
 
 @Composable
 internal fun rememberMiniMap(snapshot: SnapshotView): MiniMap {
-    val gen = rememberArtGeneration()
-    // A PC fan game's Town Map follows the region its player is in (PcTownMap.version).
-    val pcVersion = if (snapshot.game.isPcGame) com.pokedaisy.app.companion.data.PcTownMap.version else 0
-    val model = remember(snapshot.game, gen, pcVersion) { activeRegionMap() }
+    val model = rememberRegionMap(snapshot)
     val region = model?.sections?.get(snapshot.regionMapSectionId)?.region?.takeIf { it in model.images.indices }
     val bitmap = regionMapBitmap(region?.let { model.images[it] })
     val labelStyle = MapLabelStyle.of(snapshot.game)
@@ -1865,7 +1866,7 @@ internal fun rememberMiniMap(snapshot: SnapshotView): MiniMap {
     )
     // In a town, a route, a cave or a building with its own map (AreaMapView.kt), that map unless the player chose the region's.
     val near = rememberPlayerArea(snapshot)
-    val area = if (rememberShowsArea(near, snapshot)) near else null
+    val area = if (rememberShowsArea(near, snapshot, hasRegionMap = model != null)) near else null
     return MiniMap(model, bitmap, head, labelStyle.cursorColor, black, area)
 }
 
@@ -2057,8 +2058,7 @@ private fun HudMapPanel(snapshot: SnapshotView, m: GbaTextMetrics, fly: FlyActio
     val u = m.u
     val titleM = rememberGbaTextMetrics()
     // The map's own shape (its screen without the border), so the title above it lines up with it.
-    val gen = rememberArtGeneration()
-    val model = remember(snapshot.game, gen) { activeRegionMap() }
+    val model = rememberRegionMap(snapshot)
     val region = model?.sections?.get(snapshot.regionMapSectionId)?.region?.takeIf { it in model.images.indices } ?: 0
     val bitmap = regionMapBitmap(model?.images?.getOrNull(region))
     val aspect = remember(bitmap) { bitmap?.let { regionMapContentBounds(it) }?.let { it.width.toFloat() / it.height } ?: 1.5f }
@@ -2066,15 +2066,22 @@ private fun HudMapPanel(snapshot: SnapshotView, m: GbaTextMetrics, fly: FlyActio
     HudPanelScrim(onClose, Alignment.Center) { window ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(u * 10), contentAlignment = Alignment.Center) {
             val gap = u * 3
+            // VIEW MODERN's map has a bar of its own with the place, PLACES and FLY: that one gets the way out, and no title
+            // goes over it (two bars alike, the place's name in both: the user's report).
+            val bar = mapHasBar(snapshot, bitmap != null)
             // The title's height: a line and its 6u padding each way. Title and map no taller than the companion window.
-            val mapH = minOf(maxHeight, OVERLAY_MAX_HEIGHT_DP.dp) - titleM.lineHeight - titleM.u * 12 - gap
+            val titleH = titleM.lineHeight + titleM.u * 12 + if (bar) titleM.u * 8 else 0.dp   // (its buttons are taller than a line)
+            val mapH = minOf(maxHeight, OVERLAY_MAX_HEIGHT_DP.dp) - titleH - gap
             // The map at its own shape, never stretched: as tall as there's room for, or as wide.
             val mapW = minOf(maxWidth, mapH * aspect)
             Column(Modifier.width(mapW).then(window), verticalArrangement = Arrangement.spacedBy(gap)) {
-                if (glass) GlassTitle(tk("MAP"), gameCase(placeText(snapshot.location.mapSecName)), titleM, onClose)
+                if (bar) Unit
+                else if (glass) GlassTitle(tk("MAP"), gameCase(placeText(snapshot.location.mapSecName)), titleM, onClose)
                 else OptionTitleWindow(tk("MAP"), titleM, trailing = gameCase(placeText(snapshot.location.mapSecName)), onBack = onClose)
                 // MapScreen draws its own frame: no window around it.
-                Box(Modifier.width(mapW).height(mapW / aspect)) { MapScreen(snapshot, fly = fly) }
+                Box(Modifier.width(mapW).height(mapW / aspect + if (bar) titleH else 0.dp)) {
+                    MapScreen(snapshot, fly = fly, onClose = onClose.takeIf { bar })
+                }
             }
         }
     }
@@ -2084,6 +2091,7 @@ private fun HudMapPanel(snapshot: SnapshotView, m: GbaTextMetrics, fly: FlyActio
 @Composable
 internal fun HudSummaryPanel(
     snapshot: SnapshotView, index: Int, onIndex: (Int) -> Unit, m: GbaTextMetrics, itemUse: ItemUse?, onClose: () -> Unit,
+    onOpenDex: ((Int, Int) -> Boolean)? = null,
 ) {
     val u = m.u
     val learn = snapshot.pokedex?.tables
@@ -2094,6 +2102,15 @@ internal fun HudSummaryPanel(
         FieldHudLook.GLASS -> HudGlassLook
         FieldHudLook.WHITE_GLASS -> HudWhiteGlassLook
         FieldHudLook.WINDOW, FieldHudLook.GAME -> HudWindowLook
+    }
+    val boxes = snapshot.pcBoxes
+    val dexTables = snapshot.pokedex?.tables
+    // DEPOSIT's box pick, the move playing and a refusal's notice: the BOXES tab's pieces, the HUD's own state.
+    val boxesUi = remember { BoxesUiState() }
+    var moved by remember { mutableStateOf(false) }
+    LaunchedEffect(boxesUi.swapAnim) {
+        if (boxesUi.swapAnim != null) moved = true
+        else if (moved) onClose()
     }
     HudPanelScrim(onClose, Alignment.Center) { window ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(u * 10), contentAlignment = Alignment.Center) {
@@ -2108,13 +2125,44 @@ internal fun HudSummaryPanel(
             val buttons = if (learn != null || itemUse != null || snapshot.party.getOrNull(index)?.stats != null) SummaryButtonSize + 8.dp else 0.dp
             Box(Modifier.width(minOf(maxWidth, h * 1.15f)).height(minOf(h, moveRow * 4 + sm.u * 24 + buttons)).then(window)) {
                 CompositionLocalProvider(LocalOptionLook provides look) {
-                    MonDetailScreen(
-                        snapshot.party, index.coerceIn(0, (snapshot.party.size - 1).coerceAtLeast(0)),
+                    val shown = index.coerceIn(0, (snapshot.party.size - 1).coerceAtLeast(0))
+                    // The move plays where the summary was (its Pokémon has left the party), then the panel closes.
+                    val anim = boxesUi.swapAnim
+                    if (anim != null) BoxSwapAnimation(anim, snapshot.pokedex?.tables, onDone = { boxesUi.swapAnim = null })
+                    else MonDetailScreen(
+                        snapshot.party, shown,
                         onIndexChange = onIndex, onBack = onClose, learn = learn, itemUse = itemUse,
                         dexTables = snapshot.pokedex?.tables,
+                        // The PARTY tab's DEX: its entry in the companion, the panel closed where that covers the game.
+                        onOpenDex = dexTables?.takeIf { onOpenDex != null }?.let { tables -> { i ->
+                            snapshot.party.getOrNull(i)?.takeIf { !it.isEgg }?.let { mon ->
+                                val national = PokedexSource.nationalOf(tables, mon.species)
+                                if (national > 0 && onOpenDex!!(national, mon.species)) onClose()
+                            }
+                        } },
+                        partyBadge = itemUse?.partyBadge,
+                        // The PARTY tab's DEPOSIT, where the PC's moves work and the boxes are read: pick a box.
+                        onDeposit = if (boxes != null && itemUse?.canSwapBox() == true) ({ boxesUi.depositing = shown }) else null,
                     )
                 }
             }
+            val depositSlot = boxesUi.depositing
+            val depositMon = depositSlot?.let { snapshot.party.getOrNull(it) }
+            if (boxes != null && itemUse != null && depositSlot != null && depositMon != null) {
+                val deposit = { box: Int ->
+                    boxesUi.depositing = null
+                    val boxName = boxes.boxes[box].name
+                    itemUse.depositToBox(depositSlot, depositMon.personality, box) { r ->
+                        boxesUi.moved(r, "DEPOSIT", boxDepositMessage(r, depositMon, boxName)) {
+                            BoxSwapAnim(null, depositMon, boxName, boxDepositMessage(r, depositMon, boxName))
+                        }
+                    }
+                }
+                // A game whose moves reach only the current box (Crystal) deposits there: no pick.
+                if (itemUse.boxMovesCurrentOnly()) LaunchedEffect(depositSlot) { deposit(boxes.currentBox) }
+                else BoxDepositPicker(boxes, depositMon, onPick = deposit, onDismiss = { boxesUi.depositing = null })
+            }
+            BoxSwapNotice(boxesUi)
         }
     }
 }

@@ -36,6 +36,7 @@ internal val trCompanionInfo: Map<String, Tr> = mapOf(
     "OLD ROD" to Tr(ja = "ボロのつりざお", fr = "CANNE", de = "ANGEL", it = "AMO VECCHIO", es = "CAÑA VIEJA", br = "VARA VELHA", pt = "VARA VELHA", ko = "낡은낚싯대", zh = "旧钓竿"),
     "GOOD ROD" to Tr(ja = "いいつりざお", fr = "SUPER CANNE", de = "PROFIANGEL", it = "AMO BUONO", es = "CAÑA BUENA", br = "VARA BOA", pt = "VARA BOA", ko = "좋은낚싯대", zh = "好钓竿"),
     "SUPER ROD" to Tr(ja = "すごいつりざお", fr = "MÉGA CANNE", de = "SUPERANGEL", it = "SUPERAMO", es = "SUPERCAÑA", br = "SUPERVARA", pt = "SUPERVARA", ko = "대단한낚싯대", zh = "厉害钓竿"),
+    "HEADBUTT / ROCK SMASH" to Tr(ja = "ずつき / いわくだき", fr = "COUP D'BOULE / ÉCLATE-ROC", de = "KOPFNUSS / ZERTRÜMMERER", it = "BOTTINTESTA / SPACCAROCCIA", es = "GOLPE CABEZA / GOLPE ROCA", br = "CABEÇADA / QUEBRA-PEDRA", pt = "CABEÇADA / QUEBRA-PEDRA", ko = "박치기 / 바위깨기", zh = "头锤 / 碎岩"),
     "HEADBUTT" to Tr(ja = "ずつき", fr = "COUP D'BOULE", de = "KOPFNUSS", it = "BOTTINTESTA", es = "GOLPE CABEZA", br = "CABEÇADA", pt = "CABEÇADA", ko = "박치기", zh = "头锤"),
     "HEADBUTT (RARE TREES)" to Tr(ja = "ずつき (めずらしい き)", fr = "COUP D'BOULE (ARBRES RARES)", de = "KOPFNUSS (SELTENE BÄUME)", it = "BOTTINTESTA (ALBERI RARI)", es = "GOLPE CABEZA (ÁRBOLES RAROS)", br = "CABEÇADA (ÁRVORES RARAS)", pt = "CABEÇADA (ÁRVORES RARAS)", ko = "박치기 (희귀한 나무)", zh = "头锤（摇晃的树）"),
     "YELLOW FLOWERS" to Tr(ja = "きいろい はなばたけ", fr = "FLEURS JAUNES", de = "GELBE BLUMEN", it = "FIORI GIALLI", es = "FLORES AMARILLAS", br = "FLORES AMARELAS", pt = "FLORES AMARELAS", ko = "노란 꽃밭", zh = "黄色花丛"),
