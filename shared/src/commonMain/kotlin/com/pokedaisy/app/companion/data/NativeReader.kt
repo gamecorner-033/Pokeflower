@@ -99,6 +99,9 @@ data class NativeConfig(
     // a single battle for MOVE_TARGET_USER_OR_SELECTED moves) - without this,
     // such a move's touch-selected confirm silently stalls one screen short.
     val handleInputChooseTarget: Long = 0,
+    // A double battle's target cursor (gMultiUsePlayerCursor) where the target handler's code doesn't show it plainly (gcc's
+    // builds: CFRU's handler keeps it in a register); 0 = found from the handler's own loads ([TargetCursor.find]).
+    val targetCursor: Long = 0,
     // gActionSelectionCursor / gMoveSelectionCursor (a cell per battler): touch picks go straight to
     // their cell from these (BattleInputController.cursorAddrs). 0 = unknown, the picks walk there blind.
     // Only on configs checked headless (and zeroed on the ones copying them whose RAM differs).

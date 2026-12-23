@@ -1370,6 +1370,18 @@ class TelemetrySampler {
                 ?.takeIf { ramVerified && beMatch == null && it.actionCursor != 0L && it.moveCursor != 0L }
                 ?.let { it.actionCursor to it.moveCursor }
 
+    /** What a double battle's buttons need ([Gen3Doubles]: the target screen's handler, its engine's rule and, where its code
+     * doesn't show it, the target cursor), where [knownCursorAddrs] are known: retail carts ([retailRom], every language,
+     * randomized ones too) on the original games' rule, and the hacks proven headless on their own engines' rules
+     * ([gen3DoublesRuleFor]); any other hack's engine may light other boxes, unchecked. */
+    val knownDoubles: Gen3Doubles?
+        get() {
+            if (knownCursorAddrs == null) return null
+            val cfg = nativeCfg?.takeIf { it.handleInputChooseTarget != 0L } ?: return null
+            val rule = if (retailRom) Gen3TargetRule.RETAIL else gen3DoublesRuleFor(cfg) ?: return null
+            return Gen3Doubles(cfg.handleInputChooseTarget, rule, cfg.targetCursor)
+        }
+
     /** The game kit the running game is read with ([useKit]), or null. */
     val readsKit: com.pokedaisy.app.companion.kits.GameKit?
         get() = kitInUse

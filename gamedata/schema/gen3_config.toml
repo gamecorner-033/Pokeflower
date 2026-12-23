@@ -254,6 +254,13 @@ kotlin = 'Long'
 type = 'long'
 default = 0
 
+# A double battle's target cursor (gMultiUsePlayerCursor) where the target handler's code doesn't show it plainly (gcc's
+# builds); 0 = found from the handler's own loads (TargetCursor.find).
+[field.targetCursor]
+kotlin = 'Long'
+type = 'long'
+default = 0
+
 # gActionSelectionCursor / gMoveSelectionCursor (a cell per battler): touch picks go straight to
 # their cell from these (BattleInputController.cursorAddrs). 0 = unknown, the picks walk there blind.
 # Only on configs checked headless (and zeroed on the ones copying them whose RAM differs).

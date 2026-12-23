@@ -714,6 +714,34 @@ class BattleInputControllerTest {
         assertEquals(listOf("RIGHT", "DOWN", "A"), game.presses)
     }
 
+    @Test fun aMoveTappedOnTheSecondPokemonsActionMenuOpensFightThenPicksIt() {
+        // A double battle's right-hand Pokémon (battler 2): the busy poll between FIGHT and the move grid reads battler 0,
+        // which must not drop the move it's carrying (the move took a second tap).
+        game.actionCursor[2] = 0
+        game.moveCursor[2] = 0
+        fast.onState(2, BATTLE_INPUT_ACTION_SELECT)
+        fast.selectMove(3)
+        runFast(120, game.actionCursor, battler = 2) { if (it == "A") fast.onState(0, BATTLE_INPUT_BUSY) }
+        assertEquals(listOf("A"), game.presses)
+        game.presses.clear()
+        fast.onState(2, BATTLE_INPUT_MOVE_SELECT)
+        runFast(120, game.moveCursor, battler = 2) { if (it == "A") fast.onState(0, BATTLE_INPUT_BUSY) }
+        assertEquals(listOf("RIGHT", "DOWN", "A"), game.presses)
+    }
+
+    @Test fun aMoveCarriedForOnePokemonIsDroppedWhenTheOtherComesUp() {
+        game.actionCursor[0] = 0
+        fast.onState(0, BATTLE_INPUT_ACTION_SELECT)
+        fast.selectMove(1)
+        runFast(120, game.actionCursor) { if (it == "A") fast.onState(0, BATTLE_INPUT_BUSY) }
+        game.presses.clear()
+        // The partner's menu came up instead of the move grid: nothing is pressed into it.
+        fast.onState(2, BATTLE_INPUT_ACTION_SELECT)
+        fast.onState(2, BATTLE_INPUT_MOVE_SELECT)
+        runFast(120, game.moveCursor, battler = 2)
+        assertEquals(emptyList<String>(), game.presses)
+    }
+
     @Test fun runClosesTheMessageOnlyAfterItsPick() {
         game.actionCursor[0] = 0
         fast.onState(0, BATTLE_INPUT_ACTION_SELECT)

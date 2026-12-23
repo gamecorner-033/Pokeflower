@@ -866,7 +866,7 @@ internal fun MoveCard(
                     TypeBadge(mv.type, fontSize = if (modernButtons) 12.sp else 16.sp * k, grow = tagK)
                     if (damage != null) FittedText(damageWords(damage), text, tight, maxSize = (22 * k).toInt(), minSize = (12 * k).toInt(), modifier = Modifier.weight(1f, fill = false))
                     else Text(tr("PWR {0}", powerLabel(mv.power)), color = muted, fontSize = 22.sp * k, style = tight, maxLines = 1)
-                    if (showHints) mv.vs.forEach { v -> MultiplierChip(v.label, v.pct, fontSize = 16.sp * k) }
+                    if (showHints) mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp * k) }
                 }
             } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
             // A card shorter than its text was sized for (BATTLE COACH's strip over the moves) steps the text down with it:
@@ -886,7 +886,7 @@ internal fun MoveCard(
                     // BATTLE COACH: how the turn ends with this move.
                     if (outcome != null) { OutcomeTag(outcome); Spacer(Modifier.width(4.dp)) }
                     if (showHints) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        mv.vs.forEach { v -> MultiplierChip(v.label, v.pct, fontSize = 16.sp * k) }
+                        mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp * k) }
                     }
                 }
                 Row(Modifier.fillMaxWidth().weight(1f - upper).padding(top = band), verticalAlignment = Alignment.CenterVertically) {
@@ -1294,3 +1294,15 @@ internal val InfoPurple = Color(0xFF9068D0)
 internal val InfoPurpleDark = Color(0xFF5C3C98)
 internal val SuggestGold = Color(0xFFE8B830)
 internal val SuggestGoldDark = Color(0xFFA87C10)
+
+/** A move card's multiplier: in a double battle with the foe's name's first letters, so each chip says whose it is. */
+internal fun vsChipLabel(v: com.pokedaisy.app.companion.data.MoveVsFoe, foes: Int): String =
+    if (foes > 1) "${v.vsName.take(4)} ${v.label}" else v.label
+
+/** A verdict in plain words, as INFO's one-foe pill says it (SUPER 2x, RESISTED ½x, ...). */
+internal fun verdictWords(pct: Int, label: String): String = when {
+    pct == 0 -> tr("IMMUNE {0}", label)
+    pct > 100 -> tr("SUPER {0}", label)
+    pct < 100 -> tr("RESISTED {0}", label)
+    else -> tr("NEUTRAL {0}", label)
+}

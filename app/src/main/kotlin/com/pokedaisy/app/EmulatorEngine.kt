@@ -481,6 +481,15 @@ class EmulatorEngine(
     /** The running DS game's target screen is mapped ([NdsBattleTaps.Layout.targets]). */
     val dsTargetsMapped: Boolean get() = ndsTaps.layout.targets != null
 
+    /** A GBA double battle's buttons work ([GameBattleInput.doubles]: the game's target cursor found). */
+    val gbaDoubles: Boolean get() = !nds && battle.doubles
+
+    /** A GBA double battle's target screen while it's up ([GameBattleInput.targetScreen]), else null. */
+    val gbaTargetScreen: com.pokedaisy.app.companion.data.TargetScreen? get() = if (nds) null else battle.targetScreen
+
+    /** A GBA double battle's target screen: box [box] ([GameBattleInput.selectTarget]). Call from the UI thread. */
+    fun battleGbaSelectTarget(box: Int) { if (!nds) battle.selectTarget(box) }
+
     /** LAST BALL on a DS game: its battle bag's buttons ([NdsBattleTaps.throwBall]). */
     fun battleDsThrowBall(how: com.pokedaisy.app.companion.data.DsBallThrow) { ndsTaps.throwBall(how); syncBattleInputBusy() }
 

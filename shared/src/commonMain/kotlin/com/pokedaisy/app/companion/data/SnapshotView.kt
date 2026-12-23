@@ -335,6 +335,10 @@ data class SnapshotView(
     val enemyBattlers: List<Int> = emptyList(),
     /** [party] index of each [battlePlayer]; -1 = unknown. */
     val playerBattlers: List<Int> = emptyList(),
+    /** The battler id (its field position: 0 / 2 yours, 1 / 3 the foes') of each [battlePlayer] / [battleOpponent], for a
+     * double battle's target pick; empty = not known (a preview built by hand: then left, right). */
+    val battlePlayerIds: List<Int> = emptyList(),
+    val battleOpponentIds: List<Int> = emptyList(),
     /** [battlePlayer] plus ability, item, battle stats and matchups, like the foe gets. */
     val focusPlayer: List<MonView> = emptyList(),
     /** [enemyActive] and [enemyNext] as [enemyParty] indexes. The originals are gEnemyParty slots,
@@ -603,6 +607,8 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
     val focusActive = foeIndex(t.enemyActive)
     var enemyBattlers = emptyList<Int>()
     var playerBattlers = emptyList<Int>()
+    var battlePlayerIds = emptyList<Int>()
+    var battleOpponentIds = emptyList<Int>()
     var focusPlayer = emptyList<MonView>()
     if (t.inBattle) {
         val opponents = listOf(BATTLE_POS_OPPONENT_LEFT, BATTLE_POS_OPPONENT_RIGHT)
@@ -717,6 +723,8 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
             buildOpponentMon(t.battleMons[BATTLE_POS_OPPONENT_LEFT], prefer = t.enemyActive),
             buildOpponentMon(t.battleMons[BATTLE_POS_OPPONENT_RIGHT]),
         )
+        battlePlayerIds = listOf(BATTLE_POS_PLAYER_LEFT, BATTLE_POS_PLAYER_RIGHT).filter { t.battleMons[it].species != 0 }
+        battleOpponentIds = listOf(BATTLE_POS_OPPONENT_LEFT, BATTLE_POS_OPPONENT_RIGHT).filter { t.battleMons[it].species != 0 }
         // Party slots in the same order as battlePlayer / battleOpponent.
         fun slots(vararg pos: Int, size: Int) = pos.filter { t.battleMons[it].species != 0 }
             .map { p -> t.battlerPartySlots.getOrNull(p)?.takeIf { it in 0 until size } ?: -1 }
@@ -791,6 +799,8 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
         catchRead = t.catchRead,
         enemyBattlers = enemyBattlers,
         playerBattlers = playerBattlers,
+        battlePlayerIds = battlePlayerIds,
+        battleOpponentIds = battleOpponentIds,
         focusPlayer = focusPlayer,
         focusEnemyActive = focusActive,
         focusEnemyNext = foeIndex(t.enemyNext).takeIf { next ->

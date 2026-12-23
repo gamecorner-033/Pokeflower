@@ -502,8 +502,8 @@ private fun CompanionScreenBody(
             }
             seenInBattle = battle
         }
-        // Doubles' battler-id-to-position mapping isn't handled yet (see
-        // PLAN.md) - touch control is single-battle only for v1.
+        // A double battle gets the buttons where they can play it (BattleInput.doubles: a DS game whose target screen is
+        // mapped, a GBA game whose target cursor was found), acting for the Pokémon the game is asking about.
         // "My turn" = there's something for the player to actually do right
         // now via touch - the action/move menus, or the Bag/Party screen
         // that was opened from them (so BACK stays reachable) - not the
@@ -1200,7 +1200,7 @@ private fun CompanionScreenBody(
                                 when (p) {
                                     "CONTROLS" -> BattleControlsScreen(
                                         // A double's second Pokémon choosing: its moves, its BACK.
-                                        activeMon = snapshot.battlePlayer.getOrNull(if (secondChoosing) 1 else 0),
+                                        activeMon = snapshot.battlePlayer.getOrNull(askingIndex(snapshot)),
                                         secondChoosing = secondChoosing,
                                         foesOut = snapshot.battleOpponent,
                                         party = snapshot.party,
@@ -1260,7 +1260,7 @@ private fun CompanionScreenBody(
                                         dexTables = snapshot.pokedex?.tables,
                                         isDouble = snapshot.isDoubleBattle,
                                         foesOut = snapshot.battleOpponent,
-                                        asking = if (snapshot.battleActiveBattler == com.pokedaisy.app.companion.data.BATTLE_POS_PLAYER_RIGHT) 1 else 0,
+                                        asking = askingIndex(snapshot),
                                     )
                                     // Back only while there are controls to go back to.
                                     else BattleInfoScreen(
@@ -1283,6 +1283,7 @@ private fun CompanionScreenBody(
                                         dexTables = snapshot.pokedex?.tables,
                                         // The foe that's out, not a FOE TEAM pick (a wild battle has no team anyway).
                                         catchChances = if (selectedFoe == null) com.pokedaisy.app.companion.data.CatchChance.forSnapshot(snapshot) else emptyList(),
+                                        asking = askingIndex(snapshot),
                                     ) }
                                 }
                             }
@@ -1990,3 +1991,10 @@ private class DexReturn(val tab: String, val restore: () -> Unit)
  * from the companion ([BattleInput.doubles]) and the four out are its own ([SnapshotView.unmappedDouble]). */
 private fun SnapshotView.controlsFit(battleInput: com.pokedaisy.app.companion.BattleInput?): Boolean =
     !isDoubleBattle || battleInput?.doubles == true && !unmappedDouble
+
+/** [SnapshotView.battlePlayer]'s place of the Pokémon the game's menu is for: its battler id ([SnapshotView.battleActiveBattler])
+ * among [SnapshotView.battlePlayerIds] (the left one gone, the right one is the list's first), else the right one for the right
+ * battler, the left one otherwise. */
+internal fun askingIndex(snapshot: SnapshotView): Int =
+    snapshot.battlePlayerIds.indexOf(snapshot.battleActiveBattler).takeIf { it >= 0 }
+        ?: if (snapshot.battleActiveBattler == BATTLE_POS_PLAYER_RIGHT && snapshot.battlePlayer.size > 1) 1 else 0

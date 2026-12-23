@@ -888,7 +888,7 @@ private fun MovePlate(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spaced) {
                         GbaText(tr("PP {0}", mv.pp), PlateText, PlateTextShadow, small)
                         if (outcome != null) Gen5Tag(outcomeTagWords(outcome), outcomeColor(outcome), small, d, padY = 0f)
-                        else if (showHints) mv.vs.forEach { v -> MultiplierChip(v.label, v.pct, fontSize = 16.sp) }
+                        else if (showHints) mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp) }
                         if (best) Gen5Tag(tr("BEST"), SuggestGold, small, d)
                     }
                 } else {
@@ -905,7 +905,7 @@ private fun MovePlate(
                         if (damage != null) GbaText(damageWords(damage), PlateText, PlateTextShadow, small, maxLines = 1)
                         else GbaText(tr("PWR {0}", powerLabel(mv.power)), PlateMuted, PlateTextShadow, small)
                         if (outcome != null) Gen5Tag(outcomeTagWords(outcome), outcomeColor(outcome), small, d, padY = 0f)
-                        else if (showHints) mv.vs.forEach { v -> MultiplierChip(v.label, v.pct, fontSize = 16.sp) }
+                        else if (showHints) mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp) }
                     }
                 }
             }

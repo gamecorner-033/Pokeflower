@@ -213,6 +213,7 @@ internal fun kitBuildNativeConfig(t: KitNode, base: NativeConfig?): NativeConfig
         completeWhenChoseItem = t.long("completeWhenChoseItem", b.completeWhenChoseItem, null),
         waitForMonSelection = t.long("waitForMonSelection", b.waitForMonSelection, null),
         handleInputChooseTarget = t.long("handleInputChooseTarget", b.handleInputChooseTarget, null),
+        targetCursor = t.long("targetCursor", b.targetCursor, null),
         actionCursor = t.long("actionCursor", b.actionCursor, null),
         moveCursor = t.long("moveCursor", b.moveCursor, null),
         saveBlock1PosOff = t.long("saveBlock1PosOff", b.saveBlock1PosOff, null),
@@ -2236,6 +2237,7 @@ internal fun kitConfigField(c: NativeConfig, name: String): Any? = when (name) {
     "completeWhenChoseItem" -> c.completeWhenChoseItem
     "waitForMonSelection" -> c.waitForMonSelection
     "handleInputChooseTarget" -> c.handleInputChooseTarget
+    "targetCursor" -> c.targetCursor
     "actionCursor" -> c.actionCursor
     "moveCursor" -> c.moveCursor
     "saveBlock1PosOff" -> c.saveBlock1PosOff
