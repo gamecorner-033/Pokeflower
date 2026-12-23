@@ -442,7 +442,8 @@ class EmulatorEngine(
 
     /** actionIndex: 0=FIGHT, 1=BAG, 2=POKEMON, 3=RUN. Call from the UI thread. */
     fun battleSelectAction(actionIndex: Int) {
-        if (nds) ndsTaps.selectAction(actionIndex) else battleInput.selectAction(actionIndex)
+        // [battle], not its controller: a double's second Pokémon has BACK where RUN is.
+        if (nds) ndsTaps.selectAction(actionIndex) else battle.selectAction(actionIndex)
         syncBattleInputBusy()
     }
 
@@ -488,7 +489,7 @@ class EmulatorEngine(
     val gbaTargetScreen: com.pokedaisy.app.companion.data.TargetScreen? get() = if (nds) null else battle.targetScreen
 
     /** A GBA double battle's target screen: box [box] ([GameBattleInput.selectTarget]). Call from the UI thread. */
-    fun battleGbaSelectTarget(box: Int) { if (!nds) battle.selectTarget(box) }
+    fun battleGbaSelectTarget(box: Int) { if (!nds) { battle.selectTarget(box); syncBattleInputBusy() } }
 
     /** LAST BALL on a DS game: its battle bag's buttons ([NdsBattleTaps.throwBall]). */
     fun battleDsThrowBall(how: com.pokedaisy.app.companion.data.DsBallThrow) { ndsTaps.throwBall(how); syncBattleInputBusy() }

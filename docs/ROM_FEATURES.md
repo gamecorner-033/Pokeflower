@@ -2818,7 +2818,9 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     POUND's, `TargetCursor.moveTable`), so `gen3TargetScreen` lights both foes and the partner (and the user then), never
     together (a spread move's pick goes straight on). A box is steered with RIGHT until the cursor reads its battler, then A (one it can't reach in 6
     presses is left to the player); on the second battler's action menu RUN is BACK (B: the game's cancel to the first).
-    POKéMON keeps the companion's party list (the game's switch works in a double, headless on Emerald). Checked headless,
+    POKéMON keeps the companion's party list (the game's switch works in a double, headless on Emerald), without the one the
+    first Pokémon already makes way for (gBattleStruct's `monToSwitchIntoId[0]`, 6 for none, read while battler 2 chooses).
+    With the first one down RUN stays RUN: there's nothing to go back to. Checked headless,
     the save's own team each time: Emerald (TATE&LIZA, `emerald_double_battle` / `emerald_double_target` fixtures, cursor
     1 -> 0 -> 3 from battler 2, RIGHT, RIGHT + A on battler 3, which fainted), FireRed rev 1 (the twins ELI & ANNE,
     `firered_double_target.txt`: 1 -> 2 -> 3 from battler 0, RIGHT, RIGHT + A and the foe on the left fainted; B on

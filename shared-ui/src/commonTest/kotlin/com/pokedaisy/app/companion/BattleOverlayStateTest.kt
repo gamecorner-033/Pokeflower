@@ -40,6 +40,19 @@ class BattleOverlayStateTest {
         assertEquals(party.take(2), s.copy(battleSwitchPick = 9).takenMons)
     }
 
+    // The second Pokemon's RUN is BACK, but only with a first one to go back to.
+    @Test fun theSecondGoesBackOnlyToAFirstThatStands() {
+        val left = MonView(1, "A", 5, 10, 10, "", emptyList(), null)
+        val right = left.copy(speciesId = 2)
+        val s = SnapshotView(connected = true, inBattle = true, isDoubleBattle = true, battlePlayer = listOf(left, right),
+            battlePlayerIds = listOf(BATTLE_POS_PLAYER_LEFT, BATTLE_POS_PLAYER_RIGHT), battleActiveBattler = BATTLE_POS_PLAYER_RIGHT)
+        assertTrue(s.secondGoesBack())
+        assertFalse(s.secondGoesBack(BATTLE_POS_PLAYER_LEFT))
+        assertFalse(s.copy(battlePlayer = listOf(left.copy(hp = 0), right)).secondGoesBack())
+        assertFalse(s.copy(battlePlayer = listOf(right), battlePlayerIds = listOf(BATTLE_POS_PLAYER_RIGHT)).secondGoesBack())
+        assertFalse(s.copy(isDoubleBattle = false).secondGoesBack())
+    }
+
     // BEST on the party screen: in a double never one that can't come in (out already, or the first's own switch).
     @Test fun aDoublesBestSwitchIsOneThatCanComeIn() {
         fun mon(id: Int, power: Int) = MonView(id, "P$id", 5, 10, 10, "", emptyList(), null,

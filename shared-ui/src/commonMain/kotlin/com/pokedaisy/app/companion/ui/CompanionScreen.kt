@@ -2,6 +2,7 @@ package com.pokedaisy.app.companion.ui
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+import com.pokedaisy.app.companion.secondGoesBack
 import com.pokedaisy.app.companion.takenMons
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
@@ -231,7 +232,12 @@ private fun CompanionScreenBody(
     // pick, so taps meanwhile are dropped (a second one would be steered into the turn's text or the next menu).
     var tapsHeld by remember { mutableStateOf(false) }
     // A double battle's second Pokémon is choosing: the game's RUN is its way back to the first one's command.
-    val secondChoosing by androidx.compose.runtime.rememberUpdatedState(snapshot.isDoubleBattle && snapshot.battleActiveBattler == BATTLE_POS_PLAYER_RIGHT)
+    // Between two of its menus the battle reads busy, with no battler: the last one asked holds through that.
+    val lastAsked = remember { IntArray(1) }
+    if (!snapshot.inBattle) lastAsked[0] = 0
+    else if (snapshot.battleInputState != BATTLE_INPUT_BUSY) lastAsked[0] = snapshot.battleActiveBattler
+    val askedBattler = lastAsked[0]
+    val secondChoosing by androidx.compose.runtime.rememberUpdatedState(snapshot.secondGoesBack(askedBattler))
     @Suppress("NAME_SHADOWING")
     val battleInput = remember(battleInput) {
         battleInput?.let { b ->
@@ -1200,7 +1206,7 @@ private fun CompanionScreenBody(
                                 when (p) {
                                     "CONTROLS" -> BattleControlsScreen(
                                         // A double's second Pokémon choosing: its moves, its BACK.
-                                        activeMon = snapshot.battlePlayer.getOrNull(askingIndex(snapshot)),
+                                        activeMon = snapshot.battlePlayer.getOrNull(askingIndex(snapshot, askedBattler)),
                                         secondChoosing = secondChoosing,
                                         foesOut = snapshot.battleOpponent,
                                         party = snapshot.party,
@@ -1260,7 +1266,7 @@ private fun CompanionScreenBody(
                                         dexTables = snapshot.pokedex?.tables,
                                         isDouble = snapshot.isDoubleBattle,
                                         foesOut = snapshot.battleOpponent,
-                                        asking = askingIndex(snapshot),
+                                        asking = askingIndex(snapshot, askedBattler),
                                     )
                                     // Back only while there are controls to go back to.
                                     else BattleInfoScreen(
@@ -1283,7 +1289,7 @@ private fun CompanionScreenBody(
                                         dexTables = snapshot.pokedex?.tables,
                                         // The foe that's out, not a FOE TEAM pick (a wild battle has no team anyway).
                                         catchChances = if (selectedFoe == null) com.pokedaisy.app.companion.data.CatchChance.forSnapshot(snapshot) else emptyList(),
-                                        asking = askingIndex(snapshot),
+                                        asking = askingIndex(snapshot, askedBattler),
                                     ) }
                                 }
                             }
@@ -1995,6 +2001,6 @@ private fun SnapshotView.controlsFit(battleInput: com.pokedaisy.app.companion.Ba
 /** [SnapshotView.battlePlayer]'s place of the Pokémon the game's menu is for: its battler id ([SnapshotView.battleActiveBattler])
  * among [SnapshotView.battlePlayerIds] (the left one gone, the right one is the list's first), else the right one for the right
  * battler, the left one otherwise. */
-internal fun askingIndex(snapshot: SnapshotView): Int =
-    snapshot.battlePlayerIds.indexOf(snapshot.battleActiveBattler).takeIf { it >= 0 }
-        ?: if (snapshot.battleActiveBattler == BATTLE_POS_PLAYER_RIGHT && snapshot.battlePlayer.size > 1) 1 else 0
+internal fun askingIndex(snapshot: SnapshotView, battler: Int = snapshot.battleActiveBattler): Int =
+    snapshot.battlePlayerIds.indexOf(battler).takeIf { it >= 0 }
+        ?: if (battler == BATTLE_POS_PLAYER_RIGHT && snapshot.battlePlayer.size > 1) 1 else 0

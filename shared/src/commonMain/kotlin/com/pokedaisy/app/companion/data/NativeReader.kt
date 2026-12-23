@@ -782,6 +782,15 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig, moveWatch: Move
         battlerAt.map { b -> if (b < 0) -1 else u16le(raw, b * 2) }
     }.getOrDefault(emptyList()) else emptyList()
 
+    // A double's second Pokémon choosing: the party mon the first one is already going to switch to (gBattleStruct ->
+    // monToSwitchIntoId[0], 6 for none), which the game refuses for this one too.
+    val battleSwitchPick = if (inBattle && isDouble && cfg.battleStructPtr != 0L && cfg.monToSwitchIntoOff != 0 &&
+        battleInput?.first == BATTLE_POS_PLAYER_RIGHT) runCatching {
+        val bs = if (cfg.battleStructStatic) cfg.battleStructPtr else u32le(client.readCoreMemory(cfg.battleStructPtr, 4), 0)
+        if (bs !in 0x02000000L until 0x04000000L) -1
+        else (client.readCoreMemory(bs + cfg.monToSwitchIntoOff, 1)[0].toInt() and 0xFF).takeIf { it in party.indices } ?: -1
+    }.getOrDefault(-1) else -1
+
     // The summary screen's SELECT_MOVE mode: the game is asking which move to forget. Its state outlives the screen,
     // so MoveLearningWatch pairs it with a fresh gMoveToLearn / gPartyMenu.data1 event and, where the game frees
     // sMonSummaryScreen without nulling it (Heart and Soul), requires gMain.callback2 == summaryMainCb.
@@ -851,6 +860,7 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig, moveWatch: Move
         icons = cfg.iconTables,   // 0s for games we don't have addresses for
         battleActiveBattler = battleInput?.first ?: 0,
         battleInputState = battleInput?.second ?: BATTLE_INPUT_NONE,
+        battleSwitchPick = battleSwitchPick,
         pokedex = pokedex,
         progress = progress,
         missions = missions,

@@ -144,7 +144,7 @@ class GameBattleInput(
      * battle). */
     override fun selectAction(actionIndex: Int) {
         val s = telemetry.snapshot.value
-        if (actionIndex == 3 && doubles && s.isDoubleBattle && s.battleActiveBattler == BATTLE_POS_PLAYER_RIGHT) controller.back()
+        if (actionIndex == 3 && doubles && s.secondGoesBack()) controller.back()
         else controller.selectAction(actionIndex)
     }
     override fun selectMove(moveIndex: Int) = controller.selectMove(moveIndex)

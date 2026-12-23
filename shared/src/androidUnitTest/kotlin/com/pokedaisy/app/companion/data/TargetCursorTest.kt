@@ -42,7 +42,8 @@ class TargetCursorTest {
     fun foundInEveryRetailCart() {
         val dir = File(RETAIL_ROM_DIR).takeIf { it.isDirectory } ?: return
         var checked = 0
-        for (f in dir.listFiles().orEmpty().filter { it.extension == "gba" && (it.name.startsWith("Pokemon - ") || it.name.startsWith("Pocket Monsters - ")) }) {
+        // The German debug Ruby has its retail cart's header over code of its own: nothing found there, so doubles stay off.
+        for (f in dir.listFiles().orEmpty().filter { it.extension == "gba" && "Debug" !in it.name && (it.name.startsWith("Pokemon - ") || it.name.startsWith("Pocket Monsters - ")) }) {
             val rom = f.readBytes()
             val (code, rev) = header(rom)
             val handler = configFor(code, rev)?.handleInputChooseTarget?.takeIf { it != 0L } ?: continue
