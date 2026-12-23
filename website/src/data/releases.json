@@ -5,7 +5,7 @@
     {
       "tag": "v1.7.2.4",
       "name": "v1.7.2.4",
-      "date": "2026-12-23T19:00:00Z",
+      "date": "2026-12-24T06:30:00Z",
       "body": "PokeDaisy 1.7.2.4 is a hotfix for Windows only: everything else stays on 1.7.2. Your ROM and save folders stay where they are.\n\n## Fixes\n\n- 3DS GAMES ON WINDOWS: they're drawn by your graphics card now. In 1.7.2 the processor drew them, which was too slow to play.\n- 3DS GAMES ON WINDOWS: a game no longer closes as it starts.\n- DS GAMES ON WINDOWS: opening a second DS game no longer closes the app.\n\nEverything else is the same as 1.7.2: see its notes below."
     },
     {
