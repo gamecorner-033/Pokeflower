@@ -684,6 +684,14 @@ static int fieldScriptMenu(const PkNdsTouchRules* t, uint32_t (*read32)(uint32_t
     return (state >= 3 && state <= 5) || (state >= 7 && state <= 9);
 }
 
+// The X menu's task, or a task it called (TaskManager: its caller at 0, its function at 4).
+static int underStartMenu(const PkNdsTouchRules* t, uint32_t (*read32)(uint32_t), uint32_t task)
+{
+    for (int depth = 0; depth < 4 && inMainRam(task); depth++, task = read32(task))
+        if (read32(task + 4) == t->startMenuTask) return 1;
+    return 0;
+}
+
 // [child]'s app is on a page all on the touch screen.
 static int touchOnlyPage(const PkNdsTouchRules* t, uint32_t (*read32)(uint32_t), uint32_t child)
 {
@@ -2252,6 +2260,8 @@ int pk_nds_field_state(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), vo
         bits |= PK_NDS_FIELD_LOCKED;
         if (task && running) bits |= PK_NDS_FIELD_TEXT;
     }
+    // Apart from TOUCH, which only the menu's own task sets: what the menu calls is still the menu's.
+    if (touch && touch->startMenuTask && underStartMenu(touch, read32, task)) bits |= PK_NDS_FIELD_OVERWORLD_TOUCH;
     // The X menu (HeartGold / SoulSilver: on the touch screen): its field task.
     if (touch && touch->startMenuTask && inMainRam(task) && read32(task + 4) == touch->startMenuTask) bits |= PK_NDS_FIELD_TOUCH;
     // A script's screen on the touch screen (the PC's menu, a move tutor's, a field move's YES / NO, a Poke Mart's list,

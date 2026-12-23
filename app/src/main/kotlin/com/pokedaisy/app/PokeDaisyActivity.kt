@@ -5133,7 +5133,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 picksTargets = if (host != null) battleButtons.picksTargets else battleInput.doubles)
         val nowMs = android.os.SystemClock.elapsedRealtime()
         val alone = romIsNds && ::engine.isInitialized && dsBottomBattle.onlyOnTouchScreen(engine.fieldState, nowMs)
-        val wanted = dsBottomBattle.wantsTouchScreen(up, prompt || alone, nowMs)
+        val menu = romIsNds && ::engine.isInitialized && dsBottomBattle.overworldHoldsTouchScreen(engine.fieldState, nowMs)
+        val wanted = dsBottomBattle.wantsTouchScreen(up, prompt || alone, nowMs) || menu
         val showing = host?.showingCompanion ?: (dsCompanionPicked && !dsCompanionAside.value)
         dsBottomBattle.next(wanted, showing)?.let { companion ->
             if (host == null) {

@@ -794,6 +794,18 @@ void testHgssFieldTouchScreens() {
     CHECK(!touchUp(3, 1, 1), "a script's text box shouldn't");
     write32(fs + hg->offTask, 0);
     CHECK(!touchUp(2, 1, 0), "no script, no Mart: a mode left behind shouldn't");
+
+    // The X menu, and a task it called (Task_StartMenu at 0x0203BEF1).
+    auto startMenu = [&]() { return (pk_nds_field_state(hg, read32, write32, 0) & PK_NDS_FIELD_OVERWORLD_TOUCH) != 0; };
+    write32(fs + hg->offTask, task);
+    CHECK(!startMenu(), "a script alone isn't the X menu");
+    write32(task + 4, 0x0203BEF1u);
+    CHECK(startMenu(), "expected the X menu");
+    const uint32_t called = 0x02108000u;
+    write32(called, task);
+    write32(called + 4, 0x02030001u);
+    write32(fs + hg->offTask, called);
+    CHECK(startMenu(), "expected a task the X menu called to count");
 }
 
 // Boundless Black 2's header: its builds' ARM9 sizes, and a game kit's build's (pk_nds_field_set_kit_arm9) while set.

@@ -126,6 +126,9 @@ typedef struct PkNdsFieldGame {
 // A game that is no field (Pokemon Conquest's maps and scenes): what's on the main screen is there for EXPAND to widen, and
 // nothing that waits for a field (the HUD, AUTO-RUN, PC, FLY) belongs over it.
 #define PK_NDS_FIELD_STAGE 524288
+/** HeartGold / SoulSilver: something on the overworld holds the touch screen (the X menu's task, itself or under what
+ * it called). (262144 is GameField.WINDOW's.) */
+#define PK_NDS_FIELD_OVERWORLD_TOUCH 1048576
 
 #ifdef __cplusplus
 }
