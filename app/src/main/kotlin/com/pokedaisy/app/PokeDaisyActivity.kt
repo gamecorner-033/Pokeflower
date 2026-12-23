@@ -3580,6 +3580,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             // CLOUD SYNC: the save is finished (the game closed, or put to sleep, or a copy while it's played): send it.
             // A game still running is copied here, between frames, where it can't be half written.
             onSaveSettled = { closed -> cloudSaveSettled(closed) }
+            // GBA SLOT: the DS game took Pokémon out of the GBA game's save. The app's context: the game may be closing.
+            onGbaSlotStored = { stored -> runOnUiThread { AppToast.show(applicationContext, stored.notice, long = true) } }
             // The screen shows finished frames only (a copy), never the one being drawn.
             onFrame = {
                 view.queueFrames = queuesFrames
@@ -4518,6 +4520,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         Prefs(this).let { p -> engine.autoStateEveryMs = if (p.autoResume) p.autoStateMinutes * 60_000L else 0L }
         val save = SavesLocation.saveFor(this, Prefs(this), r)
         engine.ndsCore = dsCoreId   // DS CORE (pickDsCore)
+        syncGbaSlot(r)
         // Cheats may have changed in the library's Settings since the game was last up.
         syncCheats(reread = true)
         // Back from sleep: the game held on its frame (onPause) and goes on from it. The state written as it went to
@@ -8265,6 +8268,11 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         if (::engine.isInitialized) engine.ndsCore = dsCoreId
     }
 
+    /** GBA SLOT: the GBA game picked for DS game [r] in the library, into the engine for its next start. */
+    private fun syncGbaSlot(r: File) {
+        engine.gbaSlot = if (romIsNds) GbaSlotGame.of(this, Prefs(this), r) else null
+    }
+
     /** EXP SHARE and LEVEL CAP on the DS: the Gen 4 and Gen 5 carts with a table, on every DS core (ExpShare.dsFind, LevelCap.dsFind;
      * none = N/A), into this game's options; again when DS CORE changes. */
     private fun syncDsExpShare() {
@@ -8346,6 +8354,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         }
         applyGameClock()   // from now again, and for the core picked above (BananaDS keeps the device's time)
         prepareCoopStart(r, save)
+        syncGbaSlot(r)
         engine.start(romData ?: r, save, null)
         showHud(com.pokedaisy.app.companion.i18n.tr("Game restarted"))
     }

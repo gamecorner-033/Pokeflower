@@ -34,6 +34,13 @@ TURN, BOSS RETRY). Not through `RETRO_MEMORY_SAVE_RAM`: with LINK PLAY's pair fi
 no SAVE_RAM, and until 2026-12-27 a state load there wrote every linked player's old save over the newer file. Anything new that
 loads a state goes through `retro_unserialize`, never `mgba_retro_unserialize`. `libretro/test/state_save_test.c` (its own made-up
 game, one to four players, run by `scripts/ci/libretro.sh`). A linked netplay rollback is left to armGBA.
+**GBA SLOT** (library menu of Diamond to SoulSilver, `Prefs.romGbaSlot`, NEW tag): the DS game writes the GBA game's save itself when it
+migrates, but never the file. The core gets the 128 KB chip at the start and hands it back once (`pk_nds_slot2_save`) when nothing wrote
+it for 60 frames **and** the DS save is on the disk: a stop in between leaves the six in both games, never in neither. `GbaSlotSave`
+parses it (checksums, party) before `SaveFileEdits.commit` / `commitIosSaveEdit` puts it over the file it read, on the emu thread. A file
+that isn't a sound save of that game is never shown to the DS game (it gets an erased chip, never written back). Loading a DS state keeps the slot's save as it is now
+(`slot2Restore`; DSperate's cart is moved over): a state must not bring the six back, so one from before a migration has them in neither game
+(the manual sends the player to RESTORE BACKUP).
 
 **The SDL host writes the battery save on a thread of its own** (`linux/save_writer.c`, from `sram_write` in `linux/main.c`,
 every 120 frames when it changed): on a Switch the main thread's write, flush and rename held the picture for 80 to 265 ms at

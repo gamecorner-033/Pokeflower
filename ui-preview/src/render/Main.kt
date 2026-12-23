@@ -1831,6 +1831,12 @@ fun backupsLibrary() = LibraryActivity().apply {
 fun whatsNewLibrary() = LibraryActivity().apply { whatsNew = com.pokedaisy.app.companion.WhatsNew.RELEASES.first() }
 
 /** The Library after 5 hours of play: the support window up. */
+fun gbaSlotLibrary(games: List<String> = listOf("Pokemon - Emerald Version (USA, Europe).gba", "firered-hack.gba"), modern: Boolean = false) = activity {
+    if (modern) com.pokedaisy.app.companion.ui.theme.AppViews.override = com.pokedaisy.app.companion.ui.theme.AppView.MODERN
+    favoriteLibrary()
+    LibraryActivity().apply { gbaSlotFor = File("Pokemon HeartGold.nds") to games.map(::File) }
+}
+
 fun supportLibrary() = LibraryActivity().apply { supportAsk = true }
 
 /** -Ptheme=CHERRY: every shot in that THEME (by its English name), else the default. */
@@ -5184,6 +5190,11 @@ fun main(args: Array<String>) {
         Shot("library-loading", tw, th, td, activity { favoriteLibrary(); LibraryActivity().apply { working = 1 } }) {
             mainClock.advanceTimeBy(600)
         },
+        // GBA SLOT: the GBA games a Gen 4 game would see in the DS's second slot; none; a phone; MODERN.
+        Shot("library-gba-slot", tw, th, td, gbaSlotLibrary()),
+        Shot("library-gba-slot-none", tw, th, td, gbaSlotLibrary(games = emptyList())),
+        Shot("library-gba-slot-phone", 1080, 2400, 2.625f, gbaSlotLibrary()),
+        Shot("library-gba-slot-modern", tw, th, td, gbaSlotLibrary(modern = true)),
         // D-pad focus on a row: the orange ring around it, the row's own size and place unchanged.
         Shot("library-list-focus", tw, th, td, activity { favoriteLibrary(); LibraryActivity() }) {
             onAllNodesWithText("Pokémon Radical Red")[0].performSemanticsAction(SemanticsActions.RequestFocus)

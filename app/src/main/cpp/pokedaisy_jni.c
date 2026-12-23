@@ -1435,6 +1435,28 @@ Java_com_pokedaisy_app_MgbaCore_pkNdsCpuBoost(JNIEnv* env, jobject thiz, jboolea
     if (pk_nds_active()) pk_nds_set_cpu_boost(on == JNI_TRUE);
 }
 
+// GBA SLOT: the GBA game in the DS's Slot 2 at the next pkInit (nds/pk_nds_slot2.h). Emu thread.
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsSetSlot2(JNIEnv* env, jobject thiz, jbyteArray jRom, jbyteArray jSave) {
+    jbyte* rom = jRom ? (*env)->GetByteArrayElements(env, jRom, NULL) : NULL;
+    jbyte* save = jSave ? (*env)->GetByteArrayElements(env, jSave, NULL) : NULL;
+    pk_nds_set_slot2((const uint8_t*) rom, rom ? (size_t) (*env)->GetArrayLength(env, jRom) : 0,
+        (const uint8_t*) save, save ? (size_t) (*env)->GetArrayLength(env, jSave) : 0);
+    if (save) (*env)->ReleaseByteArrayElements(env, jSave, save, JNI_ABORT);
+    if (rom) (*env)->ReleaseByteArrayElements(env, jRom, rom, JNI_ABORT);
+}
+
+// The GBA save as the DS game left it, once, or null. Emu thread, between frames.
+JNIEXPORT jbyteArray JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsSlot2Save(JNIEnv* env, jobject thiz) {
+    static uint8_t bytes[0x20000 + 0x1000];   // the chip (128 KB); nothing a DS game writes is larger
+    const size_t n = pk_nds_active() ? pk_nds_slot2_save(bytes, sizeof(bytes)) : 0;
+    if (!n) return NULL;
+    jbyteArray out = (*env)->NewByteArray(env, (jsize) n);
+    if (out) (*env)->SetByteArrayRegion(env, out, 0, (jsize) n, (const jbyte*) bytes);
+    return out;
+}
+
 // DS 60 FPS: the DS games' 30 fps 3D with in-between scenes (melonDS). Emu thread, between frames.
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkNdsSmooth(JNIEnv* env, jobject thiz, jboolean on) {

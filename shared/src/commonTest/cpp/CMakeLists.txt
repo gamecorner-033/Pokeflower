@@ -18,6 +18,11 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/melonds/src/NDS.h
     target_link_libraries(pk_nds_frame_test PRIVATE pk_nds)
     add_test(NAME pk_nds_frame COMMAND pk_nds_frame_test)
     set_tests_properties(pk_nds_frame PROPERTIES TIMEOUT 30)
+    # With a DS ROM and a copy of a save as arguments it runs the core too (by hand: no ROM in CI).
+    add_executable(pk_nds_slot2_test pk_nds_slot2_test.cpp)   # HeartGold, a save's copy, a GBA game and its save
+    target_link_libraries(pk_nds_slot2_test PRIVATE pk_nds)
+    add_test(NAME pk_nds_slot2 COMMAND pk_nds_slot2_test)
+    set_tests_properties(pk_nds_slot2 PROPERTIES TIMEOUT 30)
 endif()
 
 add_executable(pk_api_test pk_api_test.c)

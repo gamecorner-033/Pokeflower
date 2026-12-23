@@ -642,6 +642,13 @@ class EmulatorEngine(
 
     /** DS CPU BOOST ([Prefs.dsCpuBoost]): the emulated ARM9 at twice the DS's clock, set between frames. */
     @Volatile var ndsCpuBoost = true
+    /** GBA SLOT: the GBA game in the DS's Slot 2 at the next start, null = none. */
+    @Volatile var gbaSlot: com.pokedaisy.app.companion.data.save.GbaSlotHost? = null
+    /** The one in it now, and frames since its save was last asked for. Emu thread. */
+    private var gbaSlotIn: com.pokedaisy.app.companion.data.save.GbaSlotHost? = null
+    private var gbaSlotTick = 0
+    /** The DS game changed the GBA game's save: written or not. From the emu thread, also as the game closes. */
+    @Volatile var onGbaSlotStored: ((com.pokedaisy.app.companion.data.save.GbaSlotHost.Stored) -> Unit)? = null
     /** DS 60 FPS ([Prefs.dsSmooth]): in-between 3D scenes, set between frames. */
     @Volatile var ndsSmooth = false
     /** BATTLE ZOOM ([Prefs.battleZoom], percent): a Gen 5 battle's 3D further back (melonDS, DSperate), set between frames. */
@@ -1279,6 +1286,9 @@ class EmulatorEngine(
         ndsScaleSet = -1
         MgbaCore.pkNdsSetCore(ndsCore)
         MgbaCore.pkNdsSetLanguage(MgbaCore.dsFirmwareLanguage(com.pokedaisy.app.companion.i18n.L10n.language))
+        val slotCart = gbaSlot?.open()
+        gbaSlotIn = gbaSlot.takeIf { slotCart != null }
+        MgbaCore.pkNdsSetSlot2(slotCart?.rom, slotCart?.save)
         if (!MgbaCore.pkInit(rom.absolutePath, save.absolutePath)) {
             loadError = "mGBA could not load ${rom.name}"
             gameSession.close()
@@ -2659,6 +2669,16 @@ class EmulatorEngine(
         playback.cancelFieldActions()
         val n = MgbaCore.pkFinishSave(600)
         if (n > 0) Log.i("pokedaisy", "let the game finish its save: $n frames")
+        storeGbaSlot()
+    }
+
+    /** GBA SLOT: a save the DS game changed goes to the GBA game's file, on this thread - it happens once a migration, on the
+     * game's "saving" screen, and nothing may stop the core or take a state between the two saves. */
+    private fun storeGbaSlot() {
+        val slot = gbaSlotIn ?: return
+        val chip = MgbaCore.pkNdsSlot2Save() ?: return
+        val stored = slot.store(chip)
+        runCatching { onGbaSlotStored?.invoke(stored) }
     }
 
     /** Loads [cheatText] into the core (emu thread). Achievements pause while any is in. */
@@ -2775,6 +2795,7 @@ class EmulatorEngine(
             }
         }
         backupWhilePlaying()
+        if (gbaSlotIn != null && ++gbaSlotTick >= 30) { gbaSlotTick = 0; storeGbaSlot() }
         autoState()
         // CHEATS > BUILT IN: between frames, a GBA game the companion maps (its battle by gMain.inBattle, FfMenuWatch), or a
         // Gen 5 / Gen 4 DS game (its battle read from the running proc / the field's child app, BuiltInCheats.stepGen5 / stepGen4).

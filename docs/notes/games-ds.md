@@ -236,6 +236,12 @@ DS pixel (`dsTextMetrics`: both fonts' capitals are 9). **DS CPU BOOST** (SCREEN
 `ARM9ClockShift` 2 as melonDS's DSi mode, switched live (`pk_nds.cpp`'s `setArm9Shift`, states and STEADY's copy always at 1:
 melonDS stores raw timestamps) - HG walking held a frame 3-4 refreshes every few steps (headless and on the RP6; the app's
 `repeats` / `unshown` on the fps line were 0), steady 30 fps boosted; HG uses the cycles (work 3.8 -> 7.3 ms on the RP6).
+**GBA SLOT** (`pk_nds_slot2.h`, every DS core on Android / iOS; rules in `saves`): the cart is put in after `pk_nds_init`, off between games. The DS games
+read it by its header (language and game must match, `main_menu.c`'s DetectInsertedGBACart; migrating wants the National Pokedex too), so only retail
+Gen 3 carts are offered. A cart with no save chip is an empty slot to them, so a game never saved on gets an erased one (`GbaSlotSave.chipOf`).
+The field's cart number (Diamond Rev 5 0x021C491E: Sapphire 1, Ruby 2, Emerald 3, FireRed 4, LeafGreen 5) is set at CONTINUE, with the National Pokedex. The migration is six in one go, answered YES by touch (A is NO). Test with a ROM: `pk_nds_slot2_test ROM SAVE GBA_ROM GBA_SAVE`
+(`PK_NDS_CORE`), `native-capture/dsp_dump`'s `dsp_slot2_test` for DSperate; `nds_dump` takes `NDS_GBA_ROM` / `NDS_GBA_SAVE`. The desktop
+hosts don't have it: their C has no save commit with a backup and a match check.
 LARGE + SMALL / PIP: the HUD's CORNERS go `DsCornerLayout` (buttons bottom left, party in two columns under the minimap,
 three to a row above PIP's inset: `dsCorner` / `dsClearBottom`). Upright keeps the old dock (`DsTouchPane`). docs/DEVELOPMENT.md's "DS LAYOUT".
 

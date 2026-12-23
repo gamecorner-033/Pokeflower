@@ -237,6 +237,26 @@ It keeps the DS games' own rules:
 
 Each one arrives the way the real Pal Park makes it: the same Pokémon with its trainer, nature, IVs, EVs, moves (at full PP), ribbons and ball, its friendship back to the start, and "met at Pal Park" today at the level it has now. It counts as caught in the DS game's Pokédex. You don't have to wait a day between two sixes, or catch them in the park: all six are always caught there in the end anyway.
 
+## A GBA game in the DS's second slot
+
+A real DS had a second slot for GBA games, and Diamond, Pearl, Platinum, HeartGold and SoulSilver look for one there. On Android, iPhone and iPad you can put one of your own in: open the DS game's menu in the library, pick `GBA SLOT`, then the GBA game. `NONE` takes it out again. It counts from the next time you start the DS game (`RESTART GAME` is enough), and each DS game remembers its own.
+
+The list shows the games the DS game would see: FireRed, LeafGreen, Ruby, Sapphire and Emerald in the DS game's language. ROM hacks aren't there, as their saves are laid out in their own way.
+
+What you get is what the DS games do with it:
+
+- **Wild Pokémon**: in Diamond, Pearl and Platinum, some places have extra wild Pokémon that depend on which GBA game is in. You need the National Pokédex first.
+- **Migrate**: once you have the National Pokédex, the DS game's main menu gets a new line to migrate from the GBA game. Pick six Pokémon from its boxes and they move to Pal Park, where you catch them. The game says it can't be undone, and that you can only do it again a day later.
+
+Migrating takes the six out of the GBA game's save. PokeDaisy backs that save up first, writes it only after the DS game has saved, and tells you when it's done. The GBA game then starts from its save the next time, not from where you left it. If its save changed in the meantime, or can't be written, PokeDaisy leaves it alone and says so.
+
+Two things to know:
+
+- Save states of the DS game don't go back in time for the GBA game. If you load a state from before you migrated, the six are gone from the GBA game and not in the DS game either. `RESTORE BACKUP` in the GBA game's menu brings them back.
+- The slot needs a save made in the GBA game for migrating. The wild Pokémon only need the game.
+
+If you just want to move Pokémon, [Pal Park](#pal-park) in the save tools is quicker: no waiting a day and nothing to catch.
+
 ## Transfer to Black and White
 
 Black, White, Black 2 and White 2 take Pokémon from Diamond, Pearl, Platinum, HeartGold and SoulSilver through the Poké Transfer Lab. PokeDaisy does it with the two saves on Android, iPhone and iPad: tap `TOOLS` in the library, then `POKé TRANSFER`, pick the game to send from (`SEND FROM`), then the one to send to (`SEND TO`).

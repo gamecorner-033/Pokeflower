@@ -2425,6 +2425,22 @@ ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 
 [[feature]]
+id = "gba-slot"
+group = "saves"
+label = "GBA SLOT"
+says = "A GBA game in the DS's second slot."
+systems = ["ds"]
+manual = "save-trade.md#a-gba-game-in-the-dss-second-slot"
+games = ["Diamond / Pearl", "gen4"]
+others = "no"
+new = ["GBA_SLOT"]
+[feature.on]
+android = "1.7.3"
+ios = "1.7.3"
+ds-melonds = "no"
+ds-dsperate = "no"
+
+[[feature]]
 id = "poke-transfer"
 group = "saves"
 label = "POKé TRANSFER"

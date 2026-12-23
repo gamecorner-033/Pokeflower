@@ -1288,6 +1288,13 @@ class Prefs(
         if (path.isNullOrBlank()) remove("romsavedir_${fileName}") else putString("romsavedir_${fileName}", path)
     }.apply()
 
+    /** GBA SLOT (the library menu of Diamond to SoulSilver): the GBA game in the DS's Slot 2, null = none. On Android its
+     * path, on iOS its file name (the app's folder moves with every update). */
+    fun romGbaSlot(fileName: String): String? = p.getString("gbaslot_${fileName}", null)
+    fun setRomGbaSlot(fileName: String, game: String?) = p.edit().apply {
+        if (game.isNullOrBlank()) remove("gbaslot_${fileName}") else putString("gbaslot_${fileName}", game)
+    }.apply()
+
     /** The player's own ROMs folders (first-time setup, the library's +, Settings > FOLDERS > ROMS FOLDERS): their
      * supported games are listed in the library and played in place, and they are rescanned for new ones whenever
      * the library opens. Several, so a player can link just `gba`, `gbc`, `nds` instead of a whole frontend tree,

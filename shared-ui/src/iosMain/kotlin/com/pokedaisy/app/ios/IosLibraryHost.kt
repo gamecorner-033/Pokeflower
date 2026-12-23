@@ -88,6 +88,9 @@ internal class IosLibraryHost(
     private var paths by mutableStateOf(PokeDaisyHost.games())
     private var savedGames by mutableStateOf<Set<String>>(emptySet())
     private var saveMenuGames by mutableStateOf<Set<String>>(emptySet())
+    /** The DS games whose menu has GBA SLOT; its pick-list (the DS game, the GBA games it would see). */
+    private var gbaSlotGames by mutableStateOf<Set<String>>(emptySet())
+    private var gbaSlotFor by mutableStateOf<Pair<String, List<String>>?>(null)
     private data class RomStamp(val path: String, val size: Long, val mtime: Long)
     /** A kit whose game didn't get going last time ([IosGameKits.takeSuspect]): asked whether to turn it off. */
     private var suspectKit by mutableStateOf<String?>(null)
@@ -135,7 +138,8 @@ internal class IosLibraryHost(
     private var coverPickerFor by mutableStateOf<String?>(null)
     private var coverSaving by mutableStateOf(false)
     private var coverError by mutableStateOf<String?>(null)
-    private var notice by mutableStateOf<Pair<String, String>?>(failed?.let { tr("ERROR") to it.substringAfterLast('/') })
+    private var notice by mutableStateOf<Pair<String, String>?>(failed?.let { tr("ERROR") to it.substringAfterLast('/') }
+        ?: IosGbaSlotGame.takeNotice()?.let { tr("GBA SLOT") to it })
 
     private enum class SettingsSubPage {
         RA, COOP, COVER_ART, HIDDEN, STATES, STATES_GAME, SETTINGS_FILE, CHEATS, GAME_KITS, MY_LOOK, THEME_EDIT,
@@ -272,6 +276,7 @@ internal class IosLibraryHost(
                 saveMenuGames = withContext(Dispatchers.Default) {
                     listed.filter { iosRomCategory(it) != RomCategory.GBA && isIosSaveMenuEligible(it) }.toSet()
                 }
+                gbaSlotGames = withContext(Dispatchers.Default) { listed.filter(IosGbaSlotGame::offered).toSet() }
             }
             LaunchedEffect(paths, saveRefresh) {
                 val listed = paths
@@ -493,6 +498,14 @@ internal class IosLibraryHost(
         ) { restorePath = game.id },
         if (category(game.id) == RomCategory.GBA || game.id in saveMenuGames) {
             LibraryMenuItem("SAVE EDITOR", LibraryIcons.Inventory2, opens = true) { editingSave = game.id }
+        } else null,
+        if (game.id in gbaSlotGames) {
+            LibraryMenuItem(tr("GBA SLOT"), LibraryIcons.Link, opens = true, badge = NewFeatures.badge(NewFeatures.GBA_SLOT)) {
+                val listed = paths
+                scope.launch {
+                    gbaSlotFor = game.id to withContext(Dispatchers.Default) { IosGbaSlotGame.games(game.id, listed) }.sortedBy { label(it).lowercase() }
+                }
+            }
         } else null,
         LibraryMenuItem("CHEATS", LibraryIcons.Code, opens = true) {
             cheatsInitialRom = game.id
@@ -1089,6 +1102,15 @@ internal class IosLibraryHost(
                 }
                 if (choosingSaveGame && paths.isNotEmpty()) OptionSelector(tr("LOAD SAVE"), paths, paths.first(), ::label, m,
                     onPick = { choosingSaveGame = false; pickSave(it, scope) }, onDismiss = { choosingSaveGame = false })
+                gbaSlotFor?.let { (ds, games) ->
+                    val none = tr("NONE")
+                    OptionSelector(tr("GBA SLOT"), listOf<String?>(null) + games,
+                        iosPreferences.romGbaSlot(key(ds))?.let { name -> games.find { key(it) == name } }, { it?.let(::label) ?: none }, m,
+                        onPick = { gbaSlotFor = null; iosPreferences.setRomGbaSlot(key(ds), it?.let(::key)) },
+                        onDismiss = { gbaSlotFor = null },
+                        note = gbaSlotNote(games.isEmpty()),
+                        subtitle = { it?.let { game -> gbaSlotFile(label(game), key(game), games.map(::label)) } })
+                }
                 exportChoices?.let { games ->
                     OptionSelector(tr("EXPORT SAVE"), games, games.first(), ::label, m,
                         onPick = { exportChoices = null; exportSave(it, scope) },

@@ -624,6 +624,10 @@ object PokeDaisyHost {
         val openedCrc = kotlinx.atomicfu.atomic<Long?>(null)
         val openedKit = kotlinx.atomicfu.atomic<com.pokedaisy.app.companion.kits.GameKit?>(null)
         val dsCart = kotlinx.atomicfu.atomic(com.pokedaisy.app.companion.data.DsCartFeatures())
+        if (nds) {
+            g.gbaSlot = IosGbaSlotGame.of(romPath)
+            g.onGbaSlotStored = { onMain { if (game === g) IosGbaSlotGame.takeNotice()?.let(currentCoop.overlay::showNotice) } }
+        }
         g.beforeCoreStart = {
             val rom = romPath.toPath()
             val crc = runCatching { com.pokedaisy.app.companion.data.romCrc32(rom) }.getOrNull()

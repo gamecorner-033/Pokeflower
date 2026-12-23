@@ -586,6 +586,9 @@ object NewFeatures {
     /** Library menu > EXPORT SAVE (and iOS TOOLS > EXPORT SAVE): copy a game's battery save out to Files / storage. */
     const val EXPORT_SAVE = "export_save"
 
+    /** Library menu of Diamond to SoulSilver > GBA SLOT: a GBA game in the DS's Slot 2 (companion.data.save.GbaSlot). */
+    const val GBA_SLOT = "gba_slot"
+
     /** GAMEPLAY > GAME CLOCK / SEASON: the game's clock moved to a time of day and a season (companion.data.GameClock). */
     const val GAME_CLOCK = "game_clock"
     /** GAMEPLAY > SET CLOCK: Gold / Silver / Crystal's day and time from the device (companion.data.Gen2Clock). */
@@ -633,7 +636,7 @@ object NewFeatures {
         IOS_SETUP_BUTTONS,
         IOS_GAME_BINDINGS,
         IOS_GAME_HOTKEYS,
-        IOS_REWIND, DP_TABS, DS_AREA_MAP,
+        IOS_REWIND, DP_TABS, DS_AREA_MAP, GBA_SLOT,
         IOS_TOUCH_XY,
         IOS_TOUCH_SKINS,
         IOS_SCREEN_BORDERS,

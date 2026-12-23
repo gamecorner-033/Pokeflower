@@ -14091,6 +14091,62 @@
    }
   },
   {
+   "id": "gba-slot",
+   "group": "saves",
+   "label": "GBA SLOT",
+   "says": "A GBA game in the DS's second slot.",
+   "systems": [
+    "ds"
+   ],
+   "manual": "save-trade.md#a-gba-game-in-the-dss-second-slot",
+   "others": "no",
+   "games": [
+    "Diamond / Pearl",
+    "Platinum",
+    "HeartGold",
+    "SoulSilver"
+   ],
+   "on": {
+    "android": {
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "linux-pc": {
+     "ds": {
+      "state": "no"
+     }
+    },
+    "linux-handheld": {
+     "ds": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "ds": {
+      "state": "no"
+     }
+    },
+    "mac": {
+     "ds": {
+      "state": "no"
+     }
+    },
+    "switch": {
+     "ds": {
+      "state": "no"
+     }
+    }
+   }
+  },
+  {
    "id": "poke-transfer",
    "group": "saves",
    "label": "POKé TRANSFER",

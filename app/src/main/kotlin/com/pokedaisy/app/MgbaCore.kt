@@ -357,6 +357,12 @@ object MgbaCore {
     /** DS CPU BOOST: the emulated ARM9 at twice the DS's clock - a game's own slow frames (HeartGold walking) go. Emu thread. */
     external fun pkNdsCpuBoost(on: Boolean)
 
+    /** GBA SLOT: the GBA game in the DS's Slot 2 from the next [pkInit] on, its ROM and its save's chip (null: none; no ROM: an
+     * empty slot). Emu thread. */
+    external fun pkNdsSetSlot2(rom: ByteArray?, save: ByteArray?)
+    /** The GBA save as the DS game left it, once, when it's done with it and its own is on the disk; null: nothing new. Emu thread. */
+    external fun pkNdsSlot2Save(): ByteArray?
+
     /** DS 60 FPS: the 30 fps 3D's in-between scenes (nds/pk_nds_smooth.cpp; melonDS and DSperate, EXPAND's margins too). Emu thread. */
     external fun pkNdsSmooth(on: Boolean)
     /** BATTLE ZOOM: a Gen 5 battle's 3D [percent] / 100 times further back (melonDS's GPU3D::PkZoom, DSperate's Gpu3D::pk_zoom, eased). Emu thread. */
