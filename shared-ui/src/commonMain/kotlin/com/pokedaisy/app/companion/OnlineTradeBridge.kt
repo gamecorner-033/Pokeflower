@@ -43,6 +43,21 @@ object OnlineTradeBridge {
     private const val PFT_STATE_LAUNCH_REQ = 1
     private const val PFT_STATE_RUNNING = 2
     private const val PFT_STATE_DONE = 3
+    private const val PFT_STATE_SAVE_REQ = 5
+
+    /**
+     * Requests HeartGold Reloaded to run its vanilla Pokécenter save sequence
+     * (common script 2073: Save Stats box + "Saving a lot of data..." + flash write + save chime)
+     * on the very next idle overworld frame. Safe no-op on ROMs without PFT1 support.
+     */
+    suspend fun triggerInGameSave(itemUse: ItemUse): Boolean {
+        if (!itemUse.canOnlineBattle()) return false
+        val mailbox = ByteArray(PFT_MAILBOX_SIZE)
+        putLe32(mailbox, 0x00, PFT_MAGIC)
+        mailbox[0x04] = PFT_VERSION.toByte()
+        mailbox[0x05] = PFT_STATE_SAVE_REQ.toByte()
+        return itemUse.writeTradeRam(PFT_MAILBOX_ADDR, mailbox)
+    }
 
     private const val PFT_MAILBOX_SIZE = 0x20
     private const val PARTY_MON_SIZE = 236
@@ -146,7 +161,7 @@ object OnlineTradeBridge {
                 return TradeAnimationResult(usedInGameTrade = accepted)
             }
             val st = raw[0x05].toInt() and 0xFF
-            if (st == PFT_STATE_RUNNING) {
+            if (st == PFT_STATE_RUNNING || st == PFT_STATE_SAVE_REQ) {
                 accepted = true
             } else if (st == PFT_STATE_DONE) {
                 val evolved = getLe16(raw, 0x08)

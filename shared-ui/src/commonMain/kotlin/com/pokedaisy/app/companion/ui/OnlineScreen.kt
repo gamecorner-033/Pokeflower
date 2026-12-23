@@ -303,7 +303,9 @@ private suspend fun deliverOnlineTradeMon(
     }
     val placed = use.placeOnlinePcSuspend(recvPk4, preferBox, preferSlot)
     return if (placed != null) {
-        true to "Placed in Box ${placed.first + 1}, Slot ${placed.second + 1}! Save in-game."
+        val saved = com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use)
+        val saveHint = if (saved) " Auto-saving in-game..." else " Save in-game."
+        true to "Placed in Box ${placed.first + 1}, Slot ${placed.second + 1}!$saveHint"
     } else {
         false to "All PC Boxes are full!"
     }
@@ -444,7 +446,8 @@ fun OnlineScreen(
                         runCatching { OnlineHubClient.gtsDeposit(playerId, trainerName, chosen, pk4, sourceGame = myGameId) }.getOrDefault(false)
                     }
                     if (ok) {
-                        showNotice("Deposited ${chosen.nickname.ifBlank { speciesName(chosen.species) }} to GTS! Save in-game to keep changes.")
+                        com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use)
+                        showNotice("Deposited ${chosen.nickname.ifBlank { speciesName(chosen.species) }} to GTS! Auto-saving in-game...")
                         refreshAll()
                     } else {
                         use.placeOnlinePcSuspend(pk4, chosen.box, chosen.slot)
@@ -536,7 +539,8 @@ fun OnlineScreen(
                         runCatching { OnlineHubClient.bankDeposit(playerId, trainerName, chosen, pk4, sourceGame = myGameId, legalStatus = legalStatus) }.getOrDefault(false)
                     }
                     if (ok) {
-                        showNotice("Deposited ${speciesName(chosen.species)} Lv.${chosen.level} into PokeStore! Save in-game.")
+                        com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use)
+                        showNotice("Deposited ${speciesName(chosen.species)} Lv.${chosen.level} into PokeStore! Auto-saving in-game...")
                         refreshAll()
                     } else {
                         use.placeOnlinePcSuspend(pk4, chosen.box, chosen.slot)
@@ -662,7 +666,8 @@ fun OnlineScreen(
                     if (placed != null) {
                         val gSp = if (HubGameId.isGen5(myGameId)) BoundlessBlack2.speciesOf(gen.mon.nationalSpecies) else HgReloaded.speciesOf(gen.mon.nationalSpecies)
                         val spLabel = speciesName(if (gSp > 0) gSp else gen.mon.nationalSpecies)
-                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} into Box ${placed.first + 1}, Slot ${placed.second + 1} (spent ₽$cost)! Save in-game.")
+                        com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use)
+                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} into Box ${placed.first + 1}, Slot ${placed.second + 1} (spent ₽$cost)! Auto-saving in-game...")
                     } else {
                         val refund = use.spendOnlineMoneySuspend(-cost)
                         if (refund.newMoney != null) pokeLabMoneyOverride = refund.newMoney
@@ -712,7 +717,8 @@ fun OnlineScreen(
                     if (ok) {
                         val gSp = if (HubGameId.isGen5(myGameId)) BoundlessBlack2.speciesOf(gen.mon.nationalSpecies) else HgReloaded.speciesOf(gen.mon.nationalSpecies)
                         val spLabel = speciesName(if (gSp > 0) gSp else gen.mon.nationalSpecies)
-                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} into PokeStore (spent ₽$cost)! Save in-game.")
+                        com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use)
+                        showNotice("Generated $spLabel Lv.${gen.mon.metLevel} into PokeStore (spent ₽$cost)! Auto-saving in-game...")
                         refreshAll()
                     } else {
                         val refund = use.spendOnlineMoneySuspend(-cost)
@@ -748,6 +754,7 @@ fun OnlineScreen(
                     showNotice(res.message)
                     if (res.newMoney != null) pokeLabMoneyOverride = res.newMoney
                     if (res.ok) {
+                        com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use)
                         val refreshed = use.readOnlinePcSuspend()
                             .firstOrNull { it.box == labMon.box && it.slot == labMon.slot }
                         if (refreshed != null) pokeLabSlot = refreshed
@@ -1101,8 +1108,9 @@ fun OnlineScreen(
                             if (claimed != null) {
                                 val (converted, _) = CrossGameMon.convertForTarget(claimed.pk4, claimed.sourceGame, myGameId)
                                 val placed = converted?.let { use.placeOnlinePcSuspend(it) }
+                                if (placed != null) com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use)
                                 showNotice(
-                                    if (placed != null) "Cancelled listing — Pokémon returned to Box ${placed.first + 1}! Save in-game."
+                                    if (placed != null) "Cancelled listing — Pokémon returned to Box ${placed.first + 1}! Auto-saving in-game..."
                                     else "Cancelled listing, but PC Boxes are full!"
                                 )
                                 refreshAll()
