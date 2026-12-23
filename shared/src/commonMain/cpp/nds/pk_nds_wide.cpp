@@ -230,6 +230,7 @@ struct Shown2D {
     u16 MasterBrightness = 0;
     u8 Palette[0x400] = {};   // engine A's BG and OBJ palettes
     u8 OAM[0x400] = {};
+    s16 Scroll3D[H3D] = {};   // the 3D layer's scroll (BG0HOFS, signed) each line was drawn with
     bool valid = false;
 };
 Shown2D shown2D;
@@ -253,6 +254,10 @@ void takeShown2D(Shown2D& d, const GPU& gpu)
     d.MasterBrightness = masterBrightnessA(gpu);
     std::memcpy(d.Palette, gpu.Palette, sizeof(d.Palette));
     std::memcpy(d.OAM, gpu.OAM, sizeof(d.OAM));
+    for (int y = 0; y < H3D; y++) {
+        int s = gpu.Line3DXPos[y] & 0x1FF;
+        d.Scroll3D[y] = (s16) (s & 0x100 ? s - 0x200 : s);
+    }
     d.valid = true;
 }
 
@@ -1232,11 +1237,13 @@ inline u32 at(int sx, int sy, int x, int y) { return at(sliceAt(sx, sy).image, s
 
 // A margin pixel's 3D colour (NONE: none drawn). The slices level with the screen are cut where the screen is (its
 // columns 0 / 255 above and below it, its rows 0 / 191 beside it) and outlined there like the screen's own edges: those
-// two pixels come from the corner slice beside them, which has them inside.
-inline u32 marginPixel(int x, int y)
+// two pixels come from the corner slice beside them, which has them inside. [side] (-1 / 1): a screen column is taken
+// from the slice on that side, which overlaps the screen (scrolledPixel).
+inline u32 marginPixel(int x, int y, int side = 0)
 {
     int sx = x < -(W3D - OVERLAP) ? -2 : x < 0 ? -1 : x >= W3D + (W3D - OVERLAP) ? 2 : x >= W3D ? 1 : 0,
         sy = y < 0 ? -1 : y >= H3D ? 1 : 0;
+    if (sx == 0 && sy == 0) sx = side;
     if (sx == 0) {
         int ax = x < SPARE ? -1 : x >= W3D - SPARE ? 1 : 0;
         if (ax) {
@@ -1251,6 +1258,29 @@ inline u32 marginPixel(int x, int y)
         }
     }
     return at(sx, sy, x, y);
+}
+
+// The 3D layer's scroll on row [y]; the rows above and below the screen mirror its own.
+inline int scroll3D(const Shown2D& u, int y)
+{
+    return u.Scroll3D[y < 0 ? std::min(-1 - y, H3D - 1) : y >= H3D ? std::max(2 * H3D - 1 - y, 0) : y];
+}
+
+// marginPixel for wide-frame pixel (x, y) with the 3D layer scrolled as the screen's was on that line: a game that shifts
+// it line by line (HeartGold / SoulSilver, a walk with a poisoned Pokemon) shifts the margin with the screen, else the
+// two tore apart with a black gap between them. The slices end OVERLAP pixels into the screen and SPARE past what's
+// shown, their last column outlined: a longer scroll repeats the last good one.
+inline u32 scrolledPixel(const Shown2D& u, int x, int y)
+{
+    const int s = scroll3D(u, y);
+    if (!s) return marginPixel(x, y);
+    int from = std::clamp(x + s, std::min(x, -wide.needL), std::max(x, W3D - 1 + wide.needR));
+    int side = 0;
+    if (y >= 0 && y < H3D) {
+        side = x < 0 ? -1 : x >= W3D ? 1 : s > 0 ? 1 : -1;
+        from = side < 0 ? std::min(from, OVERLAP - 2) : std::max(from, W3D - OVERLAP + 1);
+    }
+    return marginPixel(from, y, side);
 }
 
 // The rectangle slice (sx, sy) draws, in the screen's pixels: the margin the window needs on its side(s), SPARE more,
@@ -2017,7 +2047,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                             row[x] = PK_NDS_PLAN_3D_ON << 24 | (objUnder ? PK_NDS_PLAN_UNDER_OBJ : 0) | under;
                             return;
                         }
-                        u32 c3 = marginPixel(x, y);
+                        u32 c3 = scrolledPixel(unitA, x, y);
                         if (c3 != NONE && (c3 >> 24)) {
                             bool target2 = (unitA.BlendCnt & (objUnder ? 0x1000 : 0x800)) != 0;
                             row[x] = shade(target2 ? blend5(c3, under) : c3 & 0x3F3F3F, mb);
@@ -2031,7 +2061,7 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                     row[x] = plan3D(x);
                     return;
                 }
-                row[x] = threeDOnTop ? composed(compose, x, y, marginPixel(x, y)) : color(off);
+                row[x] = threeDOnTop ? composed(compose, x, y, scrolledPixel(unitA, x, y)) : color(off);
             };
             for (int x = wide.cx0; x < 0; x++) margin(x);
             if (!inY)
@@ -2056,6 +2086,10 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
             auto fix = [&](int sx, int sy, int ex, int ey, int nx, int ny) {
                 u32 cn = at(sx, sy, nx, ny), ce = at(sx, sy, ex, ey);
                 if (cn == NONE || ce == NONE || !(cn >> 24) || !(ce >> 24)) return;
+                // Where the line's scroll put them on the screen.
+                ex -= scroll3D(unitA, ey);
+                nx -= scroll3D(unitA, ny);
+                if (ex < 0 || ex >= W3D || nx < 0 || nx >= W3D) return;
                 u32 frame = toRgba(top[ey * W3D + ex]);
                 bool outline = false;
                 if (edgeMarking)
@@ -2076,6 +2110,14 @@ bool pk_nds_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, b
                     int ex = sx < 0 ? 0 : W3D - 1, ey = sy < 0 ? 0 : H3D - 1;
                     fix(sx, sy, ex, ey, ex - sx, ey - sy);
                 }
+            // The columns a line's scroll left without 3D at the screen's side: the 3D from the slice there, where the
+            // screen shows what it does with the 3D clear (no text box or sprite over it).
+            for (int y = 0; y < H3D; y++) {
+                const int s = unitA.Scroll3D[y];
+                for (int x = s > 0 ? W3D - s : 0; s && x < (s > 0 ? W3D : -s); x++)
+                    if (toRgba(top[y * W3D + x]) == composed(compose, x, y, NONE))
+                        wide.out[(size_t) (y + MY) * OW + MX + x] = composed(compose, x, y, scrolledPixel(unitA, x, y));
+            }
         }
     }
     if (draw && planning) {
@@ -2122,6 +2164,8 @@ static void edgeReport(NDS* nds)
     auto test = [&](int sx, int sy, int x, int y, int& count) {
         u32 c = at(sliceAt(sx, sy).shown, sx, sy, x, y);
         if (c == NONE || !(c >> 24)) return;
+        x -= scroll3D(shown(nds), y);
+        if (x < 0 || x >= W3D) return;
         u32 got = wide.out[(size_t) (y + MY) * OW + MX + x], want = composed(compose, x, y, c);
         if (near(got, want)) return;
         count++;
@@ -2145,6 +2189,8 @@ void pk_nds_wide_check(NDS* nds, const uint32_t* top, int* compared, int* differ
     auto check = [&](int sx, int sy, int x, int y) {
         u32 c = at(sliceAt(sx, sy).shown, sx, sy, x, y);
         if (c == NONE || !(c >> 24)) return;
+        x -= scroll3D(shown(nds), y);   // where the line's scroll put it on the screen
+        if (x < 0 || x >= W3D) return;
         u32 want = composed(compose, x, y, c), got = toRgba(top[y * W3D + x]);
         (*compared)++;
         if (want != got) {

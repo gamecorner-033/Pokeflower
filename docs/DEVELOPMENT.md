@@ -5362,6 +5362,11 @@ carries them at the same frame as 1x; a row only where the sprite's edge pixel i
 follow (engine A's registers, palettes, OAM) is a snapshot taken as line 192 starts (`GPU::VisibleEndHook`): read after
 the frame, it was already the game's VBlank handler's next frame - a battle's fade-in a step brighter than the screen,
 scroll and sprites a step on. `nds_dump`'s `look DX DY` moves the window a frame at a time, as the look-around does.
+The 3D layer's scroll (BG0HOFS) is kept per line (`GPU::Line3DXPos`, our patch), as a game can change it every HBlank:
+HeartGold / SoulSilver shake the field line by line every few steps while a Pokemon in the party is poisoned. The margins'
+3D moves by the same amount, row for row (the rows above and below mirror the screen's), and the columns that leaves
+empty at the screen's side are filled from the slice there (`scrolledPixel`; the compositor's `Margin()` in GPU mode):
+unmoved, black dashes flashed along the screen's edge. Check it with `widecheck` over a walk with a poisoned party.
 The half of BG3 past the screen is the plain background mirrored (every map entry h-flipped), except for an unflipped
 8 x 4 tile block at its right end, rows 15-18: the left end of the player's platform, whose corners are stripes in the
 sky's colours that the game never shows. The left margin reads that block, so `marginBgPixel` keeps an unflipped cell's

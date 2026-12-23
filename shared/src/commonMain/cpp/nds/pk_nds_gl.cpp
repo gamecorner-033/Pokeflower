@@ -179,7 +179,11 @@ vec4 Margin(ivec2 ip, vec2 p)
         ivec2 s = ivec2(plan.r | (plan.b << 8), plan.g);
         return Out(Screen(s, vec2(s) + 0.5, 0).rgb);
     }
-    ivec4 c3 = Fetch3D(p);
+    // The 3D layer's scroll on this line (BG0HOFS), read as Screen() does: a game that shifts it line by line (HeartGold's
+    // walk with a poisoned Pokemon) shifts the margin's 3D with it. The rows above and below mirror the screen's.
+    int row = ip.y < 0 ? min(-1 - ip.y, 191) : ip.y > 191 ? max(383 - ip.y, 0) : ip.y;
+    ivec4 mbright = ivec4(texelFetch(uScreen, ivec2(768, row), 0));
+    ivec4 c3 = Fetch3D(vec2(p.x + float(mbright.a - ((mbright.b & 0x80) * 2)), p.y));
     bool has3D = c3.a > 0;
     int blendCnt = uBlend.x;
     if (plan.a == 4)

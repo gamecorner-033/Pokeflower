@@ -2,7 +2,7 @@ diff --git a/src/GPU.cpp b/src/GPU.cpp
 index e1c7ddc4..6eb0c3fd 100644
 --- a/src/GPU.cpp
 +++ b/src/GPU.cpp
-@@ -884,26 +884,30 @@ void GPU::StartHBlank(u32 line) noexcept
+@@ -884,26 +884,31 @@ void GPU::StartHBlank(u32 line) noexcept
      {
          // draw
          // note: this should start 48 cycles after the scanline start
@@ -15,6 +15,7 @@ index e1c7ddc4..6eb0c3fd 100644
              GPU2D_Renderer->DrawScanline(line, &GPU2D_A);
 -            GPU2D_Renderer->DrawScanline(line, &GPU2D_B);
 +            if (drawB) GPU2D_Renderer->DrawScanline(line, &GPU2D_B);
++            Line3DXPos[line] = GPU3D.GetRenderXPos();
          }
  
          // sprites are pre-rendered one scanline in advance
@@ -38,7 +39,7 @@ index e1c7ddc4..6eb0c3fd 100644
      {
          GPU2D_Renderer->DrawSprites(0, &GPU2D_A);
          GPU2D_Renderer->DrawSprites(0, &GPU2D_B);
-@@ -1014,6 +1018,10 @@ void GPU::StartScanline(u32 line) noexcept
+@@ -1014,6 +1019,10 @@ void GPU::StartScanline(u32 line) noexcept
      {
          if (VCount == 192)
          {
@@ -53,7 +54,7 @@ diff --git a/src/GPU.h b/src/GPU.h
 index fd5ad820..029c06be 100644
 --- a/src/GPU.h
 +++ b/src/GPU.h
-@@ -698,6 +698,26 @@ private:
+@@ -698,6 +698,29 @@ private:
  
      bool RunFIFO = false;
  
@@ -75,6 +76,9 @@ index fd5ad820..029c06be 100644
 +    // then sets the next frame's registers, palettes and sprites - so the host reads what this frame was drawn with.
 +    void (*VisibleEndHook)(GPU& gpu, void* user) = nullptr;
 +    void* VisibleEndHookUser = nullptr;
++    // PokeDaisy (pk_nds_wide.cpp): BG0HOFS as each line was drawn, the 3D layer's scroll (a game can change it every
++    // HBlank). Not hardware state.
++    u16 Line3DXPos[192] {};
 +private:
 +
      u16 VMatch[2] {};
