@@ -439,11 +439,17 @@ class EmulatorEngine(
     val battleSwitchAddrs: BattleInputController.SwitchAddrs?
         get() = battleInput.switchAddrs
 
-    /** Switch to the party mon with this personality. Call from the UI thread. */
-    fun battleSwitchTo(personality: Long) = battleInput.switchTo(personality)
+    /** Switch to the party mon with this personality, at [slot] of the party now. Call from the UI thread. */
+    fun battleSwitchTo(personality: Long, slot: Int) = battleInput.switchTo(personality, slot)
 
     /** A DS game's POKéMON: the party screen's panel at [place] and its SHIFT ([NdsBattleTaps.switchTo]). */
     fun battleDsSwitchTo(place: Int) = ndsTaps.switchTo(place)
+
+    /** A DS double battle's target screen: box [box] ([NdsBattleTaps.selectTarget]). */
+    fun battleDsSelectTarget(box: Int) = ndsTaps.selectTarget(box)
+
+    /** The running DS game's target screen is mapped ([NdsBattleTaps.Layout.targets]). */
+    val dsTargetsMapped: Boolean get() = ndsTaps.layout.targets != null
 
     /** LAST BALL on a DS game: its battle bag's buttons ([NdsBattleTaps.throwBall]). */
     fun battleDsThrowBall(how: com.pokedaisy.app.companion.data.DsBallThrow) = ndsTaps.throwBall(how)
@@ -496,6 +502,10 @@ class EmulatorEngine(
     /** The game's own soft reset buttons were pressed over a shiny and held back ([ShinyHunts.resetHeld]); emu thread. */
     var onResetHeld: (() -> Unit)? = null
     private var resetHeldSaid = false
+    /** The game was asked for a soft reset that would crash it ([BoundlessBlack2.softResetCrashes]), by SOFT RESET or its own
+     * buttons: it never gets them, and the game is restarted from its save instead. Once a press; emu thread. */
+    var onResetRestarts: (() -> Unit)? = null
+    private var resetRestartSaid = false
 
     /** SOFT RESET: the games' own reset combo, held for a few frames (Gen 3 and Gen 1 check it every frame and go back to
      * the title screen without saving, wherever they allow it). */
@@ -537,6 +547,8 @@ class EmulatorEngine(
     /** Emu thread: the game's region map / a menu screen is up ([RegionMapWatch], [FfMenuWatch]). */
     private var mapOpen = false
     private var menuOpen = false
+    /** SMART's menu: [menuOpen] while the player is using it (GameSession.menuInUse). */
+    private var menuInUse = false
     private var battleWaiting = false   // a DS battle waits for the player's command (SMART's 1x)
 
     /**
@@ -740,7 +752,7 @@ class EmulatorEngine(
     private fun requestedSpeed(): Float = playback.requestedSpeed(scene)
 
     /** Our own SMART would hold this frame at 1x (a menu, the region map, a battle waiting for the player). */
-    private fun localSmartSlows(): Boolean = smartSlows(battleInput.gameState, menuOpen, mapOpen, battleWaiting)
+    private fun localSmartSlows(): Boolean = smartSlows(battleInput.gameState, menuInUse, mapOpen, battleWaiting)
 
     /**
      * Co-op shared speed, once a loop turn (also while a hold runs no frame): tells [coopSpeed] whether our SMART slows us,
@@ -785,7 +797,7 @@ class EmulatorEngine(
         // 1x while one is up, and FF (still on) picks up again when it closes.
         // A battle runs fast but where it waits for the player (its menus, bag and party).
         // CO-OP: under a shared speed the partner's SMART slowing their game slows ours too (FF MODE NORMAL included).
-        val smart = playback.smartSpeed(s, battleInput.gameState, menuOpen, mapOpen, battleWaiting)
+        val smart = playback.smartSpeed(s, battleInput.gameState, menuInUse, mapOpen, battleWaiting)
         // A fresh D-pad press under FF HOLD in a menu (stepFrames): one step at the game's own speed.
         return if (stepFrames > 0 && smart > gameSpeed) gameSpeed else smart
     }
@@ -836,6 +848,7 @@ class EmulatorEngine(
     }
 
     fun start(rom: File, save: File, resume: File?): Unit = synchronized(coreLock) {
+        input.setPressTicks(PressKeeper.MIN_TICKS, PressKeeper.GAP_TICKS)   // a 3DS game before this one read faster
         if (running) return
         // A loop that outlived stop()'s join (stuck in an audio write, a slow disk)
         // still owns the native core: a second loop's pkInit would free it under it.
@@ -1176,12 +1189,12 @@ class EmulatorEngine(
     private fun vsyncsPerFrame(): Int {
         val p = vsyncPeriodNanos
         if (p == 0.0 || System.nanoTime() - lastVsyncNanos > 180_000_000L || vsyncUnreliable != null) return 0
-        val hz = 1e9 / p
-        val n = (hz / GBA_FPS).roundToInt()
-        // Within 1.5% of the GBA's own rate (2.5% hysteresis once already pacing so brief GPU stalls don't drop it).
-        val tol = if (pacedPerFrame > 0) 0.025 else 0.015
-        return if (n >= 1 && kotlin.math.abs(hz / n / GBA_FPS - 1.0) < tol) n else 0
+        val n = vsyncLock(1e9 / p, lastVsyncLock)
+        lastVsyncLock = n
+        return n
     }
+    /** [vsyncsPerFrame]'s last answer, for [vsyncLock]'s hysteresis. */
+    private var lastVsyncLock = 0
 
     private var videoBuf: ByteBuffer? = null
     private var raFrameFailed = false
@@ -1603,7 +1616,7 @@ class EmulatorEngine(
             }
             // TURBO A / B: pressed 2 frames, released 2, in game frames - so FF mashes faster too.
             val reset = if (softResetFrames > 0) { softResetFrames--; if (nds) DS_SOFT_RESET_KEYS else SOFT_RESET_KEYS } else 0
-            var keys = input.mask or reset or input.tapMask() or (if ((frame++ / 2) % 2 == 0L) input.turboMask else 0)
+            var keys = input.frameMask() or reset or input.tapMask() or (if ((frame++ / 2) % 2 == 0L) input.turboMask else 0)
             // SHINY HUNT: the game's own soft reset buttons wait over a shiny too, like SOFT RESET's.
             val resetKeys = if (nds) DS_SOFT_RESET_KEYS else SOFT_RESET_KEYS
             if (reset == 0 && keys and resetKeys == resetKeys) {
@@ -1612,6 +1625,11 @@ class EmulatorEngine(
                     if (!resetHeldSaid) { resetHeldSaid = true; onResetHeld?.invoke() }
                 }
             } else resetHeldSaid = false
+            if (nds && keys and resetKeys == resetKeys && com.pokedaisy.app.companion.data.BoundlessBlack2.softResetCrashes) {
+                keys = keys and (CoreKey.START or CoreKey.SELECT).inv()
+                softResetFrames = 0
+                if (!resetRestartSaid) { resetRestartSaid = true; onResetRestarts?.invoke() }
+            } else if (input.mask and resetKeys != resetKeys) resetRestartSaid = false
             // SHINY HUNT's RESETS: the reset buttons going down reach the game, a reset (once a press).
             val resetDown = keys and resetKeys == resetKeys
             if (resetDown && !resetDownSent) playback.gameResetPressed()
@@ -1778,9 +1796,11 @@ class EmulatorEngine(
 
         /** The game's screens (menus, the region map, DS touch / menu flows) and the HUD's field. */
         fun watchScreens() {
-            gameSession.observeScreens(gba, nds && fieldState and MgbaCore.FIELD_MENU != 0)
+            gameSession.observeScreens(gba, nds && fieldState and MgbaCore.FIELD_MENU != 0,
+                playerKeys = input.playerMask, nowMs = System.nanoTime() / 1_000_000L)
             mapOpen = gameSession.mapOpen
             menuOpen = gameSession.menuOpen
+            menuInUse = gameSession.menuInUse
             regionMapOpen = mapOpen
             battleWaiting = nds && fieldState and MgbaCore.FIELD_BATTLE_INPUT != 0
             if (nds) {
@@ -1800,7 +1820,8 @@ class EmulatorEngine(
             // scene says so by itself, and without EXPAND (ORIGINAL / STRETCH: the HUD sits on the game's own picture,
             // over those windows - GitHub #1208) the field read does. FREE FLIGHT locks the controls too: not while flying.
             val flying = gba && flightState != MgbaCore.FLIGHT_IDLE
-            val textUp = fieldState and MgbaCore.FIELD_TEXT != 0 && (nds || wideScene == -1) && !flying
+            // A window up with the controls free (a START menu that doesn't lock them, Recharged Yellow's) counts too.
+            val textUp = fieldState and (MgbaCore.FIELD_TEXT or MgbaCore.FIELD_WINDOW) != 0 && (nds || wideScene == -1) && !flying
             gameSession.observeField(
                 if (gba || nds) fieldScreen && !mapOpen && !textUp else wideScene == WideCamera.SCENE_FIELD,
                 wideScene, battleInput.gameState, battleInput.holdFrame, flying = flying)
@@ -2021,10 +2042,11 @@ class EmulatorEngine(
             val ffMusicKey = musicSource?.current(InProcessReader)
             steady.observe(ffMusicKey, mode == FfMusicMode.STEADY, ffWanted,
                 request = { key -> runCatching { onFfMusicWanted?.invoke(key) } },
-                willRender = { key -> ffMusicWillRender?.invoke(key) == true })
+                willRender = { key -> ffMusicWillRender?.invoke(key) == true },
+                playhead = musicSource?.takeIf { ffMusicKey != null }?.playhead(InProcessReader))
             val desired = steady.clip
             val clip = desired?.loop
-            if (ffClipNotice.changed(clip)) onFfMusicChanged?.invoke(desired)
+            if (ffClipNotice.changed(desired)) onFfMusicChanged?.invoke(desired)
             val awaitingClip = steady.awaitingClip
             // A DS game: no clips, the copy (above). Like a clip it follows the FF the player asked for, so it
             // plays straight through SMART's 1x menus. A menu change at 1x runs at the game's own speed with its own
@@ -2828,6 +2850,20 @@ class EmulatorEngine(
 
         /** The GBA's (and Game Boy's) frame rate: 16777216 Hz / 280896 cycles per frame. */
         const val GBA_FPS = FramePacer.FPS
+
+        /**
+         * Refreshes per game frame for a screen measured at [hz], or 0 for the timer. It starts pacing within 1.5% of the
+         * GBA's own rate (60 / 120 Hz: +0.46%; a 90 Hz screen would judder either way) and, once pacing with [current]
+         * refreshes a frame, keeps them while the measure stays within 5%. A Pixel 8 Pro's ticks measured 57.2 to 61.6 Hz
+         * on its 60 Hz screen, and the one band flipped it between vsync and the timer every two seconds: a skipped or
+         * doubled frame each time (an in-app report, 1.7.2-beta.5).
+         */
+        internal fun vsyncLock(hz: Double, current: Int): Int {
+            if (hz <= 0.0) return 0
+            if (current >= 1 && kotlin.math.abs(hz / current / GBA_FPS - 1.0) < 0.05) return current
+            val n = (hz / GBA_FPS).roundToInt()
+            return if (n >= 1 && kotlin.math.abs(hz / n / GBA_FPS - 1.0) < 0.015) n else 0
+        }
         /** A DS's: its 33.51 MHz bus over 263 lines of 355 dots, 6 cycles each. */
         const val NDS_FPS = 33513982.0 / 560190.0
         /** Late draws in a 120-frame window, in this many windows, that make a game's frames [slowFrames]. */

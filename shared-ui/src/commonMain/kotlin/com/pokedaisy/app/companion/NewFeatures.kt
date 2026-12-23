@@ -82,6 +82,8 @@ object NewFeatures {
     /** SETTINGS rows iOS shows since they got a SharedSetting id (WILD PIN, LEVEL UP ALL, SPOILERS, HOME TAB,
      * CHALLENGE ICONS, the three POPUPS rows, TWEAKS, DISCORD): their shared ids had run out on iOS. */
     const val IOS_SHOWN_SETTINGS = "ios_shown_settings"
+    /** SIDE BARS, drawn beside the game on iOS too. */
+    const val IOS_SIDE_BARS = "ios_side_bars"
     /** The QUICK MENU's SOFT RESET on iPhone and iPad. */
     const val IOS_QUICK_SOFT_RESET = "ios_quick_soft_reset"
     /** Shared registered-item transactions; BIKE / ROD also available on iOS. */
@@ -199,6 +201,7 @@ object NewFeatures {
     const val FIELD_POISON = "field_poison"
     const val ALWAYS_CATCH = "always_catch"
     const val EASY_FISHING = "easy_fishing"
+    const val MIRAGE_ISLAND = "mirage_island"
     const val RUNNING_SHOES = "running_shoes"
     const val SETTINGS_LOOK = "settings_look"
     /** SETTINGS > NO HMS NEEDED: the field moves without a Pokémon that knows them (companion.data.HmFree). */
@@ -207,6 +210,7 @@ object NewFeatures {
     const val TRADE_EVOLUTIONS = "trade_evolutions"
     /** SETTINGS > WILD PIN: a PIN on GUIDE > HERE's and the HUD's grass rows picks the next wild one (companion.data.WildPin). */
     const val WILD_PIN = "wild_pin"
+    const val WILD_PIN_KEEP = "wild_pin_keep"
     /** SETTINGS > QUICK HATCH: an Egg hatches on the next step, from its summary (companion.data.QuickHatch). */
     const val QUICK_HATCH = "quick_hatch"
     /** QUICK HATCH on Gold, Silver and Crystal (GbField's hatchSoon: the Egg's cycles and wStepCount). */
@@ -354,6 +358,8 @@ object NewFeatures {
     const val SAVE_EDITOR_GEN5 = "save_editor_gen5"
     /** The SAVE EDITOR on Diamond / Pearl's saves (save.Gen4Layout.DP): every page, their trades with the other DS games, Pal Park and Poké Transfer. */
     const val SAVE_EDITOR_DP = "save_editor_dp"
+    /** The SAVE EDITOR on the Game Boy games' saves, Red to Crystal (save.GbSaves): every page, MISSING, COLLECTION, and their trades with each other, the Time Capsule's too. */
+    const val SAVE_EDITOR_GB = "save_editor_gb"
     /** The QUICK MENU's TURBO A tile: holding A mashes it until it's tapped again (GbaInput.turboLatch). */
     const val QUICK_TURBO = "quick_turbo"
     /** The QUICK MENU's SOFT RESET tile (the SOFT RESET hotkey's, asked first): a touch or Steam Deck player's way. */
@@ -451,6 +457,10 @@ object NewFeatures {
 
     /** HOME's EDIT button and its shortcuts that run a QUICK MENU action. */
     const val HOME_ACTIONS = "home_actions"
+    /** TAB BAR's tabs and HOME TAB's shortcuts move by a handle (the shortcuts by MOVE UP / DOWN too). */
+    const val REORDER_TABS = "reorder_tabs"
+    /** TAB BAR > SHOW AS ICONS + NAMES: each tab's icon with its name beside it. */
+    const val TAB_ICONS_NAMED = "tab_icons_named"
     /** HUD > LAYOUT > WINGS: the game a size smaller, the party, the map and a battle's matchup in the room round it. */
     const val HUD_WINGS = "hud_wings"
     /** SETTINGS > MAP OPENS ON (AreaMapChoice.mode): AREA map, region map or each place's own default. */
@@ -581,7 +591,7 @@ object NewFeatures {
         IOS_TRADE_EVOLUTION,
         IOS_GAMEPLAY_MODIFIERS,
         IOS_QUICK_MENU,
-        IOS_SHOWN_SETTINGS,
+        IOS_SHOWN_SETTINGS, IOS_SIDE_BARS,
         IOS_QUICK_SOFT_RESET,
         REGISTERED_ITEMS,
         IOS_FIELD_OPTIONS,
@@ -600,12 +610,12 @@ object NewFeatures {
         GAME_VOLUME, ROM_PATCH, TRADE_EVOLUTIONS, LEVEL_UP_ALL, DS_LAYOUT, DS_CPU_BOOST, DS_SMOOTH, BATTLE_ZOOM, N3DS_EXPAND, LINK_PLAY, BATTLE_FOCUS, THEMES, SAVE_TRADE, SAVE_EDITOR_PLUS, RESET_CONTROLS, FOLD_LAYOUT, TABLETOP_CONTROLS, TOUCH_STYLES, TOUCH_SKINS,
         AUDIO_EFFECTS, BATTLE_INFO, BATTLE_VIEW, GAME_NAMES, GAME_PATHS, SUPPORTED_ONLY, GAME_KITS, KIT_DOWNLOADS, LOOK_AROUND, INSTANT_TEXT, BATTLE_STYLE,
         QUICK_FLASH, ZOOM_SETTING, TOUCH_VIBRATION, TOUCH_MORE_BUTTONS, FREE_FLIGHT, SCENIC_FLY, FLIGHT_AREA, FLY_ON, RIDE_ON,
-        DPAD_KEYS, RA_ICONS, DS_TOUCH_FILL, DS_TOUCH_PLACE, GAME_ROTATION, HUD_HEAL, GUIDE_HINTS, N3DS_CORE_RF, DS_CORE, DS_CORE_BANANADS, RA_POPUPS, HIDE_BATTLE_MENU, HM_FREE, POKEMON_CENTER, DS_CENTER, DS_TMS, DS_RELEARN, DS_NICKNAME, EXP_SHARE, LEVEL_CAP, REPEL_REFILL, SHINY_ALERT, LAST_BALL, ITEM_POPUPS, HUD_MOVE_ADVICE, BOSS_RETRY, UNDO_TURN, LOW_HP_BEEP, FIELD_POISON, ALWAYS_CATCH, EASY_FISHING, RUNNING_SHOES, SETTINGS_LOOK,
-        QUICK_TOUCH, APP_FONT, PIXEL_SMALL, FONT_SIZE, APP_VIEW, PAL_PARK, SAVE_MISSING, TRADE_BACK, SAVE_COLLECTION, POKE_TRANSFER, SAVE_EDITOR_GEN5, SAVE_EDITOR_DP, QUICK_TURBO, CRYSTAL_CARD, GOLD_SILVER_CARD, GEN1_CARD,
+        DPAD_KEYS, RA_ICONS, DS_TOUCH_FILL, DS_TOUCH_PLACE, GAME_ROTATION, HUD_HEAL, GUIDE_HINTS, N3DS_CORE_RF, DS_CORE, DS_CORE_BANANADS, RA_POPUPS, HIDE_BATTLE_MENU, HM_FREE, POKEMON_CENTER, DS_CENTER, DS_TMS, DS_RELEARN, DS_NICKNAME, EXP_SHARE, LEVEL_CAP, REPEL_REFILL, SHINY_ALERT, LAST_BALL, ITEM_POPUPS, HUD_MOVE_ADVICE, BOSS_RETRY, UNDO_TURN, LOW_HP_BEEP, FIELD_POISON, ALWAYS_CATCH, EASY_FISHING, MIRAGE_ISLAND, RUNNING_SHOES, SETTINGS_LOOK,
+        QUICK_TOUCH, APP_FONT, PIXEL_SMALL, FONT_SIZE, APP_VIEW, PAL_PARK, SAVE_MISSING, TRADE_BACK, SAVE_COLLECTION, POKE_TRANSFER, SAVE_EDITOR_GEN5, SAVE_EDITOR_DP, SAVE_EDITOR_GB, QUICK_TURBO, CRYSTAL_CARD, GOLD_SILVER_CARD, GEN1_CARD,
         GAME_LOOK, POKEMON_PICTURES, BETA_UPDATES, FOLLOWER_CRYSTAL, MORE_FONT_SIZES, MY_LOOK,
         THEME_EDITOR, CUSTOMIZE, MOVING_BACKGROUNDS, SIDE_BARS, TAB_ICONS, HUD_EDITOR, TOUCH_LAYOUTS, LIBRARY_VIEWS,
         TAB_BAR_PLACE, THEME_COLORS, SETTINGS_FILE, STATES_FOLDER, GAME_SETTINGS, SHINY_HUNT, SPOILER_FREE,
-        WILD_PIN, QUICK_HATCH, QUICK_HATCH_GEN2, GIVE_GEN2, FOLLOWER_GOLD_SILVER, FOLLOWER_RED_BLUE, HOME_TAB, HOME_ACTIONS, MISSIONS_TAB,
+        WILD_PIN, WILD_PIN_KEEP, QUICK_HATCH, QUICK_HATCH_GEN2, GIVE_GEN2, FOLLOWER_GOLD_SILVER, FOLLOWER_RED_BLUE, HOME_TAB, HOME_ACTIONS, REORDER_TABS, TAB_ICONS_NAMED, MISSIONS_TAB,
         CLOUD_SYNC, CLOUD_COVERS, CLOUD_LIVE_VIEW, BUG_REPORTS, DETAILED_LOG, RA_PROXY, PC_ITEMS, MAP_OPENS_ON, MAP_ITEMS, QUICK_SOFT_RESET, HUNT_STEP, PC_GAMES,
         SHINY_ODDS_GIFTS, MORE_SHINY_ODDS, EXPAND_MENUS, AUTO_ZOOM_SCREENS, EXPORT_SAVE, BATTLE_NUMBERS, BATTLE_COACH, HINTS_ON_GAME, HUD_WINGS, RANDOMIZER,
         N3DS_FOLDER, N3DS_ITEMS, N3DS_CENTER, N3DS_HATCH, N3DS_WILD, GAME_CLOCK, SUMMARY_DEX, EXPAND_HOTKEY, SPEED_ON_SCREEN, CAMERA_NOTCH, TOUCH_STICK,

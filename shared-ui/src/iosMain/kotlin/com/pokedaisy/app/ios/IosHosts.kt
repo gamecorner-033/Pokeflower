@@ -154,7 +154,7 @@ private object BundleFonts : FontSource {
 }
 
 /** Pictures through Skia, Compose's own renderer on iOS. */
-private object SkiaPictures : PictureCodec {
+internal object SkiaPictures : PictureCodec {
     override fun fromArgb(argb: IntArray, width: Int, height: Int): ImageBitmap {
         // ARGB ints as BGRA bytes: Skia's N32 on a little-endian device.
         val bytes = ByteArray(width * height * 4)

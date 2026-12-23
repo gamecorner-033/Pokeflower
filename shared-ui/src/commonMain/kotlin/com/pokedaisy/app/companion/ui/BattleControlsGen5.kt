@@ -120,6 +120,8 @@ internal fun Gen5BattleControls(
     numbersFoe: MonView? = null,
     /** Hold to preview's card as if move / party slot [previewHeld] were held (screenshot tests). */
     previewHeld: Int? = null,
+    /** A double battle's second Pokémon is choosing: RUN is the game's way back to the first one's command. */
+    runIsBack: Boolean = false,
 ) {
     val busy = rememberBattleInputBusy(battleInput)
     var choosingMon by remember { mutableStateOf(false) }
@@ -214,7 +216,7 @@ internal fun Gen5BattleControls(
                             onPokemon = { if (canSwitch && !menuOnCompanion) choosingMon = true else battleInput?.selectAction(2) },
                             pokemonPressesGame = !canSwitch || menuOnCompanion,
                             onBag = { battleInput?.selectAction(1) },
-                            onRun = { battleInput?.selectAction(3) },
+                            onRun = { battleInput?.selectAction(3) }, runIsBack = runIsBack,
                         )
                         if (battleInfo) InfoPlates(g, onShowInfo, onShowSuggestions, oneTap = p == Gen5Page.ONE_TAP)
                         // UNDO TURN: a small plate, how many turns it can go back on it: between INFO and SUGGESTIONS, or with
@@ -639,9 +641,10 @@ private fun ActionDiscs(
     pokemonPressesGame: Boolean,
     onBag: () -> Unit,
     onRun: () -> Unit,
+    runIsBack: Boolean = false,
 ) {
     Disc(g, cxDs = 39.5f, cyDs = 154f, bar = -1, label = tr("BAG"), colors = BagColors, available = live, enabled = enabled, pressesGame = true, highlighted = cursor == 1, onClick = onBag)
-    Disc(g, cxDs = 127.5f, cyDs = 170f, bar = 0, label = tr("RUN"), colors = RunColors, available = live, enabled = enabled, pressesGame = true, highlighted = cursor == 3, cursorTop = 138f, onClick = onRun)
+    Disc(g, cxDs = 127.5f, cyDs = 170f, bar = 0, label = if (runIsBack) tr("BACK") else tr("RUN"), colors = RunColors, available = live, enabled = enabled, pressesGame = true, highlighted = cursor == 3, cursorTop = 138f, onClick = onRun)
     Disc(
         g, cxDs = 215.5f, cyDs = 154f, bar = 1, label = tr("POKéMON"), colors = MonColors,
         available = live, enabled = enabled, pressesGame = pokemonPressesGame, highlighted = cursor == 2, onClick = onPokemon,
@@ -1016,7 +1019,7 @@ private fun Gen5PartyPicker(
 ) {
     CompanionBackHandler(enabled = !busy, onBack = onBack)
     val best = remember(party, foe, active, showHints) { if (showHints) recommendedSwitch(party, foe, active) else null }
-    val cursor = party.indexOfFirst { it == best }.takeIf { it >= 0 } ?: party.indexOfFirst { isOut(it, active) }
+    val cursor = party.indexOfFirst { it == best }.takeIf { it >= 0 } ?: party.indexOfFirst { isOut(it, active, party) }
     val enabled = battleInput != null && !busy
     val canPreview = showHints && numbersFoe != null
     val (held, shown) = rememberHeldRow(canPreview, previewHeld)
@@ -1029,8 +1032,8 @@ private fun Gen5PartyPicker(
     for (i in 0 until 6) {
         val l = g.snap(gap + (i % 2) * (slotW + gap))
         val t = g.snap(gap + (i / 2) * (slotH + gap))
-        PartySlot(g, Rect(l, t, l + slotW, t + slotH), party.getOrNull(i), i == cursor, best, active, enabled,
-            hold = Modifier.holdRow(canPreview && party.getOrNull(i)?.let { canSendIn(it, active) } == true, i, held)) { mon ->
+        PartySlot(g, Rect(l, t, l + slotW, t + slotH), party.getOrNull(i), i == cursor, best, active, party, enabled,
+            hold = Modifier.holdRow(canPreview && party.getOrNull(i)?.let { canSendIn(it, active, party) } == true, i, held)) { mon ->
             battleInput?.switchTo(mon.personality, i)
         }
     }
@@ -1062,7 +1065,7 @@ private fun Gen5PartyPicker(
 
 @Composable
 private fun PartySlot(
-    g: G5, rect: Rect, mon: MonView?, selected: Boolean, best: MonView?, active: List<MonView>, enabled: Boolean,
+    g: G5, rect: Rect, mon: MonView?, selected: Boolean, best: MonView?, active: List<MonView>, party: List<MonView>, enabled: Boolean,
     hold: Modifier = Modifier, onPick: (MonView) -> Unit,
 ) {
     val d = g.d
@@ -1075,7 +1078,7 @@ private fun PartySlot(
         fainted -> FaintRim
         else -> GreenRim
     }
-    val canPick = mon != null && canSendIn(mon, active)
+    val canPick = mon != null && canSendIn(mon, active, party)
     Gen5Button(
         g, rect, enabled = enabled && canPick, pressesGame = true, focusFirst = selected, hold = hold,
         draw = { pressed ->
@@ -1108,13 +1111,13 @@ private fun PartySlot(
         },
         onClick = { mon?.let(onPick) },
     ) {
-        if (mon != null) SlotWords(g, rect, mon, best, active)
+        if (mon != null) SlotWords(g, rect, mon, best, active, party)
     }
 }
 
 /** A slot's icon and words, where the game puts them: the name beside the icon, HP in the strip, level and HP under. */
 @Composable
-private fun SlotWords(g: G5, rect: Rect, mon: MonView, best: MonView?, active: List<MonView>) {
+private fun SlotWords(g: G5, rect: Rect, mon: MonView, best: MonView?, active: List<MonView>, party: List<MonView>) {
     val d = g.d
     val m = g5Metrics(g, 1f)
     val density = LocalDensity.current
@@ -1136,7 +1139,7 @@ private fun SlotWords(g: G5, rect: Rect, mon: MonView, best: MonView?, active: L
         // Ours: BEST (BATTLE HINTS' pick) / OUT on the rim's top right.
         val tag = when {
             mon == best -> tr("BEST") to SuggestGold
-            isOut(mon, active) -> tr("OUT") to VerdictGrey
+            isOut(mon, active, party) -> tr("OUT") to VerdictGrey
             else -> null
         }
         tag?.let { (text, color) -> Box(Modifier.align(Alignment.TopEnd).offset(x = dp(-d * 10), y = dp(-d))) { VerdictPill(text, color) } }
