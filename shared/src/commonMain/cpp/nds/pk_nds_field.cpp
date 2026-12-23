@@ -175,6 +175,10 @@ static const PkNdsFieldGame ORIGIN_HEARTGOLD = {
     // UI object at +0x234 runs the waiting panel's handler at +0x57C: 0x02202445 the commands, 0x02202F4D the moves
     // (0x02202955 the bag, 0x0220270D the party; a wild and a trainer battle headless).
     0x02255BAC, 0x238, 0x10, 0x234, 0x57C, 0x02202445, 0x02202F4D,
+    // The move-learning prompts (headless, a level-up with four moves known): the handler is 0 through them. The manager's
+    // u32 at +0x26C reads 9 while the forget list is up (it is also 9 in the bag and the party, whose handler is set), and the
+    // panel object's u32 at +0x508 is 0x62 while a YES / NO question waits (0 elsewhere).
+    0x26C, 9, 0x508,
 };
 
 // Black (USA / Europe, IRBO rev 0): no decomp, so from headless captures (nds_dump dumps of the field, a text box, the X
@@ -970,7 +974,13 @@ static int battleTouch(const PkNdsFieldGame* g, const PkNdsTouchRules* t, uint32
     // A battle of its own (Origin HeartGold): its commands and moves sit where HeartGold's do, so BATTLE BUTTONS press
     // them; anything else waiting for a tap (the party, a prompt) is the touch screen's.
     if (g->battleManagerPtr) {
-        if (!managedBattleInput(g, read32)) return 0;
+        if (!managedBattleInput(g, read32)) {
+            uint32_t mgr = read32(g->battleManagerPtr);
+            if (!inMainRam(mgr) || !g->offBattleStage) return 0;
+            if (read32(mgr + g->offBattleStage) == g->learnListStage) return PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_TOUCH_FADES;
+            uint32_t ui = read32(mgr + g->offBattlePanels);
+            return inMainRam(ui) && read32(ui + g->offPanelPrompt) ? PK_NDS_FIELD_TOUCH : 0;
+        }
         uint32_t panels = read32(read32(g->battleManagerPtr) + g->offBattlePanels);
         uint32_t fn = inMainRam(panels) ? read32(panels + g->offPanelFn) : 0;
         return fn == g->commandsFn || fn == g->movesFn ? PK_NDS_FIELD_TOUCH_BATTLE_MENU : PK_NDS_FIELD_TOUCH;
