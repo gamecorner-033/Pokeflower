@@ -262,6 +262,7 @@ int main(int argc, char** argv)
         } else if (!strcmp(cmd, "savestate")) printf("savestate %s: %d\n", a, pk_ndsd_save_state(a));
         else if (!strcmp(cmd, "loadstate")) printf("loadstate %s: %d\n", a, pk_ndsd_load_state(a));
         else if (!strcmp(cmd, "matches")) printf("matches %s: %d\n", a, pk_ndsd_state_matches_save(a));
+        else if (!strcmp(cmd, "clock")) pk_ndsd_set_clock_offset(strtoll(a, nullptr, 0));
         else if (!strcmp(cmd, "flush")) printf("flush: %d\n", pk_ndsd_flush_save());
         else if (!strcmp(cmd, "finishsave")) printf("finishsave: %d frames\n", pk_ndsd_finish_save((int) num(a)));
         else if (!strcmp(cmd, "wildpin")) {

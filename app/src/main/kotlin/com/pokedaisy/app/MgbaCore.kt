@@ -104,7 +104,7 @@ object MgbaCore {
     /** DAY AND NIGHT: the map's BG palettes (0-12) and the sprites' drawn tinted by [r] / [g] / [b] (256 = as is),
      * in the renderer only. GBA; emu thread. */
     external fun pkSetTint(r: Int, g: Int, b: Int)
-    /** GAME CLOCK: the game's clock [seconds] off the device's (mGBA's and melonDS's), kept for every reset / state load. */
+    /** GAME CLOCK: the game's clock [seconds] off the device's (mGBA's, melonDS's and DSperate's), kept for every reset / state load. */
     external fun pkSetClockOffset(seconds: Long)
 
     /** PLAYER LOOK: the player's sprite set up again from its graphics record, as the game does getting on a bike (a

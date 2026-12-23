@@ -75,6 +75,9 @@ enum class DsCore(val id: Int, val label: String) {
         /** The game's own functions run on this core (pk_nds_call's jobs: PC, FLY, the bag's items, TRADE EVOS). */
         fun runsGameCalls(core: Int) = core != CORE_BANANADS
 
+        /** GAME CLOCK / SEASON move this core's clock (pk_nds_set_clock_offset). */
+        fun movesClock(core: Int) = core != CORE_BANANADS
+
         /** DS CPU BOOST runs on this core (melonDS's and BananaDS's melonDS, not DSperate). */
         fun boosts(core: Int) = core != CORE_DSPERATE
 

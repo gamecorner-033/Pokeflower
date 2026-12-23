@@ -35,6 +35,13 @@ class DsCoreTest {
     }
 
     @Test
+    fun gameClockMovesMelonDsAndDsperateOnly() {
+        assertEquals(true, DsCore.movesClock(DsCore.CORE_MELONDS))
+        assertEquals(true, DsCore.movesClock(DsCore.CORE_DSPERATE))
+        assertEquals(false, DsCore.movesClock(DsCore.CORE_BANANADS))
+    }
+
+    @Test
     fun idsRoundTripAndUnknownIsAuto() {
         for (c in DsCore.entries) assertEquals(c, DsCore.of(c.id))
         assertEquals(DsCore.AUTO, DsCore.of(99))

@@ -33,6 +33,7 @@ As nds_dump's: `wait N`, `keys K`, `press K`, `hold K N`, `touch X Y [N]`, `shot
 | `action N [A0..A3]` | One of `pk_nds_call`'s jobs as the app posts it (`pk_ndsd_action`; nds_dump's command and numbers) and its results. |
 | `post N [A0..A3]` | The same, armed with no frame run after it: for a `savestate` / `loadstate` over a job in flight. |
 | `itemfx ...`, `itcmkeep FILE ADDR` | nds_dump's: Gen 5's USE effect, and a hack's own ITCM bytes put back after each job. |
+| `clock SECONDS` | GAME CLOCK: the DS clock that many seconds off the device's, from now (`pk_ndsd_set_clock_offset`). |
 | `itcmdump FILE ADDR LEN` | The ITCM as it is now (from 0x01FFC000). |
 | `alwayscatch 1/0`, `lowhpquiet 1/0`, `fieldpoisonquiet 1/0`, `easyfishing 1/0`, `levelcap N`, `expshare MODE MASK` | The code helpers as the app hands them over (`pk_ndsd_set_*`), run by the glue after every frame (`pk_nds_helpers_tick`). |
 | `hmfree 1/0`, `hmowned MASK` | NO HMS NEEDED's hooks (`pk_nds_call_hm_free`, after every frame) and the HMs the bag holds (Gen 5's gate). |

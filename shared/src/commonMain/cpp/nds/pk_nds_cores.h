@@ -119,8 +119,10 @@ PK_NDS_CORE_CALLS(PK_NDS_DECLARE)
 bool pk_ndsm_init(const char* romPath, const char* savePath, int sampleRate);
 void pk_ndsm_deinit(void);
 bool pk_ndsm_active(void);
-// GAME CLOCK: melonDS's alone (pk_nds_set_clock_offset); DSperate and BananaDS keep the device's time.
+// GAME CLOCK: melonDS's and DSperate's (pk_nds_set_clock_offset hands it to both, before either starts); BananaDS keeps
+// the device's time.
 void pk_ndsm_set_clock_offset(int64_t seconds);
+void pk_ndsd_set_clock_offset(int64_t seconds);
 // The game's own code has crashed (pk_nds_game_crashed).
 int pk_ndsm_game_crashed(void);
 // melonDS: the console language its firmware boots the next game with (pk_nds_set_language).

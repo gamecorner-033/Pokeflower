@@ -106,7 +106,12 @@ void pk_nds_deinit(void)
 
 bool pk_nds_active(void) { return pk_ndsd_active() || pk_ndsb_active() || pk_ndsm_active(); }
 
-void pk_nds_set_clock_offset(int64_t seconds) { pk_ndsm_set_clock_offset(seconds); }
+// Both keep it for their next start: only the core that's up sets a clock now.
+void pk_nds_set_clock_offset(int64_t seconds)
+{
+    pk_ndsm_set_clock_offset(seconds);
+    pk_ndsd_set_clock_offset(seconds);
+}
 
 int pk_nds_game_crashed(void) { return pk_ndsm_game_crashed(); }
 

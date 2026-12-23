@@ -132,8 +132,8 @@ void pk_nds_set_smooth(bool on);
 /** BATTLE ZOOM (melonDS only): a Gen 5 battle's 3D drawn [percent] / 100 times further back (100 = the game's own; the
  * boxes and menus, 2D, stay as they are), eased in and out. Emu thread, between frames. */
 void pk_nds_set_battle_zoom(int percent);
-/** GAME CLOCK: the DS clock [seconds] off the device's, from now and at every boot / state load (melonDS only: DSperate
- * and BananaDS keep the device's time). Any thread before the game starts; the emu thread while it runs. */
+/** GAME CLOCK: the DS clock [seconds] off the device's, from now and at every boot / state load (melonDS and DSperate:
+ * BananaDS keeps the device's time). Any thread before the game starts; the emu thread while it runs. */
 void pk_nds_set_clock_offset(int64_t seconds);
 /** The game has crashed: for half a second its code has run in places with none, or stood in the abort handler. 0 = no,
  * 1 = yes, 2 = yes, within a second of the start or a state load (pk_api_game_crashed's numbers). melonDS only: the

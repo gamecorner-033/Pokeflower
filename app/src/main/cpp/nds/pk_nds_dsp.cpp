@@ -39,6 +39,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <memory>
 #include <new>
 #include <string>
@@ -143,6 +144,31 @@ bool readFile(const char* path, std::vector<u8>& out)
 
 u32 crcOf(const u8* data, size_t len) { return (u32) crc32(0, data, (uInt) len); }
 
+// GAME CLOCK (pk_ndsd_set_clock_offset): seconds added to the device's time whenever the DS clock is set (at boot, after a
+// state load, and as it changes). File-wide, so it's there before the core starts.
+std::atomic<int64_t> clockOffset {0};
+
+// The DS clock at the device's time, plus GAME CLOCK's offset. DSperate seeds its clock from the device's time only
+// (Io::rtc_seed), so an offset time is written over that seed, in the chip's own form (yy mm dd weekday hh mm ss, BCD).
+void setClock(ds::NDS& nds)
+{
+    nds.io.start_rtc_clock();
+    const int64_t offset = clockOffset.load();
+    if (offset == 0) return;
+    const time_t now = time(nullptr) + (time_t) offset;
+    struct tm t {};
+    localtime_r(&now, &t);
+    const auto bcd = [](int v) { return (u8) (((v / 10) % 10) << 4 | (v % 10)); };
+    u8* dt = nds.io.rtc.datetime;
+    dt[0] = bcd(t.tm_year % 100);
+    dt[1] = bcd(t.tm_mon + 1);
+    dt[2] = bcd(t.tm_mday);
+    dt[3] = (u8) t.tm_wday;
+    dt[4] = bcd(t.tm_hour);
+    dt[5] = bcd(t.tm_min);
+    dt[6] = bcd(std::min(t.tm_sec, 59));
+}
+
 // The console's language for the next boot's firmware (pk_ndsd_set_language; -1 = DSperate's own, English).
 std::atomic<int> firmwareLanguage {-1};
 
@@ -164,7 +190,7 @@ std::unique_ptr<ds::NDS> bootOrThrow(const std::string& rom)
         return nullptr;
     }
     nds->setup_direct_boot();
-    nds->io.start_rtc_clock();   // the device's clock (the games' day / night, berries)
+    setClock(*nds);   // the device's clock (the games' day / night, berries), or GAME CLOCK's
     return nds;
 }
 
@@ -416,6 +442,12 @@ extern "C" {
 
 void pk_ndsd_set_language(int language) { firmwareLanguage.store(language); }
 
+void pk_ndsd_set_clock_offset(int64_t seconds)
+{
+    clockOffset.store(seconds);
+    if (d && d->nds) setClock(*d->nds);
+}
+
 bool pk_ndsd_init(const char* romPath, const char* savePath, int sampleRate)
 {
     pk_ndsd_deinit();
@@ -654,7 +686,7 @@ static std::unique_ptr<ds::NDS> consoleWithState(const u8* state, size_t len, st
         }
         ds::state::Reader r(state, len);
         if (!n->load_state(r, err)) return nullptr;
-        n->io.start_rtc_clock();   // the device's time again, not the state's
+        setClock(*n);   // the time now again, not the state's
         setCheats(*n);
         return n;
     } catch (const std::bad_alloc&) {
