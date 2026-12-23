@@ -249,6 +249,48 @@ void testGen4WildPinHealedAfterStateLoadWithNoPin() {
     CHECK(read16(table + 8) == 41u, "second Gen 4 pin didn't come out");
 }
 
+// OTHER VERSION: a differing slot of the map's loaded table holds either version's species, about as often; other slots, and a
+// slot holding neither species, stay. Off, nothing is rolled any more.
+void testOtherVersionRollsBothSpecies() {
+    const PkNdsFieldGame* hg = pk_nds_field_game("IPKE", 0);
+    CHECK(hg != nullptr && hg->rateBytes, "expected HeartGold field game");
+    if (!hg) return;
+    clearMem();
+
+    const uint32_t fs = 0x02100000u, pm = 0x02101000u, parent = 0x02102000u, mapData = 0x02103000u, loc = 0x02104000u;
+    const uint32_t mapId = 42u;
+    write32(hg->fieldSystemPtr, fs);
+    write32(fs + hg->offProcessManager, pm);
+    write32(pm, parent);
+    write32(fs + hg->offRunningFieldMap, 1);
+    write32(fs + hg->offMapHeaderData, mapData);
+    write32(fs + hg->offLocation, loc);
+    write32(loc, mapId);
+    const uint32_t table = mapData + hg->offGrassRate;
+    pk_nds_field_reset_wild();
+    write16(table + 20, 41u);
+    write16(table + 22, 19u);    // not a differing slot
+    write16(table + 24, 77u);    // a differing slot holding neither version's species
+    const int32_t quads[8] = { (int32_t) mapId, 20, 41, 165, (int32_t) mapId, 24, 41, 165 };
+    pk_nds_field_set_other_version(quads, 2);
+
+    int own = 0, other = 0;
+    const int rolls = 400;
+    for (int i = 0; i < rolls; i++) {
+        for (int f = 0; f < 120; f++) pk_nds_field_state(hg, read32, write32, 0);
+        const uint32_t now = read16(table + 20);
+        own += now == 41u;
+        other += now == 165u;
+    }
+    CHECK(own + other == rolls && own > rolls * 2 / 5 && other > rolls * 2 / 5, "own %d, other %d of %d rolls", own, other, rolls);
+    CHECK(read16(table + 22) == 19u && read16(table + 24) == 77u, "slots that aren't the two versions' were touched");
+
+    pk_nds_field_set_other_version(nullptr, 0);
+    const uint32_t left = read16(table + 20);
+    for (int f = 0; f < 1200; f++) pk_nds_field_state(hg, read32, write32, 0);
+    CHECK(read16(table + 20) == left, "still rolling while off");
+}
+
 void testWildPinOverOtherVersionsSpecies() {
     const PkNdsFieldGame* hg = pk_nds_field_game("IPKE", 0);
     CHECK(hg != nullptr && hg->rateBytes, "expected HeartGold field game");
@@ -756,6 +798,7 @@ int main() {
     testGen5FullExpRestoredOnFreshCoreWhenOff();
     testGen4WildRatesRestoredAfterStateLoadResetOnSameMap();
     testGen4WildPinHealedAfterStateLoadWithNoPin();
+    testOtherVersionRollsBothSpecies();
     testWildPinOverOtherVersionsSpecies();
     testGen5WildRatesRestoredAfterStateLoadResetOnSameZone();
     testGen4ActionCancelUnhooksArmedJobBeforeStateCapture();

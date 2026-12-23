@@ -42,6 +42,13 @@ class DsCoreTest {
     }
 
     @Test
+    fun otherVersionRunsOnMelonDsAndDsperateOnly() {
+        assertEquals(true, DsCore.mixesVersions(DsCore.CORE_MELONDS))
+        assertEquals(true, DsCore.mixesVersions(DsCore.CORE_DSPERATE))
+        assertEquals(false, DsCore.mixesVersions(DsCore.CORE_BANANADS))
+    }
+
+    @Test
     fun idsRoundTripAndUnknownIsAuto() {
         for (c in DsCore.entries) assertEquals(c, DsCore.of(c.id))
         assertEquals(DsCore.AUTO, DsCore.of(99))

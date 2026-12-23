@@ -78,6 +78,9 @@ enum class DsCore(val id: Int, val label: String) {
         /** GAME CLOCK / SEASON move this core's clock (pk_nds_set_clock_offset). */
         fun movesClock(core: Int) = core != CORE_BANANADS
 
+        /** OTHER VERSION runs on this core: the shared field read's (BananaDS has its own copy, which isn't handed the slots). */
+        fun mixesVersions(core: Int) = core != CORE_BANANADS
+
         /** DS CPU BOOST runs on this core (melonDS's and BananaDS's melonDS, not DSperate). */
         fun boosts(core: Int) = core != CORE_DSPERATE
 

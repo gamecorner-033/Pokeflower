@@ -2084,7 +2084,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private fun applyOtherVersion() {
         if (!::engine.isInitialized || !romIsNds) return
         val slots = dsOtherVersion
-        val on = slots != null && !dsperate && dsCoreId == DsCore.CORE_MELONDS && Prefs(this).otherVersion
+        val on = slots != null && DsCore.mixesVersions(dsCoreId) && Prefs(this).otherVersion
         engine.postToEmu { MgbaCore.pkNdsOtherVersion(if (on) slots!! else IntArray(0)) }
         com.pokedaisy.app.achievements.RetroAchievements.setOtherVersionActive(on)
     }
@@ -2245,7 +2245,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             if (!coopRefuses()) stored.setLowHpBeep(on)
         }
         override val lowHpBeepSupported get() = currentGameOptions()?.lowHpBeepSupported == true
-        override val otherVersionSupported get() = dsOtherVersion != null && !dsperate && dsCoreId == DsCore.CORE_MELONDS
+        override val otherVersionSupported get() = dsOtherVersion != null && DsCore.mixesVersions(dsCoreId)
         override fun setOtherVersion(on: Boolean) {
             if (coopRefuses()) return
             stored.setOtherVersion(on)
@@ -3360,7 +3360,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 )
                 // OTHER VERSION, as it's set (on the emu thread already: the core's up).
                 if (romIsNds) dsOtherVersion?.let { slots ->
-                    val on = !dsperate && dsCoreId == DsCore.CORE_MELONDS && Prefs(this@PokeDaisyActivity).otherVersion
+                    val on = DsCore.mixesVersions(dsCoreId) && Prefs(this@PokeDaisyActivity).otherVersion
                     MgbaCore.pkNdsOtherVersion(if (on) slots else IntArray(0))
                     com.pokedaisy.app.achievements.RetroAchievements.setOtherVersionActive(on)
                 }
