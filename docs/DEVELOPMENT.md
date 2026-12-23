@@ -4601,7 +4601,8 @@ the base or base+mmap patches upgrade cleanly):
   `in ivec3 vPolygonAttr` in `GPU3D_OpenGL_shaders.h` (Apple Metal / ANGLE strictly rejects `MTLAttributeFormatUInt3` -> `int3`).
 - `melonds-pokedaisy-jit.patch`: a game that has crashed may branch or run on into memory that can't hold code; the
   recompiler then used a region table that is null there and the whole app closed (`ARMJIT::CompileBlock`, SIGSEGV at 0xa).
-  The block ends there now, so the app stays open and says the game itself has crashed (`pk_ndsm_game_crashed`).
+  The block ends there now, so the app stays open and says the game itself has crashed (`pk_ndsm_game_crashed`; DSperate's, `pk_ndsd_game_crashed`,
+  goes by where the ARM9 stands at each frame's end, since it reads memory that isn't there as zeros and runs on).
   BananaDS's melonDS has the same change at the end of `melonds-expand.patch`. Tried with `nds_dump --jit`: `poke32` an ARM
   branch to 0x04000000 into free main RAM and `call` it.
 

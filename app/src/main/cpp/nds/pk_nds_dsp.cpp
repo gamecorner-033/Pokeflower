@@ -116,6 +116,9 @@ struct Ds {
     int battleZoom = 100;                    // BATTLE ZOOM, percent (pk_ndsd_set_battle_zoom)
     int32_t zoomShown = 0x1000;                  // the 3D's view as drawn now (Gpu3D::pk_zoom), eased toward the wanted one
     bool hmFree = false;                     // NO HMS NEEDED (pk_nds_call_hm_free: its hooks in or out)
+    int crashFrames = 0;                     // frames in a row the ARM9 ended lost (armLost), kept once it's CRASH_FRAMES
+    int framesSinceStart = 0;                // ...since the start or the last state load, to START_FRAMES
+    bool crashedAtStart = false;             // it was lost within a second of that
 };
 
 Ds* d = nullptr;
@@ -153,6 +156,28 @@ bool readFile(const char* path, std::vector<u8>& out)
 // DS CPU BOOST, as pk_nds.cpp's setArm9Shift: the ARM9 at twice the DS's clock (a DSi's), switched between frames. The bus
 // redoes its timings and the recompiler the costs it took from them.
 void setBoost() { d->nds->bus.set_clock9_shift(d->cpuBoost ? 2 : 1); }
+
+// The game has crashed: pk_nds.cpp's rule (its ARM9 in places with no code, or in the abort handler, for CRASH_FRAMES
+// frames), and the undefined instruction handler too, read off where each frame ends. DSperate has nothing to say about such a jump: it reads no memory as zeros,
+// which is an instruction that does nothing, and runs on through it.
+constexpr int CRASH_FRAMES = 30, START_FRAMES = 60;
+
+bool armLost(const ds::CpuContext& cpu)
+{
+    const u32 mode = cpu.hot.cpsr & 0x1F;
+    if (mode == 0x17 || mode == 0x1B) return true;   // abort, undefined: the BIOS's handler for either never leaves
+    const u32 pc = cpu.hot.regs[15];
+    const u32 area = pc >> 24;
+    return !(pc < cpu.itcm_size || area == 0x02 || area == 0x03 || area == 0x06 || pc >= 0xFFFF0000);
+}
+
+void watchCrash()
+{
+    if (d->framesSinceStart <= START_FRAMES) d->framesSinceStart++;
+    if (d->crashFrames >= CRASH_FRAMES) return;   // it never comes back, though it may run on into the BIOS
+    d->crashFrames = armLost(*d->nds->arm9) ? d->crashFrames + 1 : 0;
+    if (d->crashFrames == 1) d->crashedAtStart = d->framesSinceStart <= START_FRAMES;
+}
 
 // The running game's state, always at the DS's own clock: the part of a system cycle the boosted ARM9 is into is in it.
 bool saveState(ds::state::Writer& w, std::string& err)
@@ -541,6 +566,8 @@ void pk_ndsd_deinit(void)
     touch.store(0);
 }
 
+int pk_ndsd_game_crashed(void) { return !d || d->crashFrames < CRASH_FRAMES ? 0 : d->crashedAtStart ? 2 : 1; }
+
 bool pk_ndsd_active(void) { return d != nullptr; }
 
 void pk_ndsd_set_keys(uint32_t keys)
@@ -586,6 +613,7 @@ void pk_ndsd_run_frame(void)
     pk_nds_dsp_wide_ground_fill(d->field && d->field->gen == 0);
     n.gpu3d.pk_zoom = d->zoomShown;   // every frame: a loaded state's console starts at the game's own view
     n.run_frame();
+    watchCrash();
     if (foreignProps) pk_nds_field_foreign_props(d->field, mainRead32, mainWrite32, 0);
     d->drawn = draw;
     d->usedTopOut = false;
@@ -816,6 +844,7 @@ bool pk_ndsd_load_state(const char* path)
     if (d->wide) pk_nds_dsp_wide_set(d->nds.get(), true);
     if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
     d->promisedNext = true;
+    d->crashFrames = d->framesSinceStart = 0;
     d->in.clear();
     d->inHead = 0;
     d->pos = 0;

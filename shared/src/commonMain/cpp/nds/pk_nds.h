@@ -136,8 +136,8 @@ void pk_nds_set_battle_zoom(int percent);
  * BananaDS keeps the device's time). Any thread before the game starts; the emu thread while it runs. */
 void pk_nds_set_clock_offset(int64_t seconds);
 /** The game has crashed: for half a second its code has run in places with none, or stood in the abort handler. 0 = no,
- * 1 = yes, 2 = yes, within a second of the start or a state load (pk_api_game_crashed's numbers). melonDS only: the
- * others don't say. Emu thread. */
+ * 1 = yes, 2 = yes, within a second of the start or a state load (pk_api_game_crashed's numbers). BananaDS
+ * doesn't say. Emu thread. */
 int pk_nds_game_crashed(void);
 // Action Replay DS codes into melonDS's AREngine (it runs them on the ARM7's VBlank), replacing the ones before:
 // [lengths] words of [words] per cheat, [nCheats] cheats (0 = none). The count loaded; -1 with no DS game. Emu thread.

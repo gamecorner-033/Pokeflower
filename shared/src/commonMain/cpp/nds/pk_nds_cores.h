@@ -123,8 +123,9 @@ bool pk_ndsm_active(void);
 // the device's time.
 void pk_ndsm_set_clock_offset(int64_t seconds);
 void pk_ndsd_set_clock_offset(int64_t seconds);
-// The game's own code has crashed (pk_nds_game_crashed).
+// The game's own code has crashed (pk_nds_game_crashed): melonDS and DSperate say.
 int pk_ndsm_game_crashed(void);
+int pk_ndsd_game_crashed(void);
 // melonDS: the console language its firmware boots the next game with (pk_nds_set_language).
 void pk_ndsm_set_language(int language);
 // DSperate's and BananaDS's: the same, in their own generated firmware (a game that reads the chip, not the RAM copy:

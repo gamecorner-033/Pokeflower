@@ -352,6 +352,8 @@ int main(int argc, char** argv)
             const u32 v = num(b);
             const u8 bytes[4] = {(u8) v, (u8) (v >> 8), (u8) (v >> 16), (u8) (v >> 24)};
             pk_ndsd_write(num(a), bytes, cmd[4] == '8' ? 1 : cmd[4] == '1' ? 2 : 4);
+        } else if (!strcmp(cmd, "crashed")) {
+            printf("crashed: %d\n", pk_ndsd_game_crashed());
         } else if (!strcmp(cmd, "codewrite")) {
             // codewrite ADDR HEX: our code into the game as INSTANT TEXT / REUSABLE TMS write it (pk_ndsd_code_write)
             std::vector<u8> bytes;

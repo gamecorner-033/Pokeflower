@@ -113,7 +113,7 @@ void pk_nds_set_clock_offset(int64_t seconds)
     pk_ndsd_set_clock_offset(seconds);
 }
 
-int pk_nds_game_crashed(void) { return pk_ndsm_game_crashed(); }
+int pk_nds_game_crashed(void) { return pk_ndsd_active() ? pk_ndsd_game_crashed() : pk_ndsm_game_crashed(); }
 
 #define PK_NDS_DISPATCH(ret, name, params, args) \
     ret pk_nds_##name params \
