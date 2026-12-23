@@ -154,9 +154,18 @@ class DsFrameSkipTest {
         val s = DsFrameSkip()
         repeat(DsFrameSkip.LOW_AUDIO_FRAMES + 2) { s.plan(true) }
         assertTrue((1..300).all { s.plan(true).first })
-        // Made up once: the next burst gets its skips again.
+        // Made up for a moment: still none. Fine for a while: the next burst gets its skips again.
         s.plan(false)
+        assertTrue((1..30).all { s.plan(true).first })
+        repeat(DsFrameSkip.LOW_AUDIO_REST) { s.plan(false) }
         s.plan(true)
         assertEquals(listOf(false, false, true), List(3) { s.plan(true).first })
+    }
+
+    /** A device at the edge, the sound low half the time: its skips run out too, one picture in three isn't for good. */
+    @Test fun audioThatKeepsComingAndGoingStopsSkippingToo() {
+        val s = DsFrameSkip()
+        repeat(DsFrameSkip.LOW_AUDIO_FRAMES) { s.plan(true); s.plan(false) }
+        assertTrue((1..150).all { s.plan(true).first && s.plan(false).first })
     }
 }

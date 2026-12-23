@@ -124,16 +124,17 @@ class PixelRoundedShape(private val radius: Dp) : Shape {
     /** The same corners smooth: a rounded rectangle, which every renderer clips to on the GPU ([pixelClip]). A smooth skin
      * (VIEW MODERN) scales its corners ([CompanionSkin.radiusScale]) as [pixelCornersPath] does, else the clip's corner
      * was smaller than its frame's and a picture's corners showed past it (the MAP on the Thor, 2026-11-29). */
-    /** A smooth corner of 1.5x the radius: it runs inside the outer steps of an opaque frame 2+ GBA pixels wide drawn
-     * with this radius and outside what that frame covers, so under such a frame it clips the same pixels the steps
-     * would (none past the frame, none inside it), and the GPU clips it with no mask ([pixelClip]'s `framed`). */
-    val underFrame: Shape get() = androidx.compose.foundation.shape.RoundedCornerShape(radius * 1.5f)
-
     val smooth: Shape get() {
         if (radius == Dp.Infinity) return androidx.compose.foundation.shape.RoundedCornerShape(50)
         val skin = CompanionSkins.current
         return androidx.compose.foundation.shape.RoundedCornerShape(if (skin.smooth) radius * skin.radiusScale else radius)
     }
+
+    /** A smooth corner of twice the radius, for a clip under an opaque pixel frame 2+ GBA pixels wide drawn over it with this
+     * radius: it runs inside the frame's outer steps (nothing shows past them) and outside its inner ones (no gap within), so
+     * the frame hides it, and the GPU clips it with no mask ([pixelClip]'s `framed`). The frame itself is drawn outside the
+     * clip, which would cut its corners. */
+    val underFrame: Shape get() = androidx.compose.foundation.shape.RoundedCornerShape(radius * 2)
 }
 
 /**

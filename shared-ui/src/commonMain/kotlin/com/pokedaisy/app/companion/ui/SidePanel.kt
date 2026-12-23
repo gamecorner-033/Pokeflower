@@ -327,12 +327,12 @@ private fun WindowFrame(window: Boolean, modifier: Modifier, content: @Composabl
                 val px = u.toPx()
                 drawPixelRoundRect(Color.Black.copy(alpha = 0.35f), Offset(0f, 3 * px), size, radius = 4 * px, step = px)
             }
-            .then(clipMod)
-            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
             .drawWithContent {
                 drawContent()
                 drawLayeredFrame(layers.inPx(u.toPx()), radius = 4 * u.toPx())
-            },
+            }
+            .then(clipMod)
+            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen },
     ) { content() }
 }
 

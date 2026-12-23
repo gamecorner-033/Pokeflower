@@ -1222,7 +1222,7 @@ class EmulatorEngine(
     /** Refreshes per game frame while the display paces 1x, or 0 for timer pacing. */
     private fun vsyncsPerFrame(): Int {
         val p = vsyncPeriodNanos
-        if (p == 0.0 || System.nanoTime() - lastVsyncNanos > 180_000_000L || vsyncUnreliable != null) return 0
+        if (p == 0.0 || System.nanoTime() - lastVsyncNanos > 100_000_000L || vsyncUnreliable != null) return 0
         val n = vsyncLock(1e9 / p, lastVsyncLock)
         lastVsyncLock = n
         return n

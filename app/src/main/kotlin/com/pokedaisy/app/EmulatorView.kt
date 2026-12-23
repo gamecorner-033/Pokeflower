@@ -60,6 +60,7 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         set(v) {
             if (field == v) return
             field = v
+            pictureChanged()
             camera.reset()
             reportGamePixel()
         }
@@ -74,7 +75,11 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
      */
     var gpuFrames: Boolean
         get() = renderer.gpuFrames
-        set(v) { renderer.gpuFrames = v }
+        set(v) {
+            if (renderer.gpuFrames == v) return
+            renderer.gpuFrames = v
+            pictureChanged()
+        }
 
     /** Called (UI thread) with one GBA pixel's height on screen, in view px, whenever it changes -
      * SHADERS on the companion draw their grid at that size ([CompanionColors]). */
@@ -130,9 +135,12 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         // Android 12+ BLAST SurfaceView can keep its initial SurfaceControl window crop clamped to the
         // surface's created dimensions when grown larger in-place (e.g. live DSperate 4:3 -> melonDS EXPAND
         // or ORIGINAL -> EXPAND), clipping the right/bottom edge even though the view and buffer resized.
-        // Debounce so dragging the companion panel doesn't recreate the surface on every resize step.
+        // Debounce so dragging the companion panel doesn't recreate the surface on every resize step. Only after such a
+        // switch: a rotation or the side panel closing grows the view too, and a new surface there is a black blink and
+        // every shader built again.
         removeCallbacks(pendingRenewSurface)
         if (android.os.Build.VERSION.SDK_INT >= 31 &&
+            android.os.SystemClock.uptimeMillis() - pictureChangedAt < 1000L &&
             surfaceCreatedW > 0 && surfaceCreatedH > 0 &&
             (w > surfaceCreatedW || h > surfaceCreatedH)
         ) {
@@ -267,6 +275,9 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
 
     private var surfaceCreatedW = 0
     private var surfaceCreatedH = 0
+    /** When EXPAND or the DS core's way of drawing last changed (uptime): the view that grows right after gets a new surface. */
+    private var pictureChangedAt = -10_000L
+    private fun pictureChanged() { pictureChangedAt = android.os.SystemClock.uptimeMillis() }
     private val pendingRenewSurface = Runnable {
         if (isAttachedToWindow &&
             surfaceCreatedW > 0 && surfaceCreatedH > 0 &&
