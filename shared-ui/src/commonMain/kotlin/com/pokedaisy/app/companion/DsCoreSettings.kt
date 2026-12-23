@@ -18,8 +18,8 @@ fun n3dsResolutionDefault(weak: Boolean = DsCore.deviceWeak): Int = if (weak) N3
 /**
  * SETTINGS > DS CORE ([com.pokedaisy.app.Prefs.dsCore]): which emulator runs a DS game. melonDS (nds/pk_nds.cpp) has
  * every DS feature; DSperate (nds/pk_nds_dsp.cpp) runs the same games on far less (its recompilers - one for 32-bit
- * ARM, where melonDS has none - fast memory, the 3D on worker threads), without DS RESOLUTION or DS CPU BOOST
- * yet (EXPAND, STEADY music and PC / FLY run on both). AUTO picks DSperate on a weak device ([deviceWeak]) or a 32-bit
+ * ARM, where melonDS has none - fast memory, the 3D on worker threads), without DS RESOLUTION
+ * (EXPAND, DS 60 FPS, DS CPU BOOST, STEADY music and PC / FLY run on both). AUTO picks DSperate on a weak device ([deviceWeak]) or a 32-bit
  * Android ([is64Bit]), melonDS elsewhere. BANANADS (bananads/pk_nds_bnd.cpp) is BananaOS's DS emulator (melonDS's core
  * with BananaDS's patches, its 2D engine and Gengis Engine for the 3D), without DS RESOLUTION, PC / FLY or STEADY; never AUTO's pick. Taken when a DS game starts; states don't cross cores (a resume state of the
  * other core is set aside for it, and the game starts from its save file).
@@ -46,7 +46,7 @@ enum class DsCore(val id: Int, val label: String) {
     companion object {
         /** melonDS (nds/pk_nds.cpp): every DS feature. The number MgbaCore.pkNdsSetCore / pkNdsCore pass. */
         const val CORE_MELONDS = 0
-        /** DSperate (nds/pk_nds_dsp.cpp): for weak devices; no DS RESOLUTION or DS CPU BOOST. */
+        /** DSperate (nds/pk_nds_dsp.cpp): for weak devices; no DS RESOLUTION. */
         const val CORE_DSPERATE = 1
         /** BananaDS (bananads/pk_nds_bnd.cpp, libpkbananads.so): BananaOS's DS emulator, melonDS's software 3D under its own
          *  2D engine; no DS RESOLUTION, PC / FLY calls or STEADY. AArch64 and Android 10+ only ([bananaRuns]). */
@@ -61,7 +61,7 @@ enum class DsCore(val id: Int, val label: String) {
             else -> MELONDS.label
         }
 
-        /** A melonDS-only row's subtitle on another core (DS RESOLUTION, DS CPU BOOST). */
+        /** A melonDS-only row's subtitle on another core (DS RESOLUTION; DS 60 FPS on BananaDS). */
         fun unavailableOn(core: Int): String =
             if (core == CORE_BANANADS) "Unavailable on BANANADS" else "Unavailable on DSPERATE"
 
