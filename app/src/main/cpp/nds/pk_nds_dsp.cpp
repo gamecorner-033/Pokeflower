@@ -154,6 +154,19 @@ bool readFile(const char* path, std::vector<u8>& out)
     return ok;
 }
 
+// EXPAND on or off ([wide]); it stays off when there's no memory for its slices.
+void wideFailed()
+{
+    LOGE("DSperate: no memory for EXPAND; it stays off");
+    d->wide = false;
+}
+void setWide(bool on)
+{
+    d->wide = on;
+    pk_nds_dsp_wide_set(d->nds.get(), on);
+    if (on && !pk_nds_dsp_wide_on()) wideFailed();
+}
+
 // DS CPU BOOST, as pk_nds.cpp's setArm9Shift: the ARM9 at twice the DS's clock (a DSi's), switched between frames. The bus
 // redoes its timings and the recompiler the costs it took from them.
 void setBoost() { d->nds->bus.set_clock9_shift(d->cpuBoost ? 2 : 1); }
@@ -843,7 +856,7 @@ bool pk_ndsd_load_state(const char* path)
             }
             d->jit = attachJit(*d->nds);
             setBoost();
-            if (d->wide) pk_nds_dsp_wide_set(d->nds.get(), true);
+            if (d->wide) setWide(true);
             if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
             d->promisedNext = true;
             // Its save memory is the one it had: a save still being written goes on and reaches the file as usual.
@@ -863,7 +876,7 @@ bool pk_ndsd_load_state(const char* path)
     d->nds = std::move(next);
     d->jit = attachJit(*d->nds);
     setBoost();
-    if (d->wide) pk_nds_dsp_wide_set(d->nds.get(), true);
+    if (d->wide) setWide(true);
     if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
     d->promisedNext = true;
     d->crashFrames = d->framesSinceStart = 0;
@@ -1184,9 +1197,8 @@ void pk_ndsd_music_stop(void) { music.playing = false; }
 void pk_ndsd_wide_enable(bool on)
 {
     if (!d || d->wide == on) return;
-    d->wide = on;
     d->promisedNext = true;
-    pk_nds_dsp_wide_set(d->nds.get(), on);
+    setWide(on);
 }
 
 bool pk_ndsd_wide_draw(uint32_t* out, int x, int y, int w, int h)
@@ -1199,6 +1211,7 @@ bool pk_ndsd_wide_draw(uint32_t* out, int x, int y, int w, int h)
 void pk_ndsd_wide_window(int x, int y, int w, int h)
 {
     pk_nds_dsp_wide_need(-x, x + w - PK_NDS_W, -y, y + h - PK_NDS_H);
+    if (d && d->wide && !pk_nds_dsp_wide_on()) wideFailed();
 }
 
 void pk_ndsd_set_draw(bool draw, bool drawNext)

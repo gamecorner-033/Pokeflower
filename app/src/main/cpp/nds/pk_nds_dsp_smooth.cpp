@@ -16,6 +16,7 @@
 #include <array>
 #include <cstring>
 #include <memory>
+#include <new>
 
 #include "core/gpu/gpu3d.h"
 #include "core/nds.h"
@@ -264,9 +265,16 @@ void pk_nds_dsp_smooth_set(NDS* nds, bool on)
         S = nullptr;
     }
     if (!on || !nds || S) return;
-    S = new Smooth;
-    S->nds = nds;
-    S->shadow = std::make_unique<Gpu3D>(*nds);
+    // No memory for the second scene: the game stays at its own rate.
+    try {
+        S = new Smooth;
+        S->nds = nds;
+        S->shadow = std::make_unique<Gpu3D>(*nds);
+    } catch (const std::bad_alloc&) {
+        delete S;
+        S = nullptr;
+        return;
+    }
     attach(nds->gpu3d, true);
 }
 

@@ -23,6 +23,9 @@ constexpr int PK_NDS_DSP_WIDE_MAX_H = 192 + 2 * PK_NDS_DSP_WIDE_MAX_MARGIN_Y;
 /** Hooks [nds]'s 3D and 2D engines ([on] false or [nds] null: removes hooks and stops helpers). Between frames. */
 void pk_nds_dsp_wide_set(ds::NDS* nds, bool on);
 
+/** Whether it's on: false after a [pk_nds_dsp_wide_set] or [pk_nds_dsp_wide_need] with no memory for it. */
+bool pk_nds_dsp_wide_on();
+
 /** After each frame: composes the wide frame from the game's top screen ([topArgb]: DSperate's 0xAARRGGBB, 256 x 192)
  *  and the slices drawn after the last frame, then hands the slices for the next frame to the helpers. */
 bool pk_nds_dsp_wide_frame(ds::NDS* nds, const uint32_t* topArgb, bool draw, bool margins = true, bool drawNext = true,

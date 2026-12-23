@@ -20,6 +20,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -121,6 +122,7 @@ struct Wide {
     u32 edgeSeen[2][H3D] = {};
     u8 edgeSteady[2][H3D] = {};
     int undrawn = 0;
+    bool noMid = false, midClosed = false;   // no memory for the in-between scene's lists; its polygons left out now
     int needL = 0, needR = 0, needT = 0, needB = 0;
     int askL = 0, askR = 0, askT = 0, askB = 0;
     u16 fill[2][H3D / 8] = {};
@@ -376,6 +378,7 @@ void addPolygon(Gpu3D& g, Slice& s, Vertex* cv, int nverts, bool facing)
 
 void onSubmit(Gpu3D& g, const Vertex* const* in, int nverts, bool facing, void*)
 {
+    if (wide.midClosed) return;
     fillNow = groundFill && unboundTexture(g) && unboundGround(g, in);
     if (fillNow && !wide.fillReady) return;
     const auto& vp = g.viewport();
@@ -1121,9 +1124,7 @@ u16 marginBgPixel(const VramMap& vm, const Shown2D& u, int bx, int by)
     return bgPixel(vm, u, 3, bx, by);
 }
 
-} // namespace
-
-void pk_nds_dsp_wide_set(NDS* nds, bool on)
+void setWide(NDS* nds, bool on)
 {
     if (nds == wide.nds && on == wide.on) return;
     waitSlices();
@@ -1179,14 +1180,40 @@ void pk_nds_dsp_wide_set(NDS* nds, bool on)
     applyNeed();
 }
 
+} // namespace
+
+// No memory (or no thread) for the slices: EXPAND goes off and the game plays on. A 32-bit process holding a big cart has
+// little left, and an exception past here ends the app.
+void pk_nds_dsp_wide_set(NDS* nds, bool on)
+{
+    try {
+        setWide(nds, on);
+    } catch (const std::exception&) {
+        setWide(nullptr, false);
+    }
+}
+
+bool pk_nds_dsp_wide_on() { return wide.on; }
+
 void pk_nds_dsp_wide_mid_begin()
 {
     if (!wide.on) return;
     waitSlices();
+    // No memory for the in-between scene's own lists: its margins are the game's scene's, and what the shadow submits
+    // meanwhile is left out of them.
+    try {
+        for (Slice& s : wide.slices) {
+            if (s.verts[0].empty()) continue;
+            s.verts[MID_BANK].resize(s.verts[0].size());
+            s.polys[MID_BANK].resize(s.polys[0].size());
+        }
+        wide.noMid = wide.midClosed = false;
+    } catch (const std::exception&) {
+        wide.noMid = wide.midClosed = true;
+        return;
+    }
     for (Slice& s : wide.slices) {
         if (s.verts[0].empty()) continue;
-        s.verts[MID_BANK].resize(s.verts[0].size());
-        s.polys[MID_BANK].resize(s.polys[0].size());
         s.heldBank = s.writeBank;
         s.heldVerts = s.numVerts;
         s.heldPolys = s.numPolys;
@@ -1198,7 +1225,8 @@ void pk_nds_dsp_wide_mid_begin()
 
 void pk_nds_dsp_wide_mid_end(uint32_t flushAttr)
 {
-    if (!wide.on) return;
+    wide.midClosed = false;
+    if (!wide.on || wide.noMid) return;
     for (Slice& s : wide.slices) {
         if (s.verts[0].empty()) continue;
         sortBank(s, flushAttr);
@@ -1211,7 +1239,7 @@ void pk_nds_dsp_wide_mid_end(uint32_t flushAttr)
 
 void pk_nds_dsp_wide_mid_show(bool on)
 {
-    if (!wide.on) return;
+    if (!wide.on || (on && wide.noMid)) return;
     waitSlices();
     for (Slice& s : wide.slices)
         if (!s.verts[MID_BANK].empty()) s.pendingBank = on ? MID_BANK : s.readyBank;
@@ -1230,7 +1258,11 @@ void pk_nds_dsp_wide_need(int left, int right, int top, int bottom)
     wide.needR = std::clamp(ahead(right, wide.askR), 0, MX);
     wide.needT = std::clamp(ahead(top, wide.askT), 0, MY);
     wide.needB = std::clamp(ahead(bottom, wide.askB), 0, MY);
-    applyNeed();
+    try {
+        applyNeed();
+    } catch (const std::exception&) {
+        setWide(nullptr, false);
+    }
 }
 
 bool pk_nds_dsp_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margins, bool drawNext, bool battle)
