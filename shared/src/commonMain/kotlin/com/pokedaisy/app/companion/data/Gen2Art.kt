@@ -74,7 +74,7 @@ object Gen2Art {
     private const val VERSION = 9
 
     /** The game's text characters for its font tiles 0x80-0xFF (constants/charmap.asm) the companion prints. */
-    private val CHARS: Map<Int, Char> = buildMap {
+    internal val CHARS: Map<Int, Char> = buildMap {
         for (i in 0 until 26) { put(0x80 + i, 'A' + i); put(0xA0 + i, 'a' + i) }
         for (i in 0 until 10) put(0xF6 + i, '0' + i)
         putAll(mapOf(
@@ -260,6 +260,9 @@ object Gen2Art {
     /** Ambrosia v3.2.0 (its tag's .sym, its build the release byte for byte): 3.2.1's art at the same places but its
      * FollowerSpritePointers (the tag's, 79:43E7), the same paths ([extractTo] rebuilds them when the other build starts). */
     val AMBROSIA_V3_2_0 = ambrosiaArt(TelemetrySampler.AMBROSIA_V3_2_0_SHA1, followers = 0x79 to 0x43E7)
+
+    /** Ambrosia v3.2.2 (no source of its own to hand): every table here is 3.2.1's, the places the cart's own code names. */
+    val AMBROSIA_V3_2_2 = ambrosiaArt(TelemetrySampler.AMBROSIA_V3_2_2_SHA1, followers = 0x79 to 0x43E5)
 
     private fun ambrosiaArt(sha1: String, followers: Pair<Int, Int>) = Gen2ArtTables(
         name = "ambrosia",
@@ -507,7 +510,8 @@ object Gen2Art {
     }
 
     private val GAMES = listOf(CRYSTAL, CRYSTAL_DE, CRYSTAL_FR, CRYSTAL_IT, CRYSTAL_ES, GOLD, SILVER, GOLD_DE, SILVER_DE,
-        GOLD_FR, SILVER_FR, GOLD_IT, SILVER_IT, GOLD_ES, SILVER_ES, CRYSTAL_CLEAR_V2_6_0, CRYSTAL_CLEAR_V2_5_11, PRISM, CRYSTAL_LEGACY, AMBROSIA, AMBROSIA_V3_2_0) + POLISHED_CRYSTAL
+        GOLD_FR, SILVER_FR, GOLD_IT, SILVER_IT, GOLD_ES, SILVER_ES, CRYSTAL_CLEAR_V2_6_0, CRYSTAL_CLEAR_V2_5_11, PRISM, CRYSTAL_LEGACY, AMBROSIA, AMBROSIA_V3_2_0,
+        AMBROSIA_V3_2_2) + POLISHED_CRYSTAL
 
     /** [CHARS] or [POLISHED_CHARS] (a French / Italian / Spanish cart's by [romLanguage]): the game's text characters for its font tiles 0x80-0xFF. */
     internal fun chars(polished: Boolean): Map<Int, Char> = when {
@@ -771,6 +775,9 @@ object Gen2Art {
         }
         return img
     }
+
+    /** The tables of the cart with this whole-file SHA-1, or null. */
+    fun tablesFor(sha1: String): Gen2ArtTables? = GAMES.firstOrNull { sha1 in it.sha1s }
 
     /**
      * Writes [rom]'s art into [dir] if it's a known Gen 2 cart, unless its family's paths already hold this very

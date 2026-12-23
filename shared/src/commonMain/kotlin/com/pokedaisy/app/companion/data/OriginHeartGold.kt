@@ -39,6 +39,21 @@ object OriginHeartGold {
     const val MAP_HEADERS_OFFSET = 0x4000L + 0xF37C4
     const val MAP_HEADER_COUNT = 540
 
+    /** MapHeader_GetMapSec and MapHeader_GetWorldMapCoords' fields, read out of the [MAP_HEADER_COUNT] headers [raw]. */
+    fun mapHeaders(raw: ByteArray): CartMapHeaders {
+        fun u8(at: Int) = raw.getOrElse(at) { 0 }.toInt() and 0xFF
+        fun u16(at: Int) = u8(at) or (u8(at + 1) shl 8)
+        val main = mutableSetOf<Int>()
+        val world = mutableMapOf<Int, Pair<Int, Int>>()
+        for (h in 0 until MAP_HEADER_COUNT) {
+            val coords = u16(h * 24 + 2)
+            val x = (coords shr 4) and 0x3F
+            val y = coords shr 10
+            if (u16(h * 24 + 4) == 0) main += h else if (x != 0 || y != 0) world[h] = x to y
+        }
+        return CartMapHeaders(IntArray(MAP_HEADER_COUNT) { u8(it * 24 + 0x12) }, main, world)
+    }
+
     /** Species ids: the National Dex to 1025, its forms to 1440 (personal records 0-1440). */
     const val LAST_NATIONAL = 1025
     const val LAST_SPECIES = 1440
@@ -75,6 +90,9 @@ object OriginHeartGold {
         val machines: IntArray,
         /** WILD ENCOUNTERS' cart rates: map header, walking rate, surfing rate, ... (MgbaCore.pkNdsWildRates). */
         val wildRates: IntArray,
+        val headers: CartMapHeaders,
+        /** By move id: who it hits (its record's byte 20), in the newer games' numbering ([originTargetBoxes]). */
+        val moveTargets: Map<Int, Int> = emptyMap(),
     ) {
         fun formSpecies(species: Int, form: Int): Int =
             if (form == 0) species else forms[(species.toLong() shl 8) or form.toLong()] ?: species

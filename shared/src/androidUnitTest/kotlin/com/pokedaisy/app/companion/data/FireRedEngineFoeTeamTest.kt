@@ -22,6 +22,39 @@ class FireRedEngineFoeTeamTest {
         }
     }
 
+    /**
+     * Radical Red's "... is about to send in X. Will you switch?": the trainer's pick in gBattleStruct -> monToSwitchIntoId
+     * (a player saw it: the companion only showed the next foe after the switch). No trainer capture of it exists, so its
+     * wild battle is made one: the TRAINER flag in gBattleTypeFlags, a second foe in gEnemyParty and slot 1 picked.
+     */
+    @Test fun `Radical Red reads the trainer's next foe before the switch`() {
+        val fixture = FixtureMemoryReader.load("radical_red_battle")
+        val cfg = NATIVE_RADICAL_RED_V4_1
+        val stride = cfg.monStride.toLong()
+        val firstFoe = fixture.readCoreMemory(cfg.enemyParty, cfg.monStride)
+        val bs = u32le(fixture.readCoreMemory(cfg.battleStructPtr, 4), 0)
+        val pick = bs + cfg.monToSwitchIntoOff + 1 // the foe's battler, opponent left
+        val trainer = object : MemoryReader by fixture {
+            override fun readCoreMemory(addr: Long, size: Int): ByteArray {
+                val b = fixture.readCoreMemory(addr, size)
+                fun put(at: Long, bytes: ByteArray) = bytes.forEachIndexed { i, v ->
+                    val o = at + i - addr
+                    if (o in 0 until size) b[o.toInt()] = v
+                }
+                put(cfg.battleTypeFlags, byteArrayOf((fixture.readCoreMemory(cfg.battleTypeFlags, 1)[0].toInt() or 0x08).toByte()))
+                put(cfg.enemyParty + stride, firstFoe)
+                put(pick, byteArrayOf(1))
+                return b
+            }
+        }
+        val t = readNativeTelemetry(trainer, cfg)
+        assertEquals(2, t.enemyParty.size)
+        assertEquals(0, t.enemyActive)
+        assertEquals(1, t.enemyNext)
+        // No pick yet (the capture's own 06): nothing announced.
+        assertEquals(6, fixture.readCoreMemory(pick, 1)[0].toInt())
+    }
+
     @Test fun `Gaia names its moves past FireRed's`() {
         activeGame = GameKind.GAIA
         assertEquals("Roost", lookupMove(355).name)

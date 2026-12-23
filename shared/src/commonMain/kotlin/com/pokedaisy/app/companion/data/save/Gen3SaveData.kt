@@ -592,8 +592,8 @@ class Gen3SaveEditor(val file: Gen3SaveFile) : MonSaveEditor, TrainerBagEditor {
     override fun levelAsRead(at: MonRef): Int {
         val mon = monAt(at) ?: return 1
         val read = Gen3SaveData(f, file.saveBlock2, file.saveBlock1, file.storage, file.rules)
-        val was = read.party.firstOrNull { it.mon.personality == mon.personality && it.mon.otId == mon.otId }?.mon
-            ?: read.boxes.asSequence().flatMap { it.mons }.firstOrNull { !it.isEmpty && it.personality == mon.personality && it.otId == mon.otId }
+        val was = read.party.firstOrNull { it.mon.sameAs(mon) }?.mon
+            ?: read.boxes.asSequence().flatMap { it.mons }.firstOrNull { !it.isEmpty && it.sameAs(mon) }
         return was?.level ?: mon.level
     }
 

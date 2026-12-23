@@ -29,6 +29,7 @@ class TradeSide(
     val rules: TradeRules get() = when (editor) {
         is Gen5SaveEditor -> Gen5Trade
         is Gen4SaveEditor -> Gen4Trade
+        is GbSaveEditor -> GbTrade
         else -> Gen3Trade
     }
     internal val ed3: Gen3SaveEditor get() = editor as Gen3SaveEditor

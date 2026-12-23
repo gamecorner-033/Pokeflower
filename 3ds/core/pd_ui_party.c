@@ -1484,6 +1484,7 @@ void pd_ui_party_summary_control(struct pd_ui* ui, const struct pd_snapshot* s, 
     const struct pd_mon* mon = &s->party[ui->summarySlot];
     if (party_egg(ui, mon)) return;
     if (select) {
+        ui->summaryCenter = 0;
         if (ui->summaryInfo) ui->summaryInfo = false;
         else if (!ui_summary_learn(ui)) {
             ui->summaryInfo = true;
@@ -1492,6 +1493,7 @@ void pd_ui_party_summary_control(struct pd_ui* ui, const struct pd_snapshot* s, 
     } else if (confirm) {
         ui->summaryStats = !ui->summaryLearn && !ui->summaryInfo && !ui->summaryStats && mon->stats.valid;
         ui->summaryLearn = ui->summaryInfo = false;
+        ui->summaryCenter = 0;
     } else if (ui->summaryLearn) {
         ui->summaryLearnRow += dx;
         if (ui->summaryLearnRow < 0) ui->summaryLearnRow = 0;
@@ -1564,6 +1566,54 @@ static void native_summary_view(struct pd_ui* ui, struct pd_canvas* c, const str
     } else pd_ui_summary_page(c, &view, ui->summaryLearn ? PD_SUMMARY_LEARN : ui->summaryStats ? PD_SUMMARY_STATS : PD_SUMMARY_MOVES);
     if (view.egg) view.primary = view.secondary = NULL;
     pd_ui_summary_footer(ui, c, &view, view.primary != NULL);
+}
+
+// RELEARN A MOVE's offer (PokemonCenter.relearnableMoves): a level-up move at or below its level it doesn't know.
+static bool center_relearnable(const struct pd_game* g, const struct pd_mon* m) {
+    struct pd_level_move moves[100];
+    int n = pd_level_moves(g, m->species, moves, 100);
+    for (int i = 0; i < n; i++) {
+        if (moves[i].level > m->level || !moves[i].move) continue;
+        bool known = false;
+        for (int k = 0; k < PD_NUM_MOVES; k++) known |= m->moves[k] == moves[i].move;
+        if (!known) return true;
+    }
+    return false;
+}
+
+// POKéMON CENTER's pane (MonDetailScreen's center page): its services as buttons; FORGET A MOVE then lists the moves.
+static void center_pane(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_mon* m, int x, int y, int w,
+                        int h) {
+    char buf[40];
+    if (ui->summaryCenter == 2) {
+        pd_text_fit(c, x, y, w, pd_tr("Forget which move?"), PD_LABEL, PD_LABEL_SHADOW);
+        char whoBuf[24];
+        const char* who = mon_display_name(ui, g, m, whoBuf, sizeof whoBuf);
+        int rowH = (h - 18) / 4;
+        if (rowH > 26) rowH = 26;
+        for (int i = 0; i < PD_NUM_MOVES; i++) {
+            if (!m->moves[i]) continue;
+            int ry = y + 18 + i * rowH;
+            const char* name = pd_move_name(g, m->moves[i], buf, sizeof buf);
+            pd_trf(ui->centerAsk[i], sizeof ui->centerAsk[i], "{0} forgets {1}?", who, name, NULL, NULL);
+            ui_button(ui, c, x, ry, w, rowH - 3, name, HIT_CENTER_MOVE + i);
+        }
+        return;
+    }
+    static const struct { int bit; const char* label; int hit; } ROWS[] = {
+        { PD_CENTER_HEAL, "HEAL THE PARTY", HIT_CENTER_HEAL },
+        { PD_CENTER_RELEARN, "RELEARN A MOVE", HIT_CENTER_RELEARN },
+        { PD_CENTER_FORGET, "FORGET A MOVE", HIT_CENTER_FORGET },
+        { PD_CENTER_NICKNAME, "NICKNAME", HIT_CENTER_NICKNAME },
+    };
+    int rowH = h / 4;
+    if (rowH > 30) rowH = 30;
+    int ry = y;
+    for (size_t i = 0; i < sizeof ROWS / sizeof ROWS[0]; i++) {
+        if (!(ui->centerOffer & ROWS[i].bit)) continue;
+        ui_button(ui, c, x, ry, w, rowH - 4, ROWS[i].label, ROWS[i].hit);
+        ry += rowH;
+    }
 }
 
 static void summary_moves(const struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_mon* m, int x, int y,
@@ -1671,6 +1721,8 @@ void ui_mon_summary(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
                 const char* text = src->info(src->ctx, m, i);
                 pd_text_fit(c, rx, iy + i * 18, rw, text ? text : "", PD_LABEL, PD_LABEL_SHADOW);
             }
+        } else if (ui->summaryCenter) {
+            center_pane(ui, c, g, m, rx, iy, rw, ih);
         } else if (ui->summaryInfo) {
             summary_info(c, g, m, rx, iy, rw, iy + ih, true);
         } else if (ui->summaryStats && m->stats.valid) {
@@ -1717,6 +1769,17 @@ void ui_mon_summary(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
         ui_platinum_label(c, bx, by, bw, btnH, label);
         bx += bw + 3;
     }
+    // CENTER (POKéMON CENTER, MonDetailScreen's pink button): the Pokémon Center's services in the right half.
+    if (ui->centerOffer && !egg) {
+        const char* label = ui->summaryCenter ? "MOVES" : "CENTER";
+        int bw = pd_text_width(pd_tr("CENTER")) + 16;
+        if (pd_text_width(pd_tr("MOVES")) + 16 > bw) bw = pd_text_width(pd_tr("MOVES")) + 16;
+        if (bx + bw <= colX - 3) {
+            ui_platinum(ui, c, bx, by, bw, btnH, 0xF070A8, 0xB84078, HIT_SUMMARY_CENTER);
+            ui_platinum_label(c, bx, by, bw, btnH, label);
+            bx += bw + 3;
+        }
+    }
     // EVOLVE (TRADE EVOS, MonDetailScreen's): a Pokémon that evolves by trading evolves here, through the game's own scene.
     if (ui->summaryEvolve && ui->tab == PD_TAB_PARTY) {
         int bw = pd_text_width(pd_tr("EVOLVE")) + 16;
@@ -1759,6 +1822,18 @@ void ui_party_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
                         ui->summarySlot >= 0 && ui->summarySlot < 6 && host->evolveTo[ui->summarySlot] > 0;
     ui->summaryHatch = host && host->quickHatchSupported && ui->settings && ui->settings->quickHatch && !s->inBattle &&
                        ui->summarySlot >= 0 && ui->summarySlot < s->partyCount && s->party[ui->summarySlot].egg;
+    ui->centerOffer = 0;
+    if (host && ui->tab == PD_TAB_PARTY && !s->inBattle && ui->summarySlot >= 0 && ui->summarySlot < s->partyCount &&
+        !s->party[ui->summarySlot].egg) {
+        const struct pd_mon* m = &s->party[ui->summarySlot];
+        if (host->healPartySupported) ui->centerOffer |= PD_CENTER_HEAL;
+        if (host->centerForgetSupported) ui->centerOffer |= PD_CENTER_FORGET;
+        if (host->centerNicknameSupported) ui->centerOffer |= PD_CENTER_NICKNAME;
+        if (host->centerRelearnSupported && center_relearnable(g, m)) ui->centerOffer |= PD_CENTER_RELEARN;
+    }
+    // HEAL alone is the quick menu's (the desktop core): the button comes with the game's other services.
+    if (!(ui->centerOffer & ~PD_CENTER_HEAL)) ui->centerOffer = 0;
+    if (!ui->centerOffer) ui->summaryCenter = 0;
     if (!ui->summaryCanSwitch || ui->summarySlot < 0) ui->summarySwitching = false;
     if (ui->summarySwitching) {
         // SWITCH (MonDetailScreen's): the party in the summary's place, a window under it saying what to do, CANCEL.
