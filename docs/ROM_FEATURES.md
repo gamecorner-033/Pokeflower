@@ -2,26 +2,30 @@
 
 Which supported ROM has the features that need per-ROM addresses. README's Supported games table says what the
 companion *reads* (party, bag, battle, map, dex, guide); this one tracks what each ROM can *do*. Keep it current: a
-change to any of the places listed under "Where it's decided" updates its rows here in the same commit.
+change to any of the places listed under "Where it's decided" updates its game in `support/games/` in the same commit, then
+`python3 scripts/gen_support.py`, which writes the table below (and README's, and the manual's). The notes under it are
+written here by hand.
 
 ✅ yes · ◐ partly (see the note) · — no · n/a doesn't apply
 
+<!-- games: scripts/gen_support.py writes this from support/games/, don't edit -->
+
 | Game | Version | EXPAND | Battle buttons | One-press picks | POKéMON switch | Field items | FLY | Trainer card | Field reads | Bike / surf | Wild encounters | PC anywhere | Reusable TMs | Player look | Shiny odds | TMs from the bag | FLASH | Area map | Wild pin |
-| ---- | ------- | :----: | :------------: | :-------------: | :------------: | :---------: | :-: | :----------: | :---------: | :---------: | :-------------: | :---------: | :----------: | :---------: | :--------: | :--------------: | :---: | :------: | :------: |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Red / Blue (GB) | USA/Europe | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁵ ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | n/a | — | — | ✅ ³⁶ | ✅ ¹¹⁰ |
+| Red / Blue (GB) | DE (Rote Edition / Blaue Edition) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁵ ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | n/a | — | — | ✅ ³⁶ | ◐ ¹¹⁰ |
+| Red / Blue (GB) | FR / IT / ES (Version Rouge / Version Bleue, Versione Rossa / Versione Blu, Edición Roja / Edición Azul) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁵ ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | n/a | — | — | ✅ ³⁶ | ◐ ¹¹⁰ |
+| PureRed / PureBlue / PureGreen (GB) | 2.7.6 | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | n/a | — | — | — ³⁶ | — |
 | Yellow (GB) | USA/Europe | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁵ ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | n/a | n/a | — | — | ✅ ³⁶ | ✅ ¹¹⁰ |
 | Yellow (GB) | DE (Gelbe Edition) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁵ ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | n/a | n/a | — | — | ✅ ³⁶ | ◐ ¹¹⁰ |
 | Yellow (GB) | FR / IT / ES | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | ✅ ⁴⁸ | n/a | n/a | — | — | — ³⁶ | ◐ ¹¹⁰ |
 | Yellow Legacy (GB) | 1.0.10 | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | ✅ ⁴⁸ | n/a | n/a | — | — | — ³⁶ | — |
-| Red / Blue (GB) | USA/Europe | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁵ ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | n/a | — | — | ✅ ³⁶ | ✅ ¹¹⁰ |
-| Red / Blue (GB) | DE (Rote Edition / Blaue Edition) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁵ ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | n/a | — | — | ✅ ³⁶ | ◐ ¹¹⁰ |
-| Red / Blue (GB) | FR / IT / ES (Version Rouge / Version Bleue, Versione Rossa / Versione Blu, Edición Roja / Edición Azul) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁵ ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | n/a | — | — | ✅ ³⁶ | ◐ ¹¹⁰ |
 | Red Gen II Graphics (GB) | 2.0 ⁵⁶ | ✅ ⁵⁶ | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ⁵⁶ | — | n/a | n/a | ✅ ⁵⁶ | ✅ ⁵⁶ | — | n/a | n/a | — | — | — ³⁶ | ◐ ¹¹⁰ |
+| Yellow Gen II Graphics (GB) | 1.1 ⁵⁶ | ✅ ⁵⁶ | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | — | — | — | n/a | n/a | — | — | — ³⁶ | ◐ ¹¹⁰ |
 | Shin Pokémon Red (GB) | 1.25.0 ⁸⁰ | ✅ ⁹⁵ | ◐ ⁸⁰ | ◐ ⁸⁰ | ◐ ⁸⁰ | — | — | — | n/a | n/a | — | — | — | n/a | n/a | — | — | ✅ | — |
 | Shin Pokémon Blue (GB) | 1.25.0 ⁸⁰ | ✅ ⁹⁵ | ◐ ⁸⁰ | ◐ ⁸⁰ | ◐ ⁸⁰ | — | — | — | n/a | n/a | — | — | — | n/a | n/a | — | — | ✅ | — |
-| Yellow Gen II Graphics (GB) | 1.1 ⁵⁶ | ✅ ⁵⁶ | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | — | — | — | n/a | n/a | — | — | — ³⁶ | ◐ ¹¹⁰ |
 | Brown (GB) | 6.0.1, 6.1.2 | ✅ ⁹⁵ | ✅ ³⁸ | ✅ ³⁸ | ✅ ³⁸ | — | ✅ ³⁸ | — | n/a | n/a | ✅ ³⁸ | ✅ ³⁸ | ✅ ⁴⁸ | n/a | n/a | — | — | — ³⁶ | — |
 | Green (Translated) (GB) | JP v1.0, LandaR | ✅ ⁷⁰ | ✅ ⁷⁰ | ✅ ⁷⁰ | ✅ ⁷⁰ | — | ✅ ⁷⁰ | — | n/a | n/a | ✅ ⁷⁰ | ✅ ⁷⁰ | ✅ ⁷⁰ | ◐ ⁷⁰ | n/a | — | — | ✅ ³⁶ | — |
-| PureRed / PureBlue / PureGreen (GB) | 2.7.6 | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | — | n/a | n/a | — | — | — ³⁶ | — |
 | Gold / Silver (GBC) | USA/Europe | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁴ ¹¹¹ ¹¹² ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | ✅ ⁵⁵ | — | — | ✅ ³⁶ | ✅ ¹¹⁰ |
 | Gold / Silver (GBC) | DE (Goldene Edition, Silberne Edition) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁴ ¹¹¹ ¹¹² ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | ✅ ⁵⁵ | — | — | ✅ ³⁶ | — ¹¹⁰ |
 | Gold / Silver (GBC) | FR / IT / ES (Version Or / Version Argent, Versione Oro / Versione Argento, Edición Oro / Edición Plata) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶⁴ ¹¹¹ ¹¹² ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | ✅ ⁵⁵ | — | — | ✅ ³⁶ | — ¹¹⁰ |
@@ -29,12 +33,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Crystal (GBC) | DE (Kristall) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶² ¹¹¹ ¹¹² ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | ✅ ⁵⁵ | — | — | ✅ ³⁶ | ◐ ¹¹⁰ |
 | Crystal (GBC) | FR / IT / ES (Version Cristal, Versione Cristallo, Edición Cristal) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | ◐ ⁶² ¹¹¹ ¹¹² ¹¹³ | ✅ ¹³ | ✅ ⁵⁸ | n/a | n/a | ✅ ¹³ | ✅ ¹³ ⁷³ | ✅ ⁴⁸ | ◐ ⁵⁹ | ✅ ⁵⁵ | — | — | ✅ ³⁶ | ◐ ¹¹⁰ |
 | Crystal Legacy (GBC) | 1.3.1 | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | ✅ ¹³ | — | n/a | n/a | ✅ ¹³ | ✅ ¹³ | ✅ ⁴⁸ | n/a | — | — | — | — ³⁶ | — |
-| Ambrosia (GBC) | 3.2.0, 3.2.1 | ✅ ¹¹⁴ | ✅ | ✅ ¹ | ✅ ⁸ | — ¹¹⁴ | ✅ ¹¹⁴ | — | n/a | n/a | ✅ ¹¹⁴ | ✅ ¹¹⁴ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
+| Ambrosia (GBC) | 3.2.0, 3.2.1, 3.2.2 | ✅ ¹¹⁴ | ✅ | ✅ ¹ | ✅ ⁸ | — ¹¹⁴ | ✅ ¹¹⁴ | — | n/a | n/a | ✅ ¹¹⁴ | ✅ ¹¹⁴ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
 | Crystal Clear (GBC) | 2.5.11, 2.6.0 (4 builds) | ✅ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | ✅ ⁴⁸ | n/a | — | — | — | — ³⁶ | — |
 | Prism (GBC) | 0.95 build 254 | n/a | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
 | Polished Crystal (GBC) | 3.2.0 - 3.2.3 (16 builds) | ◐ ¹² | ✅ | ✅ ¹ | ✅ ⁸ | — | — | — | n/a | n/a | n/a | n/a | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
-| FireRed | USA/Europe rev 1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
-| FireRed | USA/Europe rev 0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
+| FireRed | USA/Europe rev 0 and 1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
 | FireRed | ES | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ⁴⁹ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
 | FireRed | DE / FR / IT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ⁴⁹ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
 | FireRed | JP | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
@@ -42,28 +45,30 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | LeafGreen | ES / DE / FR / IT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ⁴⁹ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
 | LeafGreen | JP | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
 | Emerald | USA/Europe | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
-| Emerald, MWisBest's RTC + RNG fix | 1.0 | ✅ ⁶⁰ | ✅ | ✅ ⁶⁰ | ✅ | ✅ ⁶⁰ | ✅ ³⁴ ⁶⁰ | ✅ | ✅ ⁶⁰ | ✅ | ✅ | ✅ ⁶⁰ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
 | Emerald | ES / DE / FR / IT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ⁴⁹ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
 | Emerald | JP | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
-| FireRed, randomized (UPR ZX 4.6.1) | USA/Europe rev 1 | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
-| FireRed, randomized (UPR ZX 4.6.1) | USA/Europe rev 0 | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | — | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
-| Emerald, randomized (UPR ZX 4.6.1) | USA/Europe | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
-| Ruby / Sapphire | USA rev 1 and 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | ✅ ⁶³ |
-| Ruby / Sapphire | USA rev 0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | — |
-| Ruby / Sapphire | ES / DE / FR / IT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
-| Ruby / Sapphire | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
+| Emerald, MWisBest's RTC + RNG fix | 1.0 | ✅ ⁶⁰ | ✅ | ✅ ⁶⁰ | ✅ | ✅ ⁶⁰ | ✅ ³⁴ ⁶⁰ | ✅ | ✅ ⁶⁰ | ✅ | ✅ | ✅ ⁶⁰ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
+| FireRed / Emerald, randomized | FireRed USA/Europe rev 1 | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
+| FireRed / Emerald, randomized | FireRed USA/Europe rev 0 | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
+| FireRed / Emerald, randomized | Emerald USA/Europe | ✅ ²³ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ ³⁴ | ✅ | ✅ ²³ | ✅ | ✅ ²³ | ✅ ²³ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ ⁶³ |
+| Ruby | USA rev 0, 1 and 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | ✅ ⁶³ |
+| Ruby | ES / DE / FR / IT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
+| Ruby | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
+| Sapphire | USA rev 0, 1 and 2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ⁵³ | ✅ | ✅ | ✅ ⁶³ |
+| Sapphire | ES / DE / FR / IT | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
+| Sapphire | JP | ✅ | ✅ | ✅ | — | ✅ | ✅ ³⁴ | — ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ | ✅ | — |
 | Mystery Dungeon: Red Rescue Team | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Platinum (DS) | USA rev 1 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | — ³⁶ | ✅ ⁶³ |
 | Platinum (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | — ³⁶ | — |
-| Platinum (DS) | Spain, Germany rev 0, USA rev 0, Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ³¹ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | — ³⁶ | — |
+| Platinum (DS) | Spain, Germany rev 0, USA rev 0, Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ³¹ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | — ³⁶ | ◐ ³¹ |
 | Diamond / Pearl (DS) | USA rev 5 ⁶⁷ | ✅ ⁶⁷ | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | ✅ ⁶⁷ | — | n/a | — | — | — | — | — |
 | HeartGold (DS) | USA | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | — ³⁶ | ✅ ⁶³ |
 | HeartGold (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | — ³⁶ | — |
-| HeartGold (DS) | Spain, Italy, Japan, Korea rev 0; Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ◐ ⁵⁴ | — | — | — ³⁶ | — |
+| HeartGold (DS) | Spain, Italy, Japan, Korea rev 0; Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ◐ ⁵⁴ | — | — | — ³⁶ | ◐ ³¹ |
+| HeartGold (DS) | Germany rev 0 | ✅ ¹⁴ | ✅ ²⁵ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | — ³⁶ | — |
 | SoulSilver (DS) | USA | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | — ³⁶ | ✅ ⁶³ |
 | SoulSilver (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | — ³⁶ | — |
-| SoulSilver (DS) | Spain, Italy, Japan, Korea rev 0; Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ◐ ⁵⁴ | — | — | — ³⁶ | — |
-| HeartGold (DS) | Germany rev 0 | ✅ ¹⁴ | ✅ ²⁵ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | — ³⁶ | — |
+| SoulSilver (DS) | Spain, Italy, Japan, Korea rev 0; Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ◐ ⁵⁴ | — | — | — ³⁶ | ◐ ³¹ |
 | SoulSilver (DS) | Germany rev 0 | ✅ ¹⁴ | ✅ ²⁵ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | — ³⁶ | — |
 | Black (DS) | USA/Europe | ✅ ¹⁴ | ✅ ²⁷ | — | ✅ ⁷⁵ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | — ³⁶ | ✅ ⁶³ |
 | Black (DS) | France | ✅ ¹⁴ | ✅ ²⁷ | — | ✅ ⁷⁵ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
@@ -80,7 +85,8 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 | ✅ ¹⁴ | ✅ ²⁹ | — | — | — | ✅ ²⁹ | — | ✅ ²⁹ | ✅ ¹⁴ | ✅ ²⁹ | ✅ ²⁹ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
 | Heartfelt Gold (DS) | 1.0.15 (+ Zoomed In) | ✅ ³⁷ | ✅ ³⁷ | — | — | — | ✅ ³⁷ | — | ✅ ³⁷ | — | ✅ ³⁷ | ✅ ³⁷ | — | n/a | — | — | — | — ³⁶ | — |
 | HG Reloaded (DS) | 0.9.6.4 | ✅ ¹²⁰ | ✅ ¹²⁰ | — | ✅ ¹²⁰ | — | ✅ ¹²⁰ | — | ✅ ¹²⁰ | ✅ ¹²⁰ | ✅ ¹²⁰ | ✅ ¹²⁰ | ✅ ¹²⁰ | n/a | — | — | — | — ³⁶ | — |
-| Sacred Gold (DS), Storm Silver (DS) | 1.05 (Sacred Gold's Classic too) | ✅ ⁴³ | ◐ ⁴³ | — | — | — | ◐ ⁴³ | — | ✅ ⁴³ | ◐ ⁴³ | ◐ ⁴³ | ◐ ⁴³ | — | n/a | — | — | — | — ³⁶ | — |
+| Sacred Gold (DS) | 1.05 (+ Classic) | ✅ ⁴³ | ◐ ⁴³ | — | — | — | ◐ ⁴³ | — | ✅ ⁴³ | ◐ ⁴³ | ◐ ⁴³ | ◐ ⁴³ | — | n/a | — | — | — | — ³⁶ | — |
+| Storm Silver (DS) | 1.05 | ✅ ⁴³ | ◐ ⁴³ | — | — | — | ◐ ⁴³ | — | ✅ ⁴³ | ◐ ⁴³ | ◐ ⁴³ | ◐ ⁴³ | — | n/a | — | — | — | — ³⁶ | — |
 | Renegade Platinum (DS) | 1.3.0 (+ Classic, shiny rate, Speed Up), 1.2.0 | ✅ ³² | ✅ ³² | — | — | — | ✅ ³² | — | ✅ ³² | ◐ ³² | ◐ ³² | ✅ ³² | — | n/a | — | — | — | — ³⁶ | — |
 | Following Renegade Platinum (DS) | 1.2.0 ⁷⁶ | ✅ ⁷⁶ | — ⁷⁶ | — | — | — | ✅ ⁷⁶ | — | ✅ ⁷⁶ | ◐ ⁷⁶ | ◐ ⁷⁶ | ✅ ⁷⁶ | — | n/a | — | — | — | — ³⁶ | — |
 | Following Platinum (DS) | 1.1.3, 1.1.2 Fairy Type ⁷⁶ | ✅ ⁷⁶ | — ⁷⁶ | — | — | — | ✅ ⁷⁶ | — | ✅ ⁷⁶ | ◐ ⁷⁶ | ◐ ⁷⁶ | ✅ ⁷⁶ | — | n/a | — | — | — | — ³⁶ | — |
@@ -96,84 +102,95 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | Sun / Moon (3DS, Android + computers) | USA | ✅ ⁷² | ✅ ⁷² | n/a | n/a | ✅ ⁷² | — | — | ✅ ⁷² | n/a | ✅ ⁷² | — | n/a | n/a | — | ✅ ⁷² | n/a | — | — |
 | Ultra Sun / Ultra Moon (3DS, Android + computers) | USA, Europe | ✅ ⁷² | ✅ ⁷² | n/a | n/a | ✅ ⁷² | — | — | ✅ ⁷² | n/a | ✅ ⁷² | — | n/a | n/a | — | ✅ ⁷² | n/a | — | — |
 | X Legacy / Y Legacy (3DS, Android + computers) | 1.0 | ✅ ⁷² | ✅ ⁷² | n/a | n/a | ✅ ⁷² | — | — | ✅ ⁷² | n/a | ✅ ⁷² | — | n/a | n/a | — | ✅ ⁷² | n/a | — | — |
+| Unbound | 2.1.1.1, 2.1.1.1 French, 2.1.1.1 Italian (patch v7), 2.1.1.1 Spanish (v1.25, both builds), 2.1.1.1 + ZA Megas patch v1.2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ ⁴⁰ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
+| Radical Red | 4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
+| Gaia | 3.2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
+| Odyssey | 4.1.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
+| Heart and Soul | 2.0.6 ¹⁰⁰ | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁵ | — | ✅ | — | ✅ ³³ | ✅ | — |
+| Heart and Soul | German patch (CRC32 DCC4406E) ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷⁴ | — | — | — | — | — | — | — |
+| Hasep (Heart and Soul fork) | 2.0.6.PLUS.11+ | ✅ ⁹⁸ | ✅ | ✅ | ✅ | ◐ ⁹⁸ | ✅ ⁹⁸ | — | ✅ ⁹⁸ | ✅ ⁹⁸ | ✅ | ✅ ⁹⁸ | — | — | ✅ ⁹⁸ | — | ✅ ⁹⁸ | — | — |
+| Heart and Soul Legends | M9.16, M9.17f ⁶⁹ | ✅ ⁸³ | — | — | — | — | — | — | ◐ ⁶ | — | — | — | ✅ ¹⁵ | — | — | — | — | ◐ ³⁶ | — |
+| Heart and Soul Legends | M8.1b ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Amethyst | 1.3.0, 1.4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | — ³³ | ✅ ³³ | ✅ | — |
 | Amethyst | 1.4.3 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | — | — ³³ | ✅ ³³ | ✅ | — |
-| Ash Gray | 4.5.3, Fork Bug Fix 1.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | ✅ ¹⁹ | ✅ | — ³³ | ✅ | — |
 | Celia's Stupid Romhack | 1.1.4 | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ | ✅ | ✅ | — | ✅ ¹⁵ | — | — | — | — | ✅ | — |
-| Dreamstone Mysteries | the one release | ✅ ⁹⁶ | ✅ | ✅ | ✅ | — | ✅ ²² | — | ✅ ²² | ✅ ²² | ✅ ²² | ✅ ²² | — | — | ✅ ²² | — | — | ✅ | — |
-| Elite Redux | 2.65.3b, 2.65.4.1b, 2.65.5.2b | ✅ | ✅ ¹⁰ | ✅ ¹⁰ | ✅ | — | — | — | ✅ ¹⁰ | ✅ ¹⁰ | ✅ ¹⁰ | — ¹⁰ | n/a ¹⁵ | — | ✅ ¹⁹ (not 2.65.5.2b) | — | — | ✅ | — |
-| Emerald Ex | 1.0.5 | ✅ ¹¹⁶ | ✅ | ✅ ¹¹⁶ | ✅ ¹¹⁶ | — ¹¹⁶ | ✅ ¹¹⁶ | — | ✅ | ✅ | ✅ ¹¹⁶ | ✅ ¹¹⁶ | ✅ ¹⁵ | — | — ¹¹⁶ | — | — | ✅ | — |
-| Emerald Imperium | 1.3.1 | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ ³³ | ✅ | — |
-| Emerald Kaizo | 2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ⁴ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
-| Emerald Legacy | 1.1.4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ³³ | ✅ ³³ | ✅ | — |
-| Emerald Rogue | 2.2.1-EX | ✅ | — | — | — | — | — | — | ◐ ⁶ | — | — | — | — | — | — | — | — | ✅ | — |
-| Emerald Rogue | 2.2.1-Vanilla | ✅ ¹¹⁷ | — | — | — | — | — | — | ◐ ⁶ | — | — | — | — | — | — | — | — | ✅ | — |
-| Emerald Seaglass | 3.0 | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ | — | — | ✅ | — |
+| Orange Islands | Beta 5.7, an older beta | ◐ ³ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ ²⁰ | ✅ | ✅ ³³ | ✅ | — |
+| Ultra Violet | 1.22 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
 | FireRed Rocket Edition | the one release | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ✅ ¹⁵ | — | ✅ ¹⁹ | ✅ | — ³³ | ✅ | — |
-| Gaia | 3.2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
-| Ghost Grey (blocked ¹¹) | 1.0.1, 1.0.2, 1.0.4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹¹ ³⁴ | — | ✅ ¹¹ | ✅ ¹¹ | ✅ ¹¹ | ✅ ¹¹ | — | — | — | ✅ | ✅ ³³ | — ¹¹ | — |
+| Ash Gray | 4.5.3, Fork Bug Fix 1.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | ✅ ¹⁹ | ✅ | — ³³ | ✅ | — |
 | Let's Go Pikachu / Eevee | English, Translation Only (4 builds) | ✅ ²⁸ | ✅ | ✅ ²⁸ | ✅ ²⁸ | ✅ ²⁸ | ✅ ²⁸ ³⁴ | — | ✅ ²⁸ | ◐ ²⁸ | ◐ ²⁸ | ✅ ²⁸ | — | — | — | ✅ | ✅ ³³ | ✅ | — |
+| Royal Sapphire | 1.7 | ✅ ⁹⁹ | ✅ | ✅ | ✅ | ✅ | ✅ ⁹⁹ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — ⁹⁹ | ✅ ¹⁹ | ✅ ⁵³ | ✅ ⁹⁹ | ✅ | ✅ ⁶³ |
+| Light Platinum | Light Platinum+ | ✅ ¹⁰⁴ | ✅ | ✅ ¹⁰⁴ | ✅ ¹⁰⁴ | ✅ ¹⁰⁴ | ✅ ¹⁰⁴ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ | ✅ ¹⁰⁴ | ✅ ¹⁰⁴ | — | — |
+| Light Platinum | Light Platinum+ (hacksrepairman's update, 2026-07-25) | ✅ ¹¹⁹ | ✅ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | — ¹¹⁹ | ◐ ⁵ | ✅ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | ✅ ¹⁵ | — ¹¹⁹ | ✅ ¹⁹ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | ✅ | ✅ ¹¹⁹ |
 | Clover | 1.3.3 | ✅ ⁴¹ | ✅ | ✅ ⁴¹ | — | — ⁴¹ | — ⁴¹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — ⁴¹ | — | — | — | — | — | ✅ | — |
-| Elysium (Part A), Elysium (Part B) | 2.5.0 | ✅ ⁴² | ✅ | ✅ ⁴² | — | ◐ ⁹ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | — | — | — | ✅ | — |
+| Elysium (Part A) | 2.5.0 | ✅ ⁴² | ✅ | ✅ ⁴² | — | ◐ ⁹ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | — | — | — | ✅ | — |
+| Elysium (Part B) | 2.5.0 | ✅ ⁴² | ✅ | ✅ ⁴² | — | ◐ ⁹ | ◐ ⁹ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | — | — | — | ✅ | — |
+| Phoenix Red | 2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹³⁴ | — ¹³⁴ | ✅ ¹⁹ ¹³⁴ | ✅ | ✅ | ✅ | ✅ ¹³⁴ |
 | Crystal Advance Redux | 22-11-25 build | ✅ ⁶⁸ | ✅ | ✅ ⁶⁸ | — | — | — | — | ✅ ⁶⁸ | — | — | — | — | — | — | — | — | — | — |
-| Glazed | 9.2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ ⁷ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
+| Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ◐ ³⁶ | — |
 | GS Chronicles | 2.7.6 | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ ⁹ ³⁴ | — | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | ◐ ⁹ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | — ³⁶ | — |
 | Rhythm | 1.4.0, 1.6.0, 1.7.1 | ✅ ⁹³ | ✅ | ✅ ⁴⁴ | — | — | — | — | ✅ ⁹³ | — | ✅ ⁹⁷ | — | — | — | — | — | — | — ³⁶ | — |
 | Oops All Eevees! | 1.3.2 | ✅ ⁹³ | ✅ | ✅ ⁴⁵ | — | — | — | — | ✅ ⁹³ | — | ✅ ⁹⁷ | — | — | — | — | — | — | — ³⁶ | — |
-| FireRed & LeafGreen+ | 1.5.1 ⁷⁸ | ✅ ⁸⁸ | ✅ | ✅ ⁷⁸ | ✅ ⁷⁸ | — | — | — | ✅ ⁸⁸ | — | — | — | — ⁷⁸ | — | — | — | — | ✅ | — |
-| Platinum Emerald | 0.52.1, 0.54.8 ⁸² ¹²⁴ | ✅ ⁸⁹ ¹²⁴ | ✅ | ✅ ⁸² | ✅ ⁸² | — | ✅ ¹²⁸ | — | ◐ ⁶ | — | — | ✅ ¹²⁸ | — | — | — | — | — | ◐ ³⁶ | — |
-| Pisces | 1.5.4 ⁷⁹ | ✅ ⁸⁷ | ✅ | ✅ ⁷⁹ | ✅ ⁷⁹ | — | — | — | ✅ ⁸⁷ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
-| Azoth | Beta 32, Beta 33 (English) ⁸¹ ¹²⁵ | ✅ ⁸⁶ | ✅ | ✅ ⁸¹ | ✅ ⁸¹ | — | — | — | ✅ ⁸⁶ | — | ◐ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
 | Super Dark Worship | 2.0.3 (English) ⁷⁷ | ✅ ⁸⁶ | ✅ | ✅ ⁷⁷ | — | — | — | — | ✅ ⁸⁶ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
+| Azoth | Beta 32, Beta 33 (English) ⁸¹ ¹²⁵ | ✅ ⁸⁶ | ✅ | ✅ ⁸¹ | ✅ ⁸¹ | — | — | — | ✅ ⁸⁶ | — | ◐ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
+| FireRed & LeafGreen+ | 1.5.1 ⁷⁸ | ✅ ⁸⁸ | ✅ | ✅ ⁷⁸ | ✅ ⁷⁸ | — | — | — | ✅ ⁸⁸ | — | — | — | — ⁷⁸ | — | — | — | — | ✅ | — |
+| FireRed Reignited | 2.19.5 ¹³⁵ | ✅ ¹³⁵ | ✅ | ✅ | ✅ | ✅ | ✅ | — ¹³⁵ | ✅ | ✅ | ✅ | ✅ | ✅ | — ¹³⁵ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ |
+| Pisces | 1.5.4 ⁷⁹ | ✅ ⁸⁷ | ✅ | ✅ ⁷⁹ | ✅ ⁷⁹ | — | — | — | ✅ ⁸⁷ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
+| Platinum Emerald | 0.52.1, 0.54.8 ⁸² ¹²⁴ | ✅ ⁸⁹ ¹²⁴ | ✅ | ✅ ⁸² | ✅ ⁸² | — | ✅ ¹²⁸ | — | ◐ ⁶ | — | — | ✅ ¹²⁸ | — | — | — | — | — | ◐ ³⁶ | — |
 | Ceruleum | 1.1.1 (2 builds) | ✅ ⁹² | ✅ ⁴⁶ | ✅ ⁴⁶ | ✅ ⁴⁶ | — | — | — | ◐ ⁶ | — | ✅ ⁹⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
 | RecordKeepers | 1.2.1 | ✅ ⁹⁴ | — ⁴⁷ | — ⁴⁷ | — ⁴⁷ | — | — | — | ◐ ⁶ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ◐ ³⁶ | — |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 | ✅ ⁸⁴ | ✅ ⁶⁶ | ✅ ⁶⁶ | ✅ ⁶⁶ | — | ✅ ¹²¹ | — | ◐ ⁶ | — | ✅ ⁹⁷ | ✅ ¹²¹ | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
 | Generation 3 Evolved | 1.1.6 ¹¹⁵ | ✅ ¹¹⁵ | ✅ ¹¹⁵ | ✅ ¹¹⁵ | ✅ ¹¹⁵ | — | — | — | ◐ ⁶ | — | — ¹¹⁵ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
 | Generation 3 Evolved | 1.1.7 ¹²² | ✅ ¹²² | ✅ ¹²² | ✅ ¹²² | ✅ ¹²² | — | ✅ ¹²¹ | — | ◐ ⁶ | — | — ¹²² | ✅ ¹²¹ | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
+| Generation 3 Evolved | 1.0.0 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷⁴ | — | — | — | — | — | — | — |
 | Journey | 1.0.3, 1.0.4 ¹⁰² | — ¹⁰² | ✅ ¹⁰² | ✅ ¹⁰² | ✅ ¹⁰² | — | — | — | ✅ ¹⁰² | ✅ ¹⁰² | — ¹⁰² | ✅ ¹⁰² | — | — | — | — | — | — | — |
-| Generation 3 Evolved | 1.0.0 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷¹ | — | — | — | — | — | — |
-| Heart and Soul | 2.0.6 ¹⁰⁰ | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁵ | — | ✅ | — | ✅ ³³ | ✅ | — |
-| Heart and Soul | German patch (CRC32 DCC4406E) ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷¹ | — | — | — | — | — | — |
-| Hasep | 2.0.6.PLUS.11+ | ✅ ⁹⁸ | ✅ | ✅ | ✅ | ◐ ⁹⁸ | ✅ ⁹⁸ | — | ✅ ⁹⁸ | ✅ ⁹⁸ | ✅ | ✅ ⁹⁸ | — | — | ✅ ⁹⁸ | — | ✅ ⁹⁸ | — | — |
-| Heart and Soul Legends | M9.16, M9.17f ⁶⁹ | ✅ ⁸³ | — | — | — | — | — | — | ◐ ⁶ | — | — | — | ✅ ¹⁵ | — | — | — | — | ◐ ³⁶ | — |
-| Heart and Soul Legends | M8.1b ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Emerald Kaizo | 2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ⁴ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
+| RiverTeal | 2026-12-07 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ ¹³⁶ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹³⁶ | ✅ ¹⁸ ¹³⁶ | ✅ ¹⁹ ¹³⁶ | ✅ | ✅ | ✅ | ✅ ¹³⁶ |
+| Emerald Legacy | 1.1.4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ ³³ | ✅ ³³ | ✅ | — |
 | Lazarus | 2.0 | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | — | ✅ ³³ | ✅ | — |
-| Modern Emerald | 3.6 | ✅ ⁸⁵ | ✅ | ✅ | ✅ | ✅ ¹⁰¹ | ✅ ¹⁰¹ | ✅ ¹⁰¹ | ✅ ⁸⁵ | ✅ ¹⁰¹ | ✅ ⁹⁷ | ✅ ¹⁰¹ | ✅ ¹⁰¹ | — | ✅ ¹⁰¹ | ✅ ¹⁰¹ | ✅ ¹⁰¹ | ✅ | ✅ ¹⁰¹ |
-| Epsilon Emerald | 1.0.0, 1.0.3, 1.0.4, 1.0.5, 1.0.6 | ✅ ³⁹ | ✅ | ✅ | ✅ | ✅ ³⁹ | ✅ ³⁹ | — | ✅ ³⁹ | — | ✅ ³⁹ | ✅ ³⁹ | — | — | — | — | — | — | — |
-| Monomyth | 1.0, 1.1 | ✅ ²³ | ✅ | ✅ | ✅ | — | ✅ ²³ | — | ✅ ²³ | — | ✅ ²³ | ✅ ²³ | — | — | — | — | — | ✅ | ✅ ⁶³ |
-| Monomyth | 1.2 | ✅ ²³ | ✅ | ✅ | ✅ | — | ✅ ²³ | — | ✅ ²³ | — | ✅ ²³ | ✅ ²³ | — | — | — | — | — | ✅ | — ⁶³ |
-| Odyssey | 4.1.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
-| Orange Islands | Beta 5.7, an older beta | ◐ ³ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ ²⁰ | ✅ | ✅ ³³ | ✅ | — |
+| Emerald Seaglass | 3.0 | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ | — | — | ✅ | — |
+| Too Many Types 2 | 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ◐ ⁶ | — | ✅ | — | ✅ ¹⁶ | — | ✅ ¹⁹ | — | — | ✅ | — |
+| Glazed | 9.2.0 | ✅ | ✅ | ✅ | ✅ | ✅ | ◐ ⁷ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
+| Emerald Imperium | 1.3.1 | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | ✅ ¹⁸ | ✅ ¹⁹ | — | ✅ ³³ | ✅ | — |
 | Quetzal | English / Spanish Alpha 9 v0 | ◐ ³ | ✅ | ✅ | ✅ | — | ◐ ³⁴ | — | ◐ ⁶ | — | — | ✅ | — | — | — | — | — | — ³⁶ | — |
 | Quetzal | English / Spanish Alpha 9 v1 | — | ✅ | ✅ | ✅ | — | ◐ ³⁴ | — | — | — | — | ✅ | — | — | — | — | — | — ³⁶ | — |
-| Quetzal | Alpha 9 v1 (DE v0.17) ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷¹ | — | — | — | — | — | — |
-| Quetzal, Moemon Quetzal | English / Spanish Alpha 0.8.4 (+ Hotfix) | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | ✅ | — |
-| R.O.W.E. | 2.1.9.1 Experimental | ✅ ³ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | — | — | ✅ | — |
-| Radical Red | 4.1 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
-| Recharged Emerald (blocked ¹¹) | 2.2.5, 2.2.8, Rebalanced 2.2.8 | — | ✅ | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | ✅ ¹⁹ | ✅ ³³ | ✅ ³³ | ✅ | — |
-| Recharged Yellow (blocked ¹¹) | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | ✅ | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — | ✅ | — |
-| Royal Sapphire | 1.7 | ✅ ⁹⁹ | ✅ | ✅ | ✅ | ✅ | ✅ ⁹⁹ | ✅ ¹¹⁸ | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — ⁹⁹ | ✅ ¹⁹ | ✅ ⁵³ | ✅ ⁹⁹ | ✅ | ✅ ⁶³ |
-| Light Platinum | Light Platinum+ | ✅ ¹⁰⁴ | ✅ | ✅ ¹⁰⁴ | ✅ ¹⁰⁴ | ✅ ¹⁰⁴ | ✅ ¹⁰⁴ | — | ◐ ⁵ | ✅ | ✅ | ✅ | ✅ ¹⁵ | — | ✅ ¹⁹ | ✅ ¹⁰⁴ | ✅ ¹⁰⁴ | — | — |
-| Light Platinum | Light Platinum+ (hacksrepairman's update, 2026-07-25) | ✅ ¹¹⁹ | ✅ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | — ¹¹⁹ | ◐ ⁵ | ✅ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | ✅ ¹⁵ | — ¹¹⁹ | ✅ ¹⁹ | ✅ ¹¹⁹ | ✅ ¹¹⁹ | ✅ | ✅ ¹¹⁹ |
-| SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | ✅ | ✅ | ✅ | ✅ | ◐ ¹⁷ | ✅ ³⁴ | ✅ | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | — | ✅ ³³ | ✅ | — |
-| SoulGold | v1.2 German Alpha 1 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷¹ | — | — | — | — | — | — |
+| Quetzal | Alpha 9 v1 (DE v0.17) ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷⁴ | — | — | — | — | — | — | — |
+| Quetzal | English / Spanish Alpha 0.8.4 | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | ✅ | — |
+| Moemon Quetzal | English / Spanish Alpha 0.8.4 Hotfix | — | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | — | — | — | — | ✅ | — |
 | Super Mariomon | 1.2.1-1.4.2, 1.5.1, 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | ◐ ³⁴ | — | ✅ | ✅ | ✅ | ◐ | — | — | ✅ ¹⁹ | — | — | ✅ | — |
-| Sword and Shield Ultimate Plus | 1.2.1.2 + its 3 patches | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ◐ ³⁶ | — |
+| Modern Emerald | 3.6 | ✅ ⁸⁵ | ✅ | ✅ | ✅ | ✅ ¹⁰¹ | ✅ ¹⁰¹ | ✅ ¹⁰¹ | ✅ ⁸⁵ | ✅ ¹⁰¹ | ✅ ⁹⁷ | ✅ ¹⁰¹ | ✅ ¹⁰¹ | — | ✅ ¹⁰¹ | ✅ ¹⁰¹ | ✅ ¹⁰¹ | ✅ | ✅ ¹⁰¹ |
+| Epsilon Emerald | 1.0.0, 1.0.3, 1.0.4, 1.0.5, 1.0.6 | ✅ ³⁹ | ✅ | ✅ | ✅ | ✅ ³⁹ | ✅ ³⁹ | — | ✅ ³⁹ | — | ✅ ³⁹ | ✅ ³⁹ | — | — | — | — | — | — | — |
+| Elite Redux | 2.65.3b, 2.65.4.1b | ✅ | ✅ ¹⁰ | ✅ ¹⁰ | ✅ | — | — | — | ✅ ¹⁰ | ✅ ¹⁰ | ✅ ¹⁰ | — ¹⁰ | n/a ¹⁵ | — | ✅ ¹⁹ | — | — | ✅ | — |
+| Elite Redux | 2.65.5.2b | ✅ | ✅ ¹⁰ | ✅ ¹⁰ | ✅ | — | — | — | ✅ ¹⁰ | ✅ ¹⁰ | ✅ ¹⁰ | — ¹⁰ | n/a ¹⁵ | — | — ¹⁹ | — | — | ✅ | — |
 | Team Rocket Dragonsden | 1.5 | ✅ ⁹¹ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | ✅ ⁹⁷ | — | — | — | ✅ ¹⁹ | — | — | ◐ ³⁶ | — |
 | Team Rocket Dragonsden | 2026 3.0.9, 3.1 (Spanish) | ◐ ⁹¹ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ ⁹¹ | — | ◐ ⁹⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
-| Too Many Types 2 | 1.5.2 | ✅ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ◐ ⁶ | — | ✅ | — | ✅ ¹⁶ | — | ✅ ¹⁹ | — | — | ✅ | — |
-| Ultra Violet | 1.22 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁵ | ✅ ¹⁸ | ✅ ¹⁹ | ✅ | ✅ | ✅ | — |
-| Unbound | 2.1.1.1, 2.1.1.1 French, 2.1.1.1 Italian (patch v7), 2.1.1.1 Spanish (v1.25, both builds), 2.1.1.1 + ZA Megas patch v1.2 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ³⁴ ⁴⁰ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | ✅ | ✅ ³³ | ✅ | — |
 | Wishes of Tomorrow | 1.2.6 | ✅ ⁹⁰ | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | ◐ ⁶ | — | ✅ ²¹ | — | ✅ ¹⁵ | — | — | — | — | ◐ ³⁶ | — |
 | Wishes of Tomorrow | 1.3.0, 1.3.2 | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | — | — | — | ◐ ⁶ | — | ✅ ¹²⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
-| Crestfall | 2.0.0, 2.1.0 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Petalburg Dynasty | 1.11.1 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Crestfall | 2.0.0, 2.1.0 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Petalburg Dynasty | 1.11.1 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Petalburg Dynasty | 1.9.1 ¹²⁶ | ✅ ¹²⁶ | — | — | — | — | — | — | ✅ ¹²⁶ | — | — | — | — | — | — | — | — | — | — |
-| Mercury | DE Beta 28 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Homestead | 1.0.1 ¹⁰⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Mercury | DE Beta 28 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Homestead | 1.0.1 ¹⁰⁵ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Super Emerald | 1.8 ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | ✅ ¹²³ | — | ✅ ¹²⁸ | — | ✅ ¹²³ | ◐ ¹²³ | — | ✅ ¹²⁸ | — | — | — | — | — | — | — |
+| Light and Shadow | 2.0.4 | ✅ ¹³⁷ | ✅ ¹³⁷ | ✅ ¹³⁷ | ✅ ¹³⁷ | — | ✅ ¹³⁷ | — | ✅ ¹³⁷ | ◐ ¹³⁷ | ✅ ¹³⁷ | ✅ ¹³⁷ | ✅ ¹³⁷ | — | — | — | — | ✅ | — |
+| Fire of Sky | 1.0.3 | ✅ ¹³⁸ | ✅ ¹³⁸ | ✅ ¹³⁸ | ✅ ¹³⁸ | — | — ¹³⁸ | — | ✅ ¹³⁸ | ◐ ¹³⁸ | — | ✅ ¹³⁸ | — | — | — | — | — | ✅ | — |
+| Wild Indigo | 1.0.2 | ✅ ¹³⁹ | ✅ ¹³⁹ | ✅ ¹³⁹ | ✅ ¹³⁹ | — | — ¹³⁹ | — | ✅ ¹³⁹ | ◐ ¹³⁹ | ✅ ¹³⁹ | ✅ ¹³⁹ | — | — | — | — | — | ✅ | — |
 | RougeRogue | 1.0.2 ¹²⁹ | n/a ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | ✅ ¹²⁹ | n/a ¹²⁹ | n/a ¹²⁹ | — | n/a ¹²⁹ | n/a | n/a ¹²⁹ | n/a ¹²⁹ | — | — | — | — | — | — | — |
+| Dreamstone Mysteries | the one release | ✅ ⁹⁶ | ✅ | ✅ | ✅ | — | ✅ ²² | — | ✅ ²² | ✅ ²² | ✅ ²² | ✅ ²² | — | — | ✅ ²² | — | — | ✅ | — |
+| Emerald Ex | 1.0.5 | ✅ ¹¹⁶ | ✅ | ✅ ¹¹⁶ | ✅ ¹¹⁶ | — ¹¹⁶ | ✅ ¹¹⁶ | — | ✅ | ✅ | ✅ ¹¹⁶ | ✅ ¹¹⁶ | ✅ ¹⁵ | — | — ¹¹⁶ | — | — | ✅ | — |
+| Monomyth | 1.0, 1.1 | ✅ ²³ | ✅ | ✅ | ✅ | — | ✅ ²³ | — | ✅ ²³ | — | ✅ ²³ | ✅ ²³ | — | — | — | — | — | ✅ | ✅ ⁶³ |
+| Monomyth | 1.2 | ✅ ²³ | ✅ | ✅ | ✅ | — | ✅ ²³ | — | ✅ ²³ | — | ✅ ²³ | ✅ ²³ | — | — | — | — | — | ✅ | — ⁶³ |
+| Emerald Rogue | 2.2.1-EX | ✅ | — | — | — | — | — | — | ◐ ⁶ | — | — | — | — | — | — | — | — | ✅ | — |
+| Emerald Rogue | 2.2.1-Vanilla | ✅ ¹¹⁷ | — | — | — | — | — | — | ◐ ⁶ | — | — | — | — | — | — | — | — | ✅ | — |
+| SoulGold | 1.1.4, 1.2 (3 builds), 1.2.1 (2 builds) | ✅ | ✅ | ✅ | ✅ | ◐ ¹⁷ | ✅ ³⁴ | ✅ | ◐ ⁶ | — | ✅ | ✅ | ✅ ¹⁶ | — | ✅ ¹⁹ | — | ✅ ³³ | ✅ | — |
+| SoulGold | v1.2 German Alpha 1 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | ✅ ⁷⁴ | — | — | — | — | — | — | — |
+| R.O.W.E. | 2.1.9.1 Experimental | ✅ ³ | ✅ | ✅ | ✅ | — | ✅ ³⁴ | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ ¹⁹ | — | — | ✅ | — |
 | Unknown FireRed / Emerald hacks edited in place | any (proven by code) | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | ◐ ³⁰ | — | — | — | ◐ ³⁰ | ◐ ³⁰ | — | — | — | — | — | — | — | — ³⁶ | — |
+| Ghost Grey (blocked ¹¹) | 1.0.1, 1.0.2, 1.0.4 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ ¹¹ ³⁴ | — | ✅ ¹¹ | ✅ ¹¹ | ✅ ¹¹ | ✅ ¹¹ | — | — | — | ✅ | ✅ ³³ | — ¹¹ | — |
+| Recharged Emerald (blocked ¹¹) | 2.2.5, 2.2.8, Rebalanced 2.2.8 | — | ✅ | ✅ | ✅ | ✅ | — | — | — | — | — | — | — | — | ✅ ¹⁹ | ✅ ³³ | ✅ ³³ | ✅ | — |
+| Recharged Yellow (blocked ¹¹) | 1.8.0, 1.9.0, 1.9.4, 1.9.7 | ✅ | ✅ | ✅ | ✅ | — | — | ✅ | ✅ | ✅ | ✅ | — | — | — | ✅ ¹⁹ | — | — | ✅ | — |
+
+<!-- end of games -->
 
 1. Yellow's and Crystal's battle controls steer from the cursor they read off the screen (`readGen1BattleInput`,
    `readGen2BattleInput`: the menu's own cursor variables, checked against the filled ▶ on screen), not from addresses
@@ -495,7 +512,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     a written move cell + A used that move (its PP 19 -> 18). EXPAND and field reads: its own WIDE family
     (`PK_WIDE_FAMILY_MM`: 16-bit camera offsets, 80 sprites, inBattle 0x17 before gMain's callback1), checked with
     verify_wide.py (map 440/440, battle 814/814 exact) and walks in CATSEAR CITY, Routes 1 and 3 and under snow, ash and
-    sandstorm (all exact); under rain 25 of 440 frames show raindrops a frame late; far-off characters aren't drawn.
+    sandstorm (all exact); under rain 25 of 440 frames show raindrops a frame late. Far-off
+    characters and item balls are drawn since 2026-12-20 (its sheets are packed like its party icons: `pk_wide_packed.inc`),
+    pictured in a house and two towns, all three builds still exact.
     sLockFieldControls 0x0203BF67 (1 under a scripted lockall, 0 after); gPlayerAvatar isn't after gObjectEvents, so no bike / surf. PC
     anywhere: special 57 through its ScriptContext_SetupScript (`FIELD_ITEMS_MONOMYTH`, PC only), opened and closed
     headless. WILD ENCOUNTERS: its StandardWildEncounter (1.0 0x080B3F58, 1.1 0x080B41EC, 1.2 0x080B4414) has no switch
@@ -563,6 +582,26 @@ change to any of the places listed under "Where it's decided" updates its rows h
     BattleContext pointer) has BATTLE_TYPE_DOUBLES. Which foe to hit (steps 5 / 6) has no panel text (BattleInput +0x4D0
     NULL) and no BATTLE BUTTONS of ours, so it floats the touch screen in. Before, both Pokemon's target choices floated
     nothing (the player brought them up with L2). A single battle reads as it did. HeartGold's double battles weren't run.
+    Picked on the companion (2026-12-17, HeartGold and Origin HeartGold headless in a wild double battle): steps 5 / 6 read
+    as the target screen (`BATTLE_INPUT_TARGET_SELECT`; Origin: its moves panel with id 5 at +0x580), the asking Pokemon's
+    move from BattleContext +0x30B4 (Origin: the panel's entry at +0x534, 12 bytes a Pokemon, the move from bit 8), and
+    the boxes the game lights from the cart's move range (+8 of each `/a/0/1/1` / `pl_waza_tbl.narc` record; Origin: byte
+    20 of `new_move_data`, the newer games' numbering), every kind checked against the boxes the game lit on both Pokemon's
+    turns (`Gen4TargetsTest`). The boxes sit at (64, 39) / (192, 39) over (64, 118) / (192, 118), the foes' second battler
+    top left, CANCEL at (128, 175); a box tapped 6+ frames after the move landed, the first frames dropped it
+    (`NdsBattleTaps.selectTarget`). Platinum's are the same: checked headless in a double battle against the Twins (trainer
+    15, started by a field script with two Pokemon given): the boxes, a box tapped, the second's CANCEL, Growl's two foes.
+    The companion's POKéMON in HeartGold's double battles (2026-12-20, a device's German HeartGold): both Pokemon's party
+    screens go by battler 0's partyOrder, the two out first (places 0 and 1: `gen4SwitchSlot` picks from 2 on), and
+    BattleContext +0x21A0 is the party index each battler makes way for this turn (a byte a battler, 6 none), which the
+    second can't pick (`gen4SwitchPick`, `takenMons`). A battle with a partner (link, multi, AI: `gen4DoublePlayed`) and
+    Platinum keep the game's own party screen, and so does iOS (`IosDsBattleInput.canSwitch`). Played on an AYN Thor (two screens), a trainer flagged as a double battle in
+    a ROM copy: a switch for either Pokemon, the first's pick refused for the second; one's faint and both in one turn (the
+    party the game opens then is its own, once for each place). Played with an AI partner too
+    (type 0x4B, a script edited to start it): only the player's own Pokemon is asked, the targets and the partner's fainted
+    one stand right, and the party is the game's, from the menu and after a faint. Not played: a link battle, SoulSilver.
+    The companion's party takes HP, status and level from the battle's own party (BattleSystem.parties[0], +0x68 on
+    HeartGold: `gen4BattleParty`): the save's keeps them from before the battle (a fainted Pokemon read full HP).
     The new game's naming screen (the player's, the rival's) comes before any FieldSystem, so nothing the field read follows
     runs; it's known by engine A's DISPCNT, 0x00013710, the naming app's in both games and in a battle too
     (`pk_nds_field_screen_touch`, only while the read has nothing else: the title, the menu and Rowan's speech never show it).
@@ -597,7 +636,16 @@ change to any of the places listed under "Where it's decided" updates its rows h
     with BATTLE_SETUP_PARAM's rule poked to 1 / 2 before it began): the target choice is panel 3, which read as nothing
     (the player brought it up with L2); it floats the touch screen in now, for each Pokémon's turn. Any rule but 0 (single)
     reads as a double (`Gen5Reader`), so a triple's (its SHIFT button) and a rotation's own panels float in instead of
-    BATTLE BUTTONS' strip; a rotation battle wasn't run. Black 2's panels weren't checked in a double.
+    BATTLE BUTTONS' strip; a rotation battle wasn't run. Black 2's are the same (below).
+    Picked on the companion (2026-12-20, Black 2's wild battle and Black's Super Single Train battle made doubles headless:
+    the rule poked to 1 and, in the wild one, the foe copied into a second slot while the battle's proc had no work yet):
+    panel 3, slid in, reads as `BATTLE_INPUT_TARGET_SELECT` in a plain double (`gen5PlainDouble`: not a triple, a rotation or a
+    tag battle, whose partners are clients 2 and 3 with parties of their own - those stay the game's, `unmappedDouble`). The
+    boxes are at (63, 45) / (191, 45) over (63, 92) / (191, 92), the foes' second battler top left, the arrow at (230, 175);
+    they take a tap from the frame the screen is ready. The aimed move is in the client's command word a Pokemon (bits
+    7-22; target in 4-6, 3 the left foe): client +0x124 in Black / White, +0x12C in their sequels, the second's 4 bytes on.
+    Who a move hits is byte 20 of its `/a/0/2/1` record, Origin HeartGold's numbering: all 14 kinds lit what
+    `gen5TargetBoxes` says on both Pokemon's turns (`Gen5TargetsTest`); Counter's lights the user alone, not all four.
     A fifth move at a level-up (GitHub #916 / #1077, Black headless on the player's save with a PC CHARMELEON led out one
     EXP point short of Lv 17, Route 1, 2026-11-18): FORGET / KEEP OLD MOVES! is panel 4 under command 8, and after FORGET the
     moves are a screen of their own with the panel at 0 and btlv_input's resource pointer (+0x48) cleared until a move is
@@ -657,6 +705,11 @@ change to any of the places listed under "Where it's decided" updates its rows h
     writes `pk_nds_ports_gen.h` and `NdsPortsGen.kt`), found by `scripts/port_nds_fns.py` and run headless next to its USA cart on
     the USA save with the same script: the field, the X menu, EXPAND's `widecheck`, FLY's checks and the PC equal, and on
     HeartGold / SoulSilver the party, options and Pokédex pages (their touch moments) and a wild battle's command menu too.
+    Europe's rev 10 carts are the US ones' code whole (the ARM9 and every overlay byte for byte, the wild data too) and so is US
+    Platinum rev 0 but for one overlay (94) no helper is in, so every helper of the US cart's runs on them (`DsBag.SAME_CODE_BUILDS`,
+    pk_nds_field.cpp's `usSet`, 2026-12-19: EXP SHARE, LEVEL CAP, ALWAYS CATCH, EASY FISHING, LOW HP BEEP, FIELD POISON, QUICK
+    HATCH, WILD PIN, the built-in cheats): each patch put in and taken out over each cart's own code, the field's two in the
+    running European SoulSilver. The ◐ for WILD PIN is these builds; the other languages don't have it.
     Korean HeartGold / SoulSilver took the USA save with its footer's magic word changed (0x20070903 for 0x20060623; the
     checksums don't cover it); Japanese HeartGold / SoulSilver's X menu, options and Pokédex functions were read off the running
     game (the tool leaves them UNRESOLVED). Then every one flew and fought headless: Black / White from the
@@ -1155,6 +1208,7 @@ change to any of the places listed under "Where it's decided" updates its rows h
 - **Low HP beep / field poison**: GAMEPLAY > LOW HP BEEP / FIELD POISON, OFF = a game-option patch each (`QuietPatches.kt`): HandleLowHpMusicChange's `bl PlaySE` (SE_LOW_HEALTH 83 FireRed family / 90 Emerald family: the one call of that id whose target the m4aSongNumStop ones don't share) becomes two `nop`s; UpdatePoisonStepCounter's `bl DoPoisonFieldEffect` (after the SECRET_BASE map type check, before its switch) becomes `movs r0, #0`. Every retail FireRed / LeafGreen / Emerald / Ruby / Sapphire cart (`QuietPatchesTest`) and the hacks on that code. Played headless on FireRed rev 1: a poisoned lead walking ten steps, 127 HP -> 125 without, 127 with. gcc's builds (`QuietPatches.poisonNewer`, the expansion's inlined UpdatePoisonStepCounter): Heart and Soul (note 100), Dreamstone Mysteries (0x08125E4C) and Platinum Emerald v0.52.1 (0x081058CC) and v0.54.8 (0x0810704C), each walked headless on its own save with the lead poisoned by its status word: Dreamstone 24 tiles, 35 HP -> 29 and the poison mosaic each fourth tile without, 35 and no mosaic with; Platinum Emerald 12 steps in the bedroom, 27 -> 24 without, 27 with (both builds). Modern Emerald (0x08106506, note 101): its UpdatePoisonStepCounter isn't inlined, the `bl` followed by `subs r0, #2` (gcc's r0 == FLDPSN_FNT); 24 steps in Oldale, 19 HP -> 13 without, 19 with. On the DS (2026-12-13), LOW HP BEEP OFF: Black / White and Black 2 / White 2, US / Europe, on every DS core (note 108). Each frame the battle's sound manager walks its eight battlers and asks the HP gauge's colour (`bl <gauge>; cmp r0, #2; bne; movs r7, #1`): one red asks for the low-HP sound, none for the song back. The native side makes that `cmp r0, #0xFF` while the code holds the game's bytes (pk_nds_field.cpp's `pk_nds_low_hp_quiet_tick`: Black 0x02208AB6, White 0x02208AD6, Black 2 0x021F1966, White 2 0x021F19A6; no decomp, found by the sound handle that starts only with the lead in the red, nds_dump's watch). Played headless on each cart's save: the lead at 5 HP into a wild battle started the low-HP sound player without the patch, not with it; at full HP neither. Boundless Black 2 v1.0.9, v1.1.0 and the Definitive Edition too (note 71), on every DS core. Gen 5 has no field poison damage (a poisoned Black 2 lead walked 16 steps at full HP): FIELD POISON stays N/A on the DS. Platinum (USA, rev 1) and HeartGold / SoulSilver (USA) too (2026-12-13), every DS core: SysTask_UpdateRedHPSound (pokeplatinum's battle_main.c; HG / SS's battle overlay 12) asks each battler's gauge the same way with red = 1 (`movs r2, #0x30; bl HealthBar_Color; cmp r0, #1; bne`), made `cmp r0, #0xFF` while the battle's code holds the game's bytes (Platinum 0x0223D02A in overlay 16, HG / SS 0x022398F2 in overlay 12; the US carts only). Played headless on each cart's save (a wild battle started by the game's own wild battle script command): with the lead at 5 HP a sound player more ran without the patch than with it or at full HP, and turning it on mid-battle stopped the sound already going, off again started it. FIELD POISON OFF on the same three (2026-12-13), every DS core: every step the field overlay's Field_UpdatePoison (pokeplatinum's overlay005/field_control.c; HG / SS's FieldSystem_UpdatePoison in overlay 1) counts the save's poison steps modulo 4 and on 0 calls Pokemon_DoPoisonDamage; its `cmp r0, #0; beq` after the count made `cmp r0, #0; nop`, so each step returns FALSE before the damage (no HP lost, no flash, no fainting on the way) while the field's code holds the game's bytes (pk_nds_field.cpp's `pk_nds_field_poison_quiet_tick`: Platinum 0x021D2BBC in overlay 5, HG / SS 0x021E7974 in overlay 1; found by the party record's HP write in a poisoned walk, nds_dump's watch and its callers). Walked headless on each cart's save with the lead poisoned by its status word, 24 steps: Platinum 210 -> 204 HP without, 210 with; HeartGold 321 -> 309 / 321; SoulSilver 294 -> 282 / 294; turned off after the first 24, the next 24 hurt again.
 - **Always catch**: GAMEPLAY > ALWAYS CATCH, ON = a game-option patch (`AlwaysCatch.kt`): Cmd_handleballthrow's `if (gLastUsedItem == ITEM_MASTER_BALL) shakes = BALL_3_SHAKES_SUCCESS` has its `bne` made a `nop`, so every ball thrown at a wild Pokémon gets the Master Ball's three shakes (trainer battles and the tutorials are turned away before that). Two shapes: agbcc's (`ldrh; cmp #1; bne +0; movs rS, #4` after the shake loop) and gcc's (`ldrh; cmp #1; bne +0; b <movs r1, #4; movs r0, #0; bl BtlController_EmitBallThrowAnim>`), taken only when the function is entry 0xEF of a battle script command table the code loads. Retail FireRed / LeafGreen (rev 0 / 1), Emerald, Ruby / Sapphire (rev 0 / 1 / 2), Royal Sapphire, Crystal Advance Redux, Modern Emerald; not CFRU's Unbound / Amethyst (their own catching, the old table unloaded) or the expansion builds (another shape). Played headless on Royal Sapphire and Modern Emerald (a Lv70 RAYQUAZA at full HP, one ball: caught with the patch, broke free without). Pauses RetroAchievements (`setAlwaysCatchActive`); left out during a Nuzlocke run. The Game Boy (2026-12-14, `GbGamePatches.catchPatch`): Gen 1's ItemUseBall.loop (`call Random; ld b, a; ld hl, wCurItem; ld a, [hl]; cp MASTER_BALL; jp z, .captured`) and Gen 2's PokeBallEffect (`cp BATTLETYPE_TUTORIAL; jp z, .catch_without_fail; ld a, [wCurItem]; cp MASTER_BALL; jp z, .catch_without_fail`, both jumps to the same place) have the Master Ball's `jp z` made a `jp`, found by shape, one in the cart: English Red / Blue / Yellow / Gold / Silver / Crystal (rev 0 / 1), and any other language or hack holding the same bytes (the German carts weren't at hand). The trainer check, the full box and Gen 1's ghosts (Pokemon Tower's unidentified ghost and the Marowak) come before it and stay. Played headless with `rompatch` from the collected saves (a wild battle poked in: Gen 1's wCurEnemyLevel / wCurOpponent, Gen 2's `loadwildmon; startbattle` queued as a map script), one Poke Ball at a Lv 70 legend at full HP: Red and Yellow "You missed" without, "All right! ... caught" with; Gold and Crystal "broke free" without, "Gotcha!" with. Not in the Linux / 3DS hosts (their game options are the GBA's C ports). On the DS (2026-12-13): Black / White (battle overlay 93) and Black 2 / White 2 (167), US / Europe, on every DS core (note 108): the battle server's catch routine opens with the Master Ball's rule (`cmp r0, #1; bne <formula>; movs r0, #3; strb r0, [shakes]; return 1`), its `bne` made a `nop` by the native side each frame the overlay holds the game's bytes (pk_nds_field.cpp's `pk_nds_always_catch_tick`; no decomp, traced from the ball's bag write in a Black 2 battle). Played headless on each cart's save (a Lv 3-4 PATRAT / PURRLOIN on Route 1 / Route 20, one POKé BALL: broke free without, caught with). Gen 4 (2026-12-13): Platinum (USA, rev 1; overlay 16, 0x0224A94A) and HeartGold / SoulSilver (USA; overlay 12, 0x02247614, the same code in both), every DS core: pret's pokeplatinum BattleScript_CalcCatchShakes / pokeheartgold BattleSystem_CalculateBallShakes, after the shake loop `ldr r0, [ctx, #0x128]; cmp r0, #1; bne +0; movs r5, #4` (the Master Ball's four shakes), its `bne` made a `nop` the same way. Played headless on each cart's save (a scripted wild battle against a Lv 70 MEWTWO at full HP, the bag's ball pocket given ten POKé BALLs, one thrown: broke free without, caught with). Boundless Black 2 v1.0.9, its Definitive Edition and v1.1.0 (2026-12-13, note 71: the routine byte for byte at Black 2's address in its overlay 167), on every DS core. Not yet: Platinum rev 0, the other languages, the other DS hacks and Boundless's other builds.
 - **Easy fishing**: GAMEPLAY > EASY FISHING, ON = a game-option patch (`EasyFishing.kt`): Fishing_CheckForBite's coin toss `beq` becomes `b` and Fishing_CheckMoreDots' `strh` of FISHING_START_ROUND a `nop`, both functions three apart in the task's step table. Every retail FireRed / LeafGreen / Emerald / Ruby / Sapphire cart (`EasyFishingTest`) and the hacks on that code. Called headless on retail Emerald: CheckForBite on a fishing map bit 6 of 8 times unpatched, 8 of 8 patched; CheckMoreDots with rounds left went back to the dots unpatched, on to the hook patched. The Game Boy (2026-12-14, `GbGamePatches.fishPatch`): Gen 1's ItemUseGoodRod (`call Random; srl a; jr c, .SetBite`, carry = no bite) has its `jr c` made two `nop`s, and the Super Rod's toss too: Red / Blue's ReadSuperRodData `ret c` a `nop`, Yellow's ItemUseSuperRod `call Random` a `ld a, 1; nop` (its `and 1` then leaves the bite); the Old Rod always bites. Gen 2's Fish (`call Random; cp [hl]; jr nc, .no_bite`, the fish group's bite chance) has its `jr nc` made two `nop`s. All of a cart's rolls or none, each shape one in the cart: English Red / Blue / Yellow / Gold / Silver / Crystal (rev 0 / 1), and any cart holding the same bytes (no German one at hand). Called headless 16 times each with `gbfar`: Red's Good Rod 7 bites unpatched, 16 patched (its Super Rod 3 of 8, 8 of 8); Yellow's Good Rod 5 of 16 / 16 of 16, its Super Rod 6 of 16 / 16 of 16; Crystal's and Gold's .Fish over a group with a 50% bite came back with the group's species 16 of 16 patched, by chance without. Gen 1 and Gen 2 have no rounds of dots. Not in the Linux / 3DS hosts. On the DS (2026-12-13): Black / White and Black 2 / White 2, US / Europe, on every DS core (note 108). As the rod goes out the field's code asks for a bite: no fishing rate in the zone = nothing, a rippling spot always bites, else the rate (doubled by the lead's ability) against a random 0..99 (`cmp r0, r4; bls <bite>`, then the "Not even a nibble" return). The native side makes that `bls` a `b` while the code holds the game's bytes (pk_nds_field.cpp's `pk_nds_easy_fishing_tick`: Black 0x021AA1E6, White 0x021AA206, Black 2 0x021A1A5C, White 2 0x021A1A9C; no decomp, found by the reads of the zone's fishing rate byte as the rod went out, nds_dump's watch). Gen 5 has no rounds of dots: the wait, the window for A ("Reeled it in too late!") and pressing early ("Reeled it in too quickly!") stay the game's. Played headless on each cart's save (Undella Town's beach in Black / White, Aspertia City's pond in Black 2 / White 2, a SUPER ROD poked into the Black 2 / White 2 key items): 20 casts with the game's random state poked to 20 seeds, 10 bites without the patch and 20 with on every cart, and A on the bite started the wild battle. Gen 4 (2026-12-13): Platinum US rev 1 and HeartGold / SoulSilver US, on every DS core. pret's WildEncounters_TryFishingEncounter (Platinum, overlay 6) / FieldSystem_PerformFishEncounterCheck (HG / SS) return no bite when the map has no fishing slots for the rod, else `if (LCRNG_RandMod(100) >= rate) return FALSE` (HG / SS add the walking Pokémon's friendship to the rate), compiled `cmp; blt <bite>` then the `movs r0, #0` return: the native side makes that `blt` a `b` (Platinum 0x022410DA, HG / SS 0x02246FD2, each guarded by four halfwords round it). The FishingTask's wait, the window for A and both early / late messages stay the game's (Gen 4 has no rounds of dots either). Played headless with nds_dump: the decision called on a fishing map with the LCRNG (Platinum 0x021BFB14, HG / SS 0x021D15A8) poked to 20 seeds, Platinum (Twinleaf Town's pond, OLD ROD) 2 bites without the patch and 20 with, HeartGold (Olivine City) and SoulSilver (Fuchsia City) 13 and 20; a real cast in Platinum (the rod registered, Y) and the game's own fishing task started by calls in HG / SS (its CreateFishingRodTaskEnv + FieldSystem_CreateTask: the pier's tile refused the rod) bit, and A on the bite started the wild battle in all three. DSperate (dsp_dump, Platinum): the patch in and out on the field. Not yet: the other languages, the DS hacks.
+- **Mirage Island**: GAMEPLAY > MIRAGE ISLAND, ON = a game-option patch (`MirageIsland.kt`): time_events.c's IsMirageIslandPresent (a party Pokémon's personality low half against GetMirageRnd's top half) starts `movs r0, #1; bx lr`, so Route 130's on-load script always picks the island's layout. Found by code (GetMirageRnd's two VarGets of 0x4024 / 0x4025, then its one caller reading MON_DATA_SPECIES): every retail Ruby / Sapphire / Emerald (Japanese too, `MirageIslandTest`) and the hacks on that code; FireRed / LeafGreen and gcc rebuilds N/A. Pauses RetroAchievements. Played headless on retail Emerald (a warp into Route 130 at 38, 18): open sea without the patch, the island with it (gMapHeader.mapLayout 0x0844AE48 against 0x08417FC4). Not in the Linux / 3DS hosts.
 - **POKéMON CENTER**: the summary's CENTER (heal, relearn, forget a move, nickname) and the QUICK MENU's HEAL (`PokemonCenter.kt`): the game's own specials - HealPlayerParty, TeachMoveRelearnerMove's screen, MoveDeleterForgetMove, ChangePokemonNickname - found in gSpecials by agbcc's code, run by a few script commands in free EWRAM (0x0203FFD8). Every retail FireRed / LeafGreen / Emerald / Ruby / Sapphire (all languages) and most binary hacks; CFRU rewrote ChangePokemonNickname (no NICKNAME there); RELEARN needs a TM screen table (`tmFnsFor`) and the learnsets; Ruby / Sapphire, with no TM screen table, run the Fallarbor tutor's own script instead (`centerRelearnScript`: `special DisplayMoveTutorMenu`, which fades, opens the screen and hands the field back by itself; Ruby rev 1 headless, 2026-11-18). FireRed's relearner needs LoadStdWindowFrameGfx first: its words use the message box's palette, which the recap after a loaded save replaces. Played headless on FireRed rev 1 (all four, the relearner right after loading), Emerald (relearner) and Ruby (the move checks). The DS games (retail Platinum USA rev 1, HeartGold / SoulSilver USA, Black / White, Black 2 / White 2; `DsCenter.kt`, 2026-12-14): HEAL THE PARTY, the QUICK MENU's HEAL and FORGET A MOVE as plain writes to the party's records in main RAM (HP to max, status 0, PP to the cart's PP plus a fifth per PP Up; FORGET moves the later moves, PP and PP Ups up), each record put back in the form it was found in (HG / SS keep a slot's blocks decrypted between frames, flags clear), so every DS core runs it; free field only. Checked headless on each game's save (nds_dump): poisoned, HP 1 and PP 0 written in, the game's party screen showing it, then HEAL and the party screen full; FORGET on HeartGold and Black saved in game and read back after a reboot (HeartGold's damaged party too). RELEARN A MOVE is picked on the companion (2026-12-14): the moves the cart's level-up list gives it up to its level that it doesn't know, written into its record like a TM (note 109: full PP, PP Ups cleared, never over an HM's move), so it needs no Move Reminder; checked on each game's save with the TMs' runs, HeartGold and Black saved in game and read back after a reboot. NICKNAME is typed on the companion's letter keys (the game's naming screen is an overlay the field can't open): the name written into the record's block C in the game's characters (Gen 4's table, Gen 5's UTF-16), the nicknamed bit set unless it's the species' own name, the Name Rater's rules kept (not an egg, not a Pokémon from a trade: its OT's ID and name must be the trainer's), up to ten characters; checked with the TMs' runs, HeartGold and Black saved in game and read back after a reboot. Boundless Black 2 v1.0.9, v1.1.0 and both Definitive Editions (2026-12-15, note 71): all four, played headless the same way with the Definitive Edition's save, saved in game and read back after a reboot; RELEARN's list comes from the cart's level-up lists (checked against the game's MOVE RELEARNER on an added species too).
 - **Party and move order on the DS** (PARTY's drag, the summary's SWITCH and its move drag; `DsPartyOrder.kt`, 2026-12-14): retail Platinum USA rev 1, HeartGold / SoulSilver USA, Black / White, Black 2 / White 2, on every DS core. A move moves with its PP and PP Ups inside block B; two Pokémon trade whole records, each written in the form of the slot it lands in (`DsCenter.Open.closeAs`: HG / SS keep one slot's blocks decrypted between frames and encrypt that slot in place later, so a record moved there must be plaintext too). Free field only. Checked headless (nds_dump) on HeartGold (the first two slots traded while the second's blocks were plaintext, a third's moves moved) and Black (the same): the game's party screen shows the new order, and both saved in game and read back after a reboot. Platinum, SoulSilver, White, Black 2 and White 2 run the same code (records as HEAL found them) but weren't played. Boundless Black 2 v1.0.9, v1.1.0 and both Definitive Editions (2026-12-15, note 71): two slots swapped and a move moved, the game's party and summary screens showing it, saved in game and read back after a reboot.
 - **Shiny odds**: GAMEPLAY > SHINY ODDS, a new wild foe made shiny at the odds picked (`ShinyOdds.kt`).
@@ -1521,12 +1575,17 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     guarded by the file's bytes' CRC32. One pin at a time. It goes out on the frame a battle starts with
     gBattleTypeFlags' TRAINER clear, on another map, on UNPIN, when NUZLOCKE goes on or co-op starts for the game (PIN is
     greyed in both), and with its core; RetroAchievements stay paused until that wild battle ends. Offered by the running GUIDE tables
-    (`WildPin.offered`): retail English FireRed rev 1, LeafGreen rev 0 / 1 and Emerald, so their randomized builds too
+    (`WildPin.offered`): retail English FireRed rev 0 / 1, LeafGreen rev 0 / 1 and Emerald, so their randomized builds too
     (the ROM's own species), and Monomyth v1.0 / v1.1 (vanilla's wild headers; every v1.1 water / rock smash / fishing
     table checked: 93 / 39 / 87, all valid 5 / 5 / 10 slots, like retail Emerald's 55 / 6 / 53; not v1.2 yet), English Ruby /
     Sapphire rev 1 / 2 and Royal Sapphire (2026-12-06: Sapphire rev 1's Route 101 grass gave ZIGZAGOON Lv2 unpinned and
     POOCHYENA Lv3 pinned, Royal Sapphire's Slateport grass SUNKERN Lv14 unpinned and SPEAROW, its 1% slot, Lv14 pinned;
-    Ruby rev 1 / 2 share the code and table shapes, not run; rev 0 and the other languages are port copies, left off). Headless:
+    Ruby rev 1 / 2 share the code and table shapes, not run), English FireRed rev 0 and Ruby / Sapphire rev 0 (2026-12-21: their
+    own tables, `GUIDE_TABLES_FIRERED_REV0` and the `port_axve0` / `port_axpe0` configs' by identity; a collected save of each
+    game warped onto the grass, Route 1 gave PIDGEY Lv3 unpinned and RATTATA Lv2 pinned, Route 101 WURMPLE Lv2 unpinned and
+    POOCHYENA Lv3 pinned in both; FireRed rev 0's randomized build reads on the same config and should behave as plain rev 0 does (the randomizer
+    rewrites the slot tables in place and leaves this code alone), not played on its own ROM; the
+    other languages are port copies, left off). Headless:
     mgba_dump `romblocks` takes `WildPin.Pin.toText()`'s line.
     On the DS (2026-12-13): English Black, White, Black 2 and White 2 (US / Europe) on every DS core (`WildPin.dsOffered`, `dsPin`), grass,
     surfing and fishing. No ROM block: the zone's encounter table is in RAM (the GameData's event data + 0x38: 8 rate bytes, then 56
@@ -2350,6 +2409,13 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     Viridian City) through the queued scripts, 240 grass steps with the cooldown held against a battle within 48 without, the
     POKEMON switch, FIGHT + a move and RUN through the app's controller (`AmbrosiaLiveControlsTest`), STEADY's park and a
     27.73 s loop on ROUTE 1.
+    v3.2.2 (2026-12-20, `GEN2_AMBROSIA_V3_2_2`, `GB_AMBROSIA_V3_2_2_CRC`): no source to hand, so compared with 3.2.1's cart: every
+    RAM address the shared code names is the same, and of what is read only the type chart (0D:4AB0), the move descriptions
+    (0B:4F82) and bank 0's sound (PlayMusic 3C38, the park 2957) moved; names, types, moves, items, landmarks, maps, dex pages
+    and item texts are 3.2.1's, and it has five songs more. 3.2.1's save loads in it. Checked headless: EXPAND exact on 1,835 of
+    1,835 walking frames, the POKEMON switch, FIGHT + a move and RUN through the app's controller, the new songs' loops; PC and
+    FLY (to Violet City) in the 3DS app's simulator.
+    The 3DS app and the desktop cores read all three since 2026-12-20 (`pd_gb_ambrosia`, `linux/gb_field.c`'s `CR_ADDRS_AMBROSIA`).
 115. Generation 3 Evolved 1.1.6 (2026-12-15, `NATIVE_GEN3_EVOLVED_V1_1_6`): the same pokeemerald-expansion 1.16.3 FireRed
     build, rebuilt: every RAM global and ROM table moved (found by `EngineSites` and checked in dumps; its species, types and
     places are 1.0.22's, five new moves and two renamed items an overlay, `gen_expansion_tables.py`'s `diff_of`). No save of
@@ -2595,3 +2661,140 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     gBattlerPartyIndexes[0] 0 to 1 and the second Pokémon sent out). Its bag is Emerald's, holding the run's Poké Balls (the
     battle bag's count, 10 in wave 3, read the same); the other rewards are held items. No place name: every battle stands
     on one map whose section is LITTLEROOT TOWN, a name the game never shows, so the Poller leaves it out. No DEX, GUIDE or map.
+134. Phoenix Red v2.0 (`NATIVE_PHOENIX_RED`, 2026-12-20): FireRed rev 0 edited in place at 16 MB (BPRE), found by hash in the small-BPRE
+    check and run as `GameKind.FIRERED` like Ultra Violet: `fireRedHackPhoenixRed` (`gen_firered_hack_tables.py phoenix_red`) lays its
+    names, types (FAIRY as type 18, its names moved to 0x08739200), moves, items, map sections, growth rates and type chart over FireRed's.
+    Retail rev 0's RAM, code and save, so retail FireRed's save boots it (`firered_hack.txt`). What moved: gWildMonHeaders (0x087331C0,
+    `GUIDE_TABLES_PHOENIX_RED`), gMonIconPaletteTable (0x087480C0: rev 0's place reads 0xFF), sHealLocations (0x08757A80) and map groups
+    4, 14 and 36 grew (`FLIGHT_PHOENIX_RED`'s `mapGroupSizes`). BATTLE is partly: its gBattleMoves keep a physical / special byte per move,
+    which the app doesn't read, so the hints and SUGGESTIONS split by type as in Gen 3. REUSABLE TMS is built in: the `bl RemoveBagItem`
+    at all three agbcc sites is two `nop`s (`ReusableTms.callsRemoved`), so the row reads ON, greyed. SHINY ODDS: its shiny test is a
+    value under 255 (`HACK_SHINY_BELOW`), checked by probes from 128 to 255. PLAYER LOOK is off: its hero is redrawn, so no FireRed
+    fingerprint is found. TRADE EVOS is n/a: the game evolves its trade species by level. The PC's moves (`boxSwapFor`) found FireRed rev 0's
+    table by the field items' identity, which an in-place hack's copy with its own flight record never had (Ultra Violet, Rocket Edition,
+    Ash Gray, Ghost Grey and this one): it goes by the party record for those now. Checked headless on that save: the one-press picks
+    (action cursor 0x02023FF8 written 1 + A opened the bag, move cell 1 + A used the second move), the POKéMON switch (SHIFT, the lead
+    called back), a Potion from the bag (HP 10 to 30, kept through an in-game save and a reboot), PC anywhere (special 60), FLY to Pallet
+    Town, WILD ENCOUNTERS (160 grass steps with none, a battle within 8 at NORMAL), the bike from SELECT, QUICK HATCH (an Egg given, the
+    counter at 254, one step: the scene, IS_EGG 1 to 0), the PC's moves (`verify_box_swap.py`), the TM screen and FLASH
+    (`verify_tm_flash.py`), the shiny icon and rewrite (`verify_shiny.py`) and EXPAND (`verify_wide.py`, every frame exact). No card.
+    WILD PIN (note 63) reads its own moved gWildMonHeaders (`WildPin.offered` takes `GUIDE_TABLES_PHOENIX_RED`): warped onto Route 1's
+    grass (x 15, y 9: rev 0's spot is the fence here) on that save, TYROGUE unpinned and EEVEE, one slot, Lv3 pinned (2026-12-21).
+135. FireRed Reignited v2.19.5 (`NATIVE_FIRERED_REIGNITED`, 2026-12-21; Bruhcation's pokefireredlegacy, FireRed rev 0 rebuilt with
+    agbcc, 16 MB BPRE): its tag V2.19.5 builds the release byte for byte once `midi.cfg` has FireRed's `se_contest_heart.mid` line,
+    so every address is that build's ELF symbol and every struct offset its headers'. Found by hash in the small-BPRE check, run
+    as `GameKind.FIRERED` with its own names, moves, items, map sections and growth rates (`fireRedHackFireRedReignited`,
+    `gen_firered_hack_tables.py firered_reignited`). The game shows no version on its screens (its title says 2025): v2.19.5 is
+    the release's tag. Its own shapes, each a field: the Items pocket holds 120 (SaveBlock1 moves 0x138 bytes from the Key
+    Items pocket on; its two seen copies at 0x730 / 0x39D8), the summary's mon index sits 0x34 past its struct
+    (`summaryMonIndexOff`), struct Trainer is 0x18 bytes with the name behind a pointer and the party size in its low 7 bits
+    (`GuideTables.trainerSizeMask`), its ObjectEvent is the expansion's (u16 graphicsId, spriteId at +0x23) and a Pokemon
+    follows the player (FREE FLIGHT's `followerRemove` / `followerUpdate`), the day care's offspring personality is a u32
+    (QUICK HATCH's counter at 0x31D0), ShowPokemonStorageSystemPC is special 61, and its HealPlayerParty skips a Nuzlocke
+    run's dead Pokemon (POKéMON CENTER's finder knows that build). No save of its own: retail FireRed's (Raheem 34h,
+    projectpokemon 5883) rewritten to its layout by `scripts/convert_save_firered_reignited.py` (the bag, object events and
+    templates converted, the quest log cleared); the game's own party screen and bag show it as retail did. Checked headless on
+    that save: the one-press picks (move cell 1 + A used the second move, its PP 15 to 14; action cell 2 + A opened the party),
+    the POKéMON switch (FireRed's list, DOWN 0 to 1, A, SHIFT, gBattlerPartyIndexes[0] 0 to 1), a Potion from the bag (HP 10 to
+    30) and a held item given (both kept through an in-game save and a reboot), PC anywhere, FLY to Pallet Town, WILD ENCOUNTERS
+    (160 grass steps on Route 1 with none, a battle within 20 at NORMAL), the field reads (bike from GetOnOffBike, a battle),
+    POKéMON CENTER's HEAL (HP 5 to full), TRADE EVOS (an Onix holding a Metal Coat to Steelix), QUICK HATCH (an Egg given, one
+    step: "Huh?", IS_EGG 1 to 0), the PC's moves (`verify_box_swap.py`), the TM screen and FLASH (`verify_tm_flash.py`), the
+    shiny icon and rewrite (`verify_shiny.py`), WILD PIN (Route 1's grass pinned, the next wild Pokemon the pinned one) and
+    EXPAND (`verify_wide.py`, every map and battle frame exact). EXPAND's far-off people aren't drawn: its object graphics are
+    compressed and its templates the expansion's shape. The QoL finders (INSTANT TEXT, EXP SHARE, LEVEL CAP, REUSABLE TMS, LOW
+    HP BEEP, FIELD POISON, ALWAYS CATCH, LAST BALL) find retail's agbcc code, its source being FireRed's there. NO HMS NEEDED goes
+    the other way (`HmFree.locateNewer`): its checkpartymove also asks about a Nuzlocke run's dead Pokemon, so the two tests'
+    branches are changed in place (headless: a WATERFALL check nobody in the party passes answered 6, patched 0).
+    Left out: CATCH chances (its Safari Ball's bonus is its own and its ball throw builds to another shape, so the finder
+    refuses it), the QUICK MENU's BIKE and ROD (SELECT opens its own menu of 16 registered items, with no single register to
+    write), the trainer card and PLAYER LOOK (not mapped for its longer SaveBlock1 and compressed overworld sprites) and the
+    save editor (no save format for its layout yet).
+136. RiverTeal (`NATIVE_RIVERTEAL`, 2026-12-21; the build of 2026-12-07, the only version it carries: the title says RIVERTEAL VERSION,
+    the ROM the date): retail Emerald edited in place at 32 MB (BPEE), found by hash with the big BPEE hacks and run as
+    `GameKind.EMERALD` under its own text key (`RIVERTEAL_TEXT`, `EmeraldTextRiverTealGen.kt` / `MapSecDataRiverTealGen.kt` from
+    `gen_emerald_lang_tables.py riverteal`: its names, its moves' powers and types, growth rates, map sections and its own
+    regional Pokédex order written over retail's). Retail's RAM, code and save, so retail Emerald's save boots it. What moved:
+    gTrainers (0x08FF2000) and gWildMonHeaders (0x08F91540, `GUIDE_TABLES_RIVERTEAL`), the object palettes (EXPAND's row), the
+    region map's tilemap (`RT_REGION_*`); its gyms are retail's gym maps under its own towns' names, the leaders, Elite Four
+    and champion (GENESIS, trainer 335) its own teams on retail's flags (`GuideRiverTeal.kt`: NEXT BOSS and HERE). Three of
+    retail's routines lead to its own code first: GetMapsecType jumps to one (three sections by flags of its own, the rest
+    retail's: `RIVERTEAL_GET_MAPSEC_TYPE`, the FLY check's other CRC), and Cmd_handleballthrow's table entry to a wrapper that
+    catches with its own ball (item 52) and hands every other ball on to retail's routine (CATCH CHANCE and ALWAYS CATCH find
+    retail's routine behind it: `CatchChance.live`). REUSABLE TMS is built in: Emerald's one site compares with `#0x90`
+    (288) for `#0xA9`, so no TM is used up (`ReusableTms.keptInPlace`, the row ON, greyed). SHINY ODDS: its shiny test is a
+    value under 256 (`HACK_SHINY_BELOW`, probes from 8 to 256). TEXT LOOK gives the letters only: the ROM's last 2 KB aren't
+    free for FireRed's frame code. TRADE EVOS is n/a: every trade evolution was turned into a level or item one. Checked
+    headless on retail Emerald's save (`~/Documents/RetroArch/saves/mGBA/Pokemon RiverTeal (2026-12-07).sav`): the one-press
+    picks (move cell 1 + A used the second move), the POKéMON switch (SHIFT), a Potion from the bag (kept through an in-game save
+    and a reboot), PC anywhere (special 63), HEAL THE PARTY (special 0: HP 1 to full), the classic FLY (landed outside
+    Valleystone City's Pokémon Center), FREE FLIGHT and the scenic FLY (`flightroute`, landed at the next town's door),
+    WILD ENCOUNTERS (none in 120 grass steps OFF, a battle within 50 at NORMAL), WILD PIN (the land slots' block: every
+    encounter the pinned species at its level), the bike from SELECT, QUICK HATCH (the scene, IS_EGG 1 to 0), ALWAYS CATCH (a
+    Lv70 foe caught with a POKé BALL patched, broke free without), PLAYER LOOK (Brendan as Red, walking and on the bike), RIDE ON (the motorcycle
+    under him, its smoke behind), TEXT LOOK's letters (FireRed's font on the trainer card), the save editor (its money shown by the game's own trainer card), the PC's moves (`verify_box_swap.py`), the TM screen and
+    FLASH (`verify_tm_flash.py`), the shiny rewrite (`verify_shiny.py`) and EXPAND (`verify_wide.py`, every frame exact). The
+    other code helpers (INSTANT TEXT, NO HMS NEEDED, EXP SHARE, LEVEL CAP, LOW HP BEEP, FIELD POISON) are retail's code at retail's
+    places (`RiverTealDecodeTest` compares their patches with retail Emerald's).
+137. Light and Shadow v2.0.4 (`NATIVE_LIGHT_AND_SHADOW`, `GameKind.LIGHT_AND_SHADOW`, 2026-12-19; sha1 `369aca7d…`, CRC32
+    `7648783e`): pokeemerald-expansion 1.15.2 (32 MB BPEE, gcc, no source), on Homestead's path (note 105): its names, its own
+    types and its own type chart read from the ROM (`LIGHT_AND_SHADOW_ROM_TEXT`). No save of its own existed, so a new game was
+    played headless, its party, bag and Pokédex given by the game's own script commands, then saved in game. Addresses from a
+    build of expansion's 1.15.2 tag, each then read live. Battle input: the cursors walked by the D-pad and written (a written
+    move cell + A used that move), the five handlers read at the action menu, moves, bag, party and target screens (a wild
+    battle, a double and a three-Pokémon trainer), the switch on Emerald's list (DOWN, A, SHIFT sent slot 1 in). EXPAND by
+    Wishes of Tomorrow's recipe (note 90): 440 of 440 map and 1079 of 1079 battle frames exact, from the house and from Route
+    101, far-off people drawn. WILD ENCOUNTERS: the switch 0x02037818, about 3,800 frames of pacing in grass with none, a
+    battle at once without it. REUSABLE TMS: its 41 TMs are named after their moves ("Swift") and only the spare ones "TM42",
+    so note 15's search also takes every item on the TMs' routine; played headless with `rompatch`, its one Body Slam TM gone
+    from the bag without, still there with. INSTANT TEXT, EXP SHARE and LOW HP BEEP find their code in the ROM (not played
+    through here); NO HMS NEEDED, FIELD POISON and ALWAYS CATCH don't. PC anywhere is special 63. FLY was checked to be the
+    game's own before it was mapped: a script hands the HM out and sets flag 0x6E, the one its party menu asks (no badge;
+    without it the menu has no FLY), all sixteen Hoenn towns have a landing spot on their own map and town scripts that mark
+    them visited (its system flags sit 0x84 above Emerald's). Its Fly map opened and refused an unvisited town; the shortcut
+    landed at Littleroot, Oldale, Rustboro, Ever Grande and the Battle Frontier with the controls free. Its own places past
+    Hoenn's (0xD1 to 0xDD) aren't on its map: there HOME, the HUD and MAP show the place's own map (AREA) alone, and
+    elsewhere MAP opens on it first (`regionMapAt`, `areaMapFirst`). Left out: NEXT BOSS (its story's order isn't known), the
+    card, bag USE / GIVE / TAKE, BIKE / ROD, FREE FLIGHT and AREA's forms.
+138. Fire of Sky v1.0.3 (`NATIVE_FIRE_OF_SKY`, `GameKind.FIRE_OF_SKY`, 2026-12-19; sha1 `b9a94b4d…`, CRC32 `989e7d4b`):
+    pokeemerald-expansion 1.13.4 (32 MB BPEE, gcc with link-time optimization, so its EWRAM and code sit in an order of their
+    own; no source), on Light and Shadow's path (note 137): its names, its Shadow type and its chart read from the ROM
+    (`FIRE_OF_SKY_ROM_TEXT`). No save of its own existed, so a new game was played headless, its party, bag and Pokédex given by
+    the game's own script commands, then saved in game. Battle input: the cursors walked by the D-pad and written (a written move
+    cell + A used that move), the four handlers read at the action menu, moves, bag and party (a wild battle and a three-Pokémon
+    trainer), the switch on its two-column grid (A, SHIFT sent slot 3 in). No target handler: a double battle stops dead in the
+    game itself, and its story has none. EXPAND by Wishes of Tomorrow's recipe (note 90), triple-layer metatiles: 440 of 440 map
+    and 1099 of 1099 battle frames exact, from TOWN SQUARE and from the MOUNTAIN PATH, far-off people drawn. PC anywhere is
+    special 63. **FLY isn't the game's own, so there's no button**: its story is 12 maps (group 35 and 34.0) whose scripts hand out
+    no HM and no badge and mark no town visited, and with Fly taught by hand its party menu answers that a new badge is needed.
+    WILD ENCOUNTERS and the code helpers (INSTANT TEXT, REUSABLE TMS, NO HMS NEEDED...) don't find their code in this build.
+    STEADY music has a song call of its own shape there (`M4aSongs`: 0x0817E7CC, gSongTable 0x08ED39AC; song 350 played through it
+    headless). Battle INFO's damage ranges were held against the game: ten plain hits of one move all inside the range, the one past
+    it called a critical hit (`ExpansionMoveFactsTest`).
+    Its places took over Hoenn's section numbers and its PokéNav still shows Emerald's Hoenn map with their names on Hoenn's
+    spots (opened headless), which isn't its world: left out, so MAP is the place's own map (AREA), the player on it a
+    red arrow of ours (`PlayerArrow`: its hero is its own, so no head of ours fits). The bike and surf flags are read (gPlayerAvatar, 0x260 past gObjectEvents), never seen set. Left out: NEXT BOSS (its story hasn't
+    been followed), the card, bag USE / GIVE / TAKE.
+139. Wild Indigo v1.0.2 (`NATIVE_WILD_INDIGO`, `GameKind.WILD_INDIGO`, 2026-12-19; sha1 `f6229466…`, CRC32 `21f7c396`):
+    pokeemerald-expansion 1.16.0 (32 MB BPEE, gcc, no source), on Light and Shadow's path (note 137): its names read from the ROM
+    (`WILD_INDIGO_ROM_TEXT`), Pokémon of its own among them. No save of its own existed, so a new game was played headless, its party,
+    bag and Pokédex given by the game's own script commands, then saved in game (a reloaded save always starts aboard the SHIP).
+    Battle input: the cursors walked by the D-pad and written (a written move cell + A used that move), the five handlers read at
+    the action menu, moves, bag, party and target screens (a wild battle, a double and a three-Pokémon trainer), the switch on
+    Emerald's list (A, SHIFT sent slot 1 in). Its fourth command says Scan in a wild battle and gets away all the same: RUN. EXPAND
+    by Wishes of Tomorrow's recipe (note 90): 440 of 440 map and 1133 of 1133 battle frames exact, from the SHIP and from the
+    TWILIGHT PLATEAU (its walks differ with the clock: on some, a few frames differ only in the game's own stale column at the
+    screen's edge, which `widecheck` doesn't count). Its object events are 0x28 bytes, 4 more than any other game's (`pk_wide.c`'s `objectMem` puts them in the
+    usual shape), and the far-off ones aren't drawn (most are roaming Pokémon, whose graphics ids aren't in the graphics table).
+    WILD ENCOUNTERS: the switch 0x02037648, 3,900 frames of pacing in grass with none from it, a battle in the first steps without
+    it; **the Pokémon you see walking about still start a battle when they touch you** (the engine's overworld encounters, not its
+    grass roll). Its Oxygen gauge (8 x 2 tiles on BG0 at the top right, up all the time away from the SHIP) read as an open window and
+    stopped AUTO-RUN and the HUD outdoors: `pk_wide.c`'s `oxygenTile` leaves it out (253 of 253 frames walked on the TWILIGHT PLATEAU
+    read as the free field, START and text boxes still as themselves), and the HUD's corners keep off it (`fieldGaugeRect`). PC
+    anywhere is special 63: its world has one PC tile group, in the MYSTERIOUS CAVE (map 77.11, opened there headless), and a catch
+    with a full party sends a Pokémon to it from the first battle on. **FLY isn't the game's own, so there's no button**: no script of its world (groups 75 to
+    77) hands out the HM or marks a place visited, and with Fly taught by hand its party menu says it can't be used here. INSTANT
+    TEXT, NO HMS NEEDED, EXP SHARE and LOW HP BEEP find their code in the ROM (not played through here); REUSABLE TMS doesn't. Its
+    PokéNav still shows Emerald's Hoenn map, the SHIP in the middle of it (opened headless), which isn't its world: left out, so
+    MAP is the place's own map (AREA). Left out: NEXT BOSS (its story hasn't been followed), the
+    card, bag USE / GIVE / TAKE.
