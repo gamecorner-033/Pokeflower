@@ -31,6 +31,23 @@ frame's window (`Ahead`) before it reads either, one wait for the GPU a frame wh
 place is drawn when it's asked for. The log's `perf: DS RESOLUTION` line says where a frame's time went. melonDS's core
 is built at `-O3` on the Switch. Neither has been timed on a console yet.
 
+**DSperate on the Switch** (`POCKET_STATIC_DS_DSPERATE`, `pd_dsp_retro_*`): the host menu's `DS CORE`, melonDS the
+default; its line in `host.ini` is `switch_ds_core` because every install already says `ds_core=dsperate`, and its states
+end in `.dsperate.ss`. A start that doesn't get going leaves the same marker (`dsperate` in it) and puts `DS CORE` back.
+Its ARM64 recompiler runs from the kind of code memory melonDS's does (`switch/dsperate/code_memory.cpp`): read and run at
+one address, written at another, so `dsperate_switch.py` makes checked copies of the files that write code, takes x18 (a
+register a system may keep for itself) out of its use, and leaves its fast memory out (that needs a mapping the console doesn't give).
+No code memory: it interprets. **Its test runs on a PC**: `switch/dsperate/test` builds the recompiler for the PC, runs the
+ARM64 code it makes one instruction at a time (`a64_run.cpp`, written from the instruction set, not from DSperate's
+emitter), with the running address read-only and x18 filled with rubbish at each call, and compares pictures, sound and
+memory with the interpreter's; give it a cart to test real games. `DS_JIT_STRICT=1` must match exactly; without it the
+sound may come a little earlier or later, by DSperate's design. On a player's console
+(2026-12-22, a heavy ROM hack, the CPU at 1785 MHz) it held 60 fps for almost 7 minutes, the core at 7.0 ms a frame on
+average (4.1 to 10.0 over 5 s); melonDS took about 15 there. Its first run stopped where DSperate read the counter
+`cntvct_el0`: the copies read `cntpct_el0`, as libnx does (a PC can't show this, so another use of the first stops the
+build). Not timed yet at the console's own clock. A `test-runs.txt` with one run `env POCKET_DS_CORE=melon` and one
+`env POCKET_DS_CORE=dsperate` times both.
+
 ## PS Vita port (`vita/`)
 
 A homebrew `.vpk` (`vita/README.md`) on the 3DS port's portable C (`3ds/core`, `3ds/host`, `linux/*.c`,

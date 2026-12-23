@@ -92,7 +92,8 @@ The app shows every license below in full under Settings > LICENSES.
   font-exception notices under src/core/io/dsi_font. The app's LICENSES page
   and the experiment packages include these license texts.
 - The Linux DS libretro core (linux/libretro-ds: the NXRedux collection, the
-  libretro cores' zips and the Linux program's packages, never the APK):
+  libretro cores' zips, the Linux program's packages and the Nintendo Switch
+  program, never the APK):
   dsperate-lr (third_party/dsperate-lr), DSperate's libretro wrapper,
   Copyright (C) 2026 dsperate-lr contributors, GNU GPL 3.0 or later -
   https://github.com/thwonp/dsperate-lr. It carries DSperate v3.3.0 as its own
@@ -109,8 +110,8 @@ The app shows every license below in full under Settings > LICENSES.
   Apple silicon and Intel), Copyright (C) 1997-2025 Sam Lantinga, zlib license -
   https://libsdl.org. The app's Contents/Resources/licenses folder has every text.
 - The Nintendo Switch homebrew program (pokedaisy.nro, never the APK) links in,
-  beside the program, mGBA and the app's melonDS engine (above): devkitPro's
-  libnx, Copyright 2017-2018 libnx Authors, ISC license -
+  beside the program, mGBA, the app's melonDS engine, DSperate and its libretro
+  wrapper (above): devkitPro's libnx, Copyright 2017-2018 libnx Authors, ISC license -
   https://github.com/switchbrew/libnx; SDL2 for Switch, Copyright (C)
   1997-2025 Sam Lantinga, zlib license - https://github.com/devkitPro/SDL;
   Mesa's EGL and glapi (devkitPro's switch-mesa), Copyright (C) 1999-2007 Brian

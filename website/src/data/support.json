@@ -10592,7 +10592,8 @@
     },
     "switch": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
