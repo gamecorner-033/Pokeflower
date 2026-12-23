@@ -78,9 +78,6 @@ enum class DsCore(val id: Int, val label: String) {
         /** OTHER VERSION runs on this core: the shared field read's (BananaDS has its own copy, which isn't handed the slots). */
         fun mixesVersions(core: Int) = core != CORE_BANANADS
 
-        /** DS CPU BOOST runs on this core (melonDS's and BananaDS's melonDS, not DSperate). */
-        fun boosts(core: Int) = core != CORE_DSPERATE
-
         /** DS 60 FPS runs on this core: its hooks are in our melonDS's GPU3D and DSperate's Gpu3D, not BananaDS's melonDS. */
         fun smooths(core: Int) = core != CORE_BANANADS
 

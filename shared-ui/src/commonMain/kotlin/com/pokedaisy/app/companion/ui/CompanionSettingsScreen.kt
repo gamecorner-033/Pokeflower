@@ -1409,14 +1409,13 @@ private fun homeRows(
                 })
             }
         },
-        // A DS game: its CPU at twice the DS's clock, so the game's own slow frames go (HeartGold walking). melonDS only.
+        // A DS game: its CPU at twice the DS's clock, so the game's own slow frames go (HeartGold walking).
         s.dsCpuBoost?.let { on ->
-            val boost = DsCore.boosts(s.dsCoreRunning)
             SettingRow(
-                tk("DS CPU BOOST"), if (boost) onOff(on) else tk("N/A"), setting = SharedSetting.DS_CPU_BOOST, enabled = boost,
+                tk("DS CPU BOOST"), onOff(on), setting = SharedSetting.DS_CPU_BOOST,
                 labelBadge = s.dsCpuBoostBadge ?: NewFeatures.badge(NewFeatures.DS_CPU_BOOST),
-                subtitle = if (boost) "Fewer slowdowns in DS games" else DsCore.unavailableOn(s.dsCoreRunning),
-            ) { if (boost) { s.setDsCpuBoost(!on); changed() } }
+                subtitle = "Fewer slowdowns in DS games",
+            ) { s.setDsCpuBoost(!on); changed() }
         },
         // A DS game: its 30 fps 3D with an in-between scene every other frame. melonDS and DSperate.
         s.dsSmooth?.let { on ->

@@ -6,8 +6,8 @@
 // What it does as melonDS does (pk_nds.cpp): the screens as RGBA, the audio resampled to the engine's rate, the save
 // written once the game's writes have been quiet for SAVE_QUIET_FRAMES, states behind our header carrying the save's
 // CRC32 (pk_nds_state_matches_save), the field read (pk_nds_field.cpp, RAM only, as on the Linux port), EXPAND
-// (pk_nds_dsp_wide.cpp). What it doesn't have yet, all melonDS internals: DS RESOLUTION (pk_nds_gl), DS CPU BOOST -
-// those calls do nothing here and report off; the settings grey them out.
+// (pk_nds_dsp_wide.cpp), DS 60 FPS (pk_nds_dsp_smooth.cpp), DS CPU BOOST (setBoost). What it doesn't have: DS RESOLUTION
+// (pk_nds_gl, melonDS's) - its calls do nothing here and report off; the settings grey it out.
 // The game's own functions (pk_nds_call: PC, FLY, the bag, TRADE EVOS) run as on melonDS, through callMemory().
 // STEADY music is here, its own way: a second DSperate from the game's state, its ARM9 stopped (pk_ndsd_music_start).
 // The code helpers (EXP SHARE ... REUSABLE TMS, NO HMS NEEDED's hooks) are here too: they write the game's code through
@@ -111,6 +111,7 @@ struct Ds {
     bool promisedNext = true;                // the last frame's drawNext: EXPAND's slices were drawn for this one
     std::vector<ds::cheat::Code> cheats;     // what pk_nds_set_cheats gave (a loaded state's console gets them too)
     PkNdsHelpers helpers {};                 // the code-patch helpers (pk_nds_helpers_tick), as on melonDS
+    bool cpuBoost = false;                   // DS CPU BOOST: the ARM9 at twice the DS's clock (setBoost)
     bool smooth = false;                     // DS 60 FPS on (pk_ndsd_set_smooth)
     int battleZoom = 100;                    // BATTLE ZOOM, percent (pk_ndsd_set_battle_zoom)
     int32_t zoomShown = 0x1000;                  // the 3D's view as drawn now (Gpu3D::pk_zoom), eased toward the wanted one
@@ -146,6 +147,19 @@ bool readFile(const char* path, std::vector<u8>& out)
     out.resize(n > 0 ? n : 0);
     bool ok = n <= 0 || fread(out.data(), 1, n, f) == (size_t) n;
     fclose(f);
+    return ok;
+}
+
+// DS CPU BOOST, as pk_nds.cpp's setArm9Shift: the ARM9 at twice the DS's clock (a DSi's), switched between frames. The bus
+// redoes its timings and the recompiler the costs it took from them.
+void setBoost() { d->nds->bus.set_clock9_shift(d->cpuBoost ? 2 : 1); }
+
+// The running game's state, always at the DS's own clock: the part of a system cycle the boosted ARM9 is into is in it.
+bool saveState(ds::state::Writer& w, std::string& err)
+{
+    d->nds->sched.set_clock9_shift(1);
+    const bool ok = d->nds->save_state(w, err);
+    d->nds->sched.set_clock9_shift(d->cpuBoost ? 2 : 1);
     return ok;
 }
 
@@ -695,7 +709,7 @@ bool pk_ndsd_save_state(const char* path)
     pk_nds_call_cancel(callMemory(), d->field);   // never a state with a job's hook armed (as melonDS's stateBytes)
     ds::state::Writer w;
     std::string err;
-    if (!d->nds->save_state(w, err)) {
+    if (!saveState(w, err)) {
         LOGE("DSperate: savestate failed: %s", err.c_str());
         return false;
     }
@@ -759,7 +773,7 @@ bool pk_ndsd_load_state(const char* path)
         // ...then the game's own console, kept as a state to put back if the new one doesn't load.
         pk_nds_call_cancel(callMemory(), d->field);
         ds::state::Writer was;
-        if (!d->nds->save_state(was, err)) {
+        if (!saveState(was, err)) {
             LOGE("loadstate: no memory for a second console, and the game's own state failed: %s", err.c_str());
             return false;
         }
@@ -778,6 +792,7 @@ bool pk_ndsd_load_state(const char* path)
                 return false;
             }
             d->jit = attachJit(*d->nds);
+            setBoost();
             if (d->wide) pk_nds_dsp_wide_set(d->nds.get(), true);
             if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
             d->promisedNext = true;
@@ -797,6 +812,7 @@ bool pk_ndsd_load_state(const char* path)
     detachJit();
     d->nds = std::move(next);
     d->jit = attachJit(*d->nds);
+    setBoost();
     if (d->wide) pk_nds_dsp_wide_set(d->nds.get(), true);
     if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
     d->promisedNext = true;
@@ -962,7 +978,12 @@ void pk_ndsd_set_keep_start_menu(bool on)
     if (d) d->keepStartMenu = on;
 }
 
-void pk_ndsd_set_cpu_boost(bool) {}
+void pk_ndsd_set_cpu_boost(bool on)
+{
+    if (!d || !d->nds || d->cpuBoost == on) return;
+    d->cpuBoost = on;
+    setBoost();
+}
 void pk_ndsd_set_smooth(bool on)
 {
     if (!d || d->smooth == on) return;
@@ -1039,7 +1060,7 @@ bool pk_ndsd_music_start(void)
     if (!d) return false;
     ds::state::Writer w;
     std::string err;
-    if (!d->nds->save_state(w, err)) {
+    if (!saveState(w, err)) {
         LOGE("DSperate music: the game's state failed: %s", err.c_str());
         return false;
     }

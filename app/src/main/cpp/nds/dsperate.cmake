@@ -278,3 +278,11 @@ void Renderer3D::render_slice(const Vertex* verts, const Polygon* const* polys, 
 foreach(sym AES_CBC_decrypt_buffer AES_CTR_next_keystream AES_CTR_xcrypt_buffer AES_ECB_encrypt AES_ctx_set_iv AES_force_software AES_init_ctx AES_init_ctx_iv )
     target_compile_definitions(dsperate_core PRIVATE "${sym}=pk_dsp_${sym}")
 endforeach()
+# DS CPU BOOST (Bus::set_clock9_shift(2) on a DS cart): DSperate can run the ARM9 at twice the DS's clock, but its
+# scheduler turns the ARM9's cycles back into time only for a DSi. It does whenever the clock is raised here.
+dsperate_fix_header(sched/scheduler.h
+    "    if (!dsi_) return consumed9;"
+    "    if (!dsi_ && !shift9_) return consumed9;")
+dsperate_fix(sched/scheduler.cpp
+    "running_rshift_ = dsi_ ? shift9_ + 1 : 0;"
+    "running_rshift_ = dsi_ || shift9_ ? shift9_ + 1 : 0;")

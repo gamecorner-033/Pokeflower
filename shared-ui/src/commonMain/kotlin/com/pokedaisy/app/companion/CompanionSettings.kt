@@ -180,7 +180,7 @@ interface CompanionSettings : StoredCompanionSettings {
     val n3dsCoreRunning: N3dsCore get() = N3dsCore.AZAHAR
 
     /** DS CORE ([com.pokedaisy.app.Prefs.dsCore]): null when the game isn't a DS one (no row); taken at the game's next
-     * start. [dsMelonDs]: the game runs on melonDS - on DSperate DS RESOLUTION and DS CPU BOOST are greyed out. */
+     * start. [dsMelonDs]: the game runs on melonDS - on DSperate DS RESOLUTION is greyed out. */
     val dsCore: DsCore? get() = null
     fun setDsCore(core: DsCore) {}
     val dsMelonDs: Boolean get() = true

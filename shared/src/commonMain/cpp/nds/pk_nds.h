@@ -2,8 +2,8 @@
 // cart (pk_nds_is_rom): melonDS (pk_nds.cpp) or DSperate (pk_nds_dsp.cpp, for devices too slow for melonDS), picked
 // by pk_nds_set_core before pk_nds_init (pk_nds_core.cpp passes each call to the one that's up). One DS at a time,
 // owned by the emu thread like the mGBA core; pk_nds_read is the only call other threads make, under
-// pokedaisy_jni.c's core lock. Some calls only melonDS has (EXPAND, DS RESOLUTION, STEADY music, the game's own
-// functions, DS CPU BOOST): on DSperate they do nothing and report off.
+// pokedaisy_jni.c's core lock. DS RESOLUTION's calls only melonDS has: on DSperate they do nothing and
+// report off.
 #pragma once
 
 #include <stdbool.h>

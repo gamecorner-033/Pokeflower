@@ -112,7 +112,7 @@ The `SHADERS` page:
 | `3DS CORE` | **`AZAHAR`**, `AZAHAR RF` | Which emulator runs 3DS games. `AZAHAR RF` is an experimental version made for Adreno graphics chips, a download of its own the first time a game starts on it. Shown only on a device with an Adreno chip. Android only. | [3DS games](3ds-games.md#two-3ds-cores) |
 | `DS 60 FPS` | **`OFF`**, `ON` | The DS games' 3D world drawn 60 times a second instead of 30, a picture from a halfway camera on every frame the game skipped. `EXPAND`'s extra space moves with it. `N/A` on BananaDS. | [Screen](screen.md#ds-60-fps-smoother-3d) |
 | `BATTLE ZOOM` | **`OFF`**, `1.25x`, `1.5x` | A battle drawn from further back, its boxes and menus as they are: Black, White and their sequels on melonDS and DSperate, and the 3DS games. | [Screen](screen.md#battle-zoom-see-more-of-the-battle) |
-| `DS CPU BOOST` | `OFF`, **`ON`** (**`OFF`** on slower devices) | The DS's processor twice as fast, so the games' own slow frames go. `N/A` on DSperate. | [Screen](screen.md#ds-cpu-boost-fewer-slowdowns) |
+| `DS CPU BOOST` | `OFF`, **`ON`** (**`OFF`** on slower devices) | The DS's processor twice as fast, so the games' own slow frames go. | [Screen](screen.md#ds-cpu-boost-fewer-slowdowns) |
 | `DS CORE` | **`AUTO`**, `MELONDS`, `DSPERATE`, `BANANADS` | Which emulator runs DS games: melonDS has every feature, DSperate needs far less from your device, BananaDS is the one from BananaOS. `AUTO` picks DSperate on a weak device. iPhone and iPad use melonDS. | [Screen](screen.md#ds-core-ds-games-on-weaker-devices) |
 
 ### Look

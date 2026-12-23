@@ -5421,8 +5421,10 @@ tiny-AES-c is renamed (`pk_dsp_AES_*`: melonDS bundles its own). The app side: `
 to the core that's up (`pk_nds_set_core` before `pk_nds_init`, from `EmulatorEngine.ndsCore`, from `companion.DsCore`: AUTO =
 DSperate where `DevicePerformance.looksWeak` or the process is 32-bit). On DSperate the field read is the same RAM-only
 `pk_nds_field.cpp` (BG tiles and master brightness from DSperate's GPU), saves the same quiet-frames flush, audio resampled
-linearly from its ~32728 Hz mixer; DS RESOLUTION and DS CPU BOOST are melonDS internals and report off (what each core
-runs: `companion.DsCore`'s `runsGameCalls`, `movesClock`, ...). EXPAND is `pk_nds_dsp_wide.cpp` (2026-12-23), `pk_nds_wide.cpp`'s
+linearly from its ~32728 Hz mixer; DS RESOLUTION is a melonDS internal and reports off (what each core
+runs: `companion.DsCore`'s `runsGameCalls`, `movesClock`, ...). DS CPU BOOST is `Bus::set_clock9_shift(2)`, which DSperate has for
+the DSi: its scheduler turns the raised clock's cycles back into time on a DS cart only through `dsperate.cmake`'s fix, and states are taken at 1. On the Air X it shortens the games' own loading (Boundless
+Black 2 reaches its field sooner, with no pictures dropped as it opens) at no cost worth measuring there. EXPAND is `pk_nds_dsp_wide.cpp` (2026-12-23), `pk_nds_wide.cpp`'s
 way on DSperate: each polygon clipped again for the slices round the screen, four helper threads drawing them with a
 `Renderer3D` each (`render_slice`, a column clip), the margins composed the same way (sheets, weather sprites, battle
 backgrounds and boxes, the edge fix). Its hooks (polygon submit, box test, SWAP_BUFFERS, VBlank, line 191's registers) go into
