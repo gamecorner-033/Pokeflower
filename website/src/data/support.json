@@ -10593,7 +10593,7 @@
     "switch": {
      "ds": {
       "state": "yes",
-      "since": "1.7.2"
+      "since": "1.7.3"
      }
     }
    }
@@ -13879,15 +13879,15 @@
     "switch": {
      "gb": {
       "state": "yes",
-      "since": "1.7.2"
+      "since": "1.7.3"
      },
      "gba": {
       "state": "yes",
-      "since": "1.7.2"
+      "since": "1.7.3"
      },
      "ds": {
       "state": "yes",
-      "since": "1.7.2"
+      "since": "1.7.3"
      }
     },
     "3ds": {

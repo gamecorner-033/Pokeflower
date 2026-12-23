@@ -24,6 +24,7 @@
 #undef retro_unserialize
 #include "companion.h"
 #include "companion_ui.h"
+#include "../pd_fs.h" // pd_save_path: the host's own rule for which .sav is this game's
 #include "../pd_version.h"
 #include "battle_strip.h"
 #include "battle_moves.h"
@@ -2097,6 +2098,19 @@ RETRO_API bool retro_load_game(const retro_game_info* info){
     if(ms>0 && ms<=17)pd_ds::frameBudget=ms;
   }
   if(!ds_load_game(info))return false;
+  // A cart DSperate doesn't list (a hack or homebrew with a code of its own) has the save chip its save file is the size
+  // of, and DSperate looks for a .srm only. The host's is a .sav: without it the chip came up blank at the game's first
+  // look, and that was written over the player's save.
+  if(nds && nds->cart && !nds->cart->save_type_listed() && nds->cart->sram().empty() && info->path){
+    const std::string saves=dir(RETRO_ENVIRONMENT_GET_SAVE_DIRECTORY);
+    char sav[4096];pd_save_path(saves.empty()?".":saves.c_str(),info->path,sav,sizeof sav);
+    std::ifstream f(sav,std::ios::binary|std::ios::ate);
+    const std::streamoff size=f?std::streamoff(f.tellg()):0;
+    if(size>0 && size<=0x800000+122){
+      std::vector<ds::u8> data(static_cast<size_t>(size));f.seekg(0);
+      if(f.read(reinterpret_cast<char*>(data.data()),size))nds->cart->load_save(data.data(),data.size());
+    }
+  }
   // The console's language is the program's, as on melonDS: DSperate's libretro boots a generated firmware in English, so
   // it is written there and the console started over (nothing has run yet). A player's own firmware.bin keeps its own.
   if(nds && nds->firmware_synthetic){

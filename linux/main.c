@@ -910,6 +910,7 @@ static void pointer_event(bool second, int x, int y, enum pointer_act act) {
   }
 }
 static void upright_apply(void);
+static unsigned touchLayout; // counts UPRIGHT SCREEN's turns: a finger down across one lifts where nobody waits for it
 static int pointer_hold(void) { return secPtrHeld || secBtnHeld ? 2 : pointerHeld ? 1 : 0; }
 
 /* Touch screens. A window manager's touches come as mouse events too, and one screen reads those. On two screens, and
@@ -959,6 +960,11 @@ static bool touch_is_second(SDL_TouchID id) {
 static void finger_event(const SDL_TouchFingerEvent *f, Uint32 type) {
   static SDL_FingerID finger[2];
   static bool held[2];
+  static unsigned layout;
+  if (layout != touchLayout) {
+    layout = touchLayout;
+    held[0] = held[1] = false;
+  }
   if (f->touchId == SDL_MOUSE_TOUCHID) // the mouse's own events are read
     return;
   Uint32 id = 0;
@@ -1168,6 +1174,11 @@ static void events(void) {
     else if (finger) {
       static SDL_FingerID finger;
       static bool fingerDown;
+      static unsigned layout;
+      if (layout != touchLayout) {
+        layout = touchLayout;
+        fingerDown = false;
+      }
       int ww = 0, wh = 0;
       SDL_GetWindowSize(window, &ww, &wh);
       const int fx = (int)(e.tfinger.x * ww), fy = (int)(e.tfinger.y * wh);
@@ -5641,7 +5652,10 @@ static void sram_written(struct save_baseline *copy, bool wait) {
 }
 // The save to its file when it changed. While the game runs ([closing] false) the write is on a thread of its own; as it
 // closes, one still going is waited for and the last one is written here, so the save is on the card when this returns.
+static bool saveUnread; // there is a save this core gave no memory for: it was never read, so it's never replaced
 static void sram_write(const char *sav, struct save_baseline *copy, bool closing) {
+  if (saveUnread)
+    return;
   sram_written(copy, closing);
   if (save_writer_busy())
     return; // the card is slow: what changed meanwhile goes at the next look
@@ -6446,8 +6460,11 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
       sharedSave = false;
       snprintf(sav, sizeof sav, "%s", ownSave);
     }
-    unsigned char *d = n && !sharedSave ? read_file(sav, &fn, 64u << 20) : NULL;
-    if (d)
+    unsigned char *d = !sharedSave ? read_file(sav, &fn, 64u << 20) : NULL;
+    saveUnread = !n && d && fn && !pairFile && !coreIsDolphin && !coreIsN3ds;
+    if (saveUnread) // DSperate, a cart it doesn't list, and a save no chip is the size of
+      notice("This core can't read this save: nothing will be saved");
+    if (n && d)
       save_load(d, fn);
     free(d);
     if (n && sharedSave)
@@ -8694,6 +8711,8 @@ static void upright_apply(void) {
   splitTurn = turn;
   splitMode = turn ? SPLIT_BELOW : SPLIT_NONE;
   hasDualScreen = dualBuiltIn = turn != TURN_NONE;
+  touchLayout++;
+  pointerHeld = secPtrHeld = false;
   if (hasDualScreen && !hostSet.singlePicked)
     hostSet.singleScreen = false;
   split_fit();

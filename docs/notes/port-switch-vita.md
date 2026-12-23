@@ -37,7 +37,9 @@ end in `.dsperate.ss`. A start that doesn't get going leaves the same marker (`d
 Its ARM64 recompiler runs from the kind of code memory melonDS's does (`switch/dsperate/code_memory.cpp`): read and run at
 one address, written at another, so `dsperate_switch.py` makes checked copies of the files that write code, takes x18 (a
 register a system may keep for itself) out of its use, and leaves its fast memory out (that needs a mapping the console doesn't give).
-No code memory: it interprets. **Its test runs on a PC**: `switch/dsperate/test` builds the recompiler for the PC, runs the
+No code memory: it interprets. A cart DSperate doesn't list (a hack or homebrew with a code of its own) has the save chip its save file
+is the size of, and DSperate looks for a `.srm` only: `retro_load_game` hands it the host's `.sav`, or the chip came up blank and was
+written over the player's save. A save the core gives no memory for is never written (`saveUnread`, on every core). **Its test runs on a PC**: `switch/dsperate/test` builds the recompiler for the PC, runs the
 ARM64 code it makes one instruction at a time (`a64_run.cpp`, written from the instruction set, not from DSperate's
 emitter), with the running address read-only and x18 filled with rubbish at each call, and compares pictures, sound and
 memory with the interpreter's; give it a cart to test real games. `DS_JIT_STRICT=1` must match exactly; without it the
