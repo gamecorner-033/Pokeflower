@@ -915,7 +915,7 @@ class EmulatorEngine(
             if (old != null && !awaitLoop(old)) {
                 if (running) {
                     Log.e("pokedaisy", "emu thread still running, not starting another")
-                    loadError = "The previous game is still closing, try again"
+                    loadError = tr("The previous game is still closing, try again")
                 }
                 running = false
                 if (r != null) onResumeResult?.invoke(false)

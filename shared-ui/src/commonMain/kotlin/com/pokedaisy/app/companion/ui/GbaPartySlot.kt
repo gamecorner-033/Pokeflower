@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import com.pokedaisy.app.companion.data.GENDER_SYMBOL_FEMALE
 import com.pokedaisy.app.companion.data.GENDER_SYMBOL_MALE
 import com.pokedaisy.app.companion.data.MonView
+import com.pokedaisy.app.companion.data.eggName
 import com.pokedaisy.app.companion.ui.PartySlotLayout as L
 import kotlin.math.floor
 import kotlin.math.max
@@ -91,7 +92,7 @@ fun GbaPartySlot(
         if (mon.isEgg) {
             // DisplayPartyPokemonData's egg branch: the no-HP box + nickname only.
             px.window(if (selected) assets.slotNoHpSelected else assets.slotNoHp) {
-                px.text(assets, st.eggName, px.left(st.nameX), px.textY(st.nameY), st.text, st.textShadow)
+                px.name(nameFont, eggName(st.eggName), px.left(st.nameX), px.textY(st.nameY), st.text, st.textShadow)
             }
             px.ball(assets, selected)
             sheetImg?.let { px.monIcon(it, mon, selected, phase) }

@@ -103,6 +103,12 @@ fun String.readsAsText(): Boolean {
     return odd * 3 < length
 }
 
+/** "Egg" in the app's language, in capitals where [english] is (a game that writes its names that way). */
+fun eggName(english: String): String {
+    val egg = tr("EGG")
+    return if (english == english.uppercase()) egg else egg.lowercase().replaceFirstChar { it.uppercase() }
+}
+
 /** An egg's hatch species' name for the summary's "EGG / name"; null when only the egg's placeholder id is known. */
 val MonView.eggHatchName: String? get() =
     if (!isEgg || species <= 0 || species == SPECIES_EGG_VANILLA || species == activeNativeConfig?.eggSpecies) null
@@ -505,7 +511,7 @@ fun partyMonView(m: Mon): MonView {
     }
     return MonView(
         species = m.species,
-        name = if (isEgg) gameCase("Egg") else speciesName(m.species),
+        name = if (isEgg) gameCase(eggName("Egg")) else speciesName(m.species),
         isEgg = isEgg,
         level = m.level,
         hp = m.hp,
