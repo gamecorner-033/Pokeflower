@@ -89,7 +89,6 @@ struct Slice {
     u32 heldVerts = 0, heldPolys = 0, heldOpaque = 0;
     int x0 = 0, x1 = 0, y0 = 0, y1 = 0;
     Image image;
-    Image shown;
     int lastCount = 0;
 };
 
@@ -107,6 +106,7 @@ struct Pool {
     int busy = 0;
     std::vector<Slice*> jobs;
     std::atomic<int> next {0};
+    std::atomic<bool> failed {false};   // a slice found no memory: EXPAND goes off at the next frame
     bool pending = false;
 };
 
@@ -965,7 +965,13 @@ void drawSlice(Slice& s, Drawer& d)
 void takeJobs(Drawer& d)
 {
     Pool& p = wide.pool;
-    for (int i; (i = p.next.fetch_add(1)) < (int) p.jobs.size();) drawSlice(*p.jobs[i], d);
+    // A texture new to the slices or a longer polygon list can find no memory, and an exception that leaves a thread ends
+    // the app: the emulation thread hears of it instead (pk_nds_dsp_wide_frame).
+    try {
+        for (int i; (i = p.next.fetch_add(1)) < (int) p.jobs.size();) drawSlice(*p.jobs[i], d);
+    } catch (const std::exception&) {
+        p.failed = true;
+    }
 }
 
 void helperLoop(int id)
@@ -1032,6 +1038,7 @@ void stopPool()
     p.quit = false;
     p.generation = 0;
     p.busy = 0;
+    p.failed = false;
     p.jobs.clear();
 }
 
@@ -1049,7 +1056,6 @@ void applyNeed()
                 s.polys[b].resize(MAX_POLYS);
             }
             s.image.px.assign(W3D * H3D, 0);
-            s.shown.px.assign(W3D * H3D, 0);
         }
     }
 }
@@ -1269,6 +1275,10 @@ bool pk_nds_dsp_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margin
 {
     if (!wide.on || nds != wide.nds || !top) return false;
     waitSlices();
+    if (wide.pool.failed) {
+        setWide(nullptr, false);
+        return false;
+    }
     const int step = 1 + wide.undrawn;
     wide.undrawn = draw ? 0 : std::min(wide.undrawn + 1, 255);
     const Shown2D& unitA = shown(nds);
@@ -1564,7 +1574,6 @@ bool pk_nds_dsp_wide_frame(NDS* nds, const uint32_t* top, bool draw, bool margin
     wide.pool.jobs.clear();
     for (Slice& s : wide.slices) {
         if (s.verts[0].empty()) continue;
-        std::swap(s.shown, s.image);
         s.image.valid = false;
         if (drawNext && s.active) wide.pool.jobs.push_back(&s);
     }
@@ -1595,31 +1604,6 @@ void pk_nds_dsp_wide_rect(int* x, int* y, int* w, int* h)
     *y = wide.cy0;
     *w = wide.cx1 - wide.cx0;
     *h = wide.cy1 - wide.cy0;
-}
-
-void pk_nds_dsp_wide_check(NDS* nds, const uint32_t* top, int* compared, int* differ, int* far)
-{
-    waitSlices();
-    *compared = *differ = *far = 0;
-    if (!wide.on || !nds || !top) return;
-    setupCompose(compose, nds->bus.vram_map(), shown(nds), true);
-    auto check = [&](int sx, int sy, int x, int y) {
-        const u32 c = at(sliceAt(sx, sy).shown, sx, sy, x, y);
-        if (c == NONE || !(c >> 24)) return;
-        const u32 want = composed(compose, x, y, c), got = toRgba(top[y * W3D + x]);
-        (*compared)++;
-        if (want != got) {
-            if (!nearColor(want, got)) (*far)++;
-            (*differ)++;
-        }
-    };
-    for (int side = -1; side <= 1; side += 2) {
-        for (int k = 1; k <= OVERLAP - 2; k++) {
-            const int x = side < 0 ? k : W3D - 1 - k, y = side < 0 ? k : H3D - 1 - k;
-            for (int yy = 0; yy < H3D; yy++) check(side, 0, x, yy);
-            for (int xx = 0; xx < W3D; xx++) check(0, side, xx, y);
-        }
-    }
 }
 
 void pk_nds_dsp_wide_in_battle(bool inBattle) { wideInBattle = inBattle; }

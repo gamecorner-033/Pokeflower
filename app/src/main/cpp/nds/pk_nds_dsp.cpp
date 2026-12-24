@@ -681,6 +681,7 @@ void pk_ndsd_run_frame(void)
         const bool battle = inBattle && pk_nds_battle_margins(d->field);
         pk_nds_dsp_wide_in_battle(inBattle);
         pk_nds_dsp_wide_frame(&n, n.gpu.framebuffer(0), draw, overworld, drawNext, battle);
+        if (!pk_nds_dsp_wide_on()) wideFailed();
     }
     // The code-patch helpers after every frame, as melonDS's runFrame (pk_nds_helpers_tick), then the job in flight (PC,
     // FLY...) and NO HMS NEEDED's hooks.
