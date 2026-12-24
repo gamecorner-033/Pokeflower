@@ -165,7 +165,8 @@ written here by hand.
 | Team Rocket Dragonsden | 1.5 | ✅ ⁹¹ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | ✅ ⁹⁷ | — | — | — | ✅ ¹⁹ | — | — | ◐ ³⁶ | — |
 | Team Rocket Dragonsden | 2026 3.0.9, 3.1 (Spanish) | ◐ ⁹¹ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ ⁹¹ | — | ◐ ⁹⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
 | Wishes of Tomorrow | 1.2.6 | ✅ ⁹⁰ | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | ◐ ⁶ | — | ✅ ²¹ | — | ✅ ¹⁵ | — | — | — | — | ◐ ³⁶ | — |
-| Wishes of Tomorrow | 1.3.0, 1.3.2 | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | — | — | — | ◐ ⁶ | — | ✅ ¹²⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
+| Wishes of Tomorrow | 1.3.0 | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | — | — | — | ◐ ⁶ | — | ✅ ¹²⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
+| Wishes of Tomorrow | 1.3.2 | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | — | — | — | ◐ ⁶ | — | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
 | Crestfall | 2.0.0, 2.1.0 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Petalburg Dynasty | 1.11.1 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Petalburg Dynasty | 1.9.1 ¹²⁶ | ✅ ¹²⁶ | — | — | — | — | — | — | ✅ ¹²⁶ | — | — | — | — | — | — | — | — | — | — |
@@ -2631,6 +2632,10 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     addresses) but weren't played on 1.3. GUIDE: 1.3 added to MELTING MILE's grass and gave GENERAL EDWARDS a new six; the
     ROM's party for trainer 885 equals what the battle put in gEnemyParty. Left out as on 1.2.6: field items, FLY, the card,
     NEXT BOSS; also the save editor (its SaveBlock1 grew).
+    PC anywhere (1.3.2 alone, `FIELD_ITEMS_WISHES_V1_3_2`): special 63 through ScriptContext_SetupScript 0x082021B4, the lock
+    byte 0x0300171C. Played headless from a new game: deposited, back on the field, walked, saved, rebooted, withdrawn.
+    STEADY music (1.3.2): a song call of its own shape (`M4aSongs`: 0x0817E968, gSongTable 0x09101E98; song 413 played
+    through it on a parked core).
 128. Platinum Emerald (0.52.1, 0.54.8) and Super Emerald (1.8) PC anywhere and FLY (2026-12-18; `FIELD_ITEMS_PLATINUM_EMERALD*`
     in `gamedata/gen3/records/platinum_emerald.toml`, `FIELD_ITEMS_SUPER_EMERALD` in `super_emerald.toml`): expansion 1.17.1
     and 1.18.0 builds, each function found through the game's own callers (the script command table's `special` /

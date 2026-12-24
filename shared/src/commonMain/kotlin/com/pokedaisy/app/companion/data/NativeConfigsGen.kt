@@ -7950,7 +7950,7 @@ val NATIVE_WISHES = NATIVE_EMERALD.copy(
     // gMovesInfo (scripts/gen_expansion_tables.py's moves table): each move's category for the battle numbers.
     movesInfoBase = 0x086D00FCL,
     movesInfoStride = 0x44,
-    itemDescs = ItemDescTable(0x086AF788L, 0x2C, -8),
+    itemDescs = ItemDescTable(0x086AF788L, 0x2C, -8, count = 924),
     playerParty = 0x02031EBCL,
     playerPartyCount = 0x02031C5DL,
     enemyParty = 0x02031C64L,
@@ -8020,7 +8020,7 @@ val NATIVE_WISHES = NATIVE_EMERALD.copy(
 // chart / map sections: scripts/gen_expansion_tables.py wishes_v1_3_2 (1.3.0's equal but its last five items).
 val NATIVE_WISHES_V1_3_2 = NATIVE_WISHES.copy(
     movesInfoBase = 0x0870AAF4L,
-    itemDescs = ItemDescTable(0x086E9390L, 0x2C, -8),
+    itemDescs = ItemDescTable(0x086E9390L, 0x2C, -8, count = 956),
     playerParty = 0x02032148L,
     playerPartyCount = 0x02031EE9L,
     enemyParty = 0x02031EF0L,
@@ -8070,7 +8070,7 @@ val NATIVE_WISHES_V1_3_2 = NATIVE_WISHES.copy(
 
 val NATIVE_WISHES_V1_3_0 = NATIVE_WISHES_V1_3_2.copy(
     movesInfoBase = 0x0870A2CCL,
-    itemDescs = ItemDescTable(0x086E8D80L, 0x2C, -8),
+    itemDescs = ItemDescTable(0x086E8D80L, 0x2C, -8, count = 951),
     handleInputChooseAction = 0x0805DF85L,
     handleInputChooseMove = 0x0805CE79L,
     completeWhenChoseItem = 0x0805C575L,

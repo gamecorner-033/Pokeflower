@@ -469,8 +469,9 @@ def item_counts_from(cfgs, recs):
     for cfg in cfgs.values():
         descs, guide = chain_field(cfgs, cfg, 'itemDescs'), chain_field(cfgs, cfg, 'guideTables')
         n = descs.get('count') if isinstance(descs, dict) else None
-        if not isinstance(n, int) or n <= 0 or guide not in recs: continue      # a `count = { ref = ... }` isn't a number here
-        groups = chain_field(recs, recs[guide], 'mapGroups')
+        rec = guide if isinstance(guide, dict) else recs.get(guide)             # inline ([config.x.guideTables]) or by name
+        if not isinstance(n, int) or n <= 0 or rec is None: continue            # a `count = { ref = ... }` isn't a number here
+        groups = chain_field(recs, rec, 'mapGroups')
         if groups: out[groups] = min(out.get(groups, 1 << 30), n)
     return out
 

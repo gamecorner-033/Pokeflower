@@ -194,4 +194,46 @@ class WishesV13DecodeTest {
         assertTrue(TelemetrySampler.WISHES_OF_TOMORROW_V1_3_2_SHA1 in TelemetrySampler.SUPPORTED_HACK_SHA1S)
         assertTrue(TelemetrySampler.WISHES_OF_TOMORROW_V1_3_0_SHA1 in TelemetrySampler.SUPPORTED_HACK_SHA1S)
     }
+
+    @Test
+    fun `1_3_2 - PC anywhere, and no FLY`() {
+        val b = builds[0]
+        val file = rom(b)
+        assumeTrue("${b.rom} not here", file != null)
+        val before = activeUnmarkedNativeConfig
+        try {
+            activeUnmarkedNativeConfig = b.cfg
+            val fns = fieldItemsForGame(GameKind.WISHES, "BPEE", 0)!!
+            val support = fieldItemSupport(fns) { a, n -> file!!.readCoreMemory(a, n) }!!
+            assertTrue(support.canPc)
+            assertFalse(support.canFly || support.canFlight || support.canUse(28) || support.canGive(28))
+            // 1.2.6 and 1.3.0 have their code elsewhere.
+            for (other in listOf(NATIVE_WISHES, NATIVE_WISHES_V1_3_0)) {
+                activeUnmarkedNativeConfig = other
+                assertNull(fieldItemsForGame(GameKind.WISHES, "BPEE", 0))
+            }
+        } finally {
+            activeUnmarkedNativeConfig = before
+        }
+    }
+
+    @Test
+    fun `1_3_2 - AREA has its last groups, and its item balls`() {
+        val b = builds[0]
+        val file = rom(b)
+        assumeTrue("${b.rom} not here", file != null)
+        val read = { a: Long, n: Int -> file!!.readCoreMemory(a, n) }
+        val t = AREA_MAP_TABLES[0x0E1F6FBCL]!!
+        assertTrue(AreaMap.matches(t, read))
+        // Groups 34 to 74 are empty; MEGA DIMENSION's maps are in 75, past them.
+        for (n in 0..18) assertTrue("75.$n", AreaMap.info(t, AreaMap.MapId(75, n), read) != null)
+        assertTrue(AreaMap.info(t, AreaMap.MapId(76, 0), read) != null)
+        assertNull(AreaMap.info(t, AreaMap.MapId(33, 1), read))
+        assertEquals(0x08351AC8L, t.itemBallScript)
+    }
+
+    @Test
+    fun `the case whose name starts with a drawn word`() {
+        assertEquals("POKéBLOCK Case", itemName(722))
+    }
 }

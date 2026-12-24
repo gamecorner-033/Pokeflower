@@ -1654,6 +1654,9 @@ builds share every RAM address; their ROM moved (1.3.2 ~0x800 past 1.3.0 from 0x
 - **GUIDE**: 1.3 changed some content (MELTING MILE's grass has two more, GENERAL EDWARDS a new six), read from its ROM.
 - **Left out**: the save editor (its SaveBlock1 grew, `Gen3SaveFormat.WISHES` is 1.2.6's), the 3DS / desktop cores (their
   game list `pd_games_gen.c` isn't regenerated here), and as for 1.2.6 field items, FLY, the card and NEXT BOSS.
+- **PC anywhere, STEADY (1.3.2)**: docs/ROM_FEATURES.md note 127. 1.3.0's code sits elsewhere and wasn't mapped.
+- **Map groups (1.3.2)**: 33 used groups, group 33 with one map, 41 empty ones, then MEGA DIMENSION's 75 (19 maps) and 76. The
+  first scan ran group 33 on to 21 maps and stopped there; 1.3.0's row still ends that way (scan its ROM again to fix it).
 
 ### Royal Sapphire: a Ruby / Sapphire hack with a moved wild table
 
