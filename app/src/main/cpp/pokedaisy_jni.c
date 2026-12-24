@@ -1330,13 +1330,13 @@ Java_com_pokedaisy_app_MgbaCore_pkNdsWildPinState(JNIEnv* env, jobject thiz) {
     return pk_nds_active() ? pk_nds_wild_pin_state() : 0;
 }
 
-// OTHER VERSION: [map, offset, own, other] quads (empty: off). Emu thread.
+// OTHER VERSION: [map, offset, own, other] quads (empty: a game without it), on or off. Emu thread.
 JNIEXPORT void JNICALL
-Java_com_pokedaisy_app_MgbaCore_pkNdsOtherVersion(JNIEnv* env, jobject thiz, jintArray quads) {
+Java_com_pokedaisy_app_MgbaCore_pkNdsOtherVersion(JNIEnv* env, jobject thiz, jintArray quads, jboolean on) {
     if (!pk_nds_active() || !quads) return;
     jsize len = (*env)->GetArrayLength(env, quads);
     jint* q = (*env)->GetIntArrayElements(env, quads, NULL);
-    pk_nds_set_other_version((const int32_t*) q, len / 4);
+    pk_nds_set_other_version((const int32_t*) q, len / 4, on);
     (*env)->ReleaseIntArrayElements(env, quads, q, JNI_ABORT);
 }
 

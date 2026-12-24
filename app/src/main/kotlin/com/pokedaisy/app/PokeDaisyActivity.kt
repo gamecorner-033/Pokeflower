@@ -2103,12 +2103,18 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     /** A DS game's 4-letter code, for a cheat database imported in a game (GameCheats.dsCode); null for the rest. */
     @Volatile private var dsCheatCode: String? = null
 
-    /** OTHER VERSION on or off for the running game: the slots to the core (none = off) and achievements paused while on. */
+    /** OTHER VERSION on or off for the running game. */
     private fun applyOtherVersion() {
         if (!::engine.isInitialized || !romIsNds) return
-        val slots = dsOtherVersion
-        val on = slots != null && DsCore.mixesVersions(dsCoreId) && Prefs(this).otherVersion
-        engine.postToEmu { MgbaCore.pkNdsOtherVersion(if (on) slots!! else IntArray(0)) }
+        engine.postToEmu { sendOtherVersion() }
+    }
+
+    /** OTHER VERSION as it's set, to the core and to achievements (paused while it's on). Emu thread. At every DS game's
+     * start too, with no slots for a game without it: the core's are the process's, and the last game's would stay. */
+    private fun sendOtherVersion() {
+        val slots = dsOtherVersion?.takeIf { DsCore.mixesVersions(dsCoreId) } ?: IntArray(0)
+        val on = slots.isNotEmpty() && Prefs(this).otherVersion
+        MgbaCore.pkNdsOtherVersion(slots, on)
         com.pokedaisy.app.achievements.RetroAchievements.setOtherVersionActive(on)
     }
 
@@ -3388,11 +3394,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                     com.pokedaisy.app.companion.data.BoundlessBlack2.ITCM_KEEP_ADDR, dsItcmKeep?.invoke() ?: ByteArray(0),
                 )
                 // OTHER VERSION, as it's set (on the emu thread already: the core's up).
-                if (romIsNds) dsOtherVersion?.let { slots ->
-                    val on = DsCore.mixesVersions(dsCoreId) && Prefs(this@PokeDaisyActivity).otherVersion
-                    MgbaCore.pkNdsOtherVersion(if (on) slots else IntArray(0))
-                    com.pokedaisy.app.achievements.RetroAchievements.setOtherVersionActive(on)
-                }
+                if (romIsNds) sendOtherVersion()
                 MgbaCore.pkVideoBuffer()?.let { buf ->
                     // Here on the emu thread, before the first frame (see EmulatorView.bindCore).
                     view.bindCore(buf, MgbaCore.pkWideBuffer(), w, h)

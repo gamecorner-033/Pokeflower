@@ -1174,10 +1174,10 @@ int pk_ndsm_wild_pin_state(void)
     return pk_nds_field_wild_pin_state();
 }
 
-void pk_nds_set_other_version(const int32_t* quads, int n)
+void pk_nds_set_other_version(const int32_t* quads, int n, int on)
 {
     // melonDS's and DSperate's field read (one copy): BananaDS keeps its own copy, which doesn't take it (yet).
-    pk_nds_field_set_other_version(quads, n);
+    pk_nds_field_set_other_version(quads, n, on);
 }
 
 int pk_ndsm_set_cheats(const uint32_t* words, int nWords, const int32_t* lengths, int nCheats)
