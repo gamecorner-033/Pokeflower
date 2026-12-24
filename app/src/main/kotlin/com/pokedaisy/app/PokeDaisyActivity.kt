@@ -8015,6 +8015,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             syncDsExpShare()
             if (was != dsCoreId) syncGameScreen()
         }
+        applyGameClock()   // from now again, and for the core picked above (BananaDS keeps the device's time)
         prepareCoopStart(r, save)
         engine.start(romData ?: r, save, null)
         showHud(com.pokedaisy.app.companion.i18n.tr("Game restarted"))
