@@ -95,6 +95,9 @@ It runs as `GameKind.HEARTGOLD` with `originHeartGold` set (`GEN4_ORIGIN_HEARTGO
 Fairy = 9, its type chart, icons, its DEX's pages): never bundled. Its battle engine is its own: the BATTLE tab reads its
 battle objects (`Gen4ManagedBattle`); BATTLE BUTTONS press its commands and moves (HeartGold's places; the waiting panel's handler at
 manager +0x234 -> +0x57C, never its id), the touch screen floats in for the rest (`battleManagerPtr`).
+Its party records (the save's too) keep their pre-battle HP until the battle ends: HP, status and level during one come from
+those objects (`withManagedBattle`). HP comes from the second set (manager +0x150, the one the game's party screen shows),
+status and level from the first.
 No GUIDE. Fixtures `origin_heartgold(_battle, _trainer)`; docs/DEVELOPMENT.md's "Origin HeartGold".
 
 **Heartfelt Gold v1.0.15 (2026-11-16)**: hg-engine over the *US* HeartGold (`HeartfeltGold.matches`: ARM9 / overlay table sizes),
