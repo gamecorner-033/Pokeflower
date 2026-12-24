@@ -112,6 +112,7 @@ dsperate_fix_header(gpu/gpu3d.h
   void (*smooth_swap_hook)(Gpu3D&, void*) = nullptr;
   void (*smooth_vblank_hook)(Gpu3D&, void*) = nullptr;
   const Gpu3D* (*smooth_render_hook)(Gpu3D&, void*) = nullptr;
+  void (*smooth_latch_hook)(Gpu3D&, void*) = nullptr;
   void* smooth_hook_user = nullptr;
   int clip_polygon_for_hook(Vertex* v, int nverts) const;
   const std::array<u32, 6>& viewport() const { return viewport_; }
@@ -122,7 +123,9 @@ dsperate_fix_header(gpu/gpu3d.h
   u32 flush_attr() const { return flush_attr_; }
   u32 clear_attr2() const { return clear_attr2_; }")
 # DS 60 FPS (pk_nds_dsp_smooth.cpp): each geometry command as it runs, a scene's end at its SWAP_BUFFERS, VBlank, and line
-# 215's render, which draws the engine the hook hands it instead (the next frame is then drawn whatever changed).
+# 215's render, which draws the engine the hook hands it instead (the next frame is then drawn whatever changed). Line 0,
+# before the frame takes the renderer's picture: a capture armed since then gets the game's own scene (pk_redraw, over the
+# in-between one: the last frame's lines may still be read from the other buffer).
 # BATTLE ZOOM (pk_zoom, 4.12: 0x1000 = the game's own view): every vertex's and box test's clip x and y times it.
 dsperate_fix(gpu/gpu3d.cpp
     "  for (int c = 0; c < 3; ++c) vt.col[c] = (vertex_color_[c] << 12) + 0xFFF;"
@@ -193,12 +196,17 @@ dsperate_fix_header(gpu/gpu.h
   void (*wide_line191_hook)(const Engine2D&, void*) = nullptr;
   void* wide_line191_user = nullptr;")
 dsperate_fix(gpu/gpu.cpp
+    "if (capcnt_ & (1u << 31)) capture_on_ = true;"
+    "if (capcnt_ & (1u << 31)) capture_on_ = true;
+  if (nds_.gpu3d.smooth_latch_hook) nds_.gpu3d.smooth_latch_hook(nds_.gpu3d, nds_.gpu3d.smooth_hook_user);"
     "if (draw) { en.render_line(line); output_engine(e, line); }"
     "if (draw) { en.render_line(line); output_engine(e, line); }
   if (e == 0 && line == SCREEN_H - 1 && wide_line191_hook) wide_line191_hook(en, wide_line191_user);")
 dsperate_fix_header(gpu/render3d.h
     "void render(const Gpu3D& gx);"
     "void render(const Gpu3D& gx);
+  void pk_redraw(const Gpu3D& gx) { sync_all(); const u32 at = display_; display_ ^= 1; render(gx); display_ = at; }
+  std::array<u32, 256 * 192>& pk_picture() { sync_all(); return out_[display_]; }
   void render_slice(const Vertex* verts, const Polygon* const* polys, u32 npoly,
                     const RenderState& rs, const VramMap& vm, u64 frame_id,
                     s32 col_min, s32 col_max, s32 y0, s32 y1, u32* dst);"

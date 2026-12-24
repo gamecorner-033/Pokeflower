@@ -51,6 +51,8 @@ Its cost on their Fold: about 1 ms a scene on the emulator thread, 3.6 ms at wor
 - DSperate too since 2026-12-23 (not BananaDS): `nds/pk_nds_dsp_smooth.cpp`, over the same scene code
   (`pk_nds_smooth_scene.h`). It runs SWAP_BUFFERS as it comes, so a scene is closed there and replayed at the VBlank, and the
   renderer is handed the shadow engine for the in-between frame instead of having its list swapped.
+  The renderer's finished picture is then the in-between one, so line 0 looks at the capture again (`onLatch`) and a
+  savestate is written with the real scene drawn in its place (`pk_nds_dsp_smooth_saving`).
 
 ## Steps
 

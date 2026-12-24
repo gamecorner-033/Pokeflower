@@ -40,9 +40,6 @@ void pk_nds_dsp_wide_view(uint32_t* out, int x, int y, int w, int h);
 /** What the last wide frame covers, in game-screen coordinates (for dsp_dump's wideshot). */
 void pk_nds_dsp_wide_rect(int* x, int* y, int* w, int* h);
 
-/** Checks the overlap between slices and the real frame (for dsp_dump's widecheck). */
-void pk_nds_dsp_wide_check(ds::NDS* nds, const uint32_t* topArgb, int* compared, int* differ, int* far);
-
 /** Before pk_nds_dsp_wide_frame: whether the field read says a battle runs (Black's all-3D battles reach it as the field's
  *  picture). The field's weather sprites are carried into the margins only outside one. */
 void pk_nds_dsp_wide_in_battle(bool inBattle);

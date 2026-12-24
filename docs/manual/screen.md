@@ -134,8 +134,8 @@ A few things worth knowing:
   moves every frame.
 - **Your saves and save states never hold the in-between pictures.** A state you make with it on loads the same with it
   off.
-- It runs on melonDS and DSperate, and reads `N/A` on BananaDS. It works with `DS RESOLUTION` on or off, and costs your device a
-  little extra work while you walk around.
+- It runs on melonDS and DSperate, and reads `N/A` on BananaDS. On melonDS it works with `DS RESOLUTION` on or off (DSperate has
+  no `DS RESOLUTION`). It costs your device a little extra work while you walk around.
 
 It starts off. On the companion, the row only shows while a DS game is running. The idea and much of how it works come
 from melonadeDS, a player's version of melonDS.
@@ -148,7 +148,7 @@ and place. It eases in as a battle starts and back out when it ends.
 
 - **DS games:** Black, White, Black 2 and White 2 (and the ROM hacks built on them), whose battles are all 3D. The
   older DS games draw their battle backgrounds flat, so the row reads `N/A` there. It runs on melonDS and DSperate, and
-  reads `N/A` on BananaDS. It works with `EXPAND`, `DS RESOLUTION` and `DS 60 FPS`.
+  reads `N/A` on BananaDS. It works with `EXPAND` and `DS 60 FPS`, and on melonDS with `DS RESOLUTION` too.
 - **3DS games:** every 3DS game PokeDaisy plays, with or without [EXPAND](3ds-games.md#expand-the-whole-screen), on
   both 3DS cores (`AZAHAR RF` from version 1.7.2).
 - Some of a move's effects are drawn flat on top of the 3D (weather, a few flashes): those keep the game's own size.

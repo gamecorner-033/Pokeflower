@@ -394,8 +394,9 @@ object MgbaCore {
     external fun pkNdsKeepItcm(addr: Int, bytes: ByteArray)
 
     /** OTHER VERSION (HeartGold / SoulSilver): [map, offset, own species, other species] quads (Gen4World.otherVersionSlots),
-     *  empty = off. Emu thread, once the DS core is up. */
-    external fun pkNdsOtherVersion(quads: IntArray)
+     *  empty = a game without it; off puts this game's own species back. Kept for the process: every DS game's start calls
+     *  it. Emu thread, once the DS core is up. */
+    external fun pkNdsOtherVersion(quads: IntArray, on: Boolean)
 
     /** WILD PIN on a DS game (every core): Gen 5 [zone, first slot, species, min, max, the cart's slot words...] (each
      *  species | min << 16 | max << 24); Gen 4 [map, -1, species, min, max, (offset | width << 16 | check << 24, orig,

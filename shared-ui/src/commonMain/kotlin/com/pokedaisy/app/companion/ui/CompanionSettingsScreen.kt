@@ -1073,7 +1073,7 @@ private fun homeRows(
         SettingRow(
             tk("INSTANT TEXT"), if (s.instantTextSupported) onOff(s.instantText) else tk("N/A"), setting = SharedSetting.INSTANT_TEXT,
             enabled = s.instantTextSupported, labelBadge = s.gameOptionsBadge ?: NewFeatures.badge(NewFeatures.INSTANT_TEXT),
-            subtitle = melonDsOnly(s, SharedSetting.INSTANT_TEXT), alwaysSubtitle = SharedSetting.INSTANT_TEXT in s.dsMelonDsOnly,
+            subtitle = unlessCoreLacks(s, SharedSetting.INSTANT_TEXT), alwaysSubtitle = SharedSetting.INSTANT_TEXT in s.dsCoreLacks,
         ) {
             if (s.instantTextSupported) { s.setInstantText(!s.instantText); changed() }
         },
@@ -1106,8 +1106,8 @@ private fun homeRows(
             when { s.reusableTmsBuiltIn -> tk("ON"); s.reusableTmsSupported -> onOff(s.reusableTms); else -> tk("N/A") }, setting = SharedSetting.REUSABLE_TMS,
             enabled = s.reusableTmsSupported && !s.reusableTmsBuiltIn,
             labelBadge = s.gameOptionsBadge ?: NewFeatures.badge(NewFeatures.REUSABLE_TMS),
-            subtitle = if (s.reusableTmsBuiltIn) "This game's TMs never run out" else melonDsOnly(s, SharedSetting.REUSABLE_TMS),
-            alwaysSubtitle = SharedSetting.REUSABLE_TMS in s.dsMelonDsOnly,
+            subtitle = if (s.reusableTmsBuiltIn) "This game's TMs never run out" else unlessCoreLacks(s, SharedSetting.REUSABLE_TMS),
+            alwaysSubtitle = SharedSetting.REUSABLE_TMS in s.dsCoreLacks,
         ) {
             if (s.reusableTmsSupported) { s.setReusableTms(!s.reusableTms); changed() }
         },
@@ -1124,8 +1124,8 @@ private fun homeRows(
         SettingRow(
             tk("NO HMS NEEDED"), if (s.hmFreeSupported) onOff(s.hmFree) else tk("N/A"), setting = SharedSetting.NO_HMS_NEEDED,
             enabled = s.hmFreeSupported, labelBadge = s.gameplayModifiersBadge ?: NewFeatures.badge(NewFeatures.HM_FREE),
-            subtitle = melonDsOnly(s, SharedSetting.NO_HMS_NEEDED, "Field moves with the badge alone"),
-            alwaysSubtitle = SharedSetting.NO_HMS_NEEDED in s.dsMelonDsOnly,
+            subtitle = unlessCoreLacks(s, SharedSetting.NO_HMS_NEEDED, "Field moves with the badge alone"),
+            alwaysSubtitle = SharedSetting.NO_HMS_NEEDED in s.dsCoreLacks,
         ) {
             if (s.hmFreeSupported) { s.setHmFree(!s.hmFree); changed() }
         },
@@ -1140,8 +1140,8 @@ private fun homeRows(
             },
             setting = SharedSetting.EXP_SHARE,
             enabled = s.expShareSupported, labelBadge = s.gameplayModifiersBadge ?: NewFeatures.badge(NewFeatures.EXP_SHARE),
-            subtitle = melonDsOnly(s, SharedSetting.EXP_SHARE, "The whole party gains EXP from a win"),
-            alwaysSubtitle = SharedSetting.EXP_SHARE in s.dsMelonDsOnly,
+            subtitle = unlessCoreLacks(s, SharedSetting.EXP_SHARE, "The whole party gains EXP from a win"),
+            alwaysSubtitle = SharedSetting.EXP_SHARE in s.dsCoreLacks,
         ) {
             if (s.expShareSupported && s.expShareGameDivides) {
                 // The game divides the EXP its own way: on or off (ON is stored as SPLIT, the bits alone).
@@ -1171,8 +1171,8 @@ private fun homeRows(
                 else -> s.levelCapLevel?.let { tr("LV {0}", it) } ?: tk("ON")
             }, setting = SharedSetting.LEVEL_CAP,
             enabled = s.levelCapSupported, labelBadge = s.gameplayModifiersBadge ?: NewFeatures.badge(NewFeatures.LEVEL_CAP),
-            subtitle = melonDsOnly(s, SharedSetting.LEVEL_CAP, "Stops at the next boss's top level"),
-            alwaysSubtitle = SharedSetting.LEVEL_CAP in s.dsMelonDsOnly,
+            subtitle = unlessCoreLacks(s, SharedSetting.LEVEL_CAP, "Stops at the next boss's top level"),
+            alwaysSubtitle = SharedSetting.LEVEL_CAP in s.dsCoreLacks,
         ) {
             if (s.levelCapSupported) { s.setLevelCap(!s.levelCap); changed() }
         },
@@ -1180,8 +1180,8 @@ private fun homeRows(
         SettingRow(
             tk("TRADE EVOS"), if (s.tradeEvolutionsSupported) onOff(s.tradeEvolutions) else tk("N/A"), setting = SharedSetting.TRADE_EVOS,
             enabled = s.tradeEvolutionsSupported, labelBadge = s.tradeEvolutionsBadge,
-            subtitle = melonDsOnly(s, SharedSetting.TRADE_EVOS, "Evolve without a trade"),
-            alwaysSubtitle = SharedSetting.TRADE_EVOS in s.dsMelonDsOnly,
+            subtitle = unlessCoreLacks(s, SharedSetting.TRADE_EVOS, "Evolve without a trade"),
+            alwaysSubtitle = SharedSetting.TRADE_EVOS in s.dsCoreLacks,
         ) {
             if (s.tradeEvolutionsSupported) { s.setTradeEvolutions(!s.tradeEvolutions); changed() }
         },
@@ -1258,8 +1258,8 @@ private fun homeRows(
         SettingRow(
             tk("FIELD POISON"), if (s.fieldPoisonSupported) onOff(s.fieldPoison) else tk("N/A"), setting = SharedSetting.FIELD_POISON,
             enabled = s.fieldPoisonSupported, labelBadge = s.fieldPoisonBadge ?: NewFeatures.badge(NewFeatures.FIELD_POISON),
-            subtitle = melonDsOnly(s, SharedSetting.FIELD_POISON, "Poison hurts while you walk"),
-            alwaysSubtitle = SharedSetting.FIELD_POISON in s.dsMelonDsOnly,
+            subtitle = unlessCoreLacks(s, SharedSetting.FIELD_POISON, "Poison hurts while you walk"),
+            alwaysSubtitle = SharedSetting.FIELD_POISON in s.dsCoreLacks,
         ) {
             if (s.fieldPoisonSupported) { s.setFieldPoison(!s.fieldPoison); changed() }
         },
@@ -2082,7 +2082,7 @@ private const val EXP_SHARE_NOTE = "SPLIT shares a win's EXP across the party. F
 private const val EXP_SHARE_NOTE_GAME = "ON counts your whole party as having fought. This game then shares a win's EXP its own way. Achievements pause."
 private const val EXP_SHARE_NOTE_MODERN = "SPLIT shares a win's EXP across the party. FULL EXP gives each one all of it. MODERN: all of it to those that fought, half to the rest, in one line. Achievements pause."
 
-/** A QoL row's grey line: why it's N/A when the running DS game has it on melonDS only ([CompanionSettings.dsMelonDsOnly]),
+/** A QoL row's grey line: why it's N/A when the running DS game has it on other DS cores ([CompanionSettings.dsCoreLacks]),
  * else [normal]. */
-private fun melonDsOnly(s: CompanionSettings, id: SharedSetting, normal: String? = null): String? =
-    if (id in s.dsMelonDsOnly) "Works with DS CORE set to MELONDS" else normal
+private fun unlessCoreLacks(s: CompanionSettings, id: SharedSetting, normal: String? = null): String? =
+    if (id in s.dsCoreLacks) DsCore.unavailableOn(s.dsCoreRunning) else normal

@@ -373,18 +373,22 @@ static uint32_t checkedData, checkedMap;
 static int checked;
 
 // OTHER VERSION (pk_nds_field_set_other_version): by map header id, the loaded EncounterData's slots that differ between
-// the two versions, (offset, this game's species, the other's); the frames until the next roll.
+// the two versions, (offset, this game's species, the other's); the frames until the next roll. Off, the slots are kept to
+// put this game's species back where a roll (or a state saved while it was on) left the other's: due after each change of
+// the setting and each new RAM image, done once on the field.
 struct OtherSlot { uint32_t offset; uint16_t own, other; };
 static std::unordered_map<uint32_t, std::vector<OtherSlot>> otherSlots;
-static int otherRollIn;
+static int otherRollIn, otherOn, otherBackDue;
 static uint32_t otherRng = 0x9E3779B9u;
 
-void pk_nds_field_set_other_version(const int32_t* quads, int n)
+void pk_nds_field_set_other_version(const int32_t* quads, int n, int on)
 {
     otherSlots.clear();
     for (int i = 0; i < n; i++)
         otherSlots[(uint32_t) quads[4 * i]].push_back({ (uint32_t) quads[4 * i + 1], (uint16_t) quads[4 * i + 2], (uint16_t) quads[4 * i + 3] });
     otherRollIn = 0;
+    otherOn = on;
+    otherBackDue = !on;
 }
 
 // A u16 in RAM, through the aligned word.
@@ -405,7 +409,7 @@ static void write16(uint32_t (*read32)(uint32_t), void (*write32)(uint32_t, uint
 // touched (the table is that map's), and a new map loads its own table anyway.
 static void rollOtherVersion(uint32_t (*read32)(uint32_t), void (*write32)(uint32_t, uint32_t), uint32_t table, uint32_t map)
 {
-    if (otherSlots.empty() || --otherRollIn > 0) return;
+    if (!otherOn || otherSlots.empty() || --otherRollIn > 0) return;
     otherRollIn = 120;
     auto it = otherSlots.find(map);
     if (it == otherSlots.end()) return;
@@ -1447,6 +1451,7 @@ void pk_nds_field_reset_wild(void)
     pinApplied = 0;   // a new RAM image: the pin goes in again (or is found there) on the field
     pinOld.pending = 0;
     undoCount = 0;
+    otherBackDue = !otherOn;
     checkedData = checkedMap = 0;
     heldData = heldMap = heldTable = heldZone5 = 0;
     gen5SwitchAsked = gen5ForgetAsked = 0;
@@ -2198,6 +2203,11 @@ int pk_nds_field_state(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), vo
         }
         // WILD PIN (Gen 4): the pinned species over the map's slots that way (pk_nds_field_set_wild_pin_writes).
         pinField4(read32, write32, data + g->offGrassRate, map);
+        // OTHER VERSION off: the other's species out of the loaded table (a pin's slots are its own until it goes).
+        if (otherBackDue && g->rateBytes && !pinApplied) {
+            ownVersionBack(read32, write32, data + g->offGrassRate, map);
+            otherBackDue = 0;
+        }
         if (holding) bits |= PK_NDS_FIELD_WILD_HELD;
         // OTHER VERSION: the loaded table (HeartGold / SoulSilver's EncounterData, its walking rate first).
         else if (g->rateBytes && !pinApplied) rollOtherVersion(read32, write32, data + g->offGrassRate, map);

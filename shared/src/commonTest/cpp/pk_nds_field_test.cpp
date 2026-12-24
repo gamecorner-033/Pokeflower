@@ -250,7 +250,7 @@ void testGen4WildPinHealedAfterStateLoadWithNoPin() {
 }
 
 // OTHER VERSION: a differing slot of the map's loaded table holds either version's species, about as often; other slots, and a
-// slot holding neither species, stay. Off, nothing is rolled any more.
+// slot holding neither species, stay. Off, this game's species is back for good, also in a state saved while it was on.
 void testOtherVersionRollsBothSpecies() {
     const PkNdsFieldGame* hg = pk_nds_field_game("IPKE", 0);
     CHECK(hg != nullptr && hg->rateBytes, "expected HeartGold field game");
@@ -272,7 +272,7 @@ void testOtherVersionRollsBothSpecies() {
     write16(table + 22, 19u);    // not a differing slot
     write16(table + 24, 77u);    // a differing slot holding neither version's species
     const int32_t quads[8] = { (int32_t) mapId, 20, 41, 165, (int32_t) mapId, 24, 41, 165 };
-    pk_nds_field_set_other_version(quads, 2);
+    pk_nds_field_set_other_version(quads, 2, 1);
 
     int own = 0, other = 0;
     const int rolls = 400;
@@ -285,10 +285,51 @@ void testOtherVersionRollsBothSpecies() {
     CHECK(own + other == rolls && own > rolls * 2 / 5 && other > rolls * 2 / 5, "own %d, other %d of %d rolls", own, other, rolls);
     CHECK(read16(table + 22) == 19u && read16(table + 24) == 77u, "slots that aren't the two versions' were touched");
 
-    pk_nds_field_set_other_version(nullptr, 0);
-    const uint32_t left = read16(table + 20);
-    for (int f = 0; f < 1200; f++) pk_nds_field_state(hg, read32, write32, 0);
-    CHECK(read16(table + 20) == left, "still rolling while off");
+    for (int f = 0; f < 4800 && read16(table + 20) != 165u; f++) pk_nds_field_state(hg, read32, write32, 0);
+    CHECK(read16(table + 20) == 165u, "never rolled the other's species");
+    pk_nds_field_set_other_version(quads, 2, 0);
+    for (int f = 0; f < 1200; f++) {
+        pk_nds_field_state(hg, read32, write32, 0);
+        CHECK(read16(table + 20) == 41u, "off, but the slot holds %u", (unsigned) read16(table + 20));
+    }
+    CHECK(read16(table + 22) == 19u && read16(table + 24) == 77u, "turning it off touched other slots");
+
+    // A state saved while it was on, loaded while it's off.
+    write16(table + 20, 165u);
+    pk_nds_field_reset_wild();
+    pk_nds_field_state(hg, read32, write32, 0);
+    CHECK(read16(table + 20) == 41u, "a loaded state kept the other's species: %u", (unsigned) read16(table + 20));
+    pk_nds_field_set_other_version(nullptr, 0, 0);
+}
+
+// The slots are the process's: the next game's start gives its own (none), so nothing of the last one's is rolled in it.
+void testOtherVersionEndsWithItsGame() {
+    const PkNdsFieldGame* de = pk_nds_field_game("IPKD", 0);
+    CHECK(de != nullptr && de->rateBytes, "expected German HeartGold field game");
+    if (!de) return;
+    clearMem();
+    const uint32_t fs = 0x02100000u, pm = 0x02101000u, parent = 0x02102000u, mapData = 0x02103000u, loc = 0x02104000u;
+    const uint32_t mapId = 42u;
+    const int32_t quads[4] = { (int32_t) mapId, 20, 41, 165 };
+    pk_nds_field_set_other_version(quads, 1, 1);
+
+    pk_nds_field_set_other_version(nullptr, 0, 0);   // what the app sends as a game without it starts
+    pk_nds_field_reset_wild();
+    write32(de->fieldSystemPtr, fs);
+    write32(fs + de->offProcessManager, pm);
+    write32(pm, parent);
+    write32(fs + de->offRunningFieldMap, 1);
+    write32(fs + de->offMapHeaderData, mapData);
+    write32(fs + de->offLocation, loc);
+    write32(loc, mapId);
+    const uint32_t slot = mapData + de->offGrassRate + 20;
+    write16(slot, 41u);
+    int replaced = 0;
+    for (int f = 0; f < 1200; f++) {
+        pk_nds_field_state(de, read32, write32, 0);
+        replaced += read16(slot) != 41u;
+    }
+    CHECK(replaced == 0, "the last game's species for %d of 1200 frames", replaced);
 }
 
 void testWildPinOverOtherVersionsSpecies() {
@@ -309,7 +350,7 @@ void testWildPinOverOtherVersionsSpecies() {
     const uint32_t table = mapData + hg->offGrassRate;
     pk_nds_field_reset_wild();
     const int32_t quads[4] = { (int32_t) mapId, 20, 41, 165 };
-    pk_nds_field_set_other_version(quads, 1);
+    pk_nds_field_set_other_version(quads, 1, 1);
 
     // The other version's species sits in the slot the pin checks: the pin still goes in, and the cart's own comes back.
     write16(table + 20, 165u);
@@ -317,10 +358,13 @@ void testWildPinOverOtherVersionsSpecies() {
     pk_nds_field_set_wild_pin_writes((int) mapId, triples, 1);
     pk_nds_field_state(hg, read32, write32, 0);
     CHECK(pk_nds_field_wild_pin_state() == 2 && read16(table + 20) == 63u, "pin refused over the other version's species: %u", read16(table + 20));
-    pk_nds_field_set_other_version(nullptr, 0);
+    pk_nds_field_set_other_version(quads, 1, 0);
+    pk_nds_field_state(hg, read32, write32, 0);
+    CHECK(read16(table + 20) == 63u, "turning OTHER VERSION off took the pin's species out: %u", read16(table + 20));
     pk_nds_field_set_wild_pin_writes(-1, nullptr, 0);
     pk_nds_field_state(hg, read32, write32, 0);
     CHECK(read16(table + 20) == 41u, "the cart's species not back after the pin: %u", read16(table + 20));
+    pk_nds_field_set_other_version(nullptr, 0, 0);
 }
 
 void testGen5WildRatesRestoredAfterStateLoadResetOnSameZone() {
@@ -893,6 +937,7 @@ int main() {
     testGen4WildPinHealedAfterStateLoadWithNoPin();
     testOtherVersionRollsBothSpecies();
     testWildPinOverOtherVersionsSpecies();
+    testOtherVersionEndsWithItsGame();
     testGen5WildRatesRestoredAfterStateLoadResetOnSameZone();
     testWildRatesLoadedDuringTheHoldGoBack();
     testGen4ActionCancelUnhooksArmedJobBeforeStateCapture();

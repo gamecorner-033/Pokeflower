@@ -3,8 +3,10 @@
 //
 // It runs SWAP_BUFFERS as it comes, so the next scene's commands can run before the VBlank that shows this one: a scene
 // is closed at its swap (OnSwap), and only read and replayed at the VBlank. The in-between scene is drawn by handing
-// the renderer the shadow Gpu3D instead of the game's for one frame (OnRender), so the game's lists, and with them the
-// savestates, never hold anything of ours.
+// the renderer the shadow Gpu3D instead of the game's for one frame (OnRender), so the game's lists never hold anything of
+// ours. The renderer's finished picture does for that frame, and both a display capture (game memory) and a savestate would
+// take it: a capture armed between line 215 and line 0 has the game's scene drawn over it first (OnLatch), and a savestate
+// is written with the game's scene in its place (pk_nds_dsp_smooth_saving).
 
 #include "dsperate_android.h"   // first: bionic's PAGE_SIZE macro would break DSperate's headers
 
@@ -16,6 +18,7 @@
 #include <array>
 #include <cstring>
 #include <memory>
+#include <mutex>
 #include <new>
 
 #include "core/gpu/gpu3d.h"
@@ -126,6 +129,21 @@ struct PkSmooth3D {
         shadow.render_identical_ = false;
     }
 
+    // the game's own scene over the in-between one in the renderer's picture
+    static void drawReal(Gpu3D& g)
+    {
+        g.renderer_.sync_all();
+        {
+            std::lock_guard<std::mutex> lk(g.bank_mu_);
+            g.raster_bank_ = g.pending_bank_;
+        }
+        const bool identical = g.render_identical_;
+        g.render_identical_ = false;   // to the last one drawn, which isn't the game's
+        g.renderer_.pk_redraw(g);
+        g.render_identical_ = identical;
+    }
+    static std::array<u32, 256 * 192>& picture(Gpu3D& g) { return g.renderer_.pk_picture(); }
+
     static bool drawing(const Gpu3D& g) { return g.geometry_on_ && g.rendering_on_; }
     static u32 finishedPolygons(const Gpu3D& g) { return g.render_count_[g.render_bank_]; }
     static pk_smooth::SceneTake::State state(const Gpu3D& g)
@@ -158,6 +176,9 @@ struct Smooth {
     int recording = 0;      // sides[recording ^ 1] is the last finished scene
     bool swapped = false;   // a scene finished since the last VBlank
     bool mid = false;       // the shadow's scene is the next one to draw
+    bool midDrawn = false;  // the renderer's picture is the shadow's scene
+    bool held = false;      // midPicture is that picture, put aside while a savestate is written
+    std::array<u32, 256 * 192> midPicture;
 };
 
 Smooth* S = nullptr;
@@ -231,6 +252,7 @@ void onVBlank(Gpu3D& g, void*)
 // Line 215: the scene to draw instead of the game's, if any.
 const Gpu3D* onRender(Gpu3D& g, void*)
 {
+    S->midDrawn = false;
     if (!S->mid) return nullptr;
     // a capture armed by now gets the game's scene
     if (pk_smooth::Scenes::Captures3D(S->nds->gpu.pk_capcnt())) {
@@ -240,7 +262,20 @@ const Gpu3D* onRender(Gpu3D& g, void*)
         return nullptr;
     }
     PkSmooth3D::aboutToRender(*S->shadow, g);
+    S->midDrawn = true;
     return S->shadow.get();
+}
+
+// Line 0, before the frame takes the renderer's picture: a capture armed since line 215 gets the game's scene too.
+void onLatch(Gpu3D& g, void*)
+{
+    if (!S->midDrawn || !pk_smooth::Scenes::Captures3D(S->nds->gpu.pk_capcnt())) return;
+    PkSmooth3D::drawReal(g);
+    S->midDrawn = false;
+    if (!S->mid) return;
+    S->mid = false;
+    pk_nds_dsp_wide_mid_show(false);   // the margins are drawn after this
+    S->scenes.TakenBack();
 }
 
 void attach(Gpu3D& g, bool on)
@@ -249,6 +284,7 @@ void attach(Gpu3D& g, bool on)
     g.smooth_swap_hook = on ? onSwap : nullptr;
     g.smooth_vblank_hook = on ? onVBlank : nullptr;
     g.smooth_render_hook = on ? onRender : nullptr;
+    g.smooth_latch_hook = on ? onLatch : nullptr;
 }
 
 } // namespace
@@ -259,6 +295,7 @@ void pk_nds_dsp_smooth_set(NDS* nds, bool on)
         Gpu3D& g = S->nds->gpu3d;
         attach(g, false);
         g.sync_raster();              // it may be drawing the shadow's scene
+        if (S->midDrawn) PkSmooth3D::drawReal(g);   // a savestate before the next frame has no hook to put it right
         g.note_raster_skipped();      // the next frame is drawn whatever changed
         if (S->mid) pk_nds_dsp_wide_mid_show(false);
         delete S;
@@ -282,4 +319,18 @@ void pk_nds_dsp_smooth_counts(int out[PK_SMOOTH_COUNT])
 {
     if (S) S->scenes.TakeCounts(out);
     else std::fill(out, out + PK_SMOOTH_COUNT, 0);
+}
+
+void pk_nds_dsp_smooth_saving(bool on)
+{
+    if (!S) return;
+    Gpu3D& g = S->nds->gpu3d;
+    if (on && S->midDrawn) {
+        S->midPicture = PkSmooth3D::picture(g);
+        S->held = true;
+        PkSmooth3D::drawReal(g);
+    } else if (!on && S->held) {
+        PkSmooth3D::picture(g) = S->midPicture;   // the frame about to show it goes on with it
+        S->held = false;
+    }
 }

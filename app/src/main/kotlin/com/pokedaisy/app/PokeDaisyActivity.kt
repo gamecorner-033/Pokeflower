@@ -2103,12 +2103,18 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     /** A DS game's 4-letter code, for a cheat database imported in a game (GameCheats.dsCode); null for the rest. */
     @Volatile private var dsCheatCode: String? = null
 
-    /** OTHER VERSION on or off for the running game: the slots to the core (none = off) and achievements paused while on. */
+    /** OTHER VERSION on or off for the running game. */
     private fun applyOtherVersion() {
         if (!::engine.isInitialized || !romIsNds) return
-        val slots = dsOtherVersion
-        val on = slots != null && DsCore.mixesVersions(dsCoreId) && Prefs(this).otherVersion
-        engine.postToEmu { MgbaCore.pkNdsOtherVersion(if (on) slots!! else IntArray(0)) }
+        engine.postToEmu { sendOtherVersion() }
+    }
+
+    /** OTHER VERSION as it's set, to the core and to achievements (paused while it's on). Emu thread. At every DS game's
+     * start too, with no slots for a game without it: the core's are the process's, and the last game's would stay. */
+    private fun sendOtherVersion() {
+        val slots = dsOtherVersion?.takeIf { DsCore.mixesVersions(dsCoreId) } ?: IntArray(0)
+        val on = slots.isNotEmpty() && Prefs(this).otherVersion
+        MgbaCore.pkNdsOtherVersion(slots, on)
         com.pokedaisy.app.achievements.RetroAchievements.setOtherVersionActive(on)
     }
 
@@ -2136,7 +2142,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
      * EVOS alone, which runs the game's own routines through pk_nds_call's job caller (melonDS's and DSperate's). The code patches
      * (EXP SHARE, LEVEL CAP, ALWAYS CATCH, LOW HP BEEP, FIELD POISON, EASY FISHING, NO HMS NEEDED, INSTANT TEXT, REUSABLE
      * TMS) run on every DS core: each one's glue tells its recompiler of the write. */
-    private fun dsMelonDsOnly(): Set<com.pokedaisy.app.companion.SharedSetting> {
+    private fun dsCoreLacks(): Set<com.pokedaisy.app.companion.SharedSetting> {
         if (!romIsNds || romBlocked != null || dsJobs) return emptySet()
         return if (dsCart.tradeEvo) setOf(com.pokedaisy.app.companion.SharedSetting.TRADE_EVOS) else emptySet()
     }
@@ -2298,7 +2304,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             if (!coopRefuses()) stored.setExpShare(mode)
         }
         override val expShareSupported get() = currentGameOptions()?.expShareSupported == true
-        override val dsMelonDsOnly get() = dsMelonDsOnly()
+        override val dsCoreLacks get() = dsCoreLacks()
         override val expShareModernSupported get() = currentGameOptions()?.expShareModernSupported == true
         override val expShareGameDivides get() = currentGameOptions()?.expShareGameDivides == true
         override fun setLevelCap(on: Boolean) {
@@ -3388,11 +3394,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                     com.pokedaisy.app.companion.data.BoundlessBlack2.ITCM_KEEP_ADDR, dsItcmKeep?.invoke() ?: ByteArray(0),
                 )
                 // OTHER VERSION, as it's set (on the emu thread already: the core's up).
-                if (romIsNds) dsOtherVersion?.let { slots ->
-                    val on = DsCore.mixesVersions(dsCoreId) && Prefs(this@PokeDaisyActivity).otherVersion
-                    MgbaCore.pkNdsOtherVersion(if (on) slots else IntArray(0))
-                    com.pokedaisy.app.achievements.RetroAchievements.setOtherVersionActive(on)
-                }
+                if (romIsNds) sendOtherVersion()
                 MgbaCore.pkVideoBuffer()?.let { buf ->
                     // Here on the emu thread, before the first frame (see EmulatorView.bindCore).
                     view.bindCore(buf, MgbaCore.pkWideBuffer(), w, h)
@@ -8013,6 +8015,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             syncDsExpShare()
             if (was != dsCoreId) syncGameScreen()
         }
+        applyGameClock()   // from now again, and for the core picked above (BananaDS keeps the device's time)
         prepareCoopStart(r, save)
         engine.start(romData ?: r, save, null)
         showHud(com.pokedaisy.app.companion.i18n.tr("Game restarted"))

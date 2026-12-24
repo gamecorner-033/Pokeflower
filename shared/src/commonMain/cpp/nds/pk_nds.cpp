@@ -264,6 +264,14 @@ void setArm9Shift(u32 shift, bool resetJit = true)
 
 u32 boostShift() { return ds->cpuBoost ? 2 : 1; }
 
+// BATTLE ZOOM: the 3D's view the scene of the last field read wants. A battle that's all 3D (Black's) stands back; its
+// boxes, text and the touch screen are 2D and stay as they are.
+s32 zoomWanted()
+{
+    const bool zoomed = ds->battleZoom > 100 && (ds->fieldBits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_3d(ds->field);
+    return zoomed ? (0x1000 * 100 + ds->battleZoom / 2) / ds->battleZoom : 0x1000;
+}
+
 } // namespace
 
 namespace pk::nds {
@@ -619,11 +627,9 @@ static void runFrame(bool flushSave, bool releaseMemLock)
     }
 #endif
     ds->fieldBits = pk_ndsm_field_bits();
-    // BATTLE ZOOM: a battle that's all 3D (Black's) stands back from the next frame, a step a frame (about a quarter of
-    // a second); its boxes, text and the touch screen are 2D and stay as they are.
+    // BATTLE ZOOM moves from the next frame, a step a frame (about a quarter of a second).
     {
-        const bool zoomed = ds->battleZoom > 100 && (ds->fieldBits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_3d(ds->field);
-        const s32 want = zoomed ? (0x1000 * 100 + ds->battleZoom / 2) / ds->battleZoom : 0x1000;
+        const s32 want = zoomWanted();
         constexpr s32 step = 0x1000 * 20 / 1000;
         ds->zoomShown = std::abs(want - ds->zoomShown) <= step ? want : ds->zoomShown + (want > ds->zoomShown ? step : -step);
         nds->GPU.GPU3D.PkZoom = ds->zoomShown;
@@ -855,6 +861,10 @@ static bool loadStateBytes(const u8* data, size_t len, bool keepSave)
         pk_ndsm_flush_save();
     }
     setClock();
+    // The loaded scene, not the one left: its own view from the first frame, with no easing.
+    ds->fieldBits = pk_ndsm_field_bits();
+    ds->zoomShown = zoomWanted();
+    ds->nds->GPU.GPU3D.PkZoom = ds->zoomShown;
     return true;
 }
 
@@ -1174,10 +1184,10 @@ int pk_ndsm_wild_pin_state(void)
     return pk_nds_field_wild_pin_state();
 }
 
-void pk_nds_set_other_version(const int32_t* quads, int n)
+void pk_nds_set_other_version(const int32_t* quads, int n, int on)
 {
     // melonDS's and DSperate's field read (one copy): BananaDS keeps its own copy, which doesn't take it (yet).
-    pk_nds_field_set_other_version(quads, n);
+    pk_nds_field_set_other_version(quads, n, on);
 }
 
 int pk_ndsm_set_cheats(const uint32_t* words, int nWords, const int32_t* lengths, int nCheats)
