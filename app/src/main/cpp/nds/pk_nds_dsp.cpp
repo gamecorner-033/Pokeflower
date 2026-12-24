@@ -197,7 +197,9 @@ void watchCrash()
 bool saveState(ds::state::Writer& w, std::string& err)
 {
     d->nds->sched.set_clock9_shift(1);
+    pk_nds_dsp_smooth_saving(true);
     const bool ok = d->nds->save_state(w, err);
+    pk_nds_dsp_smooth_saving(false);
     d->nds->sched.set_clock9_shift(d->cpuBoost ? 2 : 1);
     return ok;
 }
