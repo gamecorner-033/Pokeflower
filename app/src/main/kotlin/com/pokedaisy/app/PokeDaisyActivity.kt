@@ -2142,7 +2142,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
      * EVOS alone, which runs the game's own routines through pk_nds_call's job caller (melonDS's and DSperate's). The code patches
      * (EXP SHARE, LEVEL CAP, ALWAYS CATCH, LOW HP BEEP, FIELD POISON, EASY FISHING, NO HMS NEEDED, INSTANT TEXT, REUSABLE
      * TMS) run on every DS core: each one's glue tells its recompiler of the write. */
-    private fun dsMelonDsOnly(): Set<com.pokedaisy.app.companion.SharedSetting> {
+    private fun dsCoreLacks(): Set<com.pokedaisy.app.companion.SharedSetting> {
         if (!romIsNds || romBlocked != null || dsJobs) return emptySet()
         return if (dsCart.tradeEvo) setOf(com.pokedaisy.app.companion.SharedSetting.TRADE_EVOS) else emptySet()
     }
@@ -2304,7 +2304,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             if (!coopRefuses()) stored.setExpShare(mode)
         }
         override val expShareSupported get() = currentGameOptions()?.expShareSupported == true
-        override val dsMelonDsOnly get() = dsMelonDsOnly()
+        override val dsCoreLacks get() = dsCoreLacks()
         override val expShareModernSupported get() = currentGameOptions()?.expShareModernSupported == true
         override val expShareGameDivides get() = currentGameOptions()?.expShareGameDivides == true
         override fun setLevelCap(on: Boolean) {
