@@ -281,8 +281,9 @@ data class Gen4ManagedBattle(
     val catchFamily: CatchFamily? = null,
     /** The turns gone by in the battle (a u32: the Timer and Quick Balls read it through the routine at 0x02230A18). */
     val turnCounter: Long = 0,
-    /** The second set of battle objects the capture routine reads (the thrower in the player's slot, the foe's first): a
-     * copy of [offPlayerObjs] / [offFoeObjs]'s, which a poke to the first set doesn't reach (headless, a thrown ball). */
+    /** The second set of battle objects (the thrower in the player's slot, the foe's first): the capture routine reads it and
+     * the party screen takes its HP from it. A copy of [offPlayerObjs] / [offFoeObjs]'s, in the same order, which a poke to
+     * the first set doesn't reach (headless). */
     val offCatchPlayerObjs: Int = 0x150,
     val offCatchFoeObjs: Int = 0x16C,
     /** The BattleSetup's trainer profile pointer, whose badges ([Gen4Config.badges]) the throw counts. */
@@ -903,7 +904,12 @@ internal class Gen4BattleRead(
     val throwState: Gen4ThrowState? = null,
     /** The catching lesson: somebody else's battle. */
     val tutorial: Boolean = false,
+    /** Origin HeartGold's live numbers for the player's party, by the save's order (retail updates its records itself). */
+    val own: List<Gen4LiveMon?> = emptyList(),
 )
+
+/** What an Origin HeartGold battle object says about one party member. */
+internal class Gen4LiveMon(val personality: Long, val level: Int, val hp: Int, val maxHp: Int, val status: Long)
 
 /** The BattleSystem / BattleContext numbers a Gen 4 ball throw reads ([CatchRead]'s DS fields). */
 internal class Gen4ThrowState(
@@ -1120,6 +1126,22 @@ internal fun List<Mon?>.withGen4Battle(own: List<Mon?>): List<Mon> = mapIndexedN
         ?.let { m.copy(level = it.level, hp = it.hp, maxHp = it.maxHp, status = it.status, stats = it.stats) } ?: m
 }
 
+/** A party with an Origin HeartGold battle's HP, status and level ([live], by the party's own order). */
+internal fun List<Mon?>.withManagedBattle(live: List<Gen4LiveMon?>): List<Mon> = withGen4Battle(mapIndexed { i, m ->
+    live.getOrNull(i)?.takeIf { it.personality == m?.personality }
+        ?.let { m?.copy(level = it.level, hp = it.hp, maxHp = it.maxHp, status = it.status) }
+})
+
+/** The status bits of a [Gen4ManagedBattle] object's condition slots: paralysis, sleep, freeze, burn, poison. */
+private val MANAGED_STATUS = longArrayOf(0x40, 0x01, 0x20, 0x10, 0x08)
+
+/** The slot (1..5, [MANAGED_STATUS]'s order) a battle object's condition is in, 0 = none. */
+private fun managedStatusSlot(o: ByteArray, b: Gen4ManagedBattle): Int =
+    (1..5).firstOrNull { u32(o, b.objConditions + (it - 1) * 8) and 7L != 0L } ?: 0
+
+private fun managedStatus(o: ByteArray, b: Gen4ManagedBattle): Long =
+    managedStatusSlot(o, b).let { if (it == 0) 0L else MANAGED_STATUS[it - 1] }
+
 /** Convert the game's slot to the displayed index only after accounting for unreadable save records. */
 internal fun List<Mon?>.gen4VisibleSlot(slot: Int): Int {
     if (getOrNull(slot) == null) return -1
@@ -1200,7 +1222,7 @@ internal fun readManagedBattle(r: MemoryReader, b: Gen4ManagedBattle, cfg: Gen4C
             type2 = u8(o, b.objTypes + 1),
             hp = u16(o, b.objHp),
             maxHp = u16(o, b.objMaxHp),
-            status1 = mon?.status ?: 0L,
+            status1 = managedStatus(o, b),
             moves = IntArray(4) { u16(o, b.objMoves + it * b.objMoveStride + 2) },
             pp = IntArray(4) { u8(o, b.objMoves + it * b.objMoveStride + 4) },
             ability = u16(o, b.objAbility),
@@ -1217,11 +1239,40 @@ internal fun readManagedBattle(r: MemoryReader, b: Gen4ManagedBattle, cfg: Gen4C
         if (doubles) obj(b.offPlayerObjs, 1) else null,
         if (doubles && foes > 1) obj(b.offFoeObjs, 1) else null,
     )
+    // Both sides' party records (the save's order) keep their pre-battle HP; every member's battle object has the live
+    // numbers, in the battle's order.
+    // [hpObjs]: the set HP is read from, place by place, where it holds the same Pokémon as [objs].
+    fun live(objs: Int, party: Long, hpObjs: Int = objs): List<Gen4LiveMon?> {
+        val out = arrayOfNulls<Gen4LiveMon>(PARTY_SIZE)
+        for (i in 0 until PARTY_SIZE) {
+            val p = u32(head, objs + i * 4)
+            if (!inMain(p)) continue
+            val o = r.readCoreMemory(p, b.objSize)
+            val record = u32(o, b.objRecord)
+            val at = record - (party + 8)
+            if (!inMain(record) || at < 0 || at % GEN4_MON_SIZE != 0L || at / GEN4_MON_SIZE >= PARTY_SIZE) continue
+            val personality = u32(r.readCoreMemory(record, 4), 0)
+            val other = u32(r.readCoreMemory(mgr + hpObjs + i * 4, 4), 0)
+                .takeIf { hpObjs != objs && inMain(it) }?.let { r.readCoreMemory(it, b.objSize) }
+            val shown = other?.takeIf {
+                val its = u32(it, b.objRecord)
+                u16(it, b.objSpecies) == u16(o, b.objSpecies) && u16(it, b.objMaxHp) != 0 && inMain(its) &&
+                    u32(r.readCoreMemory(its, 4), 0) == personality
+            } ?: o
+            val maxHp = u16(shown, b.objMaxHp)
+            if (maxHp == 0) continue
+            out[(at / GEN4_MON_SIZE).toInt()] = Gen4LiveMon(
+                personality, u8(o, b.objLevel), u16(shown, b.objHp), maxHp, managedStatus(o, b),
+            )
+        }
+        return out.toList()
+    }
     val foeParty = u32(head, b.offParties + 4)
     val foeMons = if (inMain(foeParty)) {
         val count = u32(r.readCoreMemory(foeParty + 4, 4), 0).toInt().coerceIn(0, PARTY_SIZE)
         val raw = r.readCoreMemory(foeParty + 8, PARTY_SIZE * GEN4_MON_SIZE)
-        (0 until count).mapNotNull { decodeGen4PartyMon(raw, it * GEN4_MON_SIZE, cfg.maxSpecies, formSpecies = cfg.formSpecies) }
+        (0 until count).map { decodeGen4PartyMon(raw, it * GEN4_MON_SIZE, cfg.maxSpecies, formSpecies = cfg.formSpecies) }
+            .withManagedBattle(live(b.offFoeObjs, foeParty))
     } else emptyList()
     // Whose command the panel is for: its Pokemon's battle object against the second's.
     val panels = u32(r.readCoreMemory(mgr + b.offPanels, 4), 0)
@@ -1231,7 +1282,8 @@ internal fun readManagedBattle(r: MemoryReader, b: Gen4ManagedBattle, cfg: Gen4C
     val throwState = b.catchFamily?.let { family -> managedThrowState(r, b, cfg.badges, family, setup, type) }
     return Gen4BattleRead(
         battlers.map { it?.first ?: EMPTY_BATTLE_MON }, battlers.map { it?.second ?: 0L }, foeMons,
-        type and GEN4_BATTLE_TRAINER != 0L, doubles, asking, throwState,
+        type and GEN4_BATTLE_TRAINER != 0L, doubles, asking, throwState, // The game's own party screen takes HP from the second set (headless: a poke there shows, one to the first doesn't).
+        own = live(b.offPlayerObjs, u32(head, b.offParties), hpObjs = b.offCatchPlayerObjs),
     )
 }
 
@@ -1246,7 +1298,7 @@ private fun managedThrowState(
     if (!inMain(foe) || !inMain(mine) || !inMain(setup)) return null
     val o = r.readCoreMemory(foe, b.objSize)
     val m = r.readCoreMemory(mine, b.objSize)
-    val slot = (1..5).firstOrNull { u32(o, b.objConditions + (it - 1) * 8) and 7L != 0L } ?: 0
+    val slot = managedStatusSlot(o, b)
     val profile = u32(r.readCoreMemory(setup + b.offSetupProfile, 4), 0)
     val badges = if (inMain(profile)) {
         val p = r.readCoreMemory(profile, 0x20)
@@ -1370,9 +1422,11 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
     // (FieldSystem.location is the save's own Location, so its map id is live too; its x / z move only on a warp.)
     val mapHeader = map?.live?.first ?: u32(location, 0).toInt()
     val battle = cfg.battle?.let { readGen4Battle(r, it, cfg.maxSpecies, cfg.formSpecies) } ?: cfg.managedBattle?.let { readManagedBattle(r, it, cfg) }
-    val party = if (battle != null && cfg.battle != null) {
-        partySlots.withGen4Battle(gen4BattleParty(r, cfg.battle, cfg.maxSpecies, cfg.formSpecies))
-    } else partySlots.filterNotNull()
+    val party = when {
+        battle == null -> partySlots.filterNotNull()
+        cfg.battle != null -> partySlots.withGen4Battle(gen4BattleParty(r, cfg.battle, cfg.maxSpecies, cfg.formSpecies))
+        else -> partySlots.withManagedBattle(battle.own)
+    }
     // HeartGold / SoulSilver: the Pokégear map - the player's cell (their block two rows down), its place, the flypoint
     // flags and the Pokégear's skin / unlock level ([PokegearMap]).
     val pgCell = if (cfg.pokegear != null) gen4PokegearBlock({ a, n -> r.readCoreMemory(a, n) }, cfg)?.let { (x, y) -> x to y + 2 } else null

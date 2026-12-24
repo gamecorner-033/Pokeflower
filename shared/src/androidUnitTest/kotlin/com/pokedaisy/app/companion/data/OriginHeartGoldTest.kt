@@ -69,6 +69,56 @@ class OriginHeartGoldTest {
         assertEquals(BATTLE_INPUT_NONE, state(ORIGIN_COMMANDS_FN, manager = 0))
     }
 
+    // Origin's party records keep their pre-battle HP, its battle objects sit in the battle's order, and its party screen
+    // takes HP from the second set of them.
+    @Test
+    fun `battle HP and status come from the battle objects`() {
+        val b = GEN4_ORIGIN_HEARTGOLD.managedBattle!!
+        val mem = HashMap<Long, Byte>()
+        fun put(addr: Long, value: Long, size: Int = 4) = repeat(size) { mem[addr + it] = (value shr (8 * it)).toByte() }
+        val fs = 0x02200000L
+        val pm = 0x02201000L
+        val child = 0x02202000L
+        val mgr = 0x02203000L
+        val party = 0x02204000L
+        put(b.fieldSystemPtr, fs)
+        put(fs, pm)
+        put(pm + 4, child)
+        put(child, 0x1234)
+        put(b.battleTemplate, 0x1234)
+        put(b.managerPtr, mgr)
+        put(mgr + b.offParties, party)
+        fun obj(at: Int, record: Int, hp: Int, paralysed: Boolean) {
+            val o = 0x02210000L + at * 0x400
+            val rec = party + 8 + record * GEN4_MON_SIZE
+            put(mgr + b.offPlayerObjs + at * 4, o)
+            put(rec, 100L + record)
+            put(o + b.objSpecies, 25, 2)
+            put(o + b.objRecord, rec)
+            put(o + b.objHp, 112, 2)
+            put(o + b.objMaxHp, 112, 2)
+            put(o + b.objLevel, 30, 1)
+            if (paralysed) put(o + b.objConditions, 1)
+            val second = 0x02220000L + at * 0x400
+            val copy = 0x02208000L + record * GEN4_MON_SIZE
+            put(mgr + b.offCatchPlayerObjs + at * 4, second)
+            put(copy, 100L + record)
+            put(second + b.objSpecies, 25, 2)
+            put(second + b.objRecord, copy)
+            put(second + b.objHp, hp.toLong(), 2)
+            put(second + b.objMaxHp, 112, 2)
+        }
+        obj(at = 0, record = 1, hp = 110, paralysed = true)
+        obj(at = 1, record = 0, hp = 1, paralysed = false)
+        val r = object : MemoryReader {
+            override fun readCoreMemory(addr: Long, size: Int) = ByteArray(size) { mem[addr + it] ?: 0 }
+        }
+        val saved = List(2) { Mon(species = 25, level = 30, hp = 112, maxHp = 112, status = 0, moves = IntArray(4), pp = IntArray(4), personality = 100L + it) }
+        val now = saved.withManagedBattle(readManagedBattle(r, b, GEN4_ORIGIN_HEARTGOLD)!!.own)
+        assertEquals(listOf(1, 110), now.map { it.hp })
+        assertEquals(listOf(0L, 0x40L), now.map { it.status })
+    }
+
     // Origin runs as HEARTGOLD, so a GameKind set alone would offer REUSABLE TMS there, which has nothing to patch.
     @Test
     fun `its TMs are built in, but not retail HeartGold's`() {
