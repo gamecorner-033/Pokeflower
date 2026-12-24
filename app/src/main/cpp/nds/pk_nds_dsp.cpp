@@ -171,6 +171,13 @@ void setWide(bool on)
 // redoes its timings and the recompiler the costs it took from them.
 void setBoost() { d->nds->bus.set_clock9_shift(d->cpuBoost ? 2 : 1); }
 
+// BATTLE ZOOM: the view the scene of the last field read wants. A battle that's all 3D (Black's) stands back.
+int32_t zoomWanted()
+{
+    const bool zoomed = d->battleZoom > 100 && (d->fieldBits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_3d(d->field);
+    return zoomed ? (0x1000 * 100 + d->battleZoom / 2) / d->battleZoom : 0x1000;
+}
+
 // The game has crashed: pk_nds.cpp's rule (its ARM9 in places with no code, or in the abort handler, for CRASH_FRAMES
 // frames), and the undefined instruction handler too, read off where each frame ends. DSperate has nothing to say about such a jump: it reads no memory as zeros,
 // which is an instruction that does nothing, and runs on through it.
@@ -285,6 +292,24 @@ void detachJit()
     if (d->jit) ds::jit::detach(*d->nds);
 #endif
     d->jit = false;
+}
+
+// A console just put in place gets everything of ours: the recompiler, DS CPU BOOST, EXPAND, DS 60 FPS.
+void attachConsole()
+{
+    d->jit = attachJit(*d->nds);
+    setBoost();
+    if (d->wide) setWide(true);
+    if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
+    d->promisedNext = true;
+}
+
+// And all of it off the console that's going.
+void detachConsole()
+{
+    pk_nds_dsp_smooth_set(nullptr, false);
+    pk_nds_dsp_wide_set(nullptr, false);
+    detachJit();
 }
 
 // DSperate draws 0xAARRGGBB words; the screen (EmulatorView) uploads RGBA bytes, i.e. 0xAABBGGRR words.
@@ -666,10 +691,9 @@ void pk_ndsd_run_frame(void)
     takeAudio();
     d->fieldBitsValid = false;
     d->fieldBits = pk_ndsd_field_bits();
-    // BATTLE ZOOM: a battle that's all 3D (Black's) stands back from the next frame, a step a frame, as in pk_nds.cpp.
+    // BATTLE ZOOM moves from the next frame, a step a frame, as in pk_nds.cpp.
     {
-        const bool zoomed = d->battleZoom > 100 && (d->fieldBits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_3d(d->field);
-        const int32_t want = zoomed ? (0x1000 * 100 + d->battleZoom / 2) / d->battleZoom : 0x1000;
+        const int32_t want = zoomWanted();
         constexpr int32_t step = 0x1000 * 20 / 1000;
         d->zoomShown = std::abs(want - d->zoomShown) <= step ? want : d->zoomShown + (want > d->zoomShown ? step : -step);
     }
@@ -844,9 +868,7 @@ bool pk_ndsd_load_state(const char* path)
             return false;
         }
         const bool wasDirty = d->nds->cart->sram_dirty();
-        pk_nds_dsp_smooth_set(nullptr, false);
-        pk_nds_dsp_wide_set(nullptr, false);   // its hooks go with the console
-        detachJit();
+        detachConsole();   // its hooks go with the console
         d->nds.reset();
         next = consoleWithState(state, stateLen, err, noMemory);
         if (!next) {
@@ -857,11 +879,7 @@ bool pk_ndsd_load_state(const char* path)
                 pk_ndsd_deinit();
                 return false;
             }
-            d->jit = attachJit(*d->nds);
-            setBoost();
-            if (d->wide) setWide(true);
-            if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
-            d->promisedNext = true;
+            attachConsole();
             // Its save memory is the one it had: a save still being written goes on and reaches the file as usual.
             d->saveWrites = d->nds->cart->sram_writes();
             if (!wasDirty) d->nds->cart->clear_sram_dirty();
@@ -873,15 +891,9 @@ bool pk_ndsd_load_state(const char* path)
         LOGE("loadstate failed: %s (%s)", path, err.c_str());
         return false;
     }
-    pk_nds_dsp_smooth_set(nullptr, false);
-    pk_nds_dsp_wide_set(nullptr, false);
-    detachJit();
+    detachConsole();
     d->nds = std::move(next);
-    d->jit = attachJit(*d->nds);
-    setBoost();
-    if (d->wide) setWide(true);
-    if (d->smooth) pk_nds_dsp_smooth_set(d->nds.get(), true);
-    d->promisedNext = true;
+    attachConsole();
     d->crashFrames = d->framesSinceStart = 0;
     d->in.clear();
     d->inHead = 0;
@@ -898,6 +910,9 @@ bool pk_ndsd_load_state(const char* path)
     pk_nds_call_disarm_loaded(callMemory(), d->field);   // a state from before they were kept out of it
     pk_nds_call_reset();
     pk_nds_field_reset_wild();   // a new RAM image (WILD ENCOUNTERS, WILD PIN), as melonDS's load
+    pk_ndsd_field_bits();        // the loaded scene, not the one left: its own view from the first frame, with no easing
+    d->fieldBitsValid = false;
+    d->zoomShown = zoomWanted();
     return true;
 }
 
