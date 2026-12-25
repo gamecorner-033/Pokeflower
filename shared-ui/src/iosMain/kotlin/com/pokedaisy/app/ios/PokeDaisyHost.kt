@@ -830,12 +830,12 @@ object PokeDaisyHost {
                     val pollBattle = cadence.shouldPollBattle(cadenceClock.elapsedNow().inWholeMilliseconds, currentBattleInput.holdPicture)
                     if (nds) {
                         if (pollBattle) currentBattleInput.poll()
-                        val builtIn = com.pokedaisy.app.companion.data.activeGame in com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN
+                        val builtIn = com.pokedaisy.app.companion.data.gameRunsByItself
                         val fieldScreen = g.ndsFieldState and GameField.SCREEN != 0
                         p.tipMoments.movement(held, g.ndsFieldState, fieldScreen, builtIn)
                         o.keys(held, g.ndsFieldState, fieldScreen, builtIn)
                     } else {
-                        val builtIn = com.pokedaisy.app.companion.data.activeGame in com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN
+                        val builtIn = com.pokedaisy.app.companion.data.gameRunsByItself
                         p.tipMoments.movement(held, p.fieldState, p.onField, o.autoRun || builtIn)
                         currentBattleInput.keys(o.keys(held, p.fieldState, p.onField, builtIn), pollNow = pollBattle)
                     }

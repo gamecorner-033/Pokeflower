@@ -63,7 +63,10 @@ GAME_CODES = ('BPR', 'BPG', 'BPE', 'AXV', 'AXP', 'PUV', 'MON')
 MAPSEC_WIDE = ('SoulGold',)
 
 # Marker keys, in the order a row writes them.
-MARKER_KEYS = ('itemBallScript', 'hiddenFlagBase', 'hiddenIdWide')
+MARKER_KEYS = ('itemBallScript', 'hiddenFlagBase', 'hiddenIdWide', 'groundBalls')
+# Games that paint some item balls into the map, picked up through a sign's script (name substrings), each looked at: SoulGold's
+# scripts read the same but stand on vases and a pedestal.
+GROUND_BALLS = ('Wishes of Tomorrow (v1.3.2)',)
 # Games whose hidden-item flags aren't the engine's base + id (name substrings): their items show, never greyed. Recharged
 # Yellow moved them (1000 + n reads set for islands its save never reached): docs/DEVELOPMENT.md (its section) and
 # gen_guide_areas_rom.py's --no-hidden-flags, which gen_recharged_yellow_tables.py passes.
@@ -528,6 +531,7 @@ def marker_numbers(r, headers, fam, code, name, has_alt, count=DEFAULT_FLAG_COUN
         got, reason = hidden_fields(bgs, nums, count)
         fields.update(got)
         if reason: why.append(reason)
+    if any(k in name for k in GROUND_BALLS): fields['groundBalls'] = True
     return fields, why
 
 
@@ -544,6 +548,7 @@ def marker_lines(fields):
     if 'hiddenFlagBase' in fields:
         lines.append('hiddenFlagBase = %d' % fields['hiddenFlagBase'])
         lines.append('hiddenIdWide = %s' % ('true' if fields.get('hiddenIdWide') else 'false'))
+    if fields.get('groundBalls'): lines.append('groundBalls = true')
     return lines
 
 
@@ -718,6 +723,7 @@ def write_toml(out, skipped):
              '# classic balls.',
              '# hiddenFlagBase: a hidden item\'s flag is this base + its id; absent = unknown, the items show but never grey.',
              '# hiddenIdWide: that id is a u16 at +10 of the hidden item\'s event (true), else a u8.',
+             '# groundBalls: some balls are painted into the map, picked up through a sign\'s script (GROUND_BALLS in the script).',
              '# Written by --scan or --markers <folder> (the rules are in the script\'s docstring), never typed.', '']
     for crc, name, groups, xor, sizes, t, fam, copied in sorted(out, key=lambda o: o[1]):
         lines += ['[rom.%08x]' % crc, 'name = %s' % json.dumps(name)]
@@ -755,6 +761,7 @@ def kotlin(data=None):
         if v.get('itemBallScript'): extra += ', itemBallScript = 0x%08XL' % v['itemBallScript']
         if 'hiddenFlagBase' in v: extra += ', hiddenFlagBase = %d' % v['hiddenFlagBase']
         if v.get('hiddenIdWide'): extra += ', hiddenIdWide = true'
+        if v.get('groundBalls'): extra += ', groundBalls = true'
         lines.append('        0x%sL to AreaMapTables(0x%08XL, 0x%XL, listOf(%s), %d, %d, %d, %d, %d, 0x%X%s),' % (
             crc, v['mapGroups'], v.get('mapGroupsXor', 0), ', '.join(map(str, v['mapGroupSizes'])),
             v['primaryTiles'], v['primaryMetatiles'], v['primaryPalettes'], v['floorNumOff'], v['metatileSize'], v['metatileMask'],

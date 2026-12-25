@@ -59,6 +59,10 @@ class ExpansionMoveFactsTest {
         start("Pokemon Light and Shadow (v2.0.4).gba", GameKind.LIGHT_AND_SHADOW, NATIVE_LIGHT_AND_SHADOW, LIGHT_AND_SHADOW_ROM_TEXT)
         assertEquals(Triple(100, 25, 0), facts(33))     // its own PP
         assertEquals(1, facts(98).third)
+        // Its recoil shares the byte with every other argument, and SonicBoom's 35 isn't the original games' 20.
+        val fx = ExpansionMoveEffects.effects!!
+        assertEquals(listOf(4, 3, 2, 0, 0, 0), listOf(36, 38, 457, 19, 91, 474).map { fx[it]?.recoilDiv ?: 0 })
+        assertEquals(listOf(35, 40), listOf(49, 82).map { fx[it]?.amount })
     }
 
     @Test fun `Wild Indigo`() {

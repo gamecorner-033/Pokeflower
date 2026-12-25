@@ -57,6 +57,21 @@ class QuietPatchesTest {
         }
     }
 
+    /** gcc's HandleLowHpMusicChange, `adds r0, #88; bl PlaySE`: Wishes of Tomorrow and Light and Shadow played headless in a
+     * low-HP battle. Light and Shadow's lone `movs r0, #90` (0x080155A8) is a random pick's, not the beep's; Wild Indigo's is. */
+    @Test
+    fun newerBeeps() {
+        for ((name, at) in listOf(
+            "Pokemon Wishes of Tomorrow (v1.3.2).gba" to "0807B03A",
+            "Pokemon Light and Shadow (v2.0.4).gba" to "080798C4",
+            "Pokemon Wild Indigo (v1.0.2).gba" to "0807B006",
+            "Pokemon Dreamstone Mysteries.gba" to "0806DBB8",
+        )) {
+            val rom = File(RETAIL_ROM_DIR + name).takeIf { it.isFile } ?: continue
+            assertEquals(name, at, hex(QuietPatches.find(rom.toOkioPath())!!.beep!!.writes.single().addr))
+        }
+    }
+
     @Test
     fun everyRetailBuild() {
         val dir = File(System.getProperty("multiRomDir") ?: RETAIL_ROM_DIR)

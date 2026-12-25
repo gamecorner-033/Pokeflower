@@ -173,18 +173,8 @@ class EmulatorEngine(
 
     /** AUTO-RUN: B held for the player while walking on the field (holding B walks); never on a bike or in a menu. */
     private val autoRun get() = gameOptions.autoRun
-    /** The running game runs by itself ([com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN]): flipping B there walks. */
-    private var cachedAutoRunGame: com.pokedaisy.app.companion.data.GameKind? = null
-    private var cachedOwnAutoRun = false
-    private val ownAutoRun: Boolean
-        get() {
-            val g = com.pokedaisy.app.companion.data.activeGame
-            if (g !== cachedAutoRunGame) {
-                cachedAutoRunGame = g
-                cachedOwnAutoRun = g in com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN
-            }
-            return cachedOwnAutoRun
-        }
+    /** The running game runs by itself ([com.pokedaisy.app.companion.data.gameRunsByItself]): flipping B there walks. */
+    private val ownAutoRun: Boolean get() = com.pokedaisy.app.companion.data.gameRunsByItself
 
     /** The game's own region map (a Town Map, the Fly map) is up: [RegionMapWatch], GBA only. */
     @Volatile var regionMapOpen = false

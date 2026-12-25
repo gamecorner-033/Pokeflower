@@ -3,6 +3,7 @@ package com.pokedaisy.app.companion.data
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import okio.Path
+import kotlin.math.abs
 
 /**
  * LOW HP BEEP and FIELD POISON (SETTINGS > GAMEPLAY): two of the games' habits turned off by one small patch each, game
@@ -49,6 +50,8 @@ object QuietPatches {
     private const val ROM_BASE = 0x08000000L
     /** SE_LOW_HEALTH in each song table: FireRed / LeafGreen's, Emerald / Ruby / Sapphire's. */
     private val LOW_HEALTH_SE = intArrayOf(83, 90)
+    /** How near HandleLowHpMusicChange's stop calls its PlaySE is. */
+    private const val BEEP_REACH = 0x80
     private val NOP2 = byteArrayOf(0xC0.toByte(), 0x46, 0xC0.toByte(), 0x46)
     /** `movs r0, #0; nop`: DoPoisonFieldEffect's FLDPSN_NONE. */
     private val NO_POISON = byteArrayOf(0x00, 0x20, 0xC0.toByte(), 0x46)
@@ -87,7 +90,9 @@ object QuietPatches {
         return if (beep == null && poison == null) null else Found(beep, poison)
     }
 
-    /** The one `movs r0, #SE_LOW_HEALTH; bl X` whose X no other such call shares (the rest: m4aSongNumStop, 4 or more). */
+    /** The one `movs r0, #SE_LOW_HEALTH; bl X` whose X no other such call shares (the rest: m4aSongNumStop, 4 or more), in
+     * reach of one of those: HandleLowHpMusicChange stops the sound too. A lone match elsewhere is some other 83 / 90 (an
+     * RNG tag in Light and Shadow, data in Dreamstone Mysteries). Else gcc's ([beepNewer]). */
     private fun beep(rom: LittleEndianReader): InstantText.Patch? {
         for (se in LOW_HEALTH_SE) {
             val sites = ArrayList<Pair<Int, Int>>()
@@ -98,14 +103,28 @@ object QuietPatches {
                 i += 2
             }
             val byTarget = sites.groupBy { it.second }
-            val stops = byTarget.values.maxOfOrNull { it.size } ?: 0
+            val stops = byTarget.values.maxByOrNull { it.size }?.takeIf { it.size >= 4 }?.map { it.first } ?: continue
             val lone = byTarget.values.filter { it.size == 1 }
-            if (stops >= 4 && lone.size == 1) {
-                val at = lone[0][0].first
-                return InstantText.Patch(listOf(InstantText.Write(ROM_BASE + at, ByteArray(4) { rom.get(at + it) }, NOP2)))
-            }
+            val at = lone.singleOrNull()?.single()?.first?.takeIf { o -> stops.any { abs(o - it) < BEEP_REACH } }
+                ?: beepNewer(rom, se, stops) ?: continue
+            return InstantText.Patch(listOf(InstantText.Write(ROM_BASE + at, ByteArray(4) { rom.get(at + it) }, NOP2)))
         }
         return null
+    }
+
+    /**
+     * gcc's build of it (pokeemerald-expansion 1.15): r0 is 2 there already, so SE_LOW_HEALTH is `adds r0, #SE_LOW_HEALTH - 2`,
+     * then PlaySE's `bl` at once or one instruction later. Exactly one in reach of the [stops]. Played headless with the lead
+     * at 3 of 33 HP: Wishes of Tomorrow v1.3.2 (0x0807B03A) and Light and Shadow v2.0.4 (0x080798C4) sound exactly as at full
+     * HP with it, and beep without.
+     */
+    private fun beepNewer(rom: LittleEndianReader, se: Int, stops: List<Int>): Int? {
+        val found = HashSet<Int>()
+        for (stop in stops) for (o in maxOf(0, stop - BEEP_REACH) until minOf(rom.limit() - 8, stop + BEEP_REACH) step 2) {
+            if (half(rom, o) != (0x3000 or (se - 2))) continue
+            listOf(o + 2, o + 4).firstOrNull { blTarget(rom, it) != null }?.let { found += it }
+        }
+        return found.singleOrNull()
     }
 
     /** UpdatePoisonStepCounter's DoPoisonFieldEffect call: after `ldrb r0, [r0, #0x17]; cmp r0, #MAP_TYPE_SECRET_BASE; beq`,

@@ -462,6 +462,25 @@ uint32_t* pd_area_shrink(const uint32_t* px, int w, int h, int f, int* outW, int
     return out;
 }
 
+// A script that gives an item once (AreaMarkers.kt's groundItem): locks, checkflag + goto_if_eq, setvar 0x8000 item, setvar
+// 0x8001 qty, callstd 0 / 1, in some a compare with 0 + goto_if_eq, then setflag of the same flag.
+static bool ground_item(const struct pd_game* g, uint32_t script, int* item, int* flag) {
+    uint8_t s[40];
+    if (!rd(g, script, s, sizeof s)) return false;
+    int p = 0;
+    while (p < 2 && (s[p] == 0x69 || s[p] == 0x6A || s[p] == 0x5A)) p++;
+    if (s[p] != 0x2B || s[p + 3] != 0x06 || s[p + 4] != 0x01) return false;
+    *flag = le16(s + p + 1);
+    p += 9;
+    if (s[p] != 0x1A || le16(s + p + 1) != 0x8000 || s[p + 5] != 0x1A || le16(s + p + 6) != 0x8001) return false;
+    *item = le16(s + p + 3);
+    p += 10;
+    if (s[p] != 0x09 || s[p + 1] > 1) return false;
+    p += 2;
+    if (s[p] == 0x21 && le16(s + p + 3) == 0 && s[p + 5] == 0x06 && s[p + 6] == 0x01) p += 11;
+    return s[p] == 0x29 && le16(s + p + 1) == *flag && *flag && *item;
+}
+
 int pd_area_markers(const struct pd_game* g, const struct pd_area_tables* t, int group, int num,
                     struct pd_area_marker* out, int cap) {
     struct info m;
@@ -491,10 +510,17 @@ int pd_area_markers(const struct pd_game* g, const struct pd_area_tables* t, int
                 out[count++] = (struct pd_area_marker) { false, x, y, le16(s + 3), flag };
         }
     }
-    // The hidden items: background events of kind 7 (a coin pile has no item).
+    // The balls painted into the map (a sign's script gives the item), then the hidden items: background events of kind 7
+    // (a coin pile has no item).
     n = eb[3] < MAX_BG_EVENTS ? eb[3] : MAX_BG_EVENTS;
     uint8_t bb[12 * MAX_BG_EVENTS];
     if (n && rd(g, le32(eb + 0x10), bb, 12u * (size_t) n)) {
+        for (int i = 0; t->groundBalls && i < n && count < cap; i++) {
+            const uint8_t* o = bb + 12 * i;
+            int x = (int16_t) le16(o), y = (int16_t) le16(o + 2), item, flag;
+            if (o[5] > 4 || x < 0 || x >= m.width || y < 0 || y >= m.height) continue;
+            if (ground_item(g, le32(o + 8), &item, &flag)) out[count++] = (struct pd_area_marker) { false, x, y, item, flag };
+        }
         for (int i = 0; i < n && count < cap; i++) {
             const uint8_t* o = bb + 12 * i;
             if (o[5] != 7) continue;

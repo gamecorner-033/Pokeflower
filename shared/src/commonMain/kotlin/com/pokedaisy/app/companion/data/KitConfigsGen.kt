@@ -1242,6 +1242,7 @@ internal fun kitBuildPokedexTables(t: KitNode, base: PokedexTables?): PokedexTab
         sb2DexOff = t.long("sb2DexOff", b.sb2DexOff, null),
         nationalMagicOff = t.int("nationalMagicOff", b.nationalMagicOff, null),
         nationalMagic = t.int("nationalMagic", b.nationalMagic, null),
+        machineItems = t.long("machineItems", b.machineItems, null),
         evolutions = t.long("evolutions", b.evolutions, null),
         probeCategory = t.string("probeCategory", b.probeCategory, null),
         probeHeight = t.int("probeHeight", b.probeHeight, null),

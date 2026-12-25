@@ -125,6 +125,13 @@ val GameKind?.isPcGame: Boolean get() = this == GameKind.ESSENTIALS
  */
 val GAMES_WITH_OWN_AUTO_RUN = setOf(GameKind.SOULGOLD, GameKind.ODYSSEY, GameKind.HEART_AND_SOUL, GameKind.HNS_LEGENDS)
 
+/**
+ * The running game runs by itself: [GAMES_WITH_OWN_AUTO_RUN], and Wishes of Tomorrow 1.3 (AUTO SPRINT in its OPTION menu, TOGGLE by
+ * default). There each press of B switches between running and walking, so AUTO-RUN, which lets go of B at every stop, changed
+ * the speed with every start. Seen on 1.3.2; 1.3.0 is taken as the same, 1.2.6 wasn't checked.
+ */
+val gameRunsByItself: Boolean get() = activeGame in GAMES_WITH_OWN_AUTO_RUN || activeGame == GameKind.WISHES && wishesV13
+
 @Volatile
 var activeGame: GameKind = GameKind.FIRERED
 

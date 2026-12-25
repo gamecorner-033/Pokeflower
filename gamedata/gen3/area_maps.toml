@@ -12,6 +12,7 @@
 # classic balls.
 # hiddenFlagBase: a hidden item's flag is this base + its id; absent = unknown, the items show but never grey.
 # hiddenIdWide: that id is a u16 at +10 of the hidden item's event (true), else a u8.
+# groundBalls: some balls are painted into the map, picked up through a sign's script (GROUND_BALLS in the script).
 # Written by --scan or --markers <folder> (the rules are in the script's docstring), never typed.
 
 [rom.ded2bb0b]
@@ -1922,6 +1923,7 @@ metatileMask = 0x3FF
 itemBallScript = 0x08351AC8
 hiddenFlagBase = 500
 hiddenIdWide = true
+groundBalls = true
 
 [rom.de3b5722]
 name = "Super Mariomon (v1.2.1).gba"

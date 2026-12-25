@@ -60,7 +60,7 @@ Under the icons, a line names the best fit and, if its moves are full, which mov
 `BEST` and the forget suggestion follow `BATTLE HINTS` in SETTINGS: with hints off you still see who's `ABLE`, without the recommendation.
 
 > [!NOTE]
-> The TM party row works in FireRed, LeafGreen, Ruby, Sapphire and Emerald (the original games), and on the DS in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 (every language, not the hacks on them).
+> The TM party row works in FireRed, LeafGreen, Ruby, Sapphire and Emerald (the original games), and on the DS in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 (every language, not the hacks on them). It works in Wishes of Tomorrow (version 1.3.2) too.
 
 ## Teaching a TM or HM
 

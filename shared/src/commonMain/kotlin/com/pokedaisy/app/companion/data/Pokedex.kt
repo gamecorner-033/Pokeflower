@@ -167,6 +167,9 @@ data class PokedexTables(
      * -1 = the National Dex is always there (Unbound). */
     val nationalMagicOff: Int = 3,
     val nationalMagic: Int = 0xB9,
+    /** pokeemerald-expansion's gTMHMItemMoveIds from its first TM ({u16 item, u16 move} up to a 0 item): which move each
+     * machine teaches, for its name in the bag and on the AREA map ([ExpansionMachines]). 0 = not located. */
+    val machineItems: Long = 0,
     /** gEvolutionTable: 5 {u16 method, u16 param, u16 target, pad} per species
      * (see [EvolutionSource]); 0 = not located for this game yet. Found by
      * searching the retail ROMs for BULBASAUR's row (LEVEL 16 -> IVYSAUR). */

@@ -8024,6 +8024,9 @@ val NATIVE_WISHES_V1_3_2 = NATIVE_WISHES.copy(
     playerParty = 0x02032148L,
     playerPartyCount = 0x02031EE9L,
     enemyParty = 0x02031EF0L,
+    // The expansion's shinyModifier (0x40 of the box's +0x1F), as Heart and Soul's: SetBoxMonData's MON_DATA_IS_SHINY
+    // (0x081B945C) stores (shiny value <= 0xFF) XOR the wanted value there. SHINY ODDS / ALERT go by the ROM's hash.
+    partyMonLayout = HNS_PARTY_MON,
     gMain = 0x03006738L,
     saveBlock1Ptr = 0x0300523CL,
     saveBlock2Ptr = 0x03005238L,
@@ -8057,6 +8060,7 @@ val NATIVE_WISHES_V1_3_2 = NATIVE_WISHES.copy(
         abilityNames = 0x08D15F2CL,
         speciesCount = 1610,
         regionalOrder = 0x08D158E0L,
+        machineItems = 0x086E9270L, // gTMHMItemMoveIds[1]: TM01 (582) to TM59, HM01 (682) to HM08
     ),
     // gTrainers' NORMAL array (885 GENERAL EDWARDS, 864 BLACK BELT Kenji, whose battles the captures met), gWildMonHeaders
     // (1.2.6's 142 headers and seven more), gMapGroups (13 / 18 pool words, as 1.2.6's).

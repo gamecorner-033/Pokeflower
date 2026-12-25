@@ -1227,7 +1227,7 @@ manual = "controls.md#low-hp-beep-and-field-poison"
 labels = ["LOW HP BEEP"]
 new = ["LOW_HP_BEEP", "IOS_LOW_HP_BEEP"]
 flag = { app = "lowHpBeepSupported", core = "lowHpBeepSupported" }
-games = ["gba", "gen1", "gen2", "Green (Translated)", "Heart and Soul", "Light and Shadow", "Wild Indigo"]
+games = ["gba", "gen1", "gen2", "Green (Translated)", "Heart and Soul", "Wishes of Tomorrow", "Light and Shadow", "Wild Indigo"]
 some = ["gen4", "gen5", "Boundless Black 2"]
 others = "varies"
 [feature.on]

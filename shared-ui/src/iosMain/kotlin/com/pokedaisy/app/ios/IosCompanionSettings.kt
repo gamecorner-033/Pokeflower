@@ -320,7 +320,7 @@ internal class IosCompanionSettings(
         actions?.release(Hotkeys.Action.REWIND_HOLD)
         game?.revokeRewind()
     }
-    override val autoRunBuiltIn get() = hasRunningGame && activeGame in com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN
+    override val autoRunBuiltIn get() = hasRunningGame && com.pokedaisy.app.companion.data.gameRunsByItself
     override val runIndoorsSupported get() = !nds && fieldReadable && com.pokedaisy.app.companion.data.GameField.supportsRunIndoors(romCode.orEmpty())
     override val wildEncountersSupported get() = fieldReadable && options()?.wildFlagFound == true ||
         options()?.wildGateFound == true ||

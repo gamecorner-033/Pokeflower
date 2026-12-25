@@ -29,6 +29,7 @@ struct pd_area_tables {
     uint32_t itemBallScript;             // the shared item ball script, 0 = classic balls only
     int hiddenFlagBase;                  // a hidden item's flag base, -1 = unknown (never greyed)
     bool hiddenIdWide;                   // its id a u16 at +10 of the event, else a u8
+    bool groundBalls;                    // some balls are painted into the map, taken through a sign's script
     bool gb;                             // a Game Boy cart's (pd_area_gb.c), not a generated row
 };
 extern const struct pd_area_tables pd_area_tables[];
