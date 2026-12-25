@@ -17,6 +17,7 @@
 #include "flight.h"
 #include "fly.h"
 #include "gb_field.h"
+#include "game_save.h"
 #include "polished_field.h"
 #include "pd_binput.h"
 #include "side_bars.h"
@@ -2018,9 +2019,14 @@ static bool boxesOk, boxMovesOk;
 static struct pd_mission_log missionLog;
 static bool missionsOk;
 static int boxAsk;
-static enum { JOB_NONE, JOB_PC, JOB_HEAL, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE } job;
+static enum { JOB_NONE, JOB_PC, JOB_SAVE, JOB_HEAL, JOB_REPEL, JOB_BIKE, JOB_BIKE_WAIT, JOB_BIKE_RESTORE } job;
 static int jobItem, jobFrames, jobTries, repelSel, repelKinds[REPEL_KINDS], repelKindCount;
 static bool repelList, bikeWasRiding, bikeTook;
+/* SAVE GAME (game_save.h): its question's list, and whether this game's save was backed up since it was opened. */
+static struct game_save gameSave;
+static bool saveList, saveBackedUp;
+static int saveSel;
+static const char *const saveNames[2] = {"YES", "NO"};
 static uint16_t bikeOld;
 static char repelRows[REPEL_KINDS][48];
 static const char *repelNames[REPEL_KINDS];
@@ -4337,7 +4343,7 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
   const bool plain = game.blocked != NULL; // removed at its maker's request: the game alone, none of what follows (pd_blocked.h)
   wideSupported = pk_wide_configure(plain ? 0 : crc) != 0;   // Polished Crystal 3.2.3 too (pk_wide_gb.c, by its CRC)
   wideReady = false;
-  quickOpen = flyList = repelList = false; // before the canvas: an open menu doubles it (canvas_update)
+  quickOpen = flyList = repelList = saveList = false; // before the canvas: an open menu doubles it (canvas_update)
   canvas_update(false);
   fieldKnown = PD_BE_IS_GBA() && pk_field_configure(plain ? 0 : crc);
   const unsigned kitOff = kit ? kit->off : 0; // the helpers a game kit says its game shouldn't have
@@ -4424,12 +4430,14 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
   memset(&missionLog, 0, sizeof missionLog);
   boxMovesOk = boxesOk && itemsOk && pd_box_moves_ok(game.cfg, game.entry ? game.entry->boxSwap : NULL, rom, len);
   gbf = !gba && game.cfg ? gb_field_find(rom, len) : NULL;
+  game_save_setup(&gameSave, &game);
+  saveBackedUp = false;
   polishedActions = !gba && game.cfg && polished_field_supported(game.sha1);
   shortcutBlocked = 0;
   shortcutExclusive = false;
   gbTake = 0;
   gbWildHeld = gbf != NULL; // a resume state taken while OFF carries the held rates: put back once when ON
-  quickOpen = flyList = repelList = false;
+  quickOpen = flyList = repelList = saveList = false;
   flyAsk = flyStage = 0;
   job = JOB_NONE;
   quick_set_grid(settings.quickGrid);
@@ -4618,6 +4626,7 @@ static void layer_jump(void) {
   nuz_jump();
   memset(host.evolveTo, 0, sizeof(host.evolveTo));
   job = JOB_NONE;
+  game_save_cancel(&gameSave); // the A it holds goes with gameKeyFrames
   boxAsk = 0; // a PC move picked before the jump is not the loaded game's
   flyAsk = flyStage = 0;
   gbTake = 0;
@@ -4830,6 +4839,66 @@ static void day_night_tick(void) {
  * <pokedaisy>/look/mon the first time one of those runs, or found beside the game in its folder (a thread at load, once
  * per file: look/scanned.txt). Those games have followers of their own, so none here. */
 #include <dirent.h>
+/* SAVE GAME: the cart's save memory as it is now, kept as <pokedaisy>/save-backups/<game>.backup-YYYYmmdd-HHMMSS.sav (the
+ * newest SAVE_BACKUPS a game) before the first one since the game was opened. Another frontend backs nothing up itself.
+ * false = it couldn't be kept, so nothing is saved. */
+#define SAVE_BACKUPS 5
+static bool save_game_backup(void) {
+  const void *save = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
+  const size_t size = retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
+  if (!*pdDir || !save || !size)
+    return false;
+  char dir[1100], stem[300], path[1500], temp[1510];
+  const char *base = pdGamePath;
+  for (const char *p = pdGamePath; *p; p++)
+    if (*p == '/' || *p == '\\')
+      base = p + 1;
+  const char *dot = strrchr(base, '.');
+  if (*base)
+    snprintf(stem, sizeof stem, "%.*s.backup-", dot && dot != base ? (int)(dot - base) : (int)strlen(base), base);
+  else
+    snprintf(stem, sizeof stem, "%08x.backup-", romCrc);
+  snprintf(dir, sizeof dir, "%s/save-backups", pdDir);
+  pd_mkdir(dir);
+  char stamp[32];
+  const time_t now = time(NULL);
+  const struct tm *t = localtime(&now);
+  if (!t || !strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", t))
+    return false;
+  if (snprintf(path, sizeof path, "%s/%s%s.sav", dir, stem, stamp) >= (int)sizeof path)
+    return false;
+  snprintf(temp, sizeof temp, "%s.tmp", path);
+  FILE *f = fopen(temp, "wb");
+  bool ok = f && fwrite(save, 1, size, f) == size;
+  if (f && fclose(f))
+    ok = false;
+  if (ok) {
+    remove(path); // Windows' rename doesn't replace
+    ok = rename(temp, path) == 0;
+  }
+  if (!ok) {
+    remove(temp);
+    return false;
+  }
+  // The oldest go: the names sort by their dates.
+  for (;;) {
+    char oldest[300] = "";
+    int count = 0;
+    DIR *d = opendir(dir);
+    for (struct dirent *e; d && (e = readdir(d));) {
+      const size_t n = strlen(e->d_name);
+      if (strncmp(e->d_name, stem, strlen(stem)) || n != strlen(stem) + 19 || strcmp(e->d_name + n - 4, ".sav"))
+        continue;
+      count++;
+      if (!*oldest || strcmp(e->d_name, oldest) < 0)
+        snprintf(oldest, sizeof oldest, "%s", e->d_name);
+    }
+    if (d)
+      closedir(d);
+    if (count <= SAVE_BACKUPS || snprintf(path, sizeof path, "%s/%s", dir, oldest) >= (int)sizeof path || remove(path))
+      return true;
+  }
+}
 #define FOLLOW_THREADS 1
 #ifdef _WIN32
 #include <windows.h>
@@ -5991,7 +6060,7 @@ RETRO_API void retro_unload_game(void) {
   WIDE_CHECK_REPORT();
   CALL_TEST_REPORT();
   wideSupported = wideReady = false;
-  quickOpen = flyList = repelList = false;
+  quickOpen = flyList = repelList = saveList = false;
   if (core)
     cheats_clear();
   gb_options_end();
@@ -6604,12 +6673,14 @@ RETRO_API void retro_run(void) {
   // closes as B. On the field, a tap that starts and ends on one HUD part presses it; the game picture itself does nothing.
   if (touch_tapped() && quickOpen && !companion) {
     const int x = touchX * quick_width() / CW, y = touchY * quick_height() / CH;
-    int i = (flyList || repelList) ? quick_list_hit(x, y) : quick_hit(x, y);
+    int i = (flyList || repelList || saveList) ? quick_list_hit(x, y) : quick_hit(x, y);
     if (i >= 0) {
       if (flyList)
         flySel = i;
       else if (repelList)
         repelSel = i;
+      else if (saveList)
+        saveSel = i;
       else
         quickSel = i;
       pressedKeys |= 1u << A;
@@ -6651,7 +6722,7 @@ RETRO_API void retro_run(void) {
     }
     if (frontRows.open_settings) {
       companion = true;
-      quickOpen = flyList = repelList = hudFocus = false;
+      quickOpen = flyList = repelList = saveList = hudFocus = false;
       ui.tab = PD_TAB_SETTINGS;
       ui.overlay = PD_OVERLAY_NONE;
       ui.settingsToFront = 3;
@@ -6661,7 +6732,7 @@ RETRO_API void retro_run(void) {
   bool wasCompanion = companion;
   if (down(companionBtn) && !hudFocus) {
     companion = !companion;
-    quickOpen = flyList = repelList = false;
+    quickOpen = flyList = repelList = saveList = false;
     flyAsk = 0;
     // The frame the companion closes, none of the keys held for it reach the game: a frontend may report the close
     // button as a game button too (armGBA's X is Turbo A), and the game has been paused, so an edge is not expected.
@@ -6761,6 +6832,8 @@ RETRO_API void retro_run(void) {
   if (host.wildSupported)
     quick[quickN++] = (struct quick_item){QUICK_WILD, settings.wildOff, false,
         settings.wildOff ? NULL : pcFieldWhy, 0, 0, NULL};
+  if (gameSave.ok)
+    quick[quickN++] = (struct quick_item){QUICK_SAVE_GAME, false, false, snap.inBattle ? "Not during a battle" : NULL, 0, 0, NULL};
   if (pdHost) {
     // The slot's file looked at only while the menu is open (a file check a frame cost frames on SD cards).
     static bool stateThere;
@@ -6783,8 +6856,20 @@ RETRO_API void retro_run(void) {
   quick_set_grid(settings.quickGrid);
   if (quick_key() && !companion && !hudFocus && !game.blocked) {
     quickOpen = !quickOpen;
-    flyList = repelList = false;
+    flyList = repelList = saveList = false;
     flyAsk = 0;
+  } else if (quickOpen && saveList) {
+    // SAVE GAME's question: YES highlighted, as in the game.
+    if (down(UP) || down(DOWN))
+      saveSel ^= 1;
+    if (down(B) || (down(A) && saveSel))
+      saveList = false;
+    else if (down(A)) {
+      quickOpen = saveList = false;
+      shortcutBlocked |= held; // the A that said YES stays out of the game
+      job = JOB_SAVE;
+      jobFrames = 0;
+    }
   } else if (quickOpen && repelList) {
     if (down(UP))
       repelSel = (repelSel + repelKindCount - 1) % repelKindCount;
@@ -6852,6 +6937,9 @@ RETRO_API void retro_run(void) {
       }
       repelList = true;
       repelSel = repelKindCount - 1;
+    } else if (down(A) && !quick[quickSel].why && quick[quickSel].action == QUICK_SAVE_GAME) {
+      saveList = true; // the save it has is gone after: asked first
+      saveSel = 0;
     } else if (down(A) && !quick[quickSel].why) {
       quickOpen = false;
       if (polishedActions)
@@ -7374,6 +7462,15 @@ RETRO_API void retro_run(void) {
       pk_rest_note(core);
     if (fieldKnown)
       fieldFlags = pk_field_state(core, settings.runIndoors, wildSwitch && settings.wildOff ? 0 : 100);
+    if (gameSave.active) {
+      // The game's save window: A while its script holds the field, and not once after.
+      bool a = false;
+      enum game_save_result r = game_save_frame(&gameSave, core, &game, &a);
+      gameKeys = a ? 1u << A : 0;
+      gameKeyFrames = a;
+      if (r != GAME_SAVE_RUNNING && game_save_reason(r))
+        notice(pd_tr(game_save_reason(r)));
+    }
     if (gbf) {
       // A queued PC / FLY the game hasn't taken by now is withdrawn (counted on frames that ran: the quick menu pauses).
       if (gbTake > 0 && --gbTake == 0 && !gb_field_taken(core, gbf))
@@ -7657,6 +7754,13 @@ RETRO_API void retro_run(void) {
       job = JOB_NONE;
       notice(item_reason(r));
     }
+  } else if (job == JOB_SAVE && safe) {
+    job = JOB_NONE;
+    enum game_save_result r = !(saveBackedUp = saveBackedUp || save_game_backup()) ? GAME_SAVE_NO_BACKUP
+        : game_save_start(&gameSave, core, &game, retro_get_memory_data(RETRO_MEMORY_SAVE_RAM),
+                          retro_get_memory_size(RETRO_MEMORY_SAVE_RAM), flyBusy, flyBattle);
+    if (game_save_reason(r))
+      notice(pd_tr(game_save_reason(r)));
   } else if (job == JOB_BIKE_WAIT && !companion) {
     // SELECT again if the game dropped it (a bike rolling at full speed ignores it), but only where taking it shows
     // for sure: the riding state flips, or the field's controls stay held.
@@ -7674,7 +7778,7 @@ RETRO_API void retro_run(void) {
   } else if (job == JOB_BIKE_RESTORE && ++jobFrames >= 20) {
     job = JOB_NONE;
     bike_restore(core, game.cfg, jobItem, bikeOld);
-  } else if ((job == JOB_PC || job == JOB_HEAL || job == JOB_REPEL || job == JOB_BIKE) && !companion && ++jobFrames > 120) {
+  } else if ((job == JOB_PC || job == JOB_SAVE || job == JOB_HEAL || job == JOB_REPEL || job == JOB_BIKE) && !companion && ++jobFrames > 120) {
     job = JOB_NONE;
     notice(item_reason(ITEM_FAILED));
   }
@@ -7793,10 +7897,11 @@ RETRO_API void retro_run(void) {
     dim(0x55);
     struct pd_canvas qc;
     pd_canvas_init(&qc, quick_width(), quick_height(), ovPixels);
-    const char *const *rows = flyList ? flyNames : repelList ? repelNames : NULL;
+    const char *const *rows = flyList ? flyNames : repelList ? repelNames : saveList ? saveNames : NULL;
     bool drawn = true;
     if (rows)
-      quick_list_draw(&qc, flyList ? "FLY" : "REPEL", rows, flyList ? flyT.count : repelKindCount, flyList ? flySel : repelSel, settings.hudLook);
+      quick_list_draw(&qc, flyList ? "FLY" : repelList ? "REPEL" : pd_tr("Save the game?"), rows,
+                      flyList ? flyT.count : repelList ? repelKindCount : 2, flyList ? flySel : repelList ? repelSel : saveSel, settings.hudLook);
     else
       drawn = quick_draw(&qc, &game, quick, quickN, quickSel, settings.hudLook);
     if (drawn) {

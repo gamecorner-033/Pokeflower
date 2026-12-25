@@ -47,7 +47,6 @@ In part:
 
 - **The companion:** [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu).
-- **Getting around:** [SAVE GAME](controls.md#saving-your-game-from-the-menu).
 - **Quality of life:** [OTHER VERSION](controls.md#other-version), [GAME CLOCK](controls.md#game-clock), [SET CLOCK](controls.md#set-clock).
 - **The game's screen:** [EXPAND MENUS](screen.md#expand-more-of-the-map), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **DS and 3DS games:** [DS 60 FPS](screen.md#ds-60-fps-smoother-3d), [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices).
@@ -68,7 +67,7 @@ In part:
 ### Linux PC and Steam Deck
 
 - **The companion:** [TYPES](types.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
-- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [SAVE GAME](controls.md#saving-your-game-from-the-menu).
+- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
@@ -120,12 +119,13 @@ In part:
 - [MY LOOK](screen.md#my-look-your-own-backgrounds-themes-and-fonts): Pictures behind the game list and the companion; no themes or fonts of your own.
 - [WEB COMPANION](companion.md#the-companion-in-a-browser): only in Game Boy and GBA and DS games.
 - [COMPANION VIEW](devices.md#single-screen-handhelds): only in Game Boy and GBA and DS games.
+- [SAVE GAME](controls.md#saving-your-game-from-the-menu): Fewer ROM hacks than on Android.
 - [TURBO A AND B](controls.md#turbo-a-and-b): only in Game Boy and GBA games.
 
 ### Linux handheld
 
 - **The companion:** [TYPES](types.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
-- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [SAVE GAME](controls.md#saving-your-game-from-the-menu).
+- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
@@ -179,12 +179,13 @@ In part:
 - [CUSTOMIZE](screen.md#customize-the-look-step-by-step): From the game list, without a preview or HOME.
 - [MY LOOK](screen.md#my-look-your-own-backgrounds-themes-and-fonts): Pictures behind the game list and the companion; no themes or fonts of your own.
 - [COMPANION VIEW](devices.md#single-screen-handhelds): only in Game Boy and GBA games.
+- [SAVE GAME](controls.md#saving-your-game-from-the-menu): Fewer ROM hacks than on Android.
 - [TURBO A AND B](controls.md#turbo-a-and-b): only in Game Boy and GBA games.
 
 ### Windows
 
 - **The companion:** [TYPES](types.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
-- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [SAVE GAME](controls.md#saving-your-game-from-the-menu).
+- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
@@ -236,12 +237,13 @@ In part:
 - [MY LOOK](screen.md#my-look-your-own-backgrounds-themes-and-fonts): Pictures behind the game list and the companion; no themes or fonts of your own.
 - [WEB COMPANION](companion.md#the-companion-in-a-browser): only in Game Boy and GBA and DS games.
 - [COMPANION VIEW](devices.md#single-screen-handhelds): only in Game Boy and GBA and DS games.
+- [SAVE GAME](controls.md#saving-your-game-from-the-menu): Fewer ROM hacks than on Android.
 - [TURBO A AND B](controls.md#turbo-a-and-b): only in Game Boy and GBA games.
 
 ### Mac
 
 - **The companion:** [TYPES](types.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
-- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [SAVE GAME](controls.md#saving-your-game-from-the-menu).
+- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
@@ -293,12 +295,13 @@ In part:
 - [MY LOOK](screen.md#my-look-your-own-backgrounds-themes-and-fonts): Pictures behind the game list and the companion; no themes or fonts of your own.
 - [WEB COMPANION](companion.md#the-companion-in-a-browser): only in Game Boy and GBA and DS games.
 - [COMPANION VIEW](devices.md#single-screen-handhelds): only in Game Boy and GBA and DS games.
+- [SAVE GAME](controls.md#saving-your-game-from-the-menu): Fewer ROM hacks than on Android.
 - [TURBO A AND B](controls.md#turbo-a-and-b): only in Game Boy and GBA games.
 
 ### Nintendo Switch
 
 - **The companion:** [TYPES](types.md), [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
-- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm), [SAVE GAME](controls.md#saving-your-game-from-the-menu).
+- **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music), [FF SOUNDS](fast-forward.md#music-while-fast-forwarding-ff-music).
@@ -338,13 +341,13 @@ In part:
 - [BUILT-IN CHEATS](cheats.md#built-in-cheats): only in GBA games.
 - [CUSTOMIZE](screen.md#customize-the-look-step-by-step): From the game list, without a preview or HOME.
 - [MY LOOK](screen.md#my-look-your-own-backgrounds-themes-and-fonts): Pictures behind the game list and the companion; no themes or fonts of your own.
+- [SAVE GAME](controls.md#saving-your-game-from-the-menu): Fewer ROM hacks than on Android.
 - [TURBO A AND B](controls.md#turbo-a-and-b): only in Game Boy and GBA games.
 
 ### Nintendo 3DS
 
 - **The companion:** [DEX: ALL MY GAMES](dex.md#all-your-games), [TYPES](types.md), [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [BATTLE FOCUS](battle.md#battle-focus).
-- **Getting around:** [SAVE GAME](controls.md#saving-your-game-from-the-menu).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game).
@@ -372,12 +375,12 @@ In part:
 - [GAME CLOCK](controls.md#game-clock): Gold, Silver and Crystal only.
 - [SETS AS TEXT AND CHECK](save-trade.md#sets-as-text): CHECK only: there's no clipboard here to copy to or paste from.
 - [GAME KITS](game-kits.md): only in GBA games.
+- [SAVE GAME](controls.md#saving-your-game-from-the-menu): Fewer ROM hacks than on Android.
 
 ### PS Vita
 
 - **The companion:** [DEX: ALL MY GAMES](dex.md#all-your-games), [TYPES](types.md), [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [BATTLE FOCUS](battle.md#battle-focus).
-- **Getting around:** [SAVE GAME](controls.md#saving-your-game-from-the-menu).
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [LOOK AROUND](screen.md#zoom-and-looking-around), [WINGS](hud.md#wings), [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game).
@@ -404,3 +407,4 @@ In part:
 - [GAME CLOCK](controls.md#game-clock): Gold, Silver and Crystal only.
 - [SETS AS TEXT AND CHECK](save-trade.md#sets-as-text): CHECK only: there's no clipboard here to copy to or paste from.
 - [GAME KITS](game-kits.md): only in GBA games.
+- [SAVE GAME](controls.md#saving-your-game-from-the-menu): Fewer ROM hacks than on Android.

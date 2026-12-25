@@ -53,6 +53,7 @@ import com.pokedaisy.app.companion.data.Gen2Art
 import com.pokedaisy.app.companion.data.NdsArt
 import com.pokedaisy.app.companion.data.RomArt
 import com.pokedaisy.app.companion.data.RomIdentityReader
+import com.pokedaisy.app.companion.data.readBytes
 import com.pokedaisy.app.companion.i18n.L10n
 import com.pokedaisy.app.companion.ui.CompanionScreen
 import com.pokedaisy.app.companion.ui.theme.AppTheme
@@ -927,6 +928,20 @@ object PokeDaisyHost {
                     com.pokedaisy.app.companion.data.ItemUseOutcome(com.pokedaisy.app.companion.data.ItemUseResult.NOT_NOW)))
             }
         }
+        // SAVE GAME: the save file backed up before the first one since the game opened, then its bytes for the trainer check.
+        val gameSaveFile = savePath.toPath()
+        var gameSaveBackedUp = false
+        val gameSave = if (nds) null else p.bindGameSave(readSupport, { code }, PkApiCore::read, PkApiCore::rom,
+            object : com.pokedaisy.app.companion.GameSaveAction.Host {
+                override fun backUp(done: (ByteArray?) -> Unit) = platform.darwin.dispatch_async(
+                    platform.darwin.dispatch_get_global_queue(platform.darwin.DISPATCH_QUEUE_PRIORITY_DEFAULT.toLong(), 0u)) {
+                    if (!gameSaveBackedUp) gameSaveBackedUp = runCatching { StateFiles.backupBattery(gameSaveFile) != null }.getOrDefault(false)
+                    done(if (!gameSaveBackedUp) null else runCatching { gameSaveFile.readBytes() }.getOrNull())
+                }
+                override fun press(keys: Int) = g.setPress(keys)
+                override fun handedOver() { if (screen?.state?.side?.windowOpen == true) screen?.state?.hide() }
+                override fun deliver(result: () -> Unit) = onMain { result(); if (companionLive()) sample() }
+            })
         val verifiedTms = com.pokedaisy.app.companion.FieldTmSupport(PkApiCore::read)
         val sharedItems = com.pokedaisy.app.companion.FieldItemUse(
             support = readSupport, session = currentSession,
@@ -1068,6 +1083,9 @@ object PokeDaisyHost {
                 if (dsFields.canTradeEvo()) dsFields.tradeEvolveTargets(done) else quickHatchUse.tradeEvolveTargets(done)
             override fun tradeEvolve(slot: Int, personality: Long, done: (com.pokedaisy.app.companion.data.TradeEvoResult) -> Unit) =
                 if (dsFields.canTradeEvo()) dsFields.tradeEvolve(slot, personality, done) else quickHatchUse.tradeEvolve(slot, personality, done)
+            override fun canSaveGame() = companionLive() && gameSave?.available() == true
+            override fun saveGame(done: (com.pokedaisy.app.companion.data.GameSaveResult) -> Unit) =
+                gameSave?.save(done) ?: done(com.pokedaisy.app.companion.data.GameSaveResult.FAILED)
             override fun canPc() = dsFields.canPc() || sharedPc.available()
             override fun openPc(done: (com.pokedaisy.app.companion.data.ItemUseOutcome) -> Unit) =
                 if (dsFields.canPc()) dsFields.openPc(done) else sharedPc.open(done)

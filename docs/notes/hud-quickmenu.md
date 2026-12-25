@@ -75,11 +75,15 @@ HUD brings it back (standing still doesn't), whole for 4 s at least. Steps are t
 field (`N3dsSession.headed`), as not every one's place is read. Taps come from the hosts (`dispatchTouchEvent`, iOS `hudFadeTaps`), which must leave out the touch controls'
 buttons: the D-pad would wake it at each step. WINGS in its bars never fades, nor does the HUD with a panel open. The C hosts' HUD hasn't got it.
 
-**SAVE GAME** (`QuickAction.SAVE_GAME`, 2026-12-25; GameSave.kt, `GameSaveAction`): the game's own save, retail GBA and Game Boy games, Android only so far
-(`ItemUse.canSaveGame`, false on the other hosts). GBA: the `SaveGame` special through Pc.kt's script; it's 93 in gSpecials, 96 on Western Emerald, and its code is
-checked. The app presses A (5 frames of 8: single-frame presses were missed on Emerald) **only while the script holds the field**: one press past the unlock
-talks to whoever stands in front, which saved a second time in Ruby. The lock is read as RAM, never by calling the game, as the flash write is under way then.
-**Ruby / Sapphire's "different game file" question starts on YES**, so the save file's trainer ID is checked before anything starts; no save at all is refused too.
-Japanese carts are out because the save editor can't read whose save it is. Game Boy: SaveGameData called from the overworld loop, silent, so the app says it saved;
-Gen 1's address is searched in bank 0x1C. The save file is backed up once per game session, not each time, or saving often would push the older backups out.
-A state save, load or rewind cancels it (`cancelFieldActions`) and lets go of A.
+**SAVE GAME** (`QuickAction.SAVE_GAME`, 2026-12-25; GameSave.kt + `GameSaveAction`, and `linux/game_save.c` for the C hosts: keep the two in step): the game's own save.
+GBA: the `SaveGame` special through Pc.kt's script. It's 33 past the PC's special in gSpecials in the originals and most hacks, 20 to 40 in the rest, so it's found by its
+code's shape and must be there exactly once. The app presses A (5 frames of 8: single-frame presses were missed on Emerald) **only while the script holds the field**: one press
+past the unlock talks to whoever stands in front, which saved a second time in Ruby. The lock is read as RAM, never by calling the game, as the flash write is under way then.
+**Ruby / Sapphire's "different game file" question starts on YES**, so whose save it is gets checked before anything starts (`gen3SaveIsOf`, `same_trainer`); no save at all is
+refused too. Traps in that check: hacks have their own signatures (Unbound, GS Chronicles, SoulGold 1.2.1), 14 to 28 sections, a top bit in the section number (Platinum
+Emerald), two copies of one count (Journey) and a packed SaveBlock2 (Monomyth); and a cart can hold another player's leftovers past the two slots that pass for a whole save (a
+Ruby one did), so the two slots of 14 are read first. The Safari Zone is its flag (from pokedexFlag), as a hack's maps aren't the originals'.
+Game Boy: SaveGameData called from the overworld loop, silent, so the app says it saved. Gen 1's is searched in bank 0x1C, wPlayerID is wCurMap - 5, its copy in the save A605
+plus what the hack added before it (Yellow Legacy). Gen 2's addresses are per game; Crystal Legacy has two saves in the bank, and only the second marks the game as saved.
+Each hack was tried headless on a copy of a save, then rebooted. The C hosts have it only where their config knows the PC. The save file is backed up once per game session, not
+each time, or saving often would push the older backups out. A state save, load or rewind cancels it (`cancelFieldActions`) and lets go of A.

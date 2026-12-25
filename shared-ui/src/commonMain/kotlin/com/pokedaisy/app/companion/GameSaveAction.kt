@@ -16,7 +16,6 @@ class GameSaveAction(
     private val gameCode: () -> String?,
     private val config: () -> NativeConfig?,
     private val gameBoy: () -> GbField?,
-    private val game: () -> GameKind?,
     private val read: (Long, Int) -> ByteArray,
     private val rom: (Long, Int) -> ByteArray?,
     private val inBattle: () -> Boolean,
@@ -45,12 +44,10 @@ class GameSaveAction(
     }
 
     private fun gameBoyField(): GbField? {
-        if (!game().savesFromApp) return null
         val field = gameBoy() ?: return null
-        val box = field.pcBox ?: return null
+        val save = field.gameSave ?: return null
         gb?.let { (of, ok) -> if (of === field) return field.takeIf { ok } }
-        val ok = runCatching { box.codeMatches(rom) && (box as? Gen1BoxCalls)?.let { it.saveGameData(rom) != null } != false }
-            .getOrDefault(false)
+        val ok = runCatching { save.matches(rom) }.getOrDefault(false)
         gb = field to ok
         return field.takeIf { ok }
     }

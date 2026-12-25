@@ -820,7 +820,7 @@ In a DS game the DS has every face and shoulder button, so L2 opens the companio
 game starts on one screen. Where the DS core is melonDS (Windows, x86_64 Linux, or a handheld set to `MELONDS`):
 [EXPAND](screen.md#expand-more-of-the-map) fills a wide window with the map past the screen's edges, as it does on
 Android, and the companion opens over the running game: a tap of L2 opens it and closes it, and holding L2 for a
-moment opens the quick menu (PC, FLY, the keep-away spray, WILD ENCOUNTERS, SAVE STATE, LOAD STATE, FF and the companion),
+moment opens the quick menu (PC, FLY, the keep-away spray, WILD ENCOUNTERS, SAVE GAME, SAVE STATE, LOAD STATE, FF and the companion),
 each through the game's
 own menus. The companion keeps the game running, sound and all,
 and reads the save live: `PARTY`, `BOXES` (with `WITHDRAW`, the full party's swap and `DEPOSIT`), the `POKéDEX`, the region map in the cartridge's own art, the bag, the guide, and its

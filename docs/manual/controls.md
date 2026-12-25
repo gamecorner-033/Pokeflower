@@ -183,13 +183,13 @@ You can open it with the `QUICK MENU` touch button, even with `HOTKEYS` off. Wit
 
 `SAVE GAME` asks first (`YES` / `NO`), then has the game save itself. On the Game Boy Advance you see the game's own save window go by, and PokeDaisy presses A through it for you, so leave the buttons alone until it closes. On the Game Boy it saves without a window and a note tells you it's done.
 
-It's on Android, in the original Ruby, Sapphire, Emerald, FireRed and LeafGreen (not the Japanese ones), and in the original Red, Blue, Yellow, Gold, Silver and Crystal in the languages where you can move Pokémon to and from the [PC](boxes.md) in the companion. ROM hacks, DS and 3DS games don't have it.
+It's in the original Ruby, Sapphire, Emerald, FireRed, LeafGreen, Red, Blue, Yellow, Gold, Silver and Crystal (not the Japanese ones), and in many ROM hacks. [What works where](what-works.md) lists them. Computers, the 3DS, the Switch and the Vita have it in fewer hacks than Android and the iPhone. DS and 3DS games don't have it. If your game can't do it, the quick menu doesn't show `SAVE GAME`.
 
 - You have to be standing free on the map: not in a battle, a menu or a conversation, and not somewhere the game itself won't let you save.
 - Your first save of a new game is made in the game. If the save file belongs to another player, `SAVE GAME` won't touch it.
 - Your save file is backed up before the first `SAVE GAME` each time you open the game. If it can't be backed up, nothing is saved.
 
-You can put `SAVE GAME` on [HOME](companion.md) too, under SHORTCUTS.
+On Android and the iPhone you can put `SAVE GAME` on [HOME](companion.md) too, under SHORTCUTS.
 
 ## Touch controls
 

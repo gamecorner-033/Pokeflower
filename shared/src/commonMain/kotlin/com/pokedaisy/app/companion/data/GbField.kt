@@ -157,10 +157,13 @@ sealed class GbField {
         return if (!pcFree(g)) BoxChangeResult.NOT_NOW else box.changeBox(g, to)
     }
 
-    /** SAVE GAME on [pcBox] where the bag's PC could open and [savesHere]. */
+    /** SAVE GAME's own code (GameSave.kt); null = not mapped. */
+    open val gameSave: GbGameSave? get() = null
+
+    /** SAVE GAME ([gameSave]) where the bag's PC could open and [savesHere]. */
     fun saveGame(g: GameCalls): GameSaveResult {
-        val box = pcBox ?: return GameSaveResult.FAILED
-        return if (!pcFree(g)) GameSaveResult.NOT_NOW else if (!savesHere(g)) GameSaveResult.NOT_HERE else box.saveGame(g)
+        val save = gameSave ?: return GameSaveResult.FAILED
+        return if (!pcFree(g)) GameSaveResult.NOT_NOW else if (!savesHere(g)) GameSaveResult.NOT_HERE else save.save(g)
     }
 
     /** Whether the game's own START menu has SAVE on this map. */
@@ -326,6 +329,10 @@ sealed class GbField {
         }
 
         override val pcBox: GbBoxMoves? get() = boxCalls
+        // The Japanese cart (6-byte names) saves its own way.
+        override val gameSave: GbGameSave? by lazy {
+            if (nameLength == NAME_LENGTH) Gen1GameSave(loopAfterWait, bankswitch, partyCount, playerId = curMap - 5) else null
+        }
         override val bagUse: GbBagUse? get() = itemCalls
         /** The PC's items: wNumBoxItems is wNumBagItems + 0x21D in every retail cart (the carts with [itemCalls]). */
         override val pcItems: GbPcItems? by lazy { itemCalls?.let { Gen1PcItems(it, it.numBagItems + 0x21D) } }
@@ -513,6 +520,7 @@ sealed class GbField {
         private val CUR_PARTY_MON: Long? = wramx(1, 0xD109),
         /** wStepCount, which CountStep raises a step at a time ([hatchSoon]); null = QUICK HATCH isn't mapped here. */
         private val STEP_COUNT: Long? = null,
+        override val gameSave: GbGameSave? = boxCalls?.gameSave,
     ) : GbField() {
         private val BATTLE_MODE = cfg.battleMode
         private val PARTY_COUNT = cfg.partyCount          // then wPartySpecies
@@ -897,6 +905,9 @@ sealed class GbField {
             0x25 * 0x4000L + (0x68D9 - 0x4000) to "215dd47ea7c835c837c9",           // CheckWildEncounterCooldown
             0x24 * 0x4000L + (0x5D18 - 0x4000) to "010e030f",                         // Flypoints: NEW BARK, CHERRYGROVE
         ),
+        STATUS_FLAGS2 = wramx(1, 0xD858),
+        LINK_MODE = 0xC2DCL,
+        gameSave = GAME_SAVE_CRYSTAL_LEGACY,
         CUR_PARTY_MON = null,
     )
 
@@ -920,6 +931,7 @@ sealed class GbField {
         LINK_MODE = 0xC2DCL,
         CUR_PARTY_MON = wramx(1, 0xD114),
         STEP_COUNT = wramx(1, 0xDC7E),
+        gameSave = GAME_SAVE_AMBROSIA,
     )
 }
 

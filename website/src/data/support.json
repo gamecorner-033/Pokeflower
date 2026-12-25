@@ -16860,19 +16860,91 @@
     "gba"
    ],
    "manual": "controls.md#saving-your-game-from-the-menu",
-   "others": "no",
+   "others": "varies",
    "games": [
     "Ruby",
     "Sapphire",
     "Emerald",
     "FireRed",
-    "LeafGreen"
-   ],
-   "some": [
+    "LeafGreen",
+    "FireRed / Emerald, randomized",
     "Red / Blue",
     "Yellow",
     "Gold / Silver",
-    "Crystal"
+    "Crystal",
+    "Unbound",
+    "Radical Red",
+    "Odyssey",
+    "Heart and Soul",
+    "Gaia",
+    "Amethyst",
+    "Orange Islands",
+    "Ultra Violet",
+    "FireRed Rocket Edition",
+    "Ash Gray",
+    "Let's Go Pikachu / Eevee",
+    "Light Platinum",
+    "Elysium (Part A)",
+    "Sword and Shield Ultimate Plus",
+    "GS Chronicles",
+    "SoulGold",
+    "Glazed",
+    "Emerald Kaizo",
+    "Emerald Legacy",
+    "Modern Emerald",
+    "Platinum Emerald",
+    "Epsilon Emerald",
+    "Emerald Imperium",
+    "Emerald Seaglass",
+    "Lazarus",
+    "Dreamstone Mysteries",
+    "R.O.W.E.",
+    "Monomyth",
+    "Journey",
+    "Super Emerald",
+    "PureRed / PureBlue / PureGreen",
+    "Yellow Legacy",
+    "Red Gen II Graphics",
+    "Brown",
+    "Crystal Legacy",
+    "Ambrosia"
+   ],
+   "some": [
+    "Generation 3 Evolved",
+    "Quetzal",
+    "Super Mariomon"
+   ],
+   "without": [
+    "Heart and Soul Legends",
+    "Celia's Stupid Romhack",
+    "Clover",
+    "Crystal Advance Redux",
+    "Rhythm",
+    "Oops All Eevees!",
+    "Super Dark Worship",
+    "Azoth",
+    "FireRed & LeafGreen+",
+    "Pisces",
+    "Ceruleum",
+    "RecordKeepers",
+    "Too Many Types 2",
+    "Moemon Quetzal",
+    "Elite Redux",
+    "Team Rocket Dragonsden",
+    "Wishes of Tomorrow",
+    "Crestfall",
+    "Petalburg Dynasty",
+    "Mercury",
+    "Homestead",
+    "RougeRogue",
+    "Emerald Rogue",
+    "Yellow Gen II Graphics",
+    "Shin Pokémon Red",
+    "Shin Pokémon Blue",
+    "Green (Translated)",
+    "Crystal Clear",
+    "Prism",
+    "Polished Crystal"
    ],
    "on": {
     "android": {
@@ -16887,66 +16959,96 @@
     },
     "ios": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-pc": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      }
     },
     "linux-handheld": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      }
     },
     "windows": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      }
     },
     "mac": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      }
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      }
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
      }
     }
    }

@@ -60,10 +60,6 @@ class Gen1BoxCalls(
         const val FROM_BOX = 1
         /** The save and its sound take about a second: the loop comes by again only then. */
         const val SAVE_SETTLE_TRIES = 160
-        const val BANK_SIZE = 0x4000
-        /** wPlayerID past wPartyCount, and its copy in the save: the same in every Western cart. */
-        const val PLAYER_ID = 0x1F6L
-        const val SAVED_PLAYER_ID = 0xA605
     }
 
     private val partyMons get() = partyCount + 8
@@ -133,32 +129,6 @@ class Gen1BoxCalls(
         // here no PC closes after it, so the map's own text goes back by hand (else talking to anyone prints garbage).
         g.write(curMapTextPtr, text)
         return if (u8(g, layout.curBox) == (to or GEN1_BOX_CHANGED)) BoxChangeResult.CHANGED else BoxChangeResult.FAILED
-    }
-
-    /**
-     * SaveGameData (bank 0x1C): `ld a, 2; ld [wSaveFileStatus], a; call SaveMainData; call SaveCurrentBoxData; jp
-     * SavePartyAndDexData`, the only code of that shape in its bank. Found in the cart, as each language has it elsewhere;
-     * null if it isn't there exactly once.
-     */
-    fun saveGameData(rom: (Long, Int) -> ByteArray?): Int? {
-        val bank = rom(SAVE_BANK * BANK_SIZE.toLong(), BANK_SIZE) ?: return null
-        fun op(o: Int, v: Int) = (bank[o].toInt() and 0xFF) == v
-        val found = (0..bank.size - 14).filter { o ->
-            op(o, 0x3E) && op(o + 1, 2) && op(o + 2, 0xEA) && op(o + 5, 0xCD) && op(o + 8, 0xCD) && op(o + 11, 0xC3)
-        }
-        return found.singleOrNull()?.let { 0x4000 + it }
-    }
-
-    /**
-     * SAVE GAME: [saveGameData], what the START menu's SAVE runs once its questions are answered. Refused with no save or
-     * another player's on the cart: wPlayerID against its copy in the save (sMainData).
-     */
-    override fun saveGame(g: GameCalls): GameSaveResult {
-        val fn = saveGameData(g::rom) ?: return GameSaveResult.FAILED
-        fun mine() = g.read(partyCount + PLAYER_ID, 2).contentEquals(g.read(cartRam(1, SAVED_PLAYER_ID), 2))
-        if (!mine()) return GameSaveResult.OTHER_SAVE
-        if (!g.gbCallAt(at, bankswitch, 0, SAVE_BANK, fn)) return GameSaveResult.NOT_NOW
-        return if (settle(g, SAVE_SETTLE_TRIES) && mine()) GameSaveResult.SAVED else GameSaveResult.FAILED
     }
 
     /** WITHDRAW: the current box's slot [slot] ([key]) into the party. */
@@ -380,9 +350,6 @@ interface GbBoxMoves {
     fun swap(g: GameCalls, slot: Int, boxKey: Long, partySlot: Int, partyKey: Long): BoxSwapResult
     fun changeBox(g: GameCalls, to: Int): BoxChangeResult
 
-    /** SAVE GAME (GameSave.kt): the game's own save, on the free field ([GbField.saveGame]). */
-    fun saveGame(g: GameCalls): GameSaveResult = GameSaveResult.FAILED
-
     /** A Pokémon from one box to another ([Gen2BoxCalls.moveBetweenBoxes]): its own code in the cart. Gen 1's PC has no such move. */
     fun moveMatches(rom: (Long, Int) -> ByteArray?): Boolean = false
     fun moveBetweenBoxes(g: GameCalls, from: Int, slot: Int, key: Long, to: Int): BoxMoveResult = BoxMoveResult.FAILED
@@ -396,7 +363,6 @@ class Gen2BoxMoves(private val calls: Gen2BoxCalls, private val cfg: Gen2Config)
     override fun swap(g: GameCalls, slot: Int, boxKey: Long, partySlot: Int, partyKey: Long) =
         calls.swap(g, cfg, slot, boxKey, partySlot, partyKey)
     override fun changeBox(g: GameCalls, to: Int) = calls.changeBox(g, to)
-    override fun saveGame(g: GameCalls) = calls.saveGame(g)
     override fun moveMatches(rom: (Long, Int) -> ByteArray?) = calls.moveMatches(rom)
     override fun moveBetweenBoxes(g: GameCalls, from: Int, slot: Int, key: Long, to: Int) =
         calls.moveBetweenBoxes(g, cfg, from, slot, key, to)

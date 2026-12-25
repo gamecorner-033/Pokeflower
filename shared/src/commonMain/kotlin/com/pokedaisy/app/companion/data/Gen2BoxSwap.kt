@@ -54,6 +54,9 @@ class Gen2BoxCalls(
 ) {
     fun codeMatches(rom: (Long, Int) -> ByteArray?): Boolean = signatures.all { matches(rom, it) }
 
+    /** SAVE GAME: this cart's own SaveGameData, which CHANGE BOX runs too. */
+    val gameSave = Gen2GameSave(at, saveGame, playerId, savedPlayerId, saveCheck, signatures)
+
     /** The party menu's SWITCH ([swapParty]) is where [switchSignature] says. */
     fun switchMatches(rom: (Long, Int) -> ByteArray?): Boolean = switchSignature?.let { matches(rom, it) } == true
 
@@ -150,17 +153,6 @@ class Gen2BoxCalls(
         }
         if (!settle(g, SAVE_SETTLE_TRIES)) return BoxChangeResult.FAILED
         return if (u8(g, curBox) == to) BoxChangeResult.CHANGED else BoxChangeResult.FAILED
-    }
-
-    /**
-     * SAVE GAME: SaveGameData, what the START menu's SAVE runs once its questions are answered. Refused, like [changeBox],
-     * with no save or another player's on the cart.
-     */
-    fun saveGame(g: GameCalls): GameSaveResult {
-        fun mine() = u8(g, saveCheck) == SAVE_CHECK_VALUE && g.read(playerId, 2).contentEquals(g.read(savedPlayerId, 2))
-        if (!mine()) return GameSaveResult.OTHER_SAVE
-        if (!g.gbCallAt(at, FARCALL, SAVE_BANK, 0, saveGame)) return GameSaveResult.NOT_NOW
-        return if (settle(g, SAVE_SETTLE_TRIES) && mine()) GameSaveResult.SAVED else GameSaveResult.FAILED
     }
 
     /**

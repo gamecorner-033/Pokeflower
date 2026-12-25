@@ -173,7 +173,7 @@ class GameRuntime(
                      rom: (Long, Int) -> ByteArray?, host: GameSaveAction.Host): GameSaveAction {
         gameSaveOwner.value?.let { return it }
         val owner = GameSaveAction(session, { if (closed.value) null else support() }, code, { activeNativeConfig }, { gameBoyFields?.field },
-            { telemetry.snapshot.value.game }, read, rom, { telemetry.snapshot.value.inBattle }, host)
+            read, rom, { telemetry.snapshot.value.inBattle }, host)
         return if (gameSaveOwner.compareAndSet(null, owner)) owner else gameSaveOwner.value!!
     }
 

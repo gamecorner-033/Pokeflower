@@ -45,7 +45,7 @@ class GameSaveActionTest {
     private var backUps = 0
     private var handedOver = 0
     private val config = NATIVE_FIRERED_REV1
-    private val action = GameSaveAction(session, { fields }, { "BPRE" }, { config }, { null }, { GameKind.FIRERED }, calls::read, { _, _ -> null },
+    private val action = GameSaveAction(session, { fields }, { "BPRE" }, { config }, { null }, calls::read, { _, _ -> null },
         { battle }, object : GameSaveAction.Host {
             override fun backUp(done: (ByteArray?) -> Unit) { backUps++; done(file) }
             override fun press(keys: Int) { this@GameSaveActionTest.keys = keys }
@@ -127,10 +127,35 @@ class GameSaveActionTest {
         assertEquals(listOf(GameSaveResult.FAILED), results); assertEquals(0, keys)
     }
 
-    @Test fun hacksAndJapaneseCartsHaveNone() {
-        romGameCode = KAIZO_TEXT
-        assertFalse(action.available())
-        romGameCode = "BPRE"
+    @Test fun theSafariZoneIsKnownByItsFlagToo() {
+        val card = config.trainerCard!!
+        put(BLOCK1 + card.flagsOff + 0x800 / 8, 1)
+        action.save(results::add); frames(5)
+        assertEquals(listOf(GameSaveResult.NOT_HERE), results); assertEquals(0, started)
+    }
+
+    /** Unbound and others sign their sections with a word of their own; the newer whole slot is whose save it is. */
+    @Test fun theSaveIsReadWhateverItsSignature() {
+        val mine = ByteArray(4) { TRAINER[it].toByte() }
+        val own = saveFile(TRAINER, signature = 0x01121999)
+        assertTrue(gen3SaveIsOf(own, mine))
+        val other = saveFile(intArrayOf(1, 2, 3, 4), count = 2)
+        fun both(second: ByteArray) = own.copyOf().also { second.copyInto(it, 14 * 0x1000, 0, 14 * 0x1000) }
+        assertFalse(gen3SaveIsOf(both(other), mine))
+        // The newer slot broken (a section missing, a checksum off): the game loads the other one.
+        assertTrue(gen3SaveIsOf(both(other.copyOf().also { it[5 * 0x1000 + 0xFF4] = 6 }), mine))
+        assertTrue(gen3SaveIsOf(both(other.copyOf().also { it[0xFF6] = (it[0xFF6] + 1).toByte() }), mine))
+        // Another player's leftovers past the slots, whole only together with what the second slot has of them.
+        val leftovers = own.copyOf().also { other.copyInto(it, 16 * 0x1000, 0, 14 * 0x1000) }
+        assertTrue(gen3SaveIsOf(leftovers, mine))
+        // A hack whose slots are longer: its save starts wherever, its section numbers may have the top bit.
+        val moved = ByteArray(0x20000).also { own.copyInto(it, 10 * 0x1000, 0, 14 * 0x1000) }
+        for (s in 10 until 24) moved[s * 0x1000 + 0xFF5] = 0x80.toByte()
+        assertTrue(gen3SaveIsOf(moved, mine))
+        assertFalse(gen3SaveIsOf(moved, byteArrayOf(1, 2, 3, 4)))
+    }
+
+    @Test fun aSaveThatIsntTheOriginalOneAndJapaneseCartsHaveNone() {
         assertNull(gen3GameSave("BPRJ", fields.fns, calls::read))
         halves(SAVE_FN, 0xB510)
         assertNull(gen3GameSave("BPRE", fields.fns, calls::read))
@@ -151,11 +176,11 @@ class GameSaveActionTest {
         val TRAINER = intArrayOf(0x39, 0x30, 0x01, 0xD4)
 
         /** An all-zero save of the trainer [id], as the game lays one out. */
-        fun saveFile(id: IntArray): ByteArray = ByteArray(0x20000).also { b ->
+        fun saveFile(id: IntArray, signature: Int = 0x08012025, count: Int = 1): ByteArray = ByteArray(0x20000).also { b ->
             fun half(o: Int, v: Int) { b[o] = v.toByte(); b[o + 1] = (v shr 8).toByte() }
             for (s in 0 until 14) {
                 val at = s * 0x1000
-                half(at + 0xFF4, s); half(at + 0xFF8, 0x2025); half(at + 0xFFA, 0x0801); half(at + 0xFFC, 1)
+                half(at + 0xFF4, s); half(at + 0xFF8, signature and 0xFFFF); half(at + 0xFFA, signature shr 16); half(at + 0xFFC, count)
             }
             id.forEachIndexed { i, v -> b[0xA + i] = v.toByte() }
             // Two words hold the id: one's top half, the other's bottom half.

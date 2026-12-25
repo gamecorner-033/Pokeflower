@@ -2862,15 +2862,16 @@ says = "The game's own save, from the quick menu or HOME."
 systems = ["gb", "gba"]
 manual = "controls.md#saving-your-game-from-the-menu"
 new = ["QUICK_SAVE_GAME"]
-games = ["Ruby", "Sapphire", "Emerald", "FireRed", "LeafGreen"]
-some = ["gen1", "gen2"]
-others = "no"
+games = ["Ruby", "Sapphire", "Emerald", "FireRed", "LeafGreen", "FireRed / Emerald, randomized", "gen1", "gen2", "Unbound", "Radical Red", "Odyssey", "Heart and Soul", "Gaia", "Amethyst", "Orange Islands", "Ultra Violet", "FireRed Rocket Edition", "Ash Gray", "Let's Go Pikachu / Eevee", "Light Platinum", "Elysium (Part A)", "Sword and Shield Ultimate Plus", "GS Chronicles", "SoulGold", "Glazed", "Emerald Kaizo", "Emerald Legacy", "Modern Emerald", "Platinum Emerald", "Epsilon Emerald", "Emerald Imperium", "Emerald Seaglass", "Lazarus", "Dreamstone Mysteries", "R.O.W.E.", "Monomyth", "Journey", "Super Emerald", "PureRed / PureBlue / PureGreen", "Yellow Legacy", "Red Gen II Graphics", "Brown", "Crystal Legacy", "Ambrosia"]
+some = ["Generation 3 Evolved", "Quetzal", "Super Mariomon"]
+without = ["Heart and Soul Legends", "Celia's Stupid Romhack", "Clover", "Crystal Advance Redux", "Rhythm", "Oops All Eevees!", "Super Dark Worship", "Azoth", "FireRed & LeafGreen+", "Pisces", "Ceruleum", "RecordKeepers", "Too Many Types 2", "Moemon Quetzal", "Elite Redux", "Team Rocket Dragonsden", "Wishes of Tomorrow", "Crestfall", "Petalburg Dynasty", "Mercury", "Homestead", "RougeRogue", "Emerald Rogue", "Yellow Gen II Graphics", "Shin Pokémon Red", "Shin Pokémon Blue", "Green (Translated)", "Crystal Clear", "Prism", "Polished Crystal"]
+others = "varies"
 [feature.on]
 android = "1.7.3"
-ios = "no"
-desktop = "no"
-homebrew = "no"
-vita = "no"
+ios = "1.7.3"
+desktop = { since = "1.7.3", state = "part", note = "Fewer ROM hacks than on Android." }
+homebrew = { since = "1.7.3", state = "part", note = "Fewer ROM hacks than on Android." }
+vita = { since = "1.7.3", state = "part", note = "Fewer ROM hacks than on Android." }
 
 [[feature]]
 id = "turbo"
