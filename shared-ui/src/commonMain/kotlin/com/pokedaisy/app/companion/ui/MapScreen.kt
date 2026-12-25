@@ -374,13 +374,7 @@ fun MapScreen(
                     RegionMap(
                         bitmap = bitmap,
                         style = style,
-                        head = regionMapBitmap(
-                            if (snapshot.game.isPcGame) com.pokedaisy.app.companion.data.PcTownMap.head
-                            else if (snapshot.game.isGen5) NdsArt.gen5Player(snapshot.game)
-                            else if (snapshot.game.isHgss) (if (snapshot.playerGender == 1) com.pokedaisy.app.companion.data.PokegearMap.HEAD_F else com.pokedaisy.app.companion.data.PokegearMap.HEAD_M)
-                            else if (snapshot.game.isDsGame) (if (snapshot.playerGender == 1) NdsArt.PLATINUM_HEAD_F else NdsArt.PLATINUM_HEAD_M)
-                            else style.headAsset(snapshot.playerGender, snapshot.game),
-                        ),
+                        head = regionMapBitmap(regionMapHead(snapshot, style)),
                         headTile = playerTile,
                         cursor = sel?.tiles ?: if (playerRegion == shown) model.tilesOf(playerSection) else emptyList(),
                         label = gameCase(name),
@@ -455,6 +449,15 @@ fun MapScreen(
             }
         }
     }
+}
+
+/** The player's head (or figure) on the game's region map: the MAP tab's and the minimap's. */
+internal fun regionMapHead(snapshot: SnapshotView, style: MapLabelStyle): String? = when {
+    snapshot.game.isPcGame -> com.pokedaisy.app.companion.data.PcTownMap.head
+    snapshot.game.isGen5 -> NdsArt.gen5Player(snapshot.game)
+    snapshot.game.isHgss -> if (snapshot.playerGender == 1) com.pokedaisy.app.companion.data.PokegearMap.HEAD_F else com.pokedaisy.app.companion.data.PokegearMap.HEAD_M
+    snapshot.game.isDsGame -> if (snapshot.playerGender == 1) NdsArt.PLATINUM_HEAD_F else NdsArt.PLATINUM_HEAD_M
+    else -> style.headAsset(snapshot.playerGender, snapshot.game)
 }
 
 /** Where the cursor is when it's not on the player: an image, the tiles it frames, and the label's text. */
@@ -911,7 +914,7 @@ private val BOTTOM_ROW_MAPS = setOf(GameKind.HEART_AND_SOUL, GameKind.ROWE)
 private enum class MapButtonsPlace {
     /** Over the map's top right, PLACES / region, FLY under them and ME (every map's, in RETRO / DEFAULT). */
     TOP_RIGHT,
-    /** Over the map, one row along its bottom left ([BOTTOM_ROW_MAPS]). */
+    /** Over the map's bottom left, FLY / TAKE OFF in a row over PLACES / region / ME ([BOTTOM_ROW_MAPS]). */
     BOTTOM_ROW,
     /** One row in VIEW MODERN's title bar over the map, all at the bar's text size. */
     TITLE_BAR,
@@ -919,7 +922,7 @@ private enum class MapButtonsPlace {
 
 /** PLACES / region, FLY under them and ME, top right on every map. Emerald-style maps had them bottom left, across from
  * their bottom-right label - over the west of Hoenn's land, where the player looks; the top right is open sea there too.
- * [MapButtonsPlace.BOTTOM_ROW] ([BOTTOM_ROW_MAPS]): one row along the bottom left instead, low enough to stay on the sea;
+ * [MapButtonsPlace.BOTTOM_ROW] ([BOTTOM_ROW_MAPS]): along the bottom left instead, low enough to stay on the sea;
  * [MapButtonsPlace.TITLE_BAR]: VIEW MODERN's bar above the map, off it. */
 @Composable
 private fun MapButtons(
@@ -969,17 +972,23 @@ private fun MapButtons(
         if (down) this.down = map
     }
     if (place == MapButtonsPlace.BOTTOM_ROW) Box(Modifier.fillMaxSize()) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(m.u * 4),
-            verticalAlignment = Alignment.Bottom,
+        // Along the bottom only what fits beside the place's name (bottom right): with FLY and TAKE OFF in the same row
+        // they covered it. Those are over it, and UP goes through them to the map.
+        val over = onArea != null || onFly != null || onTakeOff != null
+        Column(
+            verticalArrangement = Arrangement.spacedBy(m.u * 4),
             modifier = Modifier.align(Alignment.BottomStart).padding(m.u * 8).focusRequester(group),
         ) {
-            if (onArea != null) OptionButton(tr("AREA MAP"), m, onClick = onArea, emphasis = true, modifier = toMap(up = true))
-            if (regionLabel != null) OptionButton(regionLabel, m, onClick = onRegion, modifier = toMap(up = true))
-            OptionButton(tr("PLACES"), m, onClick = onPlaces, modifier = toMap(up = true))
-            if (onFly != null) FlyButton(onFly, toMap(up = true), badge = flyBadge)
-            if (onTakeOff != null) TakeOffButton(onTakeOff, flying, toMap(up = true))
-            if (awayFromPlayer) OptionButton(tr("ME"), m, onClick = onMe, emphasis = true, modifier = toMap(up = true))
+            if (over) Row(horizontalArrangement = Arrangement.spacedBy(m.u * 4), verticalAlignment = Alignment.Bottom) {
+                if (onArea != null) OptionButton(tr("AREA MAP"), m, onClick = onArea, emphasis = true, modifier = toMap(up = true))
+                if (onFly != null) FlyButton(onFly, toMap(up = true), badge = flyBadge)
+                if (onTakeOff != null) TakeOffButton(onTakeOff, flying, toMap(up = true))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(m.u * 4), verticalAlignment = Alignment.Bottom) {
+                if (regionLabel != null) OptionButton(regionLabel, m, onClick = onRegion, modifier = toMap(up = !over))
+                OptionButton(tr("PLACES"), m, onClick = onPlaces, modifier = toMap(up = !over))
+                if (awayFromPlayer) OptionButton(tr("ME"), m, onClick = onMe, emphasis = true, modifier = toMap(up = !over))
+            }
         }
         return
     }

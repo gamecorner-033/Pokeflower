@@ -20,7 +20,8 @@ static void spring(struct pd_wide_look* l, float tx, float ty, float dt, float t
     float k = 1 - expf(-dt / tau);
     l->x += (tx - l->x) * k;
     l->y += (ty - l->y) * k;
-    if (hypotf(l->x - tx, l->y - ty) < 0.05f) {
+    const float ox = l->x - tx, oy = l->y - ty; // (hypotf would tie the ARM Linux cores to glibc 2.35)
+    if (ox * ox + oy * oy < 0.05f * 0.05f) {
         l->x = tx;
         l->y = ty;
     }

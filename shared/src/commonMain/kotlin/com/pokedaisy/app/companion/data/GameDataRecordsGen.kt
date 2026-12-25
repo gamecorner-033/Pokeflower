@@ -4,7 +4,7 @@ package com.pokedaisy.app.companion.data
 // TOML there and run `make gamedata` (gamedata/README.md). Each one is built on first use, so
 // they can name each other and vals in any other file, whichever file is initialised first.
 
-// ---- gamedata/gen3/records/emerald.toml ----
+// ---- gamedata\gen3\records\emerald.toml ----
 
 // Emerald's own item.c: gBagPockets[ITEMS_POCKET=0/BALLS_POCKET=1/
 // TMHM_POCKET=2/BERRIES_POCKET=3/KEYITEMS_POCKET=4] - a different order.
@@ -1528,7 +1528,7 @@ val FLIGHT_MODERN_EMERALD: FlightFns by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/expansion_flash.toml ----
+// ---- gamedata\gen3\records\expansion_flash.toml ----
 
 // Pokemon Lazarus (v2.0).gba: found by scripts/find_flash_expansion.py.
 val FLASH_LAZARUS: FlashFns by lazy {
@@ -1679,7 +1679,7 @@ val FLASH_SOULGOLD_V1_2_1: FlashFns by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/fire_of_sky.toml ----
+// ---- gamedata\gen3\records\fire_of_sky.toml ----
 
 val POKEDEX_FIRE_OF_SKY_FLAGS: DexFlags by lazy {
     DexFlags(
@@ -1765,7 +1765,7 @@ val GUIDE_TABLES_FIRE_OF_SKY_TRAINER_MON: TrainerMonLayout by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/firered.toml ----
+// ---- gamedata\gen3\records\firered.toml ----
 
 // FireRed's own gBagPockets[] index order (item.c: gBagPockets[POCKET_X-1] =
 // ...). Every FireRed-engine config (rev0/rev1/Unbound/Gaia/Radical Red)
@@ -2793,7 +2793,7 @@ val FLIGHT_LEAFGREEN_REV1: FlightFns by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/firered_reignited.toml ----
+// ---- gamedata\gen3\records\firered_reignited.toml ----
 
 val FIELD_ITEMS_FIRERED_REIGNITED: FieldItemFns by lazy {
     FieldItemFns(
@@ -3026,7 +3026,7 @@ val GUIDE_TABLES_FIRERED_REIGNITED: GuideTables by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/gen3_evolved.toml ----
+// ---- gamedata\gen3\records\gen3_evolved.toml ----
 
 // Gen 3 records (Generation 3 Evolved: pokeemerald-expansion 1.16.3's FireRed build, gcc, no source): PC anywhere and FLY
 // (FieldItems.kt's FieldItemFns), named by its configs' `fieldItems` (gamedata/gen3/hacks/gen3_evolved.toml).
@@ -3329,7 +3329,7 @@ val FLY_WITHOUT_MOVE_GEN3_EVOLVED_V1_1_7: FlyWithoutMove by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/light_and_shadow.toml ----
+// ---- gamedata\gen3\records\light_and_shadow.toml ----
 
 val POKEDEX_LIGHT_AND_SHADOW_FLAGS: DexFlags by lazy {
     DexFlags(
@@ -3415,7 +3415,7 @@ val GUIDE_TABLES_LIGHT_AND_SHADOW_TRAINER_MON: TrainerMonLayout by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/missions.toml ----
+// ---- gamedata\gen3\records\missions.toml ----
 
 val MISSIONS_UNBOUND: MissionTable by lazy {
     MissionTable(
@@ -3440,7 +3440,7 @@ val MISSIONS_UNBOUND: MissionTable by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/missions_flag_quests.toml ----
+// ---- gamedata\gen3\records\missions_flag_quests.toml ----
 
 // Pokemon Odyssey (v4.1.1).gba: 38 quests.
 val MISSIONS_ODYSSEY: MissionTable by lazy {
@@ -3497,7 +3497,7 @@ val MISSIONS_RHYTHM_V1_7_1: MissionTable by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/missions_quest_menu.toml ----
+// ---- gamedata\gen3\records\missions_quest_menu.toml ----
 
 // Pokemon Lazarus (v2.0).gba: 68 quests.
 val MISSIONS_LAZARUS: MissionTable by lazy {
@@ -3583,7 +3583,7 @@ val MISSIONS_MARIOMON_V1_2_1: MissionTable by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/platinum_emerald.toml ----
+// ---- gamedata\gen3\records\platinum_emerald.toml ----
 
 val FIELD_ITEMS_PLATINUM_EMERALD: FieldItemFns by lazy {
     FieldItemFns(
@@ -3777,7 +3777,7 @@ val FLY_WITHOUT_MOVE_PLATINUM_EMERALD_V0_54_8: FlyWithoutMove by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/ported.toml ----
+// ---- gamedata\gen3\records\ported.toml ----
 
 // FLASH (Flash.kt): retail Ruby rev 1 and rev 2 (the same addresses and code), pret's pokeruby built as ruby_rev1 /
 // ruby_rev2 (byte for byte retail) and its ELF. FLASH is field move 1 here as in Emerald: the Knuckle Badge. Its party
@@ -3835,7 +3835,7 @@ val FLASH_SAPPHIRE_REV0: FlashFns by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/recharged_emerald.toml ----
+// ---- gamedata\gen3\records\recharged_emerald.toml ----
 
 // Pokemon Recharged Emerald (v2.2.5).gba: found by scripts/find_tm_flash_recharged_emerald.py.
 val TM_RECHARGED_EMERALD_V2_2_5: TmFns by lazy {
@@ -3951,7 +3951,7 @@ val FLASH_RECHARGED_EMERALD_REBALANCED_V2_2_8: FlashFns by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/ruby_sapphire.toml ----
+// ---- gamedata\gen3\records\ruby_sapphire.toml ----
 
 // TMs from the bag on Ruby / Sapphire (TmTeach.kt, 2026-11-18): pret's pokeruby symbols (rev 1 = rev 2), the bag's own way into
 // the party menu (item_use.c's SetPokemonItemUseAndFadeOut, pokemon_menu.c's sub_808B020), its fixed way back to the bag
@@ -4093,7 +4093,7 @@ val TRAINER_CARD_ROYAL_SAPPHIRE: TrainerCardSave by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/super_emerald.toml ----
+// ---- gamedata\gen3\records\super_emerald.toml ----
 
 val FIELD_ITEMS_SUPER_EMERALD: FieldItemFns by lazy {
     FieldItemFns(
@@ -4190,7 +4190,7 @@ val FLY_WITHOUT_MOVE_SUPER_EMERALD: FlyWithoutMove by lazy {
     )
 }
 
-// ---- gamedata/gen3/records/wild_indigo.toml ----
+// ---- gamedata\gen3\records\wild_indigo.toml ----
 
 val POKEDEX_WILD_INDIGO_FLAGS: DexFlags by lazy {
     DexFlags(

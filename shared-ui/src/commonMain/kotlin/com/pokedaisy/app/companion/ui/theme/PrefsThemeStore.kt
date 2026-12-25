@@ -23,4 +23,5 @@ class PrefsThemeStore(prefs: Prefs) : ThemeStore {
     override var menuBarSize by prefs::menuBarSize
     override var appView by prefs::appView
     override var darkMode by prefs::darkMode
+    override var highContrast by prefs::highContrast
 }

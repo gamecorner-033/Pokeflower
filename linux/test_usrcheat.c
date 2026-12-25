@@ -69,8 +69,8 @@ static char names[8][160], codes[8][256];
 static int got;
 static bool keep(void *ctx, const char *name, const char *code) {
   (void)ctx;
-  snprintf(names[got], sizeof names[got], "%s", name);
-  snprintf(codes[got], sizeof codes[got], "%s", code);
+  snprintf(names[got], sizeof names[got], "%.159s", name);
+  snprintf(codes[got], sizeof codes[got], "%.255s", code);
   got++;
   return true;
 }

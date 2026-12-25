@@ -61,10 +61,12 @@ fun quickHatchCounterOff(kind: GameKind?, gameCode: String, hack: Boolean, inPla
 
 /** Hacks edited in place whose daycare is retail's, each hatched headless: Royal Sapphire v1.7 (retail Sapphire rev 1's
  * code and save, 2026-12-06); the second Light Platinum+ build (retail Ruby rev 0's daycare code byte for byte, 2026-12-16:
- * its own save's Egg, one step in Yellow Town gave "Huh?" and the hatch scene, IS_EGG 0 after it); Phoenix Red v2.0 (FireRed
- * rev 0's daycare code and SaveBlock1, 2026-12-20: an Egg given by giveegg, one step on Route 1 gave "Huh?", the scene and the
- * nickname question, IS_EGG 0 after it). */
-private val QUICK_HATCH_HACKS: List<NativeConfig> by lazy { listOf(NATIVE_ROYAL_SAPPHIRE, NATIVE_LIGHT_PLATINUM_B, NATIVE_PHOENIX_RED) }
+ * its own save's Egg, one step in Yellow Town gave "Huh?" and the hatch scene, IS_EGG 0 after it); Light Platinum without
+ * the "+" patch (2026-12-22: the same); Phoenix Red v2.0 (FireRed rev 0's daycare code and SaveBlock1, 2026-12-20: an Egg given
+ * by giveegg, one step on Route 1 gave "Huh?", the scene and the nickname question, IS_EGG 0 after it). */
+private val QUICK_HATCH_HACKS: List<NativeConfig> by lazy {
+    listOf(NATIVE_ROYAL_SAPPHIRE, NATIVE_LIGHT_PLATINUM_B, NATIVE_LIGHT_PLATINUM_ORIGINAL, NATIVE_PHOENIX_RED)
+}
 
 /** [quickHatchCounterOff] for the running ROM ([gameCode] its header's code, null before one is loaded). */
 fun runningQuickHatchCounterOff(kind: GameKind?, gameCode: String?): Int? {

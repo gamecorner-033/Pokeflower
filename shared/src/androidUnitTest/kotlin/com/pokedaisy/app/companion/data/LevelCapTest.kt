@@ -47,6 +47,7 @@ class LevelCapTest {
             "Pokemon Radical Red (v4.1).gba" to false,
             "Pokemon Unbound (v2.1.1.1).gba" to false,
             "Pokemon Unbound (v2.1.1.1) (Spanish v1.25).gba" to false,
+            "Pokemon Unbound (v2.1.1.1) (German v2.1.3).gba" to false,
             "Pokemon Unbound (v2.1.1.1) (ZA Megas v1.2).gba" to false,
             "Pokemon Amethyst (v1.4.1).gba" to false,
             "Pokemon Amethyst (v1.4.3).gba" to false,

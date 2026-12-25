@@ -122,8 +122,8 @@ private fun MoveListRow(
     val small = rememberGbaTextMetrics(0.75f)
     val u = m.u
     // VIEW MODERN's light button takes the menus' letters.
-    val text = if (modernButtons) OptionColors.label else AppColors.text
-    val muted = if (modernButtons) OptionColors.muted else AppColors.muted
+    val text = if (modernButtons) OptionColors.label else cardText
+    val muted = if (modernButtons) OptionColors.muted else cardMuted
     val shadow = if (modernButtons) Color.Transparent else MoveTextShadow
     val enabled = mv != null && mv.pp > 0 && (battleInput != null || onPick != null) && !busy
     PlatinumButton(
@@ -202,9 +202,9 @@ private fun TurnOrderRow(foe: MonView, order: TurnOrder?, threat: String?, h: Dp
         ).padding(start = u * 6, end = u * 4 + edge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GbaText(foe.shownName, if (gen5) Color.White else if (modernButtons) OptionColors.label else AppColors.text, shadow, small, Modifier.weight(1f), maxLines = 1)
+        GbaText(foe.shownName, if (gen5) Color.White else if (modernButtons) OptionColors.label else cardText, shadow, small, Modifier.weight(1f), maxLines = 1)
         threat?.let {
-            GbaText(tr("HITS YOU {0}", it), if (gen5) Gen5Threat else MoveThreat, shadow, small,
+            GbaText(tr("HITS YOU {0}", it), if (gen5) Gen5Threat else if (OptionColors.contrast) OptionColors.value else MoveThreat, shadow, small,
                 Modifier.padding(end = u * 3), maxLines = 1)
         }
         order?.let { val (words, color) = turnOrderTag(it); ListPill(words, color, small) }
@@ -225,7 +225,8 @@ internal const val TURN_ORDER_ROW = 0.55f
 private fun ListPill(text: String, color: Color, m: GbaTextMetrics) {
     // The games' tag look (GameTag): notched corners, the #424242 shadow.
     Box(Modifier.background(color, if (modernView) androidx.compose.foundation.shape.RoundedCornerShape(m.u * 3) else NotchedShape(m.u)).padding(horizontal = m.u * if (modernView) 4 else 2)) {
-        GbaText(text, Color.White, TAG_SHADOW, m)
+        val plain = OptionColors.contrast
+        GbaText(text, if (plain) com.pokedaisy.app.companion.ui.theme.HighContrast.inkOn(color) else com.pokedaisy.app.companion.TextShadows.ink(Color.White, color), if (plain) Color.Transparent else TAG_SHADOW, m)
     }
 }
 

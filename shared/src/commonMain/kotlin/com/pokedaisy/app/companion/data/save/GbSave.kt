@@ -37,7 +37,9 @@ class GbBoxMon(
     val listed: Int,
     val mail: ByteArray? = null,
 ) : SaveMon {
-    private val gen1 get() = game.gen == 1
+    /** The record's own generation: one from Red kept in the Vault is read with the cart it goes to. */
+    val gen: Int get() = if (struct.size == GbLayout.GEN1.partyMon) 1 else 2
+    private val gen1 get() = gen == 1
     private val movesAt get() = if (gen1) 8 else 2
     private val otAt get() = if (gen1) 12 else 6
     private val expAt get() = if (gen1) 14 else 8
@@ -146,7 +148,22 @@ class GbBoxMon(
         if (heal) struct[if (gen1) 4 else 32] = 0
     }
 
+    /** Everything of it in one row, as the Vault keeps it: the party record, the trainer's name, the nickname, the list's byte. No letter. */
+    fun encode(): ByteArray = struct + ot + nick + listed.toByte()
+
+    /** The same Pokémon as [o], whatever it did since: its trainer's ID and DVs, and one evolution line. There's no better mark in these games. */
+    fun isSameAs(national: Int, tid: Int, dvs: Int): Boolean =
+        !isEmpty && otTid == tid && be16(struct, dvsAt) == dvs && game.sameLine(national, species)
+
     companion object {
+        /** An [encode]d one, of either generation. */
+        fun read(record: ByteArray, game: GbGameData): GbBoxMon {
+            val size = record.size - 2 * GbLayout.NAME - 1
+            require(size == GbLayout.GEN1.partyMon || size == GbLayout.CRYSTAL.partyMon) { "not a Game Boy record" }
+            fun part(from: Int, length: Int) = record.copyOfRange(from, from + length)
+            return GbBoxMon(game, part(0, size), part(size, GbLayout.NAME), part(size + GbLayout.NAME, GbLayout.NAME), u8(record, record.size - 1))
+        }
+
         fun empty(game: GbGameData) = GbBoxMon(game, ByteArray(game.layout.partyMon), ByteArray(GbLayout.NAME), ByteArray(GbLayout.NAME), 0)
     }
 }
@@ -531,6 +548,8 @@ class GbSaveEditor(val file: GbSaveFile, val game: GbGameData) : MonSaveEditor, 
             is MonRef.Pc -> writeBox(at.at.box, boxList(at.at.box).also { b -> val m = intoPc(mon); if (at.at.slot < b.size) b[at.at.slot] = m else b += m })
         }
     }
+
+    internal fun returnToBag(item: Int): Boolean = addOne(item)
 
     internal fun takeOut(at: MonRef) {
         when (at) {

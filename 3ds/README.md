@@ -346,6 +346,10 @@ real memory (17 MB of them in the release build, 13.4 in the bigger dev one), re
   mixer, WILD ENCOUNTERS' switch, REUSABLE TMS, a hack's self-test), each search a step over 4 KB at a time, while a thread reads
   the next pieces from the card (`pager_ahead`). Unbound on an Old 3DS: 68 s before, 15 s now, under 2 s from the second start on (what
   was found is kept, `rom-art/<sha1>.*`). A new search of the whole ROM at a start goes in that pass, never one of its own.
+  The one exception is a cart's own heroes and box, kept the first time it's played (`host/pd_makeover.c`'s `keep_own`, inside
+  the start log's `helpers`): it needs to know the game first, and never runs on a ROM read on demand. Its searches were 24 s of a
+  New 3DS's first start of Emerald (2026-12-24) until `pd_romart_find_all` got the art search's filter; what a ROM turns out not
+  to have goes in its `looks` fact, or Japanese Emerald looked for its box at every start.
   `test/rom_scan_test.c` (in `make test-old3ds`) holds the searches' shortcuts to the plain way.
 - armGBA and mGBA read a GBA game whole, so there they only fit one up to the pool's size (16 MB games in the release build); the app says so and names the fix.
 

@@ -95,6 +95,16 @@ void pk_nds_wide_gpu_want(bool threeD);
 /** EXPAND's margins draw another area's untextured ground in the field's colour (HeartGold / SoulSilver, Platinum). */
 void pk_nds_wide_ground_fill(bool on);
 
+/** The picture EXPAND widens is the DS's lower screen (a game played there: pk_nds_plays_lower), the frames given to
+ * pk_nds_wide_frame that one's. */
+void pk_nds_wide_main_lower(bool on);
+
+/** Where the game keeps the picture it scrolls behind its 3D (Pokemon Conquest's map: PkNdsFieldGame.mapPicture), so the
+ * margins show it on past the screen; 0: none. */
+void pk_nds_wide_map_picture(uint32_t addr);
+/** That picture was on screen the last composed frame: the map, not a page of the game's over all of it. */
+bool pk_nds_wide_map_shown();
+
 // DS 60 FPS (pk_nds_smooth.cpp): its in-between scene's margins. Between _begin and _end the polygons submitted (the
 // scene replayed into its second GPU3D, with this file's submit hook) go into lists of their own; _end sorts them (the
 // flush's attributes, as the swap sorts) and says whether they're whole (GPU mode's list can't take every scene). While

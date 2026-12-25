@@ -2,6 +2,9 @@
 // folder, the game it's for found among the library's by the size and CRC32 the patch names, the patched game written
 // beside them under the patch's name and picked on the GAMES page. All of it a slice a frame, through the host's
 // read_rom and small buffers (pd_bps_stream): a 32 MB hack fits an Old 3DS, which can't hold it in memory twice.
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L // strdup, under -std=c11 with glibc
+#endif
 #include "pd_library_internal.h"
 
 #include "pd_bps.h"
@@ -100,12 +103,12 @@ static long base_read(void* ctx, long offset, void* buf, long len) {
 static void apply_start(struct pd_library* l) {
     const struct pd_library_game* base = &l->games[l->patchBase];
     char patch[600], dir[600], out[600];
-    snprintf(patchFile, sizeof patchFile, "%s", l->patchOut);
+    snprintf(patchFile, sizeof patchFile, "%.95s", l->patchOut);
     patch_path(l, patchFile, patch, sizeof patch);
     snprintf(dir, sizeof dir, "%s", l->host->patchDir);
     pd_bps_out_name(base->file, patchFile, dir, out, sizeof out);
     const char* slash = strrchr(out, '/');
-    snprintf(l->patchOut, sizeof l->patchOut, "%s", slash ? slash + 1 : out);
+    snprintf(l->patchOut, sizeof l->patchOut, "%.111s", slash ? slash + 1 : out);
     l->patchStream = malloc(sizeof *l->patchStream);
     char err[96];
     if (!l->patchStream || !pd_bps_stream_open(l->patchStream, patch, base_read, l, out, err, sizeof err)) {

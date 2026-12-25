@@ -89,6 +89,26 @@ class BattleInputControllerTest {
         assertFalse(c.isBusy)
     }
 
+    /** LAST BALL's throw starts only on the action menu (the THROW BALL hotkey can come at any time), and once. */
+    @Test fun aThrowStartsOnlyOnTheActionMenuAndOnce() {
+        val thrower = BattleInputController(input, game, log = {}, writer = { _, _ -> true }, caller = { _, _, _, _, _ -> 0L })
+        val fns = com.pokedaisy.app.companion.data.BattleBall.Fns(1, 2, 3, 4, 5, 6)
+        for (state in listOf(BATTLE_INPUT_BUSY, BATTLE_INPUT_PARTY_OPEN)) {
+            thrower.onState(0, state)
+            thrower.throwBall(fns, 4, 7)
+            assertFalse(thrower.isBusy, "state $state")
+        }
+        thrower.onState(0, BATTLE_INPUT_ACTION_SELECT)
+        thrower.throwBall(fns, 4, 7)
+        assertTrue(thrower.isBusy)
+        // BAG picked (walked to: no cursor addresses here); the throw still watches for the bag, 180 frames.
+        var frames = 0
+        while (thrower.isBusy && frames < 170) { thrower.tick(); frames++ }
+        assertFalse(thrower.isBusy)
+        thrower.throwBall(fns, 4, 7)
+        assertFalse(thrower.isBusy, "a second press must not pick BAG again")
+    }
+
     /** A Ninjask and the Shedinja left behind as it evolved share a personality (Emerald, Discord 2026-12-22: a tap on one
      * sent in the other). The one tapped is told by its record, also once the menu has put the party in battle order. */
     @Test fun ofTwoWithOnePersonalityTheTappedOneIsSentIn() {

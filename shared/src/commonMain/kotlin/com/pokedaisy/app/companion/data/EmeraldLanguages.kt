@@ -90,7 +90,15 @@ private val UNBOUND_ES by lazy {
         englishMapSecs = { mapSecDataUnbound }, englishMoves = { moveDataUnbound })
 }
 
-// Its other v1.25 build, with Legends Z-A's Mega Evolutions: the same names, its added forms and Mega Stones too
+// Pokémon Unbound v2.1.1.1's German translation (gen_unbound_fr_tables.py, v2.1.3; v2.0.0 reads as it): the same, moves to 922.
+const val UNBOUND_DE_TEXT = "UNBOUND_DE"
+private val UNBOUND_DE by lazy {
+    GameText({ speciesNamesUnboundDe }, { moveNamesUnboundDe }, { itemNamesUnboundDe },
+        natureNamesUnboundDe, { mapSecNamesUnboundDe }, { IntArray(0) },
+        englishMapSecs = { mapSecDataUnbound }, englishMoves = { moveDataUnbound })
+}
+
+// The Spanish one's other v1.25 build, with Legends Z-A's Mega Evolutions: the same names, its added forms and Mega Stones too
 // (gen_unbound_fr_tables.py; species and gItems moved), the forms' types in [speciesTypesUnboundEsZa].
 const val UNBOUND_ES_ZA_TEXT = "UNBOUND_ES_ZA"
 private val UNBOUND_ES_ZA by lazy {
@@ -162,6 +170,7 @@ fun gameText(code: String): GameText? = when (code) {
     UNBOUND_FR_TEXT -> UNBOUND_FR
     UNBOUND_IT_TEXT -> UNBOUND_IT
     UNBOUND_ES_TEXT -> UNBOUND_ES
+    UNBOUND_DE_TEXT -> UNBOUND_DE
     UNBOUND_ES_ZA_TEXT -> UNBOUND_ES_ZA
     KAIZO_TEXT -> EMERALD_KAIZO
     RIVERTEAL_TEXT -> RIVERTEAL

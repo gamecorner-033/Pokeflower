@@ -678,6 +678,15 @@ object DexDetails {
         return index(g)?.let { it[species].orEmpty() }
     }
 
+    /** Every species met in the wild, by species id ([CatchIndex]); null = no tables. */
+    fun allCatchSpots(g: GuideTables): Map<Int, List<CatchSpot>>? = if (hasCatchSpots(g)) index(g) else null
+
+    /** [allCatchSpots] of a guide world. */
+    fun allWorldSpots(world: GuideWorld, game: GameKind?): Map<Int, List<CatchSpot>> = synchronized(lock) {
+        worldCatchSpots(world, game, 0)
+        worldSpots.orEmpty()
+    }
+
     // A guide world's spots (a DS game: no GuideTables, its wild sets are the world's own), built once per world and game.
     private var worldSpotsFor: Pair<GuideWorld, GameKind?>? = null
     private var worldSpots: Map<Int, List<CatchSpot>>? = null

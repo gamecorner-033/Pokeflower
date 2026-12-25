@@ -32,6 +32,7 @@ class PrefsCompanionSettings(
     override val quickMenuStyle get() = prefs.quickMenuStyle
     override fun setQuickMenuStyle(style: QuickMenuStyle) { prefs.quickMenuStyle = style }
     override val quickMenuLabels get() = prefs.quickMenuLabels
+    override val quickMenuRoom get() = prefs.quickMenuRoom(prefs.quickMenuLabels)
     override fun setQuickMenuLabels(on: Boolean) { prefs.quickMenuLabels = on }
     override val showHints get() = prefs.showHints
     override fun setShowHints(on: Boolean) { prefs.showHints = on }
@@ -136,6 +137,8 @@ class PrefsCompanionSettings(
     override fun setEasyFishing(on: Boolean) { prefs.easyFishing = on; changed(Change.FIELD_OPTIONS) }
     override val mirageIsland get() = prefs.mirageIsland
     override fun setMirageIsland(on: Boolean) { prefs.mirageIsland = on; changed(Change.FIELD_OPTIONS) }
+    override val skipNicknames get() = prefs.skipNicknames
+    override fun setSkipNicknames(on: Boolean) { prefs.skipNicknames = on; changed(Change.FIELD_OPTIONS) }
     override val runningShoes get() = prefs.runningShoes
     override fun setRunningShoes(on: Boolean) { prefs.runningShoes = on; changed(Change.FIELD_OPTIONS) }
     override val instantText get() = prefs.instantText
@@ -192,6 +195,8 @@ class PrefsCompanionSettings(
     override fun setDarkMode(v: Int) { prefs.darkMode = v }
     override val companionTabs get() = prefs.companionTabs
     override fun setCompanionTabs(tabs: List<String>) { prefs.companionTabs = tabs }
+    override val standardTypeChart get() = prefs.standardTypeChart
+    override fun setStandardTypeChart(chart: com.pokedaisy.app.companion.data.StandardChart) { prefs.standardTypeChart = chart }
     override val homeCards get() = prefs.homeCards
     override fun setHomeCards(cards: List<String>) { prefs.homeCards = cards }
     override val homeShortcuts get() = prefs.homeShortcuts

@@ -794,7 +794,9 @@ class BattleInputController(
             // If the choosing battler changed out from under a pending move (a double battle's partner came up), drop it
             // rather than fire into the other Pokémon's menu. Not on a busy poll: between FIGHT and the move grid the game
             // is busy, and that poll's battler is 0 whoever is choosing (the second Pokémon's move was dropped there).
-            if (state != BATTLE_INPUT_BUSY && activeBattler != pendingBattler) {
+            // Battlers 1 and 3 are the foe's.
+            val foes = activeBattler % 2 == 1
+            if (state != BATTLE_INPUT_BUSY && (activeBattler != pendingBattler || foes)) {
                 log("dropping pendingMoveIndex=$pending, activeBattler=$activeBattler != $pendingBattler")
                 pendingMoveIndex = null
                 return
@@ -845,6 +847,8 @@ class BattleInputController(
     fun throwBall(fns: com.pokedaisy.app.companion.data.BattleBall.Fns, itemId: Int, removeBagItem: Long) {
         if (caller == null || ballWriter == null) return
         synchronized(lock) {
+            // A key can press it at any time: not with a throw on its way, nor off the menu BAG is on.
+            if (throwFns != null || lastKnownState != BATTLE_INPUT_ACTION_SELECT) return
             pendingMoveIndex = null
             pickCellLocked(1, move = false)
             throwFns = fns
@@ -1490,12 +1494,13 @@ private fun builtInSwitchAddrs(
     // retail's byte for byte and the same addresses hold (checked headless on its own save: POKéMON, DOWN, A, SHIFT
     // sent slot 1 in). It isn't `retailRom`, so it is named here. Light Platinum+ the same way over retail Ruby rev 0
     // (checked headless on retail Ruby rev 1's save booted in it: POKéMON, DOWN, A, SHIFT sent slot 1 in), and its second
-    // build (on a new game of its own: the same).
+    // build and the game without the "+" patch (each on a save of its own kind: the same).
     game == com.pokedaisy.app.companion.data.GameKind.EMERALD && romCode != null &&
         (telemetry.retailRom() ||
             com.pokedaisy.app.companion.data.activeNativeConfig === com.pokedaisy.app.companion.data.NATIVE_ROYAL_SAPPHIRE ||
             com.pokedaisy.app.companion.data.activeNativeConfig === com.pokedaisy.app.companion.data.NATIVE_LIGHT_PLATINUM ||
-            com.pokedaisy.app.companion.data.activeNativeConfig === com.pokedaisy.app.companion.data.NATIVE_LIGHT_PLATINUM_B) &&
+            com.pokedaisy.app.companion.data.activeNativeConfig === com.pokedaisy.app.companion.data.NATIVE_LIGHT_PLATINUM_B ||
+            com.pokedaisy.app.companion.data.activeNativeConfig === com.pokedaisy.app.companion.data.NATIVE_LIGHT_PLATINUM_ORIGINAL) &&
         (romCode.startsWith("AXV") || romCode.startsWith("AXP")) && romCode[3] != 'J' ->
         com.pokedaisy.app.companion.data.activeNativeConfig?.playerParty?.let { party ->
             BattleInputController.SwitchAddrs(party = party, cursorSpriteCallback = if (romCode[3] == 'E') 0x08001211L else 0x08001345L,

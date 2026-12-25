@@ -59,22 +59,22 @@ static const struct pd_gbs_layout CRYSTAL = {
 };
 
 // The Western retail carts the core has names for (GbCart; the other European ones are the app's).
-static const struct cart_id { const char* sha1; const struct pd_gbs_layout* l; char language; bool yellow; } CARTS[] = {
-    { "ea9bcae617fdf159b045185467ae58b2e4a48b9a", &GEN1, 'E', false },       // Red
-    { "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2", &GEN1, 'E', false },       // Blue
-    { "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1", &GEN1, 'E', true },        // Yellow
-    { "42f3714eec6eca25200d42461ff08d57c98f6d1d", &GEN1, 'D', true },
-    { "0aceec0ef7aa2ca5aa831554598d91f61a925591", &GEN1, 'F', true },
-    { "05bb8e99f24d498613930949730afa8024e77d08", &GEN1, 'I', true },
-    { "1dc242039218fba50928d1afb66b70565b6b9daf", &GEN1, 'S', true },
-    { "d8b8a3600a465308c9953dfa04f0081c05bdcb94", &GOLD_SILVER, 'E', false }, // Gold
-    { "49b163f7e57702bc939d642a18f591de55d92dae", &GOLD_SILVER, 'E', false }, // Silver
-    { "9254195d461ea942eaaa08cc4b83de3cf82aea0d", &GOLD_SILVER, 'D', false },
-    { "8ecc58d621faaedf2a934bd2583d527220df7bb9", &GOLD_SILVER, 'D', false },
-    { "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133", &CRYSTAL, 'E', false },     // Crystal, its two revisions and Australia
-    { "f2f52230b536214ef7c9924f483392993e226cfb", &CRYSTAL, 'E', false },
-    { "a0fc810f1d4e124434f7be2c989ab5b5892ddf36", &CRYSTAL, 'E', false },
-    { "accb584293ba056152f1fd908439b019017ff2fe", &CRYSTAL, 'D', false },
+static const struct cart_id { const char *sha1, *code; const struct pd_gbs_layout* l; char language; bool yellow; } CARTS[] = {
+    { "ea9bcae617fdf159b045185467ae58b2e4a48b9a", "APAE", &GEN1, 'E', false },       // Red
+    { "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2", "APEE", &GEN1, 'E', false },       // Blue
+    { "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1", "APSE", &GEN1, 'E', true },        // Yellow
+    { "42f3714eec6eca25200d42461ff08d57c98f6d1d", "APSD", &GEN1, 'D', true },
+    { "0aceec0ef7aa2ca5aa831554598d91f61a925591", "APSF", &GEN1, 'F', true },
+    { "05bb8e99f24d498613930949730afa8024e77d08", "APSI", &GEN1, 'I', true },
+    { "1dc242039218fba50928d1afb66b70565b6b9daf", "APSS", &GEN1, 'S', true },
+    { "d8b8a3600a465308c9953dfa04f0081c05bdcb94", "AAUE", &GOLD_SILVER, 'E', false }, // Gold
+    { "49b163f7e57702bc939d642a18f591de55d92dae", "AAXE", &GOLD_SILVER, 'E', false }, // Silver
+    { "9254195d461ea942eaaa08cc4b83de3cf82aea0d", "AAUD", &GOLD_SILVER, 'D', false },
+    { "8ecc58d621faaedf2a934bd2583d527220df7bb9", "AAXD", &GOLD_SILVER, 'D', false },
+    { "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133", "BYTE", &CRYSTAL, 'E', false },     // Crystal, its two revisions and Australia
+    { "f2f52230b536214ef7c9924f483392993e226cfb", "BYTE", &CRYSTAL, 'E', false },
+    { "a0fc810f1d4e124434f7be2c989ab5b5892ddf36", "BYTE", &CRYSTAL, 'E', false },
+    { "accb584293ba056152f1fd908439b019017ff2fe", "BYTD", &CRYSTAL, 'D', false },
 };
 static const struct cart_id* cart_of(const char* sha1) {
     for (size_t i = 0; sha1 && i < sizeof CARTS / sizeof *CARTS; i++)
@@ -235,6 +235,7 @@ bool pd_gbs_cart_read(struct pd_gbs_cart* c, const char* sha1, const uint8_t* ro
     c->l = id->l;
     c->gen = id->l->gen;
     c->language = id->language;
+    memcpy(c->code, id->code, sizeof c->code);
     c->yellow = id->yellow;
     if (!pd_game_gb_named(&c->names, sha1)) return false;
     const bool gen1 = c->gen == 1;
@@ -1116,6 +1117,17 @@ int pd_gbs_holdable(const struct pd_gbs* s, uint16_t* out, int max) {
     }
     return n;
 }
+bool pd_gbs_return_item(struct pd_gbs* s, int item) {
+    int items[65], counts[65], p = pocket_of(s->cart, item), i = 0;
+    int n = p < 0 ? 0 : pd_gbs_stacks(s, (enum pd_gbs_pocket) p, items, counts, 64);
+    while (i < n && !(items[i] == item && counts[i] < MAX_STACK)) i++;
+    if (p < 0 || (i == n && n >= pd_gbs_slots(s, (enum pd_gbs_pocket) p))) return false;
+    if (i < n) counts[i]++;
+    else items[n] = item, counts[n++] = 1;
+    write_pocket(s, (enum pd_gbs_pocket) p, items, counts, n);
+    return true;
+}
+
 const char* pd_gbs_set_item(struct pd_gbs* s, int at, int item) {
     EDIT(m)
     const struct pd_gbs_cart* c = s->cart;
@@ -1142,18 +1154,10 @@ const char* pd_gbs_set_item(struct pd_gbs* s, int at, int item) {
                 break;
             }
     }
-    if (now) {
-        int p = pocket_of(c, now), i = 0;
-        n = p < 0 ? 0 : pd_gbs_stacks(s, (enum pd_gbs_pocket) p, items, counts, 64);
-        while (i < n && !(items[i] == now && counts[i] < MAX_STACK)) i++;
-        if (p < 0 || (i == n && n >= pd_gbs_slots(s, (enum pd_gbs_pocket) p))) {
-            memcpy(s->d, before, PD_GBS_SIZE);
-            free(before);
-            return "The bag has no room for it";
-        }
-        if (i < n) counts[i]++;
-        else items[n] = now, counts[n++] = 1;
-        write_pocket(s, (enum pd_gbs_pocket) p, items, counts, n);
+    if (now && !pd_gbs_return_item(s, now)) {
+        memcpy(s->d, before, PD_GBS_SIZE);
+        free(before);
+        return "The bag has no room for it";
     }
     free(before);
     m.rec[1] = (uint8_t) item;
@@ -1312,16 +1316,21 @@ static void to_gen2(const struct pd_gbs_cart* to, const struct pd_gbm* m, struct
     out->listed = r[0];
 }
 
+// [m], of generation [gen], in [c]'s own record, as a trade hands it over.
+static void received(int gen, const struct pd_gbm* m, const struct pd_gbs_cart* c, struct pd_gbm* here) {
+    *here = *m;
+    if (gen != c->gen) {
+        here->hasMail = false;
+        if (c->gen == 1) to_gen1(c, m, here); else to_gen2(c, m, here);
+    } else if (c->gen == 2 && !pd_gbm_egg(c, m)) here->rec[27] = 70;
+}
+
 // [m] as it lands in [to]: in that game's own record, registered in its Pokédex, then evolved if it trade-evolves.
 static void arrive(const struct pd_gbs_cart* from, const struct pd_gbm* m, struct pd_gbs* to, bool evolve, struct pd_gbm* here) {
     const struct pd_gbs_cart* c = to->cart;
     bool used;
     int into = evolve ? evolves(c, from, m, &used) : 0;
-    *here = *m;
-    if (from->gen != c->gen) {
-        here->hasMail = false;
-        if (c->gen == 1) to_gen1(c, m, here); else to_gen2(c, m, here);
-    } else if (c->gen == 2 && !pd_gbm_egg(c, m)) here->rec[27] = 70;
+    received(from->gen, m, c, here);
     register_caught(to, here);
     if (!into) return;
     // EvolvePokemon: its new species' name unless it was nicknamed, the item it needed used up, a move its new form learns at
@@ -1418,4 +1427,90 @@ const char* pd_gbs_trade_back(struct pd_gbs_side* home, int at, struct pd_gbs_si
     }
     free(was);
     return why;
+}
+
+// --- one Pokémon on its own, outside any save (the app's GbBoxMon.encode) ---
+
+int pd_gbm_encode(const struct pd_gbs_cart* c, const struct pd_gbm* m, uint8_t* out) {
+    const int n = party_size(c);
+    memcpy(out, m->rec, (size_t) n);
+    memcpy(out + n, m->ot, PD_GBS_NAME);
+    memcpy(out + n + PD_GBS_NAME, m->nick, PD_GBS_NAME);
+    out[n + 2 * PD_GBS_NAME] = m->listed;
+    return n + 2 * PD_GBS_NAME + 1;
+}
+
+int pd_gbm_decode(const uint8_t* record, int len, struct pd_gbm* m) {
+    const int n = len - 2 * PD_GBS_NAME - 1;
+    if (n != 44 && n != 48) return 0;
+    memset(m, 0, sizeof *m);
+    memcpy(m->rec, record, (size_t) n);
+    memcpy(m->ot, record + n, PD_GBS_NAME);
+    memcpy(m->nick, record + n + PD_GBS_NAME, PD_GBS_NAME);
+    m->listed = record[n + 2 * PD_GBS_NAME];
+    return n == 44 ? 1 : 2;
+}
+
+int pd_gbm_national(int gen, const struct pd_gbm* m) { return gen == 1 ? dex_of(m->rec[0]) : m->rec[0]; }
+int pd_gbm_dv_word(int gen, const struct pd_gbm* m) { return be16(m->rec + (gen == 1 ? O1.dvs : O2.dvs)); }
+int pd_gbm_trainer(int gen, const struct pd_gbm* m) { return be16(m->rec + (gen == 1 ? O1.ot : O2.ot)); }
+
+static bool grows_into(const struct pd_gbs_cart* c, int from, int to, int deep) {
+    if (from == to) return true;
+    for (int i = 0; deep < 4 && i < c->evoCount; i++)
+        if (c->evos[i].species == from && grows_into(c, c->evos[i].into, to, deep + 1)) return true;
+    return false;
+}
+bool pd_gbs_same_line(const struct pd_gbs_cart* c, int a, int b) { return grows_into(c, a, b, 0) || grows_into(c, b, a, 0); }
+
+bool pd_gbs_links(const struct pd_gbs* s) { return event(s, s->cart->gen == 1 ? 0x25 : 0x1F); }
+bool pd_gbs_time_capsule(const struct pd_gbs* s) { return s->cart->gen == 2 && !event(s, 0x712) && !(s->d[s->cart->l->dailyFlags] & 8); }
+
+const char* pd_gbs_leaving_blocker(const struct pd_gbs_side* from, int at, char* buf, size_t len) {
+    struct pd_gbm m;
+    if (!pd_gbs_mon(from->s, at, &m)) return "There's no Pokémon there";
+    if (pd_gbm_bad(from->s->cart, &m)) return "A glitch Pokémon can't be traded";
+    if (walking(from->s, &m)) return PIKACHU_STAYS;
+    if (pd_gbs_is_mail(from->s->cart, pd_gbm_item(from->s->cart, &m))) return "Mail and Enigma Berries stay with their save: take it off in the game first";
+    if (PD_AT_IS_PARTY(at) && !alive_except(from->s, PD_AT_PARTY_INDEX(at)))
+        return pd_trf(buf, len, "That's {0}'s last Pokémon able to battle: it stays in the party", from->label, NULL, NULL, NULL);
+    return NULL;
+}
+void pd_gbs_take_out(struct pd_gbs* s, int at) { take_out(s, at); }
+
+const char* pd_gbs_arriving(int gen, bool links, bool capsule, const char* label, const struct pd_gbs_side* to, struct pd_gbm* m, char* buf, size_t len) {
+    const struct pd_gbs_cart* c = to->s->cart;
+    for (int i = 0; i < 2; i++) {
+        if (i ? pd_gbs_links(to->s) : links) continue;
+        return pd_trf(buf, len, (i ? c->gen : gen) == 1 ? "{0} can't trade yet: get the Pokédex first" : "{0} can't trade yet: bring Prof. Elm the egg first",
+                      i ? to->label : label, NULL, NULL, NULL);
+    }
+    if (gen != c->gen && !(gen == 2 ? capsule : pd_gbs_time_capsule(to->s)))
+        return pd_trf(buf, len, "{0}'s Time Capsule isn't open: meet Bill in Ecruteak City, then come back the next day", gen == 2 ? label : to->label, NULL, NULL, NULL);
+    if (gen == 2 && c->gen == 1) {
+        // This cart has no names for what it doesn't know.
+        struct pd_game later;
+        pd_game_gb_named(&later, "f4cd194bdee0d04ca4eac29e09b8e4e9d818c133"); // Crystal
+        char name[32];
+        if (m->listed == EGG) return "Eggs can't go through the Time Capsule";
+        if (m->rec[0] > 151) return pd_trf(buf, len, "{0} doesn't have {1}", to->label, pd_species_name(&later, m->rec[0], name, sizeof name), NULL, NULL);
+        for (int i = 0; i < 4; i++)
+            if (m->rec[O2.moves + i] > 165)
+                return pd_trf(buf, len, "{0} doesn't have the move {1}", to->label, pd_move_name(&later, m->rec[O2.moves + i], name, sizeof name), NULL, NULL);
+    }
+    struct pd_gbm was = *m;
+    received(gen, &was, c, m);
+    return NULL;
+}
+
+const char* pd_gbs_receive_blocker(const struct pd_gbs* s, const struct pd_gbm* m) {
+    struct pd_gbm in = *m;
+    return pd_gbm_bad(s->cart, m) ? "That Pokémon can't be read" : into_pc(s, &in);
+}
+
+int pd_gbs_receive(struct pd_gbs* s, int box, const struct pd_gbm* m, bool caught) {
+    const int slot = box < 0 || box >= pd_gbs_boxes(s) ? PD_GBS_BOX_SLOTS : pd_gbs_box_count(s, box);
+    if (slot >= PD_GBS_BOX_SLOTS || put_at(s, PD_AT_BOX(box, slot), m, true)) return PD_AT_NONE;
+    if (caught) register_caught(s, m);
+    return PD_AT_BOX(box, slot);
 }

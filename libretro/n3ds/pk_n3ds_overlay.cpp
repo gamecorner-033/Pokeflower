@@ -21,6 +21,7 @@ extern "C" {
 #include "pd_tr.h"
 #include "pd_ui.h"
 #include "pd_ui_internal.h"
+#include "pd_look_lend.h"
 #include "quick_menu.h"
 }
 #include "../../linux/n3ds/external.h"
@@ -78,6 +79,7 @@ bool sheetOn = false;
 // The companion's window (PD_ENV_SET_COMPANION), or the whole canvas where the host can't show one.
 std::vector<uint32_t> compPixels, compInner;
 int compW = 0, compH = 0;
+bool lookLent = false; // the host lends its MODERN drawing (pd_look_lend.h)
 pd_companion compReply {};
 bool compTouchWas = false, compDimHeld = false;
 
@@ -515,9 +517,14 @@ void on_scene()
 }
 
 // The pace: SCENE SPEEDS with FF off, SMART's wait with it on (N3dsSpeed).
-int sceneSent = -2;
+int sceneSent = -2, chipSent = -1;
 void update_pace()
 {
+    const int chip = shell.settings.speedChip ? 1 : 0; // SPEED ON SCREEN: the host draws it
+    if (shell.hasSpeedChip && chip != chipSent) {
+        chipSent = chip;
+        env(PD_ENV_SET_SPEED_CHIP, &chipSent);
+    }
     const pd_battle_state state = battle_state();
     const bool inBattle = reader->scene == N3dsScene::Battle;
     const bool menu = reader->scene == N3dsScene::Menu || reader->scene == N3dsScene::Screen ||
@@ -957,14 +964,16 @@ void draw_sheet()
     sheetOn = true;
 }
 
-void draw_companion(int w, int h, bool padded)
+// [fine]: pixels a unit (the host's MODERN drawing on for this picture: pd_look_lend.h).
+void draw_companion(int w, int h, bool padded, int fine = 1)
 {
-    const int pad = padded ? PD_COMPANION_PAD : 0, iw = w - 2 * pad, ih = h - 2 * pad;
-    compPixels.assign(size_t(w) * h, 0xFF000000u);
-    compInner.assign(size_t(iw) * ih, 0xFF000000u);
+    const int pad = padded ? PD_COMPANION_PAD : 0, iw = w - 2 * pad, ih = h - 2 * pad, f2 = fine * fine;
+    compPixels.assign(size_t(w) * h * f2, 0xFF000000u);
+    compInner.assign(size_t(iw) * ih * f2, 0xFF000000u);
     pd_canvas outer, inner;
-    pd_canvas_init(&outer, w, h, compPixels.data());
-    pd_canvas_init(&inner, iw, ih, compInner.data());
+    pd_canvas_init_scaled(&outer, w, h, compPixels.data(), fine);
+    pd_canvas_init_scaled(&inner, iw, ih, compInner.data(), fine);
+    if (fine > 1) pd_modern_suspend(false);
     if (padded) {
         shell.backdropFrame = &outer;
         shell.backdropX = shell.backdropY = pad;
@@ -973,6 +982,10 @@ void draw_companion(int w, int h, bool padded)
     shell.backdropFrame = nullptr;
     pd_canvas_copy(&outer, pad, pad, &inner, 0, 0, iw, ih);
     if (padded) pd_window_edge(&outer, pd_cur->title, pd_cur->titleCount, 4);
+    if (fine > 1) {
+        pd_modern_suspend(true);
+        pd_look_apply(nullptr, nullptr);
+    }
     for (uint32_t& p : compPixels) p |= 0xFF000000u;
 }
 
@@ -1176,6 +1189,7 @@ void n3ds_overlay_load(const char* cartPath, const char* saveDir, N3dsOverlayHos
     shell.hasCompanionView = false;
     shell.hasDsResolution = host.vulkan;
     shell.hasShinyAlert = known && reader->reads_foe();
+    shell.hasSpeedChip = env(PD_ENV_SET_SPEED_CHIP, nullptr);
     shell.hasSceneSpeeds = known && env(PD_ENV_SET_SCENE_SPEED, nullptr);
     shell.folder = "pokedaisy-3ds";
     shell.dsResolution = 1; // 2x until the player picks: a small cost, and a window is never 400 pixels wide
@@ -1200,6 +1214,7 @@ void n3ds_overlay_load(const char* cartPath, const char* saveDir, N3dsOverlayHos
 
 void n3ds_overlay_close()
 {
+    pd_look_lend_end(&lookLent);
     if (shell.hunt_available()) shell.hunt_save();
     companionShown = quickShown = false;
     floatingByHand = floatingAuto = false;
@@ -1220,6 +1235,7 @@ void n3ds_overlay_close()
     keysWas = keysTaken = 0;
     lastTick = lastSample = lastDraw = 0;
     sceneSent = -2;
+    chipSent = -1;
     ffOn = false;
     bossState.clear();
     bossArmed = bossLost = bossWasBattle = false;
@@ -1349,6 +1365,7 @@ N3dsGameInput n3ds_overlay_input(const N3dsInput& in)
 void n3ds_overlay_frame()
 {
     now = now_ms();
+    pd_look_backdrop_use(env, &shell.settings); // MY LOOK's COMPANION BACKGROUND, while one is picked
     if (shell.settings.showPerf) perf_tick();
     if (known) {
         if (now - lastTick >= 100) {
@@ -1407,10 +1424,13 @@ void n3ds_overlay_frame()
     if (hostCompanion) {
         pd_companion msg {};
         if (compWindow() && compW > 0) {
-            draw_companion(compW, compH, true);
+            const bool lentWas = lookLent;
+            const int fine = pd_look_lend_fine(pd_look_lend_ask(env, compW, compH, &lookLent), &shell.settings);
+            if (lookLent != lentWas) shell.build_order(); // VIEW and the smooth FONT TYPEs come with the host's drawing
+            draw_companion(compW, compH, true, fine);
             msg.pixels = compPixels.data();
-            msg.src_w = compW;
-            msg.src_h = compH;
+            msg.src_w = compW * fine;
+            msg.src_h = compH * fine;
             msg.active = 1;
         }
         env(PD_ENV_SET_COMPANION, &msg);

@@ -234,6 +234,9 @@ internal fun isIosGen4Editable(rom: Path, reader: RomIdentityReader = RomIdentit
 internal fun isIosGen5Editable(rom: Path, reader: RomIdentityReader = RomIdentityReader.forPath(rom)): Boolean =
     expectedGen5Layout(reader) != null
 
+/** Black / White (not their sequels): what Memory Link reads from. */
+internal fun isIosBlackWhite(path: String): Boolean = expectedGen5Layout(RomIdentityReader.forPath(path.toPath())) == Gen5Layout.BW
+
 /** The Game Boy cart whose save this ROM keeps (Red to Crystal, the Western carts by their SHA-1), or null. */
 internal fun iosGameBoyCart(reader: RomIdentityReader): GbCart? =
     if (GbSaves.enabled && reader.isGameBoy()) GbSaves.cartFor(reader.sha1()) else null

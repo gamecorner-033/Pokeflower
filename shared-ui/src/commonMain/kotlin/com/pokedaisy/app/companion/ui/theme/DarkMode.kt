@@ -54,6 +54,10 @@ interface ThemeStore {
     var themeBeforeSeasonal: Int
     /** A [DarkModeSetting.ordinal]. */
     var darkMode: Int
+    /** HIGH CONTRAST ([HighContrast]). */
+    var highContrast: Boolean
+        get() = false
+        set(value) {}
     /** An [AppFont.ordinal]; a store that keeps none has the default. */
     var appFont: Int
         get() = AppFont.DEFAULT.ordinal

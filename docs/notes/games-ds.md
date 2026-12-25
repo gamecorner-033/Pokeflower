@@ -118,6 +118,13 @@ differs only in `pl_personal.narc` and matches the same check. Fixtures `renegad
 "Renegade Platinum". Following Platinum's Fairy Type build rides the same path (its chart packed in overlay 16,
 `RenegadePlatinum.packedChart`) but keeps Platinum's GUIDE: `renegadePlatinum` alone doesn't mean Renegade's world (`platinumWorld`).
 
+**Platinum Kaizo and Platinum Reforged (2026-12-22)**: a DS cart's code isn't always its header's. `dsCartCode` (Kotlin) and
+`pk_nds_cart_code` (C) turn JAK7 (Kaizo, retail's code edited in place) into CPUE and Reforged's rebuild under a CPUE header into
+CPUZ: a new place that reads 4 bytes at 0x0C gets both wrong. Kaizo's bag isn't proven (a patched map check), its EXP code is by
+`DsRetailCode.SAME_CODE`. Reforged is Platinum's field with **Black 2's battle engine** (`Gen4Config.gen5Battle`): anything that asks
+"Gen 4 battle?" by the cart's code must ask `gen5Battle` first. An unknown game code got an 8 KB save chip from melonDS and
+BananaDS: both patches give `POKEMON ...` carts 512 KB. docs/DEVELOPMENT.md.
+
 **Blaze Black 2 / Volt White 2 Redux v1.4.1 (2026-11-12)**: the same path on Black 2 / White 2 (`Black2Redux`, `black2Redux`,
 `GEN5_*2_REDUX`, `NdsArt.readRedux`, art under `nds/redux/`, eight builds: + Classic / EVless / Classic EVless). Told apart by
 battle overlay 167's load address in the overlay table (cart 0xA02E4); its chart opens that overlay (Fairy = Gen 5's 17, which
@@ -261,3 +268,9 @@ are taken as the ones to put back (it loaded the zone's table again). A hold tha
 (a zone's id comes in before its table) otherwise put zeros back at ON, and only the cart's rates (`pk_nds_field_set_rates`)
 could heal it: a hack whose tables aren't known stayed without wild Pokemon on that map. `pk_nds_field_test`'s
 `testWildRatesLoadedDuringTheHoldGoBack` (it builds without melonDS: the test, `pk_nds_field.cpp`, `pk_nds_call.cpp`).
+
+**Pokémon Conquest (VPYT rev 0 / 1, VPYP, VPYJ; 2026-12-19)**: `GameKind.CONQUEST` (`isConquest`), a strategy game with a state of its own
+(`Telemetry.conquest`, `ConquestReader.kt`) and its own screens; docs/DEVELOPMENT.md's "Pokémon Conquest". **It's played on the DS's lower screen**: on Android the
+cores swap the two (`pk_nds_main_first`, `pk_nds_main_screen.h`), so "top" / "bottom" in DS code mean main / other there (`romPlaysLower`);
+a new DS feature that assumes the top screen is the world checks it. Its ids start at 0: the shared tables take id + 1. A settings
+row that can't act in it goes in `SharedSetting.NOT_IN_CONQUEST`.

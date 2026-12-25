@@ -129,6 +129,10 @@ bool lib_saves_dialog(const struct pd_library* l);
 // The wheel over the page (embedded): its list [pixels] down.
 void lib_saves_wheel(struct pd_library* l, int pixels);
 void lib_saves_ask_quit(struct pd_library* l);
+// A game whose save the tools open: a retail cart the library knows.
+bool lib_saves_editable(const struct pd_library* l, const struct pd_library_game* g);
+// A title between two arrow buttons (HIT_BOX_PREV / HIT_BOX_NEXT).
+void lib_arrow_head(struct pd_canvas* c, int x, int y, int w, const char* head);
 
 // A DS game's page (pd_library_ds.c): opened by A on a DS game that has a Pokémon save to read; false = none (play it).
 bool lib_ds_open(struct pd_library* l, int game);

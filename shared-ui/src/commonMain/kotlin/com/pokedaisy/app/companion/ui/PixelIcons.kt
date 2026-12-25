@@ -830,10 +830,12 @@ internal fun pixelArtBitmap(bitmap: List<String>, palette: Map<Char, Color>): Im
 /** Draws [bitmap] with each character colored by [palette] (unmapped = transparent), centered. */
 @Composable
 fun PixelArt(bitmap: List<String>, palette: Map<Char, Color>, modifier: Modifier = Modifier) {
-    // VIEW MODERN: the capsule ball drawn smooth in the same colours.
-    if (modernView && bitmap === PixelIcons.pokeBall) {
-        androidx.compose.foundation.Canvas(modifier) { drawModernBall(palette['R'], palette['W'], palette['K']) }
-        return
+    // VIEW MODERN: the drawing's smooth twin, where it has one.
+    if (modernView) {
+        ModernArt.drawer(bitmap)?.let { draw -> Canvas(modifier) { draw(palette) }; return }
+        ModernArt.glyph(bitmap)?.let { ModernColorIcon(it, modifier); return }
+        val tint = palette['1']
+        if (tint != null) ModernGlyph.forPixel(bitmap)?.let { ModernIcon(it, tint, modifier); return }
     }
     val cols = bitmap.maxOfOrNull { it.length } ?: 0
     if (cols == 0) return
@@ -892,7 +894,8 @@ fun ShadowedPixelIcon(
             }.concatToString()
         }
     }
-    val palette = remember(color, shadow) { mapOf('F' to color, 'S' to shadow) }
+    val shade = com.pokedaisy.app.companion.TextShadows.of(shadow)
+    val palette = remember(color, shade) { mapOf('F' to color, 'S' to shade) }
     PixelArt(shadowed, palette, modifier.size(cell * w, cell * h))
 }
 

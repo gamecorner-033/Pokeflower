@@ -200,6 +200,8 @@ class HackGuidesTest {
     private val unboundFr = Game("Pokemon Unbound (v2.1.1.1) (French).gba", GameKind.UNBOUND, NATIVE_UNBOUND_FR, "unbound_fr")
     private val unboundIt = Game("Pokemon Unbound (v2.1.1.1) (Italian v7).gba", GameKind.UNBOUND, NATIVE_UNBOUND_IT, "unbound_it")
     private val unboundEs = Game("Pokemon Unbound (v2.1.1.1) (Spanish v1.25) (No ZA).gba", GameKind.UNBOUND, NATIVE_UNBOUND_ES, "unbound_es")
+    private val unboundDe = Game("Pokemon Unbound (v2.1.1.1) (German v2.1.3).gba", GameKind.UNBOUND, NATIVE_UNBOUND_DE, "unbound_de")
+    private val unboundDeV200 = Game("Pokemon Unbound (v2.1.1.1) (German v2.0.0).gba", GameKind.UNBOUND, NATIVE_UNBOUND_DE, "unbound_de_v200")
     private val unboundEsZa = Game("Pokemon Unbound (v2.1.1.1) (Spanish v1.25).gba", GameKind.UNBOUND, NATIVE_UNBOUND_ES_ZA, "unbound_es_za")
     private val unboundZa = Game("Pokemon Unbound (v2.1.1.1) (ZA Megas v1.2).gba", GameKind.UNBOUND, NATIVE_UNBOUND_ZA, "unbound_za")
 
@@ -466,6 +468,10 @@ class HackGuidesTest {
             noZa = GuideRomSource.party(unboundEs.t, 719)
         }
         // The ZA build: its learnsets moved, the trainers and wild headers where the others keep them; the same teams.
+        for (de in listOf(unboundDe, unboundDeV200)) load(de)?.let { rom ->
+            assertTrue(guideTablesMatchRom(rom, de.t))
+            assertEquals(listOf(15, 16), GuideRomSource.party(de.t, 719)!!.map { it.level })
+        }
         load(unboundEsZa)?.let { rom ->
             assertTrue(guideTablesMatchRom(rom, unboundEsZa.t))
             assertEquals(listOf(15, 16), GuideRomSource.party(unboundEsZa.t, 719)!!.map { it.level })

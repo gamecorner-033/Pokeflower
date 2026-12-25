@@ -6,7 +6,7 @@
 #include "../../shared/src/commonMain/cpp/pk_rom_touch.h"
 #include "../core/pd_romart.h"
 
-#define FACT "helpers"
+#define FACT "helpers4" // 2: LOW HP BEEP's place is told by a stop near it; 3: ALWAYS CATCH by the odds, EASY FISHING in newer engines; 4: EXP SHARE, NO HMS NEEDED FIELD POISON and LEVEL CAP in them
 
 // POKéMON CENTER's functions (the app's PokemonCenter.kt signatures: agbcc's build, calls and literals left out, -1).
 #define CTR_SIGS (PD_SITE_CTR_WINDOW_FRAME - PD_SITE_CTR_FORGET + 1)
@@ -50,7 +50,7 @@ struct pd_helper_search* pd_helper_search_begin(void) { return calloc(1, sizeof(
 // Which search a halfword's top byte can start: most of a ROM is none's, and goes by with one look at the table.
 enum { NONE, QOL, BEEP, POISON, BALL, FISH };
 static const uint8_t CLASS[256] = {
-    [0x20] = BEEP, [0x21] = FISH, [0x42] = FISH, [0x7D] = POISON, [0xB5] = QOL,
+    [0x20] = BEEP, [0x30] = BEEP, [0x21] = FISH, [0x42] = FISH, [0x7D] = POISON, [0xB5] = QOL,
     [0x28] = BALL, [0x29] = BALL, [0x2A] = BALL, [0x2B] = BALL, [0x2C] = BALL, [0x2D] = BALL, [0x2E] = BALL, [0x2F] = BALL,
 };
 
@@ -93,8 +93,13 @@ void pd_helper_search_end(struct pd_helper_search* t, const uint8_t* rom, size_t
     sites[PD_SITE_HM_CHECK] = pd_site_end(&t->qol.check);
     sites[PD_SITE_HM_SURF] = pd_site_end(&t->qol.surf);
     sites[PD_SITE_GETEXP] = pd_qol_getexp_site(&t->qol);
+    struct pd_rom_write hm[PD_HM_WRITES_MAX];
+    if (!pd_qol_no_hms_at(rom, size, sites[PD_SITE_HM_CHECK], sites[PD_SITE_HM_SURF], hm, PD_HM_WRITES_MAX))
+        pd_qol_hm_newer(rom, size, &sites[PD_SITE_HM_NEWER]);
+    sites[PD_SITE_EXP_ARRAY] = pd_qol_exp_array(rom, size, &sites[PD_SITE_GETEXP]);
+    if (!sites[PD_SITE_GETEXP]) pd_qol_challenge_cap(rom, size, &sites[PD_SITE_CAP_TEST]);
     sites[PD_SITE_BEEP] = pd_beep_end(&t->beep);
-    sites[PD_SITE_POISON] = pd_site_end(&t->poison);
+    sites[PD_SITE_POISON] = pd_poison_end(&t->poison, rom, size);
     sites[PD_SITE_CATCH] = size < 64 ? 0 : pd_catch_end(&t->ball, rom, size);
     if (pd_fish_end(&t->fish, rom, size)) {
         sites[PD_SITE_BITE] = t->fish.bite;

@@ -68,6 +68,16 @@ struct pd_library_game {
 };
 
 // The host's side: files on the SD card. Every path is the host's (the ROM's file name is the key).
+// How opening the Vault's file went (the app's VaultFiles.Opened).
+enum pd_library_vault {
+    PD_LIBRARY_VAULT_READY,
+    PD_LIBRARY_VAULT_RESTORED,  // ready, from its newest copy: the file was damaged or gone
+    PD_LIBRARY_VAULT_MISSING,   // not there, though it was before: a card that's out, a folder moved
+    PD_LIBRARY_VAULT_NEWER,     // written by a newer PokeDaisy
+    PD_LIBRARY_VAULT_DAMAGED,   // neither it nor any copy reads: left as it is
+    PD_LIBRARY_VAULT_NO_ACCESS, // its folder can't be read or written
+};
+
 struct pd_library_host {
     void* ctx;
     // [len] bytes of the ROM from [offset]: how many were read (0 at its end), -1 = no file.
@@ -101,6 +111,11 @@ struct pd_library_host {
     bool (*settings_export)(void* ctx);
     int (*settings_files)(void* ctx, char names[][96], char labels[][32], int max);
     bool (*settings_import)(void* ctx, const char* name);
+    // THE VAULT (pd_library_vault.c): its file read ([startOver]: an empty one in its place, the player having said so),
+    // the bytes allocated for the caller; [where] its folder, for the ways it can't be opened. NULL = no Vault on this host.
+    enum pd_library_vault (*vault_read)(void* ctx, bool startOver, uint8_t** bytes, size_t* len, char* where, size_t whereLen);
+    // The Vault's file and [file]'s save (NULL = the Vault alone) written together or neither, the save backed up first.
+    bool (*vault_write)(void* ctx, const uint8_t* vault, size_t vaultLen, const char* file, const uint8_t* bytes, size_t len, char* why, size_t whyLen);
 };
 
 enum pd_library_page { PD_PAGE_GAMES, PD_PAGE_EDITOR, PD_PAGE_TRADE, PD_PAGE_SETTINGS, PD_PAGE_COUNT };
@@ -148,7 +163,7 @@ struct pd_library {
     unsigned long long patchSize;
     uint32_t patchWant, patchCrc;
     const char* patchStatus;            // the row's value once one has ended ("DONE", why it failed), NULL = none
-    char patchOut[96];                  // the patched game's file name
+    char patchOut[112];                 // the patched game's file name: the patch's, and a number when it's taken
     struct pd_bps_stream* patchStream;  // while one is applied
     // SETTINGS FILE: the files IMPORT lists (the host's names and their rows' labels), the row's value after one.
     char sfNames[8][96], sfLabels[8][32];

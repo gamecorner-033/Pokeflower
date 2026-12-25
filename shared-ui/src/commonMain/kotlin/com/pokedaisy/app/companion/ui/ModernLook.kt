@@ -55,7 +55,7 @@ val modernView: Boolean get() = AppViews.modern
 @Composable
 fun ModernBackdrop(
     modifier: Modifier = Modifier.fillMaxSize(),
-    drift: Boolean = !OptionColors.inGame && !com.pokedaisy.app.companion.LightCompanion.on,
+    drift: Boolean = !OptionColors.inGame && !com.pokedaisy.app.companion.ReduceMotion.still,
 ) {
     val dark = DarkMode.on
     val theme = AppColors.theme

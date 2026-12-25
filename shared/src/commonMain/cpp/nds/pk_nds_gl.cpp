@@ -917,7 +917,7 @@ void pk_nds_gl_describe(NDS* nds, char* out, int cap)
         before, after, status, gl.winW, gl.winH, p3[0], p3[1], p3[2], p3[3], p3[4], p2[0], p2[1], p2[2], p2[3], p2[4]);
 }
 
-bool pk_nds_gl_frame(NDS* nds, int x, int y, int w, int h, uint32_t* top, uint32_t* bottom)
+bool pk_nds_gl_frame(NDS* nds, int x, int y, int w, int h, uint32_t* top, uint32_t* bottom, int main)
 {
     if (!gl.renderer || !gl.prog) return false;
     GPU& gpu = nds->GPU;
@@ -937,9 +937,9 @@ bool pk_nds_gl_frame(NDS* nds, int x, int y, int w, int h, uint32_t* top, uint32
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, gl.screenTex[gl.screenTexNext]);
     glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256 * 3 + 1, 192, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, gpu.Framebuffer[fb][0].get());
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 256 * 3 + 1, 192, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, gpu.Framebuffer[fb][main].get());
     if (bottom)
-        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 192, 256 * 3 + 1, 192, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, gpu.Framebuffer[fb][1].get());
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 192, 256 * 3 + 1, 192, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, gpu.Framebuffer[fb][main ^ 1].get());
     // Its 3D.
     const GLRenderer::View& v = gl.shownView;
     glActiveTexture(GL_TEXTURE1);

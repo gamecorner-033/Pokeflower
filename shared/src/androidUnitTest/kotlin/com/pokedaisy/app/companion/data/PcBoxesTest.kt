@@ -17,6 +17,7 @@ class PcBoxesTest {
         activeGame = GameKind.FIRERED
         romLanguage = 'E'
         resetNativeBagCache()
+        PokedexSource.romChanged()
     }
 
     @After fun tearDown() {

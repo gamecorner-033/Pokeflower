@@ -22,7 +22,7 @@ const TITLE_OF = {
 // The official games' titles in their own languages, by what tells them apart.
 export const CODES = {
   BPR: 'FireRed', BPG: 'LeafGreen', BPE: 'Emerald', AXV: 'Ruby', AXP: 'Sapphire', ADA: 'Diamond / Pearl', APA: 'Diamond / Pearl', CPU: 'Platinum',
-  IPK: 'HeartGold', IPG: 'SoulSilver', IRB: 'Black', IRA: 'White', IRE: 'Black 2', IRD: 'White 2',
+  IPK: 'HeartGold', IPG: 'SoulSilver', IRB: 'Black', IRA: 'White', IRE: 'Black 2', IRD: 'White 2', VPY: 'Conquest',
 };
 const GB_TITLES = [
   ['Yellow', ['Yellow', 'Gelbe Edition', 'Version Jaune', 'Versione Gialla', 'Edición Amarilla']],

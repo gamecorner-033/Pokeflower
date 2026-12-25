@@ -27,6 +27,7 @@ class TradeSide(
 ) {
     /** The rules of this side's generation (two saves of one generation trade). */
     val rules: TradeRules get() = when (editor) {
+        is Gen6SaveEditor -> Gen6Trade
         is Gen5SaveEditor -> Gen5Trade
         is Gen4SaveEditor -> Gen4Trade
         is GbSaveEditor -> GbTrade

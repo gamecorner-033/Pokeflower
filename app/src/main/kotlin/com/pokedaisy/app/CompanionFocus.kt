@@ -2,6 +2,7 @@ package com.pokedaisy.app
 
 // Android views (LocalView, KeyEvent): app-side, outside the companion/** sources ui-preview compiles.
 
+import com.pokedaisy.app.companion.ui.unlessStill
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
@@ -186,8 +187,8 @@ fun CompanionFocusStripe(shown: Boolean, frame: Rect?, gameRows: Int, onClose: (
         ) {
             AnimatedVisibility(
                 shown,
-                enter = slideInVertically(tween(STRIPE_MS)) { it } + fadeIn(tween(STRIPE_MS)),
-                exit = slideOutVertically(tween(STRIPE_MS)) { it } + fadeOut(tween(STRIPE_MS)),
+                enter = (slideInVertically(tween(STRIPE_MS)) { it } + fadeIn(tween(STRIPE_MS))).unlessStill(),
+                exit = (slideOutVertically(tween(STRIPE_MS)) { it } + fadeOut(tween(STRIPE_MS))).unlessStill(),
                 label = "companionFocusStripe",
             ) { Stripe(px, onClose) }
         }
@@ -214,7 +215,7 @@ private fun Stripe(px: Float, onClose: () -> Unit) {
             .focusProperties { canFocus = false }
             .soundClickable(interactionSource = noRipple, indication = null, onClick = onClose),
     ) {
-        drawStripe(px, bob)
+        drawStripe(px, if (com.pokedaisy.app.companion.ReduceMotion.on) 0 else bob)
     }
 }
 

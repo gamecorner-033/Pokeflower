@@ -83,6 +83,7 @@ class RomItemTextTest {
         Case("Moemon Quetzal (Alpha 0.8.4 Hotfix) (English).gba", GameKind.QUETZAL, NATIVE_QUETZAL_MOEMON_V084, mapOf(28 to "by 20 points")),
         Case("Moemon Quetzal (Alpha 0.8.4 Hotfix) (Spanish).gba", GameKind.QUETZAL, NATIVE_QUETZAL_MOEMON_V084_ES, mapOf(28 to "Restaura 20 PS")),
         Case("Pokemon Unbound (v2.1.1.1) (French).gba", GameKind.UNBOUND, NATIVE_UNBOUND_FR, mapOf(13 to "Rend 20 PV")),
+        Case("Pokemon Unbound (v2.1.1.1) (German v2.1.3).gba", GameKind.UNBOUND, NATIVE_UNBOUND_DE, mapOf(13 to "20")),
         Case("Pokemon Unbound (v2.1.1.1) (Spanish v1.25).gba", GameKind.UNBOUND, NATIVE_UNBOUND_ES_ZA, mapOf(13 to "restaura 20 PS", 729 to "Dragonite")),
         Case("Pokemon Unbound (v2.1.1.1) (ZA Megas v1.2).gba", GameKind.UNBOUND, NATIVE_UNBOUND_ZA, mapOf(13 to "by 20 points", 729 to "Dragonite")),
         Case("Pokemon Orange Islands.gba", GameKind.ORANGE_ISLANDS, NATIVE_ORANGE_ISLANDS, mapOf(13 to "20 points")),

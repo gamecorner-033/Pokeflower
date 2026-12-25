@@ -142,6 +142,9 @@ int pk_nds_game_crashed(void);
 // Action Replay DS codes into melonDS's AREngine (it runs them on the ARM7's VBlank), replacing the ones before:
 // [lengths] words of [words] per cheat, [nCheats] cheats (0 = none). The count loaded; -1 with no DS game. Emu thread.
 int pk_nds_set_cheats(const uint32_t* words, int nWords, const int32_t* lengths, int nCheats);
+// This host's main picture takes the stylus too: a game played on the DS's lower screen (Pokemon Conquest) is handed out
+// with that one as pk_nds_top, the one EXPAND widens (pk_nds_field_main_first). Before a game starts.
+void pk_nds_main_first(bool on);
 // The cart's grass / surf rates by map header id, [map, grass, surf] x n (pk_nds_field_set_rates). Emu thread.
 void pk_nds_set_wild_rates(const int32_t* triples, int n);
 // A hack's own code in the ITCM our jobs borrow (Boundless Black 2's), [len] bytes from [addr] as its cart has them: put back

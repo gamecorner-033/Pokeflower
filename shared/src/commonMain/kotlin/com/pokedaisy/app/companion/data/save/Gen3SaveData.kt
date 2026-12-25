@@ -381,6 +381,18 @@ class Gen3SaveEditor(val file: Gen3SaveFile) : MonSaveEditor, TrainerBagEditor {
         writePocket(pocket, stacks + ItemStack(item, quantity))
     }
 
+    /** An item a Pokémon held, back into the bag (AddBagItem's way: a stack with room, else a new one); false when there's
+     * no room, or the item has no pocket to go in. */
+    internal fun returnToBag(item: Int): Boolean {
+        val pocket = rules.pocketOf(item)?.takeIf { it != BagPocket.KEY } ?: return false
+        val stacks = data.pocket(pocket)
+        val max = f.stackMax(pocket, item) { rules.isHm(it) }
+        val at = stacks.indexOfFirst { it.item == item && it.quantity < max }
+        if (at < 0 && stacks.size >= f.pocket(pocket).slots) return false
+        writePocket(pocket, if (at >= 0) stacks.mapIndexed { i, s -> if (i == at) ItemStack(item, s.quantity + 1) else s } else stacks + ItemStack(item, 1))
+        return true
+    }
+
     private fun requireLegal(pocket: BagPocket, item: Int, quantity: Int) {
         require(pocket != BagPocket.KEY) { "key items aren't edited" }
         require(rules.pocketOf(item) == pocket) { "item $item doesn't go in $pocket in ${f.label}" }

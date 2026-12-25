@@ -35,6 +35,23 @@ class OriginHeartGoldTest {
         romGameCode = ""
     }
 
+    // Origin Heart Gold EX passes the build's check with its chart elsewhere: what lies at the known offset showed a move as
+    // "57x" (PD-WM3DKV).
+    @Test
+    fun `type chart - only a real one is read, wherever the overlay has it`() {
+        val normal = byteArrayOf(4, 4, 4, 4, 4, 2, 4, 0, 2)
+        val chart = ByteArray(18 * 18) { 4 }.also { normal.copyInto(it) }
+        chart[2 * 18 + 1] = 8   // Flying on Fighting
+        val want = mapOf(5 to 50, 7 to 0, 8 to 50, 201 to 200)
+        assertEquals(want, OriginHeartGold.typeChart(chart))
+        assertNull(OriginHeartGold.typeChart(chart.copyOf().also { it[2 * 18 + 1] = 0xE4.toByte() }))
+        assertNull(OriginHeartGold.typeChart(ByteArray(18 * 18) { it.toByte() }))
+        assertNull(OriginHeartGold.typeChart(chart.copyOf(100)))
+        val overlay = ByteArray(0x1000) { (it * 7).toByte() }.also { chart.copyInto(it, 0x346) }
+        assertEquals(want, OriginHeartGold.findTypeChart(overlay))
+        assertNull(OriginHeartGold.findTypeChart(ByteArray(0x1000) { 4 }))
+    }
+
     // BATTLE BUTTONS steer Origin's panels from this state; the words are a headless wild battle's (manager, its UI object,
     // the touch controller and its handler), with the handler each panel ran.
     @Test

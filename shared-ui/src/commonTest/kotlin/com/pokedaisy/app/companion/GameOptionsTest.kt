@@ -409,6 +409,17 @@ class GameOptionsTest {
         } finally { activeNativeConfig = old; options.close() }
     }
 
+    /** A hack that checks its own code ([GuardedCode]): what would change it isn't offered, the rest is. */
+    @Test fun optionsInsideCodeTheGameChecksAreDropped() {
+        fun patch(at: Long) = InstantText.Patch(listOf(InstantText.Write(at, ByteArray(4), ByteArray(4))))
+        val found = GameOptions.Discovery(text = patch(0x08001000L), catchAll = patch(0x08002010L), fish = patch(0x08002100L),
+            wildGate = patch(0x08001FFEL), quiet = QuietPatches.Found(patch(0x08002020L), patch(0x08003000L)))
+        val kept = found.outside(listOf(0x08002000L until 0x08002100L))
+        assertNull(kept.catchAll); assertNull(kept.wildGate); assertNull(kept.quiet!!.beep)
+        assertEquals(found.text, kept.text); assertEquals(found.fish, kept.fish); assertEquals(found.quiet!!.poison, kept.quiet!!.poison)
+        assertEquals(found, found.outside(emptyList()))
+    }
+
     @Test fun aWildGateOverrideStillTracksOtherSettingsAndCoreRestarts() {
         val core = Core()
         val options = GameOptions(core, { true })

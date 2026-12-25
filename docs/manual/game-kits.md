@@ -30,7 +30,8 @@ with a kit isn't a supported game, so report its problems to the kit's author, n
 
 ## Kits on a computer, Steam Deck or Switch
 
-These versions have no `GAME KITS` page. They read the kits you put in a folder:
+These versions have no `GAME KITS` page. On a computer, a Steam Deck and a Switch, press the `+` at the top of the game
+list, then `ADD A GAME KIT`, pick the `.pdkit` file and press `ADD`. Or put it in place yourself:
 
 1. Download the kit. Ours are on [pokedaisy.com/kits/](https://pokedaisy.com/kits/).
 2. Put the `.pdkit` file, as it is, in the `kits` folder next to your `roms` and `saves` folders. PokeDaisy makes the

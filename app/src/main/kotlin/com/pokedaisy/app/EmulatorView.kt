@@ -9,6 +9,10 @@ import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
 import android.util.Log
 import com.pokedaisy.app.companion.Smoothing
+import com.pokedaisy.app.companion.data.DialogueFrame
+import com.pokedaisy.app.companion.data.DialogueReader
+import com.pokedaisy.app.companion.data.ScreenText
+import com.pokedaisy.app.companion.data.ScreenTextRun
 import com.pokedaisy.app.companion.data.lastModified
 import com.pokedaisy.app.overlay.BuiltInFrames
 import com.pokedaisy.app.overlay.Box
@@ -21,6 +25,7 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /**
@@ -124,6 +129,35 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 android.graphics.RectF((width - w) / 2, 0f, (width + w) / 2, height.toFloat())
             } else android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat()),
         )
+    }
+
+    /** The DS pixel under ([x], [y]) of this view, for a game played on its main picture ([MgbaCore.pkNdsMainFirst]): through
+     * EXPAND's window as it's shown, zoomed and moved. Null off the DS's own screen (EXPAND's margins are only drawn). */
+    fun dsPoint(x: Float, y: Float): Pair<Int, Int>? {
+        if (frameW == 0 || frameH == 0 || width == 0 || height == 0) return null
+        val win = camera.current.takeIf { wide }
+        val px: Float
+        val py: Float
+        if (win != null && win.scale > 0f) {
+            px = win.x + (x - win.offX) / win.scale
+            py = win.y + (y - win.offY) / win.scale
+        } else {
+            val img = overlayImage
+            val r = when {
+                img != null -> placement(img, width, height, frameW, frameH, stretch).game.let { android.graphics.RectF(it.x, it.y, it.x + it.w, it.y + it.h) }
+                stretch -> android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat())
+                else -> {
+                    val w = minOf(width.toFloat(), height * frameW.toFloat() / frameH)
+                    val h = w * frameH / frameW
+                    android.graphics.RectF((width - w) / 2, (height - h) / 2, (width + w) / 2, (height + h) / 2)
+                }
+            }
+            if (r.isEmpty) return null
+            px = (x - r.left) * frameW / r.width()
+            py = (y - r.top) * frameH / r.height()
+        }
+        if (px < 0f || py < 0f || px >= frameW || py >= frameH) return null
+        return px.toInt() to py.toInt()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -241,6 +275,29 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             field = v
             renderer.setGrid(v[0], v[1])
         }
+
+    /** GAME FONT ([DialogueText]): the font a line of dialogue is drawn in over the game's box; null = the game's own. */
+    var dialogueFont: android.graphics.Typeface?
+        get() = renderer.dialogueFont
+        set(v) { renderer.dialogueFont = v }
+    /** TEXT COLORS: what those letters are drawn in, and the box behind them; null = the game's own. */
+    var textPair: com.pokedaisy.app.companion.TextPair?
+        get() = renderer.textPair
+        set(v) { renderer.textPair = v }
+    /** TEXT SHADOWS: false = those letters with no drop shadow. */
+    var textShadows: Boolean
+        get() = renderer.textShadows
+        set(v) { renderer.textShadows = v }
+
+    /** The running game's dialogue ([DialogueReader]), read on the emu thread; null where it can't be. */
+    @Volatile var dialogue: DialogueReader? = null
+
+    /** READ ALOUD: [dialogue]'s line after every frame, on the emu thread. */
+    @Volatile var onDialogue: ((DialogueFrame?) -> Unit)? = null
+
+    /** Every other text on the running game's picture ([ScreenText]), found on the emu thread; null where its fonts weren't. */
+    @Volatile var screenText: ScreenText? = null
+    private var lastTextNanos = 0L
 
     /** SHADERS > SMOOTHING ([com.pokedaisy.app.Prefs.smoothing]): xBRZ / xBR / ScaleFX before FILTER. */
     var smoothing: Smoothing = Smoothing.OFF
@@ -384,6 +441,10 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
     /** Emu thread, right after a frame has run: hands the finished frame to the GL thread - the
      * wide one when the core drew it ([MgbaCore.pkWideWidth]), with the window it shows. */
     fun publishFrame() {
+        // Read on every frame, shown or not, so a line that starts while fast-forwarding is followed from its start.
+        val line = runCatching { dialogue?.read() }.getOrNull()
+        onDialogue?.invoke(line)
+        val said = if (dialogueFont == null) null else line
         try {
             // A fast-forward frame the window wasn't drawn for: the screen keeps the last one (never a plain frame between).
             // A DS game's undrawn frames too, EXPAND or not (pokedaisy_jni.c's pkRunFrame flags them).
@@ -394,14 +455,23 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 publishedGpu++
                 return
             }
+            val texts = if (dialogueFont == null) null else screenText
+            var runs = emptyList<ScreenTextRun>()
+            if (texts != null) {
+                // Uncapped FF: no screen shows frames this close, and finding their text would slow it down.
+                val now = System.nanoTime()
+                if (now - lastTextNanos < TEXT_FRAME_NANOS) { publishSkipped++; return }
+                lastTextNanos = now
+                runs = runCatching { texts.read(said) }.getOrDefault(emptyList())
+            }
             val w = if (wide) MgbaCore.pkWideWidth() else 0
             val win = if (w > 0) camera.current else null
-            if (w > 0 && win != null) { renderer.publish(w, MgbaCore.pkWideHeight(), win, true); publishedWide++ }
-            else { renderer.publish(0, 0, null, wide); publishedPlain++ }
+            if (w > 0 && win != null) { renderer.publish(w, MgbaCore.pkWideHeight(), win, said, runs, true); publishedWide++ }
+            else { renderer.publish(0, 0, null, said, runs, wide); publishedPlain++ }
         } catch (t: Exception) {
             // Whatever went wrong with the window, the game's own frame still goes up.
             Log.e("pokedaisy", "WIDE frame not published", t)
-            runCatching { renderer.publish(0, 0, null, false) }
+            runCatching { renderer.publish(0, 0, null, null, emptyList(), false) }
         }
     }
 
@@ -473,6 +543,11 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
      * An overlay is drawn over the game (blended: its window is see-through) or, with no window,
      * behind it; the game's quad is then its place in the overlay ([OverlayGeometry.layout]).
      */
+    private companion object {
+        /** GAME FONT: the least time between two frames shown with their text found. */
+        const val TEXT_FRAME_NANOS = 6_000_000L
+    }
+
     private class FrameRenderer : Renderer {
         /** The core's own frame buffer, read only by [publish] (the emu thread). */
         private var buffer: ByteBuffer? = null
@@ -502,12 +577,30 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         private var queuedW = 0
         private var queuedH = 0
         private var queuedWin: WideCamera.Window? = null
+        private var queuedDialogue: DialogueFrame? = null
+        private var queuedRuns: List<ScreenTextRun> = emptyList()
         /** The core's frame size, and [ready]'s (a WIDE window's, with [readyWin]). Under [frameLock]. */
         private var frameW = 0
         private var frameH = 0
         private var readyW = 0
         private var readyH = 0
         private var readyWin: WideCamera.Window? = null
+        /** The line of dialogue on [ready]'s frame, and on the one shown (GAME FONT). */
+        private var readyDialogue: DialogueFrame? = null
+        private var shownDialogue: DialogueFrame? = null
+        /** The other text on them, already taken out of the picture. */
+        private var readyRuns: List<ScreenTextRun> = emptyList()
+        private var shownRuns: List<ScreenTextRun> = emptyList()
+        private val textLayer = ScreenTextLayer()
+        @Volatile var dialogueFont: android.graphics.Typeface? = null
+        @Volatile var textPair: com.pokedaisy.app.companion.TextPair? = null
+        @Volatile var textShadows = true
+        private val dialogueText = DialogueText()
+        private var dialogueTex = 0
+        private var dialogueUploaded = false
+        /** The game's picture's top-left corner on the view (a WIDE window's own). */
+        private var quadX = 0f
+        private var quadY = 0f
         /** The window the texture holds (null: the plain frame, placed by [recomputeQuad]). */
         private var shownWin: WideCamera.Window? = null
         private var texW = 0
@@ -559,12 +652,17 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
         private var vboGameDirty = true
         private var vboOverlay = 0
         private var vboOverlayDirty = true
+        private var vboDialogue = 0
         private val gameInterleaved = FloatArray(16)
         private val gameInterleavedBuf: FloatBuffer = floats(
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
         )
         private val overlayInterleavedBuf: FloatBuffer = floats(
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+            0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
+        )
+        private val dialogueInterleavedBuf: FloatBuffer = floats(
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
             0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f,
         )
@@ -664,7 +762,11 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 readyW = w
                 readyH = h
                 readyWin = null
+                readyDialogue = null
+                readyRuns = emptyList()
             }
+            shownDialogue = null
+            shownRuns = emptyList()
             ndsDirect = initialWrite?.let { MgbaCore.pkNdsSetTopOut(it, it.capacity()) } ?: false
             lastValid = false
             shownWin = null
@@ -695,13 +797,15 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             if (fresh) unshownFrames++
             readyGpu = true
             readyWin = win
+            readyDialogue = null
+            readyRuns = emptyList()
             fresh = true
             (frameLock as Object).notifyAll()
         }
 
         /** Emu thread, between frames (so [buffer] is whole): copies it - or, with [win], the WIDE window
          * [wideW] x [wideH] - into [writeBuf] outside [frameLock], then swaps pointers under [frameLock] in O(1). */
-        fun publish(wideW: Int, wideH: Int, win: WideCamera.Window?, wideEnabled: Boolean = false) {
+        fun publish(wideW: Int, wideH: Int, win: WideCamera.Window?, dialogue: DialogueFrame?, runs: List<ScreenTextRun>, wideEnabled: Boolean) {
             val wideSrc: ByteBuffer?
             val hasWide: Boolean
             val src: ByteBuffer
@@ -727,6 +831,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 dst.put(src)
                 src.limit(src.capacity())
             }
+            // The game's letters out of the copy: [textLayer] draws them.
+            if (runs.isNotEmpty()) MgbaCore.pkTextErase(dst, w, h, if (wideSrc != null) -win!!.x else 0, if (wideSrc != null) -win!!.y else 0)
             var nextWrite: ByteBuffer? = null
             var stillBound = false
             synchronized(frameLock) {
@@ -749,12 +855,16 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                             readyW = queuedW
                             readyH = queuedH
                             readyWin = queuedWin
+                            readyDialogue = queuedDialogue
+                            readyRuns = queuedRuns
                             unshownFrames++
                         }
                         queued = dst
                         queuedW = w
                         queuedH = h
                         queuedWin = dstWin
+                        queuedDialogue = dialogue
+                        queuedRuns = runs
                     } else {
                         dropQueued()
                         writeBuf = ready
@@ -763,6 +873,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                         readyW = w
                         readyH = h
                         readyWin = dstWin
+                        readyDialogue = dialogue
+                        readyRuns = runs
                         if (fresh) unshownFrames++
                         fresh = true
                     }
@@ -859,16 +971,17 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             smoothBuiltFor = null
             smoothFailed = false
             smoothTargets.clear()
-            val vbos = IntArray(3)
-            GLES20.glGenBuffers(3, vbos, 0)
+            val vbos = IntArray(4)
+            GLES20.glGenBuffers(4, vbos, 0)
             vboFullPass = vbos[0]
             vboGame = vbos[1]
             vboOverlay = vbos[2]
+            vboDialogue = vbos[3]
             uploadStaticVbo(vboFullPass, fullPassInterleaved)
             vboGameDirty = true
             vboOverlayDirty = true
-            val ids = IntArray(5)
-            GLES20.glGenTextures(5, ids, 0)
+            val ids = IntArray(6)
+            GLES20.glGenTextures(6, ids, 0)
             for (i in 0 until 3) {
                 texIds[i] = ids[i]
                 texWs[i] = 0
@@ -877,8 +990,11 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             }
             texIdx = 0
             overlayTex = ids[3]
-            for (i in 0 until 4) {
-                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, ids[i])
+            dialogueTex = ids[5]
+            dialogueUploaded = false
+            textLayer.reset()
+            for (t in texIds.toList() + listOf(overlayTex, dialogueTex)) {
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t)
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
                 GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
             }
@@ -1067,6 +1183,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                     uploadH = readyH
                     nextWin = readyWin
                     uploadNew = true
+                    shownDialogue = readyDialogue
+                    shownRuns = readyRuns
                     fresh = false
                     // The frame queued behind it is the next refresh's.
                     val q = queued
@@ -1076,6 +1194,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                         readyW = queuedW
                         readyH = queuedH
                         readyWin = queuedWin
+                        readyDialogue = queuedDialogue
+                        readyRuns = queuedRuns
                         queued = null
                         queuedWin = null
                         fresh = true
@@ -1265,7 +1385,70 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 vboGameDirty = false
             }
             drawQuadVbo(cachedLast ?: plain, cachedInput, vboGame, cachedSmooth, smoothed = cachedSmoothed)
+            if (!gpuShown) {
+                drawRuns(win)
+                drawDialogue(win)
+            }
             if (overlayOnTop && win == null) drawOverlay()
+        }
+
+        /** GAME FONT: the picture's other text, in the player's font where the game's letters stood. */
+        private fun drawRuns(win: WideCamera.Window?) {
+            val font = dialogueFont ?: return
+            if (shownRuns.isEmpty()) return
+            val sx = if (win != null) win.scale else quadW / texW
+            val sy = if (win != null) win.scale else quadH / texH
+            // Never past the picture: a word at its edge may be a little wider than the game's.
+            GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
+            scissor(DialogueText.Piece(quadX.toInt(), quadY.toInt(), ceil(quadW).toInt(), ceil(quadH).toInt()))
+            textLayer.draw(
+                shownRuns, font, textPair, textShadows, if (win != null) win.offX - win.x * sx else quadX, if (win != null) win.offY - win.y * sy else quadY,
+                sx, sy, surfaceW, surfaceH,
+            )
+            GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
+        }
+
+        /** GAME FONT: the line on this frame, in the player's font over the game's own letters. */
+        private fun drawDialogue(win: WideCamera.Window?) {
+            val said = shownDialogue ?: return
+            val font = dialogueFont ?: return
+            val program = overlayProgram ?: return
+            // The frame's own (0, 0), and the view's pixels to one of the game's.
+            val sx = if (win != null) win.scale else quadW / texW
+            val sy = if (win != null) win.scale else quadH / texH
+            val originX = if (win != null) win.offX - win.x * sx else quadX
+            val originY = if (win != null) win.offY - win.y * sy else quadY
+            val box = dialogueText.box(said, originX, originY, sx, sy)
+            if (!dialogueText.prepare(said, font, textPair, textShadows, sx, sy)) return
+            val page = dialogueText.bitmap ?: return
+            if (dialogueText.take() || !dialogueUploaded) {
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, dialogueTex)
+                GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, page, 0)
+                dialogueUploaded = true
+            }
+            GLES20.glEnable(GLES20.GL_SCISSOR_TEST)
+            fill(box, dialogueText.paper(said))
+            GLES20.glEnable(GLES20.GL_BLEND)
+            GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            val quad = ndc(Box(box.x.toFloat(), dialogueText.pageY(said, box).toFloat(), page.width.toFloat(), page.height.toFloat()))
+            updateDynamicVbo(vboDialogue, quad, viewUv, dialogueInterleavedBuf)
+            for (p in dialogueText.shown(said, box)) {
+                scissor(p)
+                drawQuadVbo(program, dialogueTex, vboDialogue, smooth = false)
+            }
+            GLES20.glDisable(GLES20.GL_BLEND)
+            for ((p, color) in dialogueText.arrow(said, box)) fill(p, color)
+            GLES20.glDisable(GLES20.GL_SCISSOR_TEST)
+            GLES20.glClearColor(0f, 0f, 0f, 1f)
+        }
+
+        private fun scissor(p: DialogueText.Piece) = GLES20.glScissor(p.x, surfaceH - p.y - p.h, maxOf(p.w, 0), maxOf(p.h, 0))
+
+        private fun fill(p: DialogueText.Piece, argb: Int) {
+            scissor(p)
+            GLES20.glClearColor((argb shr 16 and 255) / 255f, (argb shr 8 and 255) / 255f, (argb and 255) / 255f, 1f)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
         }
 
         /** The overlay, if any, over what's drawn (premultiplied alpha, as Android's bitmaps are). */
@@ -1413,6 +1596,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             pos = winPos
             quadW = win.w * win.scale
             quadH = win.h * win.scale
+            quadX = win.offX
+            quadY = win.offY
             vboGameDirty = true
         }
 
@@ -1428,6 +1613,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
                 overlayOnTop = p.onTop
                 quadW = p.game.w
                 quadH = p.game.h
+                quadX = p.game.x
+                quadY = p.game.y
                 return
             }
             overlayOnTop = true
@@ -1445,6 +1632,8 @@ class EmulatorView(context: Context) : GLSurfaceView(context) {
             pos = floats(-sx, -sy, sx, -sy, -sx, sy, sx, sy)
             quadW = sx * surfaceW
             quadH = sy * surfaceH
+            quadX = (surfaceW - quadW) / 2
+            quadY = (surfaceH - quadH) / 2
         }
 
         /** [b] (view pixels from the top-left) as the quad's corners in GL's clip space (bottom-up). */

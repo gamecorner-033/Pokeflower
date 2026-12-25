@@ -1,5 +1,6 @@
 #include "pd_settings.h"
 #include "pd_shiny_odds.h"
+#include "pd_modern.h"
 #include "pd_style.h"
 #include "pd_tr.h"
 
@@ -75,7 +76,10 @@ void pd_settings_defaults(struct pd_settings* s) {
     s->gameVolume = 100;
     s->gameMuted = false;
     s->autoRun = false;
-    s->darkMode = false;
+    s->darkMode = s->darkAuto = false;
+    s->viewModern = false;
+    s->fontSmooth = s->fontRetro = 0;
+    s->fontSize = 100;
     s->ffNormal = false;
     s->cheats = false;
     s->theme = 8; // POKEDAISY
@@ -136,6 +140,14 @@ bool pd_settings_load(struct pd_settings* s, const char* path) {
         else if (!strcmp(key, "guide")) int_in(value, 0, 0x7FFFFFFF, &s->guideNotice);
         else if (!strcmp(key, "dark")) s->darkMode = atoi(value) != 0;
         else if (!strcmp(key, "fontpixel")) s->fontPixel = atoi(value) != 0;
+        else if (!strcmp(key, "darkauto")) s->darkAuto = atoi(value) != 0;
+        else if (!strcmp(key, "view")) s->viewModern = atoi(value) != 0;
+        else if (!strcmp(key, "fontsmooth")) int_in(value, 0, 3, &s->fontSmooth);
+        else if (!strcmp(key, "fontretro")) int_in(value, 0, 3, &s->fontRetro);
+        else if (!strcmp(key, "fontsize")) int_in(value, PD_FONT_SIZE_MIN, PD_FONT_SIZE_MAX, &s->fontSize);
+        else if (!strcmp(key, "grouptabs")) s->noGroupTabs = atoi(value) == 0;
+        else if (!strcmp(key, "companionbg")) int_in(value, 0, 2, &s->companionBg);
+        else if (!strcmp(key, "mythemeingame")) s->myThemeInGame = atoi(value) != 0;
         else if (!strcmp(key, "ffmusic")) s->ffMusicOff = atoi(value) == 0;
         else if (!strcmp(key, "ffsteady")) s->ffMusicSteady = atoi(value) != 0;
         else if (!strcmp(key, "mapopens")) s->mapOpensOn = atoi(value) >= 0 && atoi(value) <= 2 ? atoi(value) : 0;
@@ -316,6 +328,8 @@ bool pd_settings_save(const struct pd_settings* s, const char* path) {
             s->ffNormal, s->cheats);
     fprintf(f, "fontpixel=%d\nffmusic=%d\nffsteady=%d\n", s->fontPixel ? 1 : 0, s->ffMusicOff ? 0 : 1,
             s->ffMusicSteady ? 1 : 0);
+    fprintf(f, "darkauto=%d\nview=%d\nfontsmooth=%d\nfontretro=%d\nfontsize=%d\ngrouptabs=%d\ncompanionbg=%d\nmythemeingame=%d\n", s->darkAuto ? 1 : 0, s->viewModern ? 1 : 0, s->fontSmooth, s->fontRetro, s->fontSize,
+            s->noGroupTabs ? 0 : 1, s->companionBg, s->myThemeInGame ? 1 : 0);
     fprintf(f, "mapopens=%d\nmapitems=%d\n", s->mapOpensOn, s->mapItems ? 1 : 0);
     fprintf(f, "librarygrid=%d\nlibraryrecent=%d\n", s->libraryGrid, s->libraryRecent);
     fprintf(f, "speed=%d\nvolume=%d\nnohints=%d\nonetap=%d\nmute=%d\nautorun=%d\nperf=%d\n", s->gameSpeed,

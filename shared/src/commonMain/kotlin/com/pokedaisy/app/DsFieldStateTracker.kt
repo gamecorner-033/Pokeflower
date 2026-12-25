@@ -103,7 +103,7 @@ class DsFieldStateTracker(
         val menu = fieldState and GameField.MENU != 0 &&
             fieldState and (GameField.BATTLE or GameField.TOUCH_ONLY or GameField.TOP_ONLY) == 0
         val app = fieldState and GameField.MENU != 0 && fieldState and GameField.BATTLE == 0
-        val wide = fieldState and (GameField.SCREEN or GameField.BATTLE) != 0
+        val wide = fieldState and (GameField.SCREEN or GameField.BATTLE or GameField.STAGE) != 0
 
         fun settle(flow: MutableStateFlow<Boolean>, v: Boolean, frames: Int): Int {
             if (v == flow.value) return 0

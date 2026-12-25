@@ -118,6 +118,9 @@ data class LookPicture(val file: Path, val animated: Boolean, val generation: In
  * nothing here trusts a file's name.
  */
 object CustomLook {
+    // GAME FONT offers these fonts too (Prefs asks by name, without knowing the screens).
+    init { com.pokedaisy.app.companion.GameFonts.added = { fonts.map(::AddedGameFont) } }
+
     /** Set by the app at start; null (previews, tests) = nothing added, nothing kept. */
     @Volatile var dir: Path? = null
 
@@ -390,8 +393,12 @@ object CustomLook {
     data class Bars(val first: LookPicture?, val second: LookPicture?, val black: Boolean)
 
     /** A font's name in the pick-list: its file's name, in capitals, without its extension. */
-    internal fun fontName(file: String): String =
-        file.substringBeforeLast('.').replace('_', ' ').replace('-', ' ').trim().uppercase().take(24)
+    /** An added font's name in the lists, which go by names: never one of the app's own. */
+    internal fun fontName(file: String): String {
+        val name = file.substringBeforeLast('.').replace('_', ' ').replace('-', ' ').trim().uppercase().take(24)
+        val ours = AppFont.entries.map { it.label } + com.pokedaisy.app.companion.DialogueFont.entries.map { it.label }
+        return if (name in ours) "$name 2" else name
+    }
 
     internal fun safeBase(name: String): String =
         name.filter { it.isLetterOrDigit() || it == ' ' || it == '-' || it == '_' }.trim().take(48)

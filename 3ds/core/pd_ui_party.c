@@ -235,13 +235,13 @@ static void faded_slot(struct pd_canvas* c, int x, int y, int w, int h, const st
             int sx = x + xx;
             uint32_t v = scratch[yy * w + xx];
             if (v == 0xFFFFFFFF || sx < c->cx0 || sx >= c->cx1) continue;
-            uint32_t* d = &c->px[sy * c->w + sx];
+            uint32_t* d = pd_at(c, sx, sy);
             uint32_t out = 0;
             for (int sh = 0; sh <= 16; sh += 8) {
                 uint32_t a = (v >> sh) & 0xFF, b = (*d >> sh) & 0xFF;
                 out |= ((a * alpha + b * (255 - alpha)) / 255) << sh;
             }
-            *d = out;
+            pd_put(c, sx, sy, out);
         }
     }
 }
@@ -505,17 +505,17 @@ static void art_window(struct pd_canvas* c, const struct art_geometry* a, int x,
             int sx = x + a->ox + xx;
             uint32_t v = row[xx / s];
             if (!v || sx < c->cx0 || sx >= c->cx1) continue;
-            uint32_t* d = &c->px[sy * c->w + sx];
+            const uint32_t* d = pd_at(c, sx, sy);
             if (alpha != 255) {
                 uint32_t out = 0;
                 for (int sh = 0; sh <= 16; sh += 8)
                     out |= (((v >> sh & 0xFF) * (uint32_t) alpha + (*d >> sh & 0xFF) * (255 - (uint32_t) alpha)) / 255) << sh;
-                *d = out;
+                pd_put(c, sx, sy, out);
             } else if (blend) {
                 uint32_t half = *d >> 1 & 0x7F7F7F, r = (v >> 16 & 0xFF) + (half >> 16), gr = (v >> 8 & 0xFF) + (half >> 8 & 0xFF), b = (v & 0xFF) + (half & 0xFF);
-                *d = (r > 255 ? 255 : r) << 16 | (gr > 255 ? 255 : gr) << 8 | (b > 255 ? 255 : b);
+                pd_put(c, sx, sy, (r > 255 ? 255 : r) << 16 | (gr > 255 ? 255 : gr) << 8 | (b > 255 ? 255 : b));
             } else {
-                *d = v & 0xFFFFFF;
+                pd_put(c, sx, sy, v & 0xFFFFFF);
             }
         }
     }
@@ -531,7 +531,7 @@ static void art_image(struct pd_canvas* c, const struct art_geometry* a, int x, 
         for (int xx = 0; xx < w * s; xx++) {
             int sx = x + a->ox + gx * s + xx;
             uint32_t v = img[(srcY + yy / s) * imgW + srcX + xx / s];
-            if (v && sx >= c->cx0 && sx < c->cx1) c->px[sy * c->w + sx] = v & 0xFFFFFF;
+            if (v && sx >= c->cx0 && sx < c->cx1) pd_put(c, sx, sy, v & 0xFFFFFF);
         }
     }
 }
@@ -720,7 +720,7 @@ static bool draw_cards(struct pd_canvas* c, const struct pd_game* g, const struc
     struct pd_canvas screen;
     bool up = k->num != k->den;
     // The scaled party screen as last drawn: copied when nothing it shows has changed.
-    bool cache = up && cards && c->w * c->h <= PD_UI_WIDTH * PD_UI_HEIGHT;
+    bool cache = up && cards && c->s <= 1 && c->w * c->h <= PD_UI_WIDTH * PD_UI_HEIGHT;
     uint32_t key = cache ? cards_key(c, g, art, at, k, s, selected) : 0;
     if (cache && keptOk && key == keptKey) {
         memcpy(c->px, kept, (size_t) c->w * c->h * sizeof(*kept));
@@ -739,7 +739,14 @@ static bool draw_cards(struct pd_canvas* c, const struct pd_game* g, const struc
         art_slot_at(up ? &screen : c, g, art, &a, at[i].x, at[i].y, m, m && i == selected);
     }
     cardTextsOn = false;
-    if (up) pd_card_screen_up(c->px, c->w, c->h, px, w, h, k);
+    if (up && c->s > 1) { // scaled at the units, then each drawn as a unit
+        static uint32_t* units;
+        static size_t unitsCap;
+        if (!pd_scratch(&units, &unitsCap, (size_t) c->w * c->h)) return false;
+        pd_card_screen_up(units, c->w, c->h, px, w, h, k);
+        pd_blit_units(c, 0, 0, units, c->w, c->h, c->w);
+    } else if (up)
+        pd_card_screen_up(c->px, c->w, c->h, px, w, h, k);
     // Its words in the companion's font (TEXT SIZE SMALL's capitals start a row lower in the cell than Pixel Operator's).
     const int capShift = pd_font_text_small() ? 1 : 0;
     for (int i = 0; i < cardTextCount; i++) {
@@ -1866,16 +1873,20 @@ void ui_party_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
 void ui_item_grid(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s) {
     int x0 = MARGIN, y0 = CONTENT_Y - 2, w = c->w - 2 * MARGIN, h = c->h - y0 - 1;
     int rows = 3;
-    static uint32_t before[PD_UI_WIDTH * PD_UI_HEIGHT];
+    static uint32_t* before;
+    static size_t beforeCap;
+    if (!pd_scratch(&before, &beforeCap, pd_area_pixels(c, c->w, c->h))) return;
     const struct pd_party_art* art = pd_party_art_for(g);
     struct window_at at[PD_PARTY_SIZE];
     struct card_scale k;
     if (art && card_grid(art->style, c, at, &k)) {
         // The cards; a Pokémon the item can't go on fades into the backdrop.
-        static uint32_t empty[PD_UI_WIDTH * PD_UI_HEIGHT];
-        memcpy(empty, c->px, (size_t) c->w * c->h * 4);
+        static uint32_t* empty;
+        static size_t emptyCap;
+        if (!pd_scratch(&empty, &emptyCap, pd_area_pixels(c, c->w, c->h))) return;
+        memcpy(empty, c->px, pd_area_pixels(c, c->w, c->h) * 4);
         struct pd_canvas back;
-        pd_canvas_init(&back, c->w, c->h, empty);
+        pd_canvas_init_scaled(&back, c->w, c->h, empty, c->s);
         if (draw_cards(&back, g, art, at, &k, s, -1, false) && draw_cards(c, g, art, at, &k, s, -1, true)) {
             for (int i = 0; i < s->partyCount && i < PD_PARTY_SIZE; i++) {
                 int x, y, cw, ch;
@@ -1884,7 +1895,7 @@ void ui_item_grid(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
                     ui_add_hit(ui, x, y, cw, ch, HIT_ITEM_SLOT + i);
                     continue;
                 }
-                for (int yy = 0; yy < ch; yy++) memcpy(before + yy * cw, empty + (y + yy) * c->w + x, (size_t) cw * 4);
+                pd_canvas_read(&back, x, y, cw, ch, before);
                 ui_fade_rect(c, before, x, y, cw, ch, 110);
             }
             return;
@@ -1897,8 +1908,7 @@ void ui_item_grid(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
         const struct pd_mon* m = i < s->partyCount ? &s->party[i] : NULL;
         bool ok = m && ui->itemSlots[i].ok;
         if (m && !ok)
-            for (int yy = 0; yy < ch; yy++)
-                memcpy(before + yy * cw, c->px + (y + yy) * c->w + x, (size_t) cw * 4);
+            pd_canvas_read(c, x, y, cw, ch, before);
         party_slot(ui, c, g, x, y, cw, ch, m, -1, false);
         if (m) {
             ui->hitCount--; // party_slot's own, for its summary

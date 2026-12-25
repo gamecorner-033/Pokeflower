@@ -148,6 +148,19 @@ struct pd_settings {
     bool autoRun;    // AUTO-RUN: B held for the player while walking
     bool darkMode;   // DARK MODE
     bool fontPixel;  // FONT TYPE PIXEL (Pixel Operator); false = PIXEL SMALL, the app's default (hosts with hasFontType)
+    // VIEW and the smooth fonts (pd_modern.h), on hosts that installed them; the others keep what the file says.
+    bool viewModern; // VIEW: MODERN; off = RETRO
+    int fontSmooth;  // FONT TYPE past the pixel fonts: 0 = fontPixel's, 1 MODERN, 2 SMOOTH, 3 SMOOTH BOLD
+    int fontRetro;   // fontSmooth as it was in RETRO, back when VIEW goes back
+    int fontSize;    // FONT SIZE in percent (100 = MEDIUM): the text's size where a canvas is finer than a pixel a unit
+    bool noGroupTabs; // GROUP TABS off: SETTINGS' list without the groups' tabs beside it (the desktop's)
+    // MY LOOK's COMPANION BACKGROUND (the desktop's, chosen in its game list and kept in its settings): 0 the game's / the
+    // look's own backdrop, 1 the player's picture, 2 the same picture as the game list's (the cores ask the host for it).
+    int companionBg;
+    // LOOK > IN GAME: MY THEME (on) or GAME COLORS (off, the app's default): while a game runs, the desktop's menus in the
+    // game's own colour (pd_look_apply), the THEME set aside.
+    bool myThemeInGame;
+    bool darkAuto;   // DARK MODE AUTO: darkMode follows the system (the desktop host works it out)
     bool ffNormal;   // FF MODE: NORMAL; off = SMART, 1x while the game waits for the player
     bool cheats;     // CHEATS: the game's file's codes on
     int theme;       // THEME: a pd_themes[] id
@@ -389,6 +402,7 @@ struct pd_host_info {
     bool uncaughtAlertSupported; // the Pokédex's caught flags and the wild battle are read
     int shinyHuntCount;        // SHINY ALERT's wild battles since the last shiny (this game)
     bool noHmsSupported, expShareSupported, levelCapSupported, shinyOddsSupported, alwaysCatchSupported, easyFishingSupported;
+    bool expShareByGame; // the game pays its whole party by itself: EXP SHARE reads ON, greyed
     // WHICH GAME IS THIS? (an unknown build of a Gen 3 game): the games it can be read as, LIKELY where its party reads
     // through them, and the one in use (-1: none). No options: NOT SUPPORTED, and no PLAYS AS row.
     const char* const* gameOptions;
@@ -414,6 +428,7 @@ struct pd_host_info {
     bool bossRetrySupported, healPartySupported, runningShoesSupported;
     // POKéMON CENTER's services past HEAL THE PARTY (healPartySupported): where this game's specials were found.
     bool centerRelearnSupported, centerForgetSupported, centerNicknameSupported;
+    bool hideBattleMenuWaits; // the game has it, but the companion has no second screen now (the desktop core)
     bool hideBattleMenuSupported, lastBallSupported, turboASupported, turboBSupported;
     bool tradeEvoSupported;
     bool quickHatchSupported; // QUICK HATCH: the host can make a party Egg hatch on the next step
@@ -494,6 +509,8 @@ enum pd_overlay {
     PD_OVERLAY_PICK_GAME,        // WHICH GAME IS THIS? over the companion (SETTINGS > PLAYS AS)
     PD_OVERLAY_WRONG_GAME,       // WRONG GAME?: the player's pick doesn't hold with the party (KEEP / PICK AGAIN)
     PD_OVERLAY_CONFIRM_FORGET,   // POKéMON CENTER's FORGET A MOVE: ui.centerMove, asked once more
+    PD_OVERLAY_PICK_FONT_TYPE,   // FONT TYPE where the host draws smooth fonts (pd_modern_installed): the five, the app's order
+    PD_OVERLAY_PICK_FONT_SIZE,   // FONT SIZE there: PD_FONT_SIZE_NAMES
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -599,7 +616,8 @@ struct pd_map_source {
 // place in the list (a tap's HIT_OPTION + i counts it).
 // A host-owned row: [group], when set, is the heading band drawn above it (the app's GAMEPLAY / SCREEN / COMPANION).
 // [marked]: set for this game only (SETTINGS FOR), drawn as the settings page's diamond.
-struct pd_option_row { const char* label; const char* value; const char* group; bool heading; bool marked; };
+// [opens]: a row that opens a page of its own (the app's opensPage): a chevron at its end.
+struct pd_option_row { const char* label; const char* value; const char* group; bool heading; bool marked; bool opens; };
 struct pd_option_source { const char* title; const struct pd_option_row* rows; int count, infoCount; };
 struct pd_guide_row {
     const char *title, *detail, *hint, *answer;
@@ -849,6 +867,9 @@ struct pd_ui {
     int settingsRail; // SETTINGS' rail cursor: -1 the list's rows, else the group tab it is on
     struct { int id, top, group; } settingsNav[PD_UI_MAX_HITS];
     int settingsScroll; // SETTINGS' list, in canvas pixels
+    // The app's pages off SETTINGS' HOME (QUALITY OF LIFE, BATTLE, SPEED OPTIONS, DISPLAY OPTIONS: the desktop cores'):
+    // 0 = HOME, else the page open, and HOME's scroll to come back to.
+    int settingsPage, settingsHomeScroll;
     // A host-owned SETTINGS list follows the selected row only when the choice or the list changes: these remember
     // what it last followed, so a drag of the list or its bar stays where the player let it go.
     int optionSelectedSeen, optionFollowY, optionTotalSeen, optionViewSeen;
@@ -934,6 +955,9 @@ void pd_ui_update(struct pd_ui* ui, const struct pd_snapshot* s);
 void pd_ui_warm(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g);
 void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
                 const struct pd_snapshot* s, const struct pd_host_info* host);
+// MY LOOK's COMPANION BACKGROUND: set by a core whose host keeps the player's picture (pd_look_lend.h); it fills [b] with
+// it in place of the backdrop behind every tab but BATTLE, or returns false (no picture: the backdrop as before).
+extern bool (*pd_ui_backdrop_hook)(struct pd_canvas* b);
 // Stylus: down / held / up at (x, y). Returns true if the screen needs a redraw: with touchScrollOnly set, only the
 // list being dragged moved (pd_ui_draw_scrolled).
 // A mouse wheel's [notches] (+ up) over (x, y): the list under it scrolls, two rows a notch. True when it moved (redraw).

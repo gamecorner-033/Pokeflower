@@ -1100,7 +1100,7 @@ static void wing_move(struct pd_canvas* c, const struct battle_data* d, int x, i
 
 void pd_wings_battle(struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s, struct pd_wings_hits* hits) {
     ui_game = g;
-    memset(c->px, 0, (size_t) c->w * c->h * sizeof *c->px);
+    memset(c->px, 0, pd_area_pixels(c, c->w, c->h) * sizeof *c->px);
     const int f = pd_title_box(c, 0, 0, c->w, c->h, PD_TITLE_FILL);
     const int x = f + 4, w = c->w - 2 * (f + 4), bottom = c->h - f - 4;
     int y = f + 5;

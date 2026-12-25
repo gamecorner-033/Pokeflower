@@ -464,6 +464,16 @@ class ScenicFlyTest {
         assertTrue("$reached", reached.containsAll(listOf(0, 1, 2, 3, 8, 10)))
     }
 
+    @Test
+    fun lightPlatinumOriginalFliesZhery() {
+        // The same save stands in Yellow City (map 0.9) at 10,10; its heal locations are rewritten in place.
+        val read = hack("Pokemon Light Platinum (Original).gba")
+        assumeTrue(read != null)
+        assertTrue(flyCodeMatches(FLY_LIGHT_PLATINUM_ORIGINAL, read!!))
+        val reached = flies(FLIGHT_LIGHT_PLATINUM_ORIGINAL, FLY_LIGHT_PLATINUM_ORIGINAL, read, ScenicFly.MapId(0, 9), 10, 10, (0..15).toList())
+        assertTrue("$reached", reached.size >= 6)
+    }
+
     private val SOULGOLD_FLIGHTS = listOf(
         "Pokemon SoulGold (v1.1.4).gba" to FLIGHT_SOULGOLD,
         "Pokemon SoulGold (v1.2).gba" to FLIGHT_SOULGOLD_V1_2,

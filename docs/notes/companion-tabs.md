@@ -13,6 +13,12 @@ check every screen asks - `seen` / `seenNational` (the Pokédex's mark, the spec
 `hiding`. A screen that names a Pokémon, a move to come or a foe's hidden facts goes through it. Asked by `SpoilerAskHost` (FeatureTip.kt) on an early
 save's first moments in game, else on the first DEX / GUIDE open (`pageOpened`); unanswered = SHOW.
 
+**TYPES tab** (2026-12-22, 1.7.3, two players' threads; NEW tag `TYPES_TAB`, under MORE, never a bar filler; manual `types.md`): `TypesScreen` over
+`TypeTable` (shared). The chart is the running game's (`TypeTable.ofGame`: `activeTypeNames` / `activeTypeEffectiveness`), so a new hack's chart
+needs nothing here. Null (an unsupported ROM, no chart mapped, a 3DS game not read yet) falls back to one of `StandardChart`'s three, the player's pick in
+`Prefs.standardTypeChart`. It's in `WITHOUT_GAME_DATA` with ACHIEVEMENTS: the tabs that open in a ROM the companion can't read (a blocked game still shows
+its notice). Names no Pokémon has (`???`, NONE, TYPELESS, Gen 1's BIRD) are left out. The picks are kept by name in `TypesPick` across tabs and games.
+
 **MISSIONS tab** (2026-11-25, `docs/plans/missions-tab.md`; NEW tag `MISSIONS_TAB`, under MORE; behind `FlaggedFeatures.missions` /
 `FeatureFlags.missions`, on since 2026-11-29 (1.7.0): `-Ppokedaisy.missions=false` builds without it, ui-preview on, `-PflagsOff=true` off; off, the tab isn't in
 `COMPANION_TABS` and the sample skips the read, `MissionLogs.enabled`; manual `docs/manual/missions.md`): a game's own mission log, Unbound's
@@ -169,6 +175,15 @@ is found by shape in the first 16 MB), plus gifts / trades from the area data. M
 `GuideTables.learnsets` / `SpeciesInfoDex.levelUpOff` / `PokedexTables.levelUpLearnsets`, then TM / HM
 (`tmhmLearnsets` + `tmhmMoves`, retail only, checked on BULBASAUR) or expansion's `teachableOff` list; CFRU / Gaia /
 Glazed / Odyssey say level-up only. Celia has no evolutions or learnsets located; Rogue no learnsets (its baked profiles).
+
+**AREA > ALL MY GAMES** (`ui/DexAllGames.kt`, `CatchGames`, 1.7.3): which library games have the Pokémon. Each game's wild places are one
+small text file (`data/CatchIndex.kt`, `CatchFiles`: named by path, size, time and versionCode, so an update reads them all again; "nothing"
+= read, no places). The decoders keep the game they read in process-wide globals, so **never read another ROM in the process that plays**:
+Android reads them in `CatchIndexService`'s own process (`:games`, `RomFileCore` in `EmulatorCore.current`; `PokeDaisyApp` sets up only what
+reading needs there), and the running game writes its own file when its DEX opens (all iOS has, and what adds a zipped DS game or a best
+effort match that needs RAM). A ROM that brings the process down three times is left out. Games are matched by national number, by name when
+either has Pokémon of its own (`ownPokemonOf`). SPOILERS on HIDE holds the places back until a tap. A new `activeGame`-like global that a
+ROM read depends on has to be reset in `CatchIndex.read`.
 
 **DEX forms**: species ids that share a dex number (regional forms, Megas) share an entry, an icon each under the picture (`FormStrip`;
 `DexUiState.openForm(national, species)`, which every link uses; setting `open` goes back to the number's own species). They come from the

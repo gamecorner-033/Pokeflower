@@ -94,7 +94,7 @@ The line of advice shows on every screen. On a lower screen, such as a phone's, 
 
 ### HINTS ON GAME
 
-`HINTS ON GAME` (in SETTINGS, on the `BATTLE` page, under `BATTLE COACH`) marks each move in the game's own move list, on the game's screen, the way newer games mark their move buttons: a small tag at the right end of each move's line with how hard it hits the foe, `2x` or `4x` in green, `1x` in grey, `½x` in red and `0x` in dark grey. Where a long move name leaves no room for the tag, a dot in the same colour stands in for it (with `ASPECT` on `EXPAND` the list's box is wide enough for every tag). Moves that do no damage and moves with no PP left get no tag. It shows while the game's list waits for your pick, in a single battle. It needs `BATTLE HINTS`, and the row is there only in the games that have it: Red, Blue, Yellow, Gold, Silver and Crystal (not the Japanese releases, and not the fan-made games built on them). On the 3DS and the PS Vita it's on the companion's `BATTLE` page too, on the top screen's game picture; there it's left off while `EXPAND` draws the battle.
+`HINTS ON GAME` (in SETTINGS, on the `BATTLE` page, under `BATTLE COACH`) marks each move in the game's own move list, on the game's screen, the way newer games mark their move buttons: a small tag at the right end of each move's line with how hard it hits the foe, `2x` or `4x` in green, `1x` in grey, `½x` in red and `0x` in dark grey. Where a long move name leaves no room for the tag, a dot in the same colour stands in for it (with `ASPECT` on `EXPAND` the list's box is wide enough for every tag). Moves that do no damage and moves with no PP left get no tag. It shows while the game's list waits for your pick, in a single battle. It needs `BATTLE HINTS`, and the row is there only in the games that have it: Red, Blue, Yellow, Gold, Silver and Crystal (not the Japanese releases, and not the fan-made games built on them). On the 3DS, the PS Vita, a computer or a Linux handheld it's on the companion's `BATTLE` page too, on the top screen's game picture; there it's left off while `EXPAND` draws the battle.
 
 ### LAST BALL
 
@@ -103,6 +103,10 @@ In a wild battle, a small white button with a ball on it sits at the corner of y
 It only shows when the game would let you throw: a wild battle with one Pokémon facing you, and room for a catch (a free spot in your party, or in a box). Turn it off with `LAST BALL` in SETTINGS (the `BATTLE` page, in the `COMPANION` group). It's there with the `GEN 4` look of `BATTLE STYLE`, in FireRed, LeafGreen, Emerald, Ruby and Sapphire and in the hacks on their code where the bag tab's `USE` works.
 
 In Platinum, HeartGold, SoulSilver, Black and White the button taps through the game's own bag for you: the Poké Balls pocket (or the bag's last used item) and the ball's `USE`, so you see the bag open and close. There it shows when the ball is the last item you used from the bag in a battle, or sits on the page the pocket opens on (in HeartGold and SoulSilver: when all your balls fit on one page); otherwise there's no button until you've thrown one of that ball from the bag yourself.
+
+On a device with one screen, the same ball sits under `RUN` in the [`BATTLE BUTTONS`](#on-one-screen-battle-buttons) of a GBA game.
+
+You can also throw it with a button of your own: give `THROW BALL` a key on the [`HOTKEYS`](controls.md#hotkeys) page (it has none to start with). Press it while the battle waits at its first menu, the one with `FIGHT` and `RUN`. If it can't throw, a short message on the game says why. The hotkey works with either `BATTLE STYLE`, and it needs `LAST BALL` on.
 
 ### BATTLE STYLE
 
@@ -235,6 +239,8 @@ Your game's buttons work on the companion's buttons too. The one the game's curs
 
 This is in FireRed, LeafGreen, Emerald, Ruby and Sapphire in every language, several hacks built on them, and Gold, Silver and Crystal in English, German, French, Italian and Spanish. In those three your moves are a list: up and down walk it. To see the game's menu again, turn off `HIDE BATTLE MENU` in SETTINGS (ON THE GAME group, on either screen). It's on by default, and only there on a device with two screens. On a 3DS it's in FireRed, LeafGreen and Emerald, on every GBA core, in the companion's SETTINGS under GAMEPLAY.
 
+On a computer or a Linux handheld it's in the same three games, while the companion is on a second screen. The row is in the companion's `SETTINGS` under `GAMEPLAY`, and says `NEEDS TWO SCREENS` while there's only one. If you used PokeDaisy there before this row worked, it may be `OFF`: turn it on once.
+
 In a DS or 3DS game the menu is on the touch screen, which the companion covers while it's on your bottom screen. Press the D-pad when it's your turn and your buttons move down to the companion's battle buttons, with a ring round the one you're on: the D-pad moves it, A picks and B goes back. Once the turn starts your buttons are the game's again, and they go back down by themselves on your next turn, until you tap the companion or press START. In a double battle that includes picking who a move hits in the DS games ([Double battles](#double-battles)); in a 3DS game use the touch screen.
 
 ## On one screen: BATTLE BUTTONS
@@ -244,6 +250,7 @@ On a device with one screen, held sideways, three buttons sit at the top right o
 - `FIGHT` (with your Pokémon's icon on it) opens your moves as a list down the right side of the screen, one row each in the colours of the BATTLE tab's cards: the move's name and `PP` left, its type and power, and with `BATTLE HINTS` on its verdict against the foe (like `SUPER 2x`). Against a single foe, `BATTLE HINTS` also puts the numbers from `INFO` there: a damaging move's share of the foe's HP and the hits it takes (`41-49% 2HKO`) where its power was, the `BEST` tag on the move to pick, and over the list the foe's name with `FASTER`, `SLOWER` or `SPEED TIE` and how much of your HP its hardest hit takes (`HITS YOU 22-29% 3HKO?`). Tap one to use it; a move out of PP can't be picked.
 - `POKéMON` opens your party as a list down the right side, drawn like the game's own party list: each Pokémon's icon over its ball (animated like the game's), name, level or status, and HP bar. `BEST` marks the one SUGGESTIONS would pick (it's highlighted, like the game's cursor) and `OUT` the one battling. Tap one to send it in.
 - `RUN` runs away. It's greyed out in a trainer battle, where you can't.
+- In a wild battle of a GBA game with [`LAST BALL`](#last-ball), a smaller key under `RUN` shows the ball you threw last and how many are left. Tap it to throw that ball without the bag. With `UNDO TURN` on, `UNDO` sits under it, or beside it where there is only room for one (the count is left out then). If your touch controls or the edge of the screen leave no room there, the key stays away.
 
 In supported Game Boy and Game Boy Color games, `FIGHT` opens a two-by-two move grid. The grid fits inside the landscape screen with `CANCEL` below the moves.
 

@@ -254,7 +254,7 @@ object NdsArt {
      */
     fun monIcons(rom: Path): MonIcons? = withRomFile(rom) { f ->
         val header = f.read(0, 0x200)
-        val code = asciiString(header, 0x0C, 4)
+        val code = dsCartCode(header) { off, len -> f.read(off, len) }
         val rev = header[0x1E].toInt() and 0xFF
         val read: (Long, Int) -> ByteArray? = { off, len -> f.read(off, len) }
         if (OriginHeartGold.matches(read)) {
@@ -351,7 +351,7 @@ object NdsArt {
     /** Writes [rom]'s icons into [dir] if it's a cart this knows and they aren't there yet; true when it wrote any. */
     fun extractTo(rom: Path, dir: Path): Boolean = withRomFile(rom) { f ->
         val header = f.read(0, 0x200)
-        val code = asciiString(header, 0x0C, 4)
+        val code = dsCartCode(header) { off, len -> f.read(off, len) }
         val rev = header[0x1E].toInt() and 0xFF
         val platinum = isPlatinum(code, rev)
         val heartGold = isHgss(code, rev)
@@ -755,7 +755,7 @@ object NdsArt {
     /** The forms of a cart whose species are numbered as retail's ([DsForms]); null for any other. */
     fun readForms(rom: Path): DsForms.Data? = withRomFile(rom) { f ->
         val header = f.read(0, 0x200)
-        val code = asciiString(header, 0x0C, 4)
+        val code = dsCartCode(header) { off, len -> f.read(off, len) }
         val rev = header[0x1E].toInt() and 0xFF
         val read: (Long, Int) -> ByteArray? = { off, len -> f.read(off, len) }
         if (code == BoundlessBlack2.CODE || OriginHeartGold.matches(read)) return null
@@ -1015,12 +1015,9 @@ object NdsArt {
             // Gen 5's order (0 status, 1 physical, 2 special), unlike HeartGold's own records.
             categories[id] = when (u8(m, 2)) { 1 -> 0; 2 -> 1; else -> 2 }
         }
-        val chart = HashMap<Int, Int>()
-        val c = f.read(OriginHeartGold.TYPE_CHART_OFFSET, 18 * 18)
-        for (atk in 0 until 18) for (def in 0 until 18) {
-            val pct = u8(c, atk * 18 + def) * 25
-            if (pct != 100) chart[atk * 100 + def] = pct
-        }
+        val chart = OriginHeartGold.typeChart(f.read(OriginHeartGold.TYPE_CHART_OFFSET, 18 * 18))
+            ?: DsRetailCode.overlay(f, header, OriginHeartGold.TYPE_CHART_OVERLAY)?.second?.let(OriginHeartGold::findTypeChart)
+            ?: typeEffectivenessGlazed
         val forms = HashMap<Long, Int>()
         val t = f.read(OriginHeartGold.FORMS_OFFSET, OriginHeartGold.FORM_COUNT * 6)
         for (i in 0 until OriginHeartGold.FORM_COUNT) {
@@ -1923,7 +1920,7 @@ object NdsArt {
     /** [rom]'s own names ([Names]), or null for a cart this doesn't read. */
     fun readNames(rom: Path): Names? = withRomFile(rom) { f ->
         val header = f.read(0, 0x200)
-        val code = asciiString(header, 0x0C, 4)
+        val code = dsCartCode(header) { off, len -> f.read(off, len) }
         val rev = header[0x1E].toInt() and 0xFF
         val sequel = (code == "IREO" || code == "IRDO") && rev == 0 || portIs(code, rev, GameKind.BLACK2, GameKind.WHITE2) ||
             code == BoundlessBlack2.CODE && BoundlessBlack2.matches { off, len -> f.read(off, len) }
@@ -2005,7 +2002,7 @@ object NdsArt {
         val names = readNames(rom)?.takeIf { it.gen5 } ?: return null
         return withRomFile(rom) { f ->
             val header = f.read(0, 0x200)
-            val code = asciiString(header, 0x0C, 4)
+            val code = dsCartCode(header) { off, len -> f.read(off, len) }
             val msg = Narc(file(f, header, "/a/0/0/2") ?: return null)
             val abilities = msg.member(if (names.bw2) 374 else 182)?.let { Gen5Text.lines(it, names.russian) }.orEmpty()
             val personal = Narc(file(f, header, "/a/0/1/6") ?: return null)
@@ -2032,6 +2029,9 @@ object NdsArt {
             // Boundless Black 2's added species and its forms have records past retail's (the BOXES tab's stats: DsBoxes).
             val boundless = if (code == BoundlessBlack2.CODE) BoundlessBlack2.data ?: readBoundless(rom) else null
             val forms = readForms(rom)
+            // Black 2 / White 2's MEMORY LIST (not Boundless Black 2's, whose save is its own): titles and hints, a line break and a page break each a space here.
+            val memories = if (names.bw2 && boundless == null) msg.member(com.pokedaisy.app.companion.data.save.SaveMemoryLink.TEXT)?.let { Gen5Text.lines(it) }.orEmpty() else emptyList()
+            fun memory(first: Int) = (0 until com.pokedaisy.app.companion.data.save.SaveMemoryLink.COUNT).map { memories.getOrElse(first + it) { "" }.replace(Regex("\\s+"), " ").trim() }
             val regional = personal.member(layout.regionalMember)?.takeIf { it.size >= (last + 1) * 2 }
                 ?.let { r -> IntArray(last + 1) { s -> u16(r, s * 2).let { v -> if (v == 999) -1 else v } } } ?: IntArray(0)
             com.pokedaisy.app.companion.data.save.Gen5GameData(
@@ -2042,6 +2042,8 @@ object NdsArt {
                 tmMoves = gen5TmMoves(f, header) ?: tmMovesBlack,
                 formSpecies = if (boundless != null) boundless::formSpecies else forms?.let { it::formSpecies },
                 formPersonal = forms?.let { it::personal },
+                memoryTitles = memory(com.pokedaisy.app.companion.data.save.SaveMemoryLink.FIRST_TITLE),
+                memoryHints = memory(com.pokedaisy.app.companion.data.save.SaveMemoryLink.FIRST_HINT),
                 family = when {
                     Black2Redux.matches(f.cartReader()) -> "redux"
                     BlazeBlack.matches(f.cartReader()) -> "blaze-black"
@@ -2082,7 +2084,7 @@ object NdsArt {
         val names = readNames(rom) ?: return null
         return withRomFile(rom) { f ->
             val header = f.read(0, 0x200)
-            val code = asciiString(header, 0x0C, 4)
+            val code = dsCartCode(header) { off, len -> f.read(off, len) }
             val rev = header[0x1E].toInt() and 0xFF
             val reader = { off: Long, len: Int -> f.read(off, len) }
             // HG Reloaded: the editor doesn't know its forms (a species and a form number, the stats another id's), so its
@@ -2178,7 +2180,12 @@ object NdsArt {
                     else -> com.pokedaisy.app.companion.data.save.Gen4Layout.HGSS
                 },
                 regional = regionalNumbers?.let { r -> IntArray(last + 1) { sp -> if (sp * 2 + 2 <= r.size) u16(r, sp * 2) else 0 } } ?: IntArray(0),
+                cartVersion = when (code.take(3)) { "IPK" -> 7; "IPG" -> 8; "ADA" -> 10; "APA" -> 11; "CPU" -> 12; else -> 0 },
                 family = when {
+                    // Another hack's moves and stats: its Pokémon mustn't trade as Renegade's.
+                    renegade && asciiString(header, 0x0C, 4) == RenegadePlatinum.KAIZO_CODE -> "platinum-kaizo"
+                    // Items of its own past retail's: its Pokémon could carry one into a cart that has none by that number.
+                    code == PlatinumReforged.CODE -> "platinum-reforged"
                     renegade -> "renegade-platinum"
                     hgss && SacredGold.matches(reader) -> "sacred-gold"
                     else -> com.pokedaisy.app.companion.data.save.RETAIL

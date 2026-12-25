@@ -212,6 +212,14 @@ val FLY_LIGHT_PLATINUM_B: FlyFns by lazy {
     )
 }
 
+/**
+ * Light Platinum without the "+" patch: the same rewritten GetMapsecType (its flags at 0x089BE290: Ruby's 16 towns, the
+ * Battle Tower's section 58 and section 73), the Fly map's exit and its towns' heal locations retail's, at retail's address.
+ */
+val FLY_LIGHT_PLATINUM_ORIGINAL: FlyFns by lazy {
+    FIELD_ITEMS_PORTS.getValue("AXVE0").fly!!.copy(getMapsecTypeAltCrc = 0x677261EDL)
+}
+
 /** Retail Sapphire rev 1 / rev 2: Ruby's code a few bytes on (mapped from Ruby's by scripts/port_field_items.py). */
 val FLY_SAPPHIRE = FLY_RUBY.copy(
     flagGet = 0x08069364L, setUpFieldMoveFly = 0x08054248L, lockControls = 0x08065554L, unlockControls = 0x08065560L,

@@ -34,6 +34,7 @@ struct pd_gbs_cart {
     int gen, species, moves; // the last species (its National Dex number) and move
     bool yellow;             // its own Pikachu walks with the player
     char language;           // 'E', 'D', 'F', 'I', 'S'
+    char code[5];            // GbCart's: APAE, BYTE...
     struct pd_game names;    // the names' tables (its ROM pointer isn't kept)
     uint8_t base[PD_GBS_SPECIES + 1][6];
     uint8_t growth[PD_GBS_SPECIES + 1], genders[PD_GBS_SPECIES + 1], types[PD_GBS_SPECIES + 1][2];
@@ -159,5 +160,27 @@ const char* pd_gbs_trade_check(const struct pd_gbs_side* a, int atA, const struc
 const char* pd_gbs_trade(struct pd_gbs_side* a, int atA, struct pd_gbs_side* b, int atB, bool evolve, char* buf, size_t len);
 // TRADE AND BACK: [home]'s Pokémon at [at] goes to [partner], evolves and comes back to its place; both put back if refused.
 const char* pd_gbs_trade_back(struct pd_gbs_side* home, int at, struct pd_gbs_side* partner, char* buf, size_t len);
+
+// --- one Pokémon outside any save, for the Vault: its party record, names and list byte (GbBoxMon.encode) ---
+
+#define PD_GBM_GEN1 67
+#define PD_GBM_GEN2 71
+int pd_gbm_encode(const struct pd_gbs_cart* c, const struct pd_gbm* m, uint8_t* out); // how long it is
+int pd_gbm_decode(const uint8_t* record, int len, struct pd_gbm* m);                  // its generation, 0 = not one
+// Of a decoded one, whose generation needn't be the cart's.
+int pd_gbm_national(int gen, const struct pd_gbm* m);
+int pd_gbm_dv_word(int gen, const struct pd_gbm* m);
+int pd_gbm_trainer(int gen, const struct pd_gbm* m);
+bool pd_gbs_same_line(const struct pd_gbs_cart* c, int a, int b); // one can have evolved into the other
+bool pd_gbs_links(const struct pd_gbs* s);                         // its Cable Club trades already
+bool pd_gbs_time_capsule(const struct pd_gbs* s);                  // Gen 2: open
+const char* pd_gbs_leaving_blocker(const struct pd_gbs_side* from, int at, char* buf, size_t len);
+void pd_gbs_take_out(struct pd_gbs* s, int at);
+bool pd_gbs_return_item(struct pd_gbs* s, int item); // back into the bag; false = no room
+// [m], of generation [gen], from a save called [label] ([links], [capsule]: that save's own), made the record [to] takes; or why not.
+const char* pd_gbs_arriving(int gen, bool links, bool capsule, const char* label, const struct pd_gbs_side* to, struct pd_gbm* m, char* buf, size_t len);
+const char* pd_gbs_receive_blocker(const struct pd_gbs* s, const struct pd_gbm* m);
+// At the end of [box]'s list (a box has no gaps): where, or PD_AT_NONE. [caught]: the Pokédex is told.
+int pd_gbs_receive(struct pd_gbs* s, int box, const struct pd_gbm* m, bool caught);
 
 #endif

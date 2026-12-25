@@ -1,5 +1,7 @@
 package com.pokedaisy.app.companion.data.save
 
+import com.pokedaisy.app.companion.data.moveDataCrystal
+import com.pokedaisy.app.companion.data.speciesNamesCrystal
 import com.pokedaisy.app.companion.i18n.tr
 
 /**
@@ -38,17 +40,22 @@ object GbTrade : TradeRules {
         linkBlocker(from, to)?.let { return it }
         if (from.gb.isWalkingPikachu(mon)) return tr("Your own Pikachu stays with you")
         if (from.gb.game.gen == 2 && to.gb.game.gen == 1) {
-            if (mon.isEgg) return tr("Eggs can't go through the Time Capsule")
-            if (mon.species > GEN1_LAST_SPECIES) return tr("{0} doesn't have {1}", to.label, nameOf(mon))
             if (mon.game.isMail(mon.heldItem)) return tr("Mail can't go through the Time Capsule: take it off in the game first")
-            mon.moves.firstOrNull { it > GEN1_LAST_MOVE }?.let {
-                return tr("{0} doesn't have the move {1}", to.label, mon.game.moveName(it)?.uppercase() ?: "#$it")
-            }
+            return capsuleBlocker(mon, to.label)
         }
         return null
     }
 
-    private fun nameOf(mon: GbBoxMon) = mon.game.speciesName(mon.species)?.uppercase() ?: "#${mon.species}"
+    /** Why a Gen 2 [mon] can't go back to a Gen 1 game, called [label]. */
+    internal fun capsuleBlocker(mon: GbBoxMon, label: String): String? {
+        if (mon.isEgg) return tr("Eggs can't go through the Time Capsule")
+        if (mon.species > GEN1_LAST_SPECIES) return tr("{0} doesn't have {1}", label, nameOf(mon))
+        return mon.moves.firstOrNull { it > GEN1_LAST_MOVE }?.let { tr("{0} doesn't have the move {1}", label, moveOf(mon, it)) }
+    }
+
+    // A Gen 2 one read with a Gen 1 cart (the Vault's) has names that cart doesn't know.
+    private fun nameOf(mon: GbBoxMon) = (mon.game.speciesName(mon.species) ?: speciesNamesCrystal[mon.species])?.uppercase() ?: "#${mon.species}"
+    private fun moveOf(mon: GbBoxMon, move: Int) = (mon.game.moveName(move) ?: moveDataCrystal[move]?.name)?.uppercase() ?: "#$move"
 
     /** CheckAnyOtherAliveMonsForTrade: another one that can battle stays in the party. */
     override fun partyBlocker(side: TradeSide, at: MonRef): String? {
@@ -60,7 +67,7 @@ object GbTrade : TradeRules {
     override fun evolution(mon: SaveMon, to: TradeSide, partner: SaveMon?): TradeEvolution? {
         if (mon.isEmpty || mon.isBadEgg || mon.isEgg) return null
         val game = to.gb.game
-        val timeCapsule = (mon as GbBoxMon).game.gen != game.gen
+        val timeCapsule = (mon as GbBoxMon).gen != game.gen
         if (timeCapsule && game.gen == 1 && mon.species > GEN1_LAST_SPECIES) return null
         val item = if (timeCapsule) 0 else mon.heldItem
         return game.tradeEvolution(mon.species, item, timeCapsule)
@@ -96,19 +103,22 @@ object GbTrade : TradeRules {
         a.gb.putIncoming(atA, toA)
     }
 
+    /** [mon] in [game]'s own record, as a trade hands it over. */
+    internal fun received(mon: GbBoxMon, game: GbGameData): GbBoxMon = when {
+        mon.gen == game.gen -> {
+            val struct = mon.struct.copyOf()
+            if (game.gen == 2 && !mon.isEgg) struct[27] = BASE_FRIENDSHIP.toByte()
+            GbBoxMon(game, struct, mon.ot, mon.nick, mon.listed, mon.mail)
+        }
+        game.gen == 1 -> toGen1(mon, game)
+        else -> toGen2(mon, game)
+    }
+
     /** [mon] as it lands in [to]: in that game's own record, registered in its Pokédex, then evolved if it trade-evolves. */
     internal fun arrive(mon: GbBoxMon, to: TradeSide, evolve: Boolean): GbBoxMon {
         val game = to.gb.game
         val evo = evolution(mon, to)?.takeIf { evolve }
-        var here = when {
-            mon.game.gen == game.gen -> {
-                val struct = mon.struct.copyOf()
-                if (game.gen == 2 && !mon.isEgg) struct[27] = BASE_FRIENDSHIP.toByte()
-                GbBoxMon(game, struct, mon.ot, mon.nick, mon.listed, mon.mail)
-            }
-            game.gen == 1 -> toGen1(mon, game)
-            else -> toGen2(mon, game)
-        }
+        var here = received(mon, game)
         to.gb.registerCaught(here)
         if (evo == null) return here
         // EvolvePokemon: its new species' name unless it was nicknamed, the item it needed used up, a move its new form learns at

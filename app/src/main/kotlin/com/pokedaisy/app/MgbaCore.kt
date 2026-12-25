@@ -2,6 +2,18 @@ package com.pokedaisy.app
 
 import java.nio.ByteBuffer
 
+/** Whether this device runs the app's ARM code: an x86 one with no translation (Waydroid on a PC) installs the app and shows
+ * the library, then every game closed it as [MgbaCore] loaded (Crashlytics, 1.7.1). Asked before a game's screen opens. */
+object NativeCode {
+    val runs: Boolean by lazy {
+        runCatching { System.loadLibrary("pokedaisy") }
+            .onFailure { android.util.Log.e("pokedaisy", "the core can't load on this device", it) }.isSuccess
+    }
+
+    /** What a tap on a game says where it doesn't. */
+    fun whyNot() = com.pokedaisy.app.companion.i18n.tr("This device can't run PokeDaisy's games: they need an ARM processor.")
+}
+
 /**
  * Thin Kotlin facade over the native mGBA bridge (`libpokedaisy.so`).
  *
@@ -141,6 +153,17 @@ object MgbaCore {
     /** Which battle menu HIDE BATTLE MENU left off the last frame drawn: 160 = the action menu, 320 = the moves, 0 = none
      * (off, no battle menu up, a double battle / the Safari Zone, a shape it didn't know). Emu thread. */
     external fun pkBattleMenuHidden(): Int
+
+    /** GAME FONT: how many of the game's own fonts its ROM gave; 0 = its text can't be found on the picture. Emu thread. */
+    external fun pkTextOpen(): Int
+
+    /** The text on the last frame ([com.pokedaisy.app.companion.data.ScreenText] has the layout of [out]), but in the box at
+     * [x], [y] ([w] 0 = none); how many stretches. Emu thread, after [pkRunFrame]. */
+    external fun pkTextScan(letters: ByteArray, x: Int, y: Int, w: Int, h: Int, out: ByteArray): Int
+
+    /** Takes that text out of [frame], a copy of the frame or of EXPAND's window ([w] x [h]), where the frame's first pixel is
+     * at [dx], [dy]. Emu thread, before the next [pkRunFrame]. */
+    external fun pkTextErase(frame: java.nio.ByteBuffer, w: Int, h: Int, dx: Int, dy: Int)
 
     /** Why the menu hidden on the last frame had no two-screens sign (0 = it had one): 1 no room in the box, 2 too few free
      * tiles, 3 its tiles in use on screen, 4 the text's colours not found. For debug logs. Emu thread. */
@@ -384,6 +407,10 @@ object MgbaCore {
     /** The GPU path's frame presented at [timestamp] (SurfaceTexture.getTimestamp): its window x, y, w, h in DS pixels
      * and its texels wide / high into [out] (6). False when not known. Any thread. */
     external fun pkNdsGlFrameInfo(timestamp: Long, out: IntArray): Boolean
+
+    /** A DS game played on its lower screen (Pokemon Conquest) comes with that one as the main picture, EXPAND's: this app
+     *  takes the stylus there too ([EmulatorView.dsPoint]). Before a game starts. */
+    external fun pkNdsMainFirst(on: Boolean)
 
     /** The cart's wild encounter rates by map header id, [map, grass, surf] triples (Gen4World.wildRates): WILD ENCOUNTERS
      *  back on restores a map's from here. Emu thread, once the DS core is up. */

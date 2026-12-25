@@ -188,6 +188,7 @@ class XyTint(
 /** The game's party backdrop: a soft green, lighter at the top, crossed by thin darker diagonal stripes. */
 @Composable
 fun XyBackdrop(modifier: Modifier = Modifier.fillMaxSize(), tint: XyTint = XyTint.GREEN) {
+    if (PlainBackdrop(modifier)) return
     Canvas(modifier) {
         drawRect(Brush.verticalGradient(listOf(tint.backTop, tint.backBottom)))
         // One stripe every five game pixels of a 320-wide touch screen, as the game's.

@@ -47,6 +47,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.BattleInput
 import com.pokedaisy.app.companion.FieldHudLook
@@ -124,13 +126,13 @@ fun BattleButtons(
     val gameMenu = state == BATTLE_INPUT_PARTY_OPEN || state == BATTLE_INPUT_BAG_OPEN
     val out = !shown || window != null || gameMenu
     val slideState = animateFloatAsState(
-        if (out) 1f else 0f, if (LocalInspectionMode.current) snap() else tween(SLIDE_MS, easing = FastOutSlowInEasing), label = "battle-buttons",
+        if (out) 1f else 0f, if (LocalInspectionMode.current) snap() else tween<Float>(SLIDE_MS, easing = FastOutSlowInEasing).unlessStill(), label = "battle-buttons",
     )
     val movesInState = animateFloatAsState(
-        if (window == BattleButtonsWindow.MOVES) 1f else 0f, if (LocalInspectionMode.current) snap() else tween(SLIDE_MS, easing = FastOutSlowInEasing), label = "moves-list",
+        if (window == BattleButtonsWindow.MOVES) 1f else 0f, if (LocalInspectionMode.current) snap() else tween<Float>(SLIDE_MS, easing = FastOutSlowInEasing).unlessStill(), label = "moves-list",
     )
     val partyInState = animateFloatAsState(
-        if (window == BattleButtonsWindow.PARTY) 1f else 0f, if (LocalInspectionMode.current) snap() else tween(SLIDE_MS, easing = FastOutSlowInEasing), label = "party-list",
+        if (window == BattleButtonsWindow.PARTY) 1f else 0f, if (LocalInspectionMode.current) snap() else tween<Float>(SLIDE_MS, easing = FastOutSlowInEasing).unlessStill(), label = "party-list",
     )
     val buttonsHidden by remember { derivedStateOf { slideState.value == 1f } }
     val showMoves by remember { derivedStateOf { movesInState.value > 0f } }
@@ -229,29 +231,43 @@ fun BattleButtons(
                     ) { battleInput?.selectAction(3) }
                 }
             }
-            // UNDO TURN: a shorter key under RUN while the action menu waits and a turn can be taken back.
+            // Shorter keys under RUN while the action menu waits: LAST BALL (a wild battle's throw, without the bag), then UNDO
+            // TURN (a turn can be taken back) under it - beside it, the ball without its count, where only one fits.
             val undoTurns = battleInput?.undoTurns ?: 0
-            if (undoTurns > 0 && actions) {
-                val undoH = maxOf(u * UNDO_KEY, height * 0.45f)
+            val ball = battleInput?.lastBall
+            if ((undoTurns > 0 || ball != null) && actions) {
+                val keyH = maxOf(u * UNDO_KEY, height * 0.45f)
                 val ux = if (row == null) u * 2 else (width + gap) * 2
                 val uy = if (row == null) (height + gap) * 3 else height + gap
                 // Under the buttons, above the bottom's clear rows, and off every touch control (the lane / row only
                 // kept the three buttons clear of them).
-                val fits = with(density) {
+                fun fits(at: Dp) = with(density) {
                     val left = placement.left + ux.toPx()
-                    val top = placement.top + uy.toPx()
-                    undoKeyClear(Rect(left, top, left + width.toPx(), top + undoH.toPx()), boxH - bottom.toPx(), avoid)
+                    val top = placement.top + at.toPx()
+                    undoKeyClear(Rect(left, top, left + width.toPx(), top + keyH.toPx()), boxH - bottom.toPx(), avoid)
                 }
-                if (fits) {
-                    Box(Modifier.align(Alignment.TopEnd).offset(x, y + uy).size(groupWidth, undoH)
+                val both = undoTurns > 0 && ball != null
+                val under = uy + keyH + gap
+                val stacked = both && fits(under)
+                val halves = both && !stacked
+                // Halves of what's seen of the key: [edge] runs past the screen.
+                val half = (width - edge - u * 2) / 2
+                if (fits(uy)) {
+                    Box(Modifier.align(Alignment.TopEnd).offset(x, y + uy).size(groupWidth, if (stacked) keyH * 2 + gap else keyH)
                         .graphicsLayer {
                             compositingStrategy = CompositingStrategy.Offscreen
                             translationX = slideState.value * (size.width + boxW - placement.right)
                         }) {
-                        Box(Modifier.offset(x = ux).size(width, undoH)) {
+                        if (ball != null) Box(Modifier.offset(x = ux).size(if (halves) half else width, keyH)) {
+                            BallKey(ball, m, keyH, gen5, enabled, if (halves) 0.dp else edge, count = !halves) { battleInput.throwBall() }
+                        }
+                        if (undoTurns > 0) Box(
+                            Modifier.offset(x = if (halves) ux + half + u * 2 else ux, y = if (stacked) keyH + gap else 0.dp)
+                                .size(if (halves) half + edge else width, keyH),
+                        ) {
                             ActionButton(
                                 tr("UNDO"), u * 16, { PixelArt(PixelIcons.arrowBack, UNDO_ICON, Modifier.size(u * 16)) },
-                                UndoFace, UndoFrame, m, undoH, gen5, Gen5Word.CANCEL,
+                                UndoFace, UndoFrame, m, keyH, gen5, Gen5Word.CANCEL,
                                 enabled = enabled, pressesGame = false, edge = edge,
                             ) { battleInput?.undoTurn() }
                         }
@@ -361,6 +377,33 @@ private fun ActionButton(
 
 private val ButtonShadow = Color(0xFF383838)
 
+/** LAST BALL's key ([BattleControlsScreen]'s button): the ball's own icon and how many are left, side by side. */
+@Composable
+private fun BallKey(
+    ball: com.pokedaisy.app.companion.data.ItemView, m: GbaTextMetrics, h: Dp, gen5: Boolean, enabled: Boolean, edge: Dp,
+    /** False: the ball alone (half a key beside UNDO). */
+    count: Boolean, onClick: () -> Unit,
+) {
+    val u = m.u
+    val label = tr("LAST BALL")
+    val named = Modifier.semantics { contentDescription = label }
+    val face: @Composable (Color, Color) -> Unit = { ink, shadow ->
+        Row(Modifier.fillMaxSize(), Arrangement.spacedBy(u * 2, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            LastBallIcon(ball, u * 16)
+            if (count) FittedGbaText("${ball.quantity}", ink, shadow, m)
+        }
+    }
+    if (gen5) Gen5PlateButton(u, h, enabled, edge, named, onClick) { face(Color.White, ButtonShadow) }
+    else PlatinumButton(
+        fill = LastBallFace, frame = LastBallFrame, modifier = named.fillMaxWidth().height(h), enabled = enabled, pressesGame = true,
+        // A white face goes dark under VIEW MODERN: its light button there, as for every dark word.
+        wash = LastBallFrame,
+        contentPadding = PaddingValues(start = u * 3, end = u * 3 + edge, top = u * 2, bottom = u * 2), onClick = onClick,
+    ) { face(LastBallInk, Color.Transparent) }
+}
+
+private val LastBallInk = Color(0xFF383838)
+
 /**
  * FIGHT's / POKéMON's list, top right from the buttons' top edge down, over the dimmed game; a tap outside closes it, as
  * BACK does. Drawn at the largest whole GBA pixel at which [listW] x [listH] (GBA pixels) fits under [top] and in 55% of
@@ -450,7 +493,7 @@ internal fun FittedGbaText(text: String, color: Color, shadow: Color, m: GbaText
 private val POKE_BALL = mapOf('K' to Color(0xFF202020), 'R' to Color(0xFFE83028), 'W' to Color.White, 'H' to Color(0xFFF8A8A0))
 
 /** A running figure: K outline, B its body. */
-private val RUN_ICON = listOf(
+internal val RUN_ICON = listOf(
     "........KKK.....",
     ".......KBBBK....",
     ".......KBBBK....",

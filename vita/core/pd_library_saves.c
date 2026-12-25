@@ -146,6 +146,8 @@ static bool editable(const struct pd_library_game* g) {
            g->named && !g->hack;
 }
 
+bool lib_saves_editable(const struct pd_library* l, const struct pd_library_game* g) { return editable(g) || lib_dsed_editable(l, g); }
+
 // The games the tool can open, in the library's order (the other side's game left out when picking a trade's second save).
 static void fill_pick(struct pd_library* l) {
     struct pd_library_saves* s = S(l);
@@ -157,7 +159,7 @@ static void fill_pick(struct pd_library* l) {
         bool seen = false;
         for (int k = 0; k < s->pick.count; k++) seen |= s->pick.items[k] == game;
         const struct pd_library_game* g = &l->games[game];
-        if (seen || !(editable(g) || lib_dsed_editable(l, g))) continue;
+        if (seen || !lib_saves_editable(l, g)) continue;
         if (l->host && l->host->has_save && !l->host->has_save(l->host->ctx, g->file)) continue;
         if (s->stage == PICK_B && game == s->sides[0].game) continue;
         if (s->stage == PICK_B && link_group(g) != link_group(&l->games[s->sides[0].game])) continue;
@@ -2015,7 +2017,7 @@ static void slot_draw(struct pd_library_saves* s, struct pd_canvas* c, struct si
 }
 
 // A title between two arrow buttons (the box's name, a Pokémon's).
-static void arrow_head(struct pd_canvas* c, int x, int y, int w, const char* head) {
+void lib_arrow_head(struct pd_canvas* c, int x, int y, int w, const char* head) {
     lib_button(c, x, y, 26, 20, "", false, HIT_BOX_PREV);
     pd_triangle(c, x + 9, y + 5, 5, PD_LEFT, PD_VALUE);
     lib_button(c, x + w - 26, y, 26, 20, "", false, HIT_BOX_NEXT);
@@ -2038,7 +2040,7 @@ static void box_view(struct pd_library* l, struct pd_canvas* c, struct side* sid
         pd_save_box_name(&side->save, side->box, name, sizeof name);
         snprintf(head, sizeof head, "%s  %d/%d", name, pd_save_box_count(&side->save, side->box), BOX_SLOTS);
     }
-    arrow_head(c, x, y, w, head);
+    lib_arrow_head(c, x, y, w, head);
     y += 23;
     h -= 23;
     int f = pd_list_box(c, x, y, w, h);
@@ -2247,7 +2249,7 @@ static void mon_page_ds(struct pd_library* l, struct pd_canvas* c) {
         return;
     }
     int y = TITLE_Y + TITLE_H + LIB_M;
-    arrow_head(c, PAGE_X, y, PAGE_W, p.nickname);
+    lib_arrow_head(c, PAGE_X, y, PAGE_W, p.nickname);
     y += 23;
     int total = 0;
     for (int i = 0; i < 6; i++) total += p.evs[i];
@@ -2341,7 +2343,7 @@ static void mon_page(struct pd_library* l, struct pd_canvas* c) {
     }
     // Its name between the arrows to the next one (L / R).
     int y = TITLE_Y + TITLE_H + LIB_M;
-    arrow_head(c, PAGE_X, y, PAGE_W, pm.nickname);
+    lib_arrow_head(c, PAGE_X, y, PAGE_W, pm.nickname);
     y += 23;
     int species = pd_box_mon_species(&m), ivs[6], evs[6], total = 0;
     uint32_t p = pd_box_mon_personality(&m);
@@ -2435,7 +2437,7 @@ static void bag_tab_ds(struct pd_library* l, struct pd_canvas* c) {
     int n = lib_dsed_stacks(s->pocket, items, counts, LIB_DS_BAG_MAX);
     char head[48];
     snprintf(head, sizeof head, "%s  %d", pd_tr(lib_dsed_pocket_name(s->pocket)), n);
-    arrow_head(c, PAGE_X, y, PAGE_W, head);
+    lib_arrow_head(c, PAGE_X, y, PAGE_W, head);
     y += 23;
     if (s->bagRow >= n) s->bagRow = n ? n - 1 : 0;
     static struct row_draw rows[LIB_DS_BAG_MAX];

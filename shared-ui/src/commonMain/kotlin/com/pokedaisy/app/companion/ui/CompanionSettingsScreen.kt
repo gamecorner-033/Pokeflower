@@ -1,5 +1,6 @@
 package com.pokedaisy.app.companion.ui
 
+import com.pokedaisy.app.companion.ui.theme.gameFontDrawnIn
 import com.pokedaisy.app.AutoZoomMode
 import com.pokedaisy.app.companion.data.displayName
 import com.pokedaisy.app.companion.data.isGameBoyGame
@@ -74,7 +75,13 @@ val STATUS_BAR_PLACES = listOf(tk("OFF"), tk("GAME"), tk("COMPANION"))
 
 fun statusBarLabel(on: Boolean, onCompanion: Boolean) = STATUS_BAR_PLACES[if (!on) 0 else if (onCompanion) 2 else 1]
 
-internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), HOME_TAB(tk("HOME TAB")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), AUTO_ZOOM(tk("AUTO ZOOM")), BATTLE(tk("BATTLE")), QOL(tk("QUALITY OF LIFE")), OVERLAYS(tk("OVERLAY")), CHEATS(tk("CHEATS")), CHEAT_ADD(tk("ADD CODE")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), BUG_REPORT(tk("SEND A BUG REPORT")) }
+internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), HOME_TAB(tk("HOME TAB")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), ACCESS(tk("ACCESSIBILITY")), VOICE(tk("VOICE")), TEXT_COLORS(tk("TEXT COLORS")), AUTO_ZOOM(tk("AUTO ZOOM")), BATTLE(tk("BATTLE")), QOL(tk("QUALITY OF LIFE")), EXPAND_OPTIONS(tk("EXPAND OPTIONS")), FOLD(tk("ROTATION AND FOLD")), DS_PERFORMANCE(tk("DS PERFORMANCE")), TEXT_OPTIONS(tk("TEXT OPTIONS")), LOOK_OPTIONS(tk("LOOK OPTIONS")), MAP_GUIDE(tk("MAP AND GUIDE")), GAME_LIST(tk("GAME LIST")), APP_OPTIONS(tk("APP OPTIONS")), OVERLAYS(tk("OVERLAY")), CHEATS(tk("CHEATS")), CHEAT_ADD(tk("ADD CODE")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), BUG_REPORT(tk("SEND A BUG REPORT")) }
+
+/** The pages that are HOME's own rows ([SETTINGS_PAGES]), by their titles. */
+private val GROUP_PAGES: Set<Page> = Page.entries.filter { it.title in SETTINGS_PAGES }.toSet()
+
+/** The pages of rows that open others: BACK from one of those comes back here. */
+private val ROW_PAGES: Set<Page> = GROUP_PAGES + Page.ACCESS
 
 /** Where BACK from a page goes: SHADERS opens from DISPLAY OPTIONS, the rest from HOME. */
 internal val Page.parent: Page get() = when (this) {
@@ -134,7 +141,7 @@ fun CompanionSettingsScreen(
     var homeCursor by ui::homeCursor
     // GAME BUTTONS opens on a group title (ALL GAMES): its cursor starts on the row under it, like HOME's.
     LaunchedEffect(page) { com.pokedaisy.app.diag.Trail.note { "companion SETTINGS: ${page.name}" } }
-    var pageCursor by remember(page) { mutableStateOf(if (page == Page.BUTTONS) 1 else 0) }
+    var pageCursor by remember(page) { mutableStateOf(if (page == Page.BUTTONS || page == Page.ACCESS) 1 else 0) }
     val cursor = if (page == Page.HOME) homeCursor else pageCursor
     // A sub-page's way back: the options, or HOME when its EDIT opened HOME TAB.
     fun up() { if (page == Page.HOME_TAB && ui.homeEdit) onHomeEdited() else page = page.parent }
@@ -224,12 +231,14 @@ fun CompanionSettingsScreen(
             val textOptions = if (page == Page.HOME) settings?.textLooks else null
             val shinyAlertSupported = if (page == Page.HOME) settings?.shinyAlertSupported else null
             val shinyHuntCount = if (page == Page.HOME && settings?.shinyAlert == true) settings.shinyHuntCount else null
-            val quietOptions = if (page == Page.HOME) settings?.let { listOf(it.lowHpBeepSupported, it.fieldPoisonSupported, it.alwaysCatchSupported, it.easyFishingSupported, it.mirageIslandSupported) } else null
+            val quietOptions = if (page == Page.HOME) settings?.let { listOf(it.lowHpBeepSupported, it.fieldPoisonSupported, it.alwaysCatchSupported, it.easyFishingSupported, it.mirageIslandSupported, it.skipNicknamesSupported) } else null
             val nuzlockeSupported = if (page == Page.HOME) settings?.nuzlockeSupported else null
             val refillSupported = if (page == Page.HOME) settings?.repelRefillSupported else null
             // The host's own rows with their values: one that flips in place (iOS's CRASH REPORTS) showed its old value.
             val extraValues = homeExtras.map { it.label to it.value }
-            val pageRows = remember(settings, page, tick, availableTabs, playsAs, kit, capturing, capturedKeys, touchRevision, extraValues,
+            // WEB COMPANION turns on a moment after its tap (it finds the network first), with its address.
+            val webAddress = com.pokedaisy.app.companion.WebCompanionControl.address
+            val pageRows = remember(settings, page, tick, availableTabs, playsAs, kit, capturing, capturedKeys, touchRevision, extraValues, webAddress,
                 overlayRevision, removingCheats, removingOverlays, lookOptions, selectedLook, textOptions, refillSupported, shinyAlertSupported, shinyHuntCount, quietOptions, nuzlockeSupported) {
                 if (settings == null) return@remember listOf(SettingRow(tk("NO GAME RUNNING"), null) {})
                 when (page) {
@@ -249,7 +258,7 @@ fun CompanionSettingsScreen(
                         .let { rows ->
                             when {
                                 settings.shownRows != null -> rows
-                                else -> regroupSettings(rows) { name -> page = if (name == BATTLE_PAGE) Page.BATTLE else Page.QOL }
+                                else -> regroupSettings(rows) { name -> page = Page.entries.first { it.title == name } }
                             }
                         }
                         .let { rows -> settings.shownRows?.let { onlyRows(rows, it) } ?: rows }
@@ -287,7 +296,7 @@ fun CompanionSettingsScreen(
                         },
                         groupTitle(tk("TABS")),
                     // DUNGEON / JOBS are Mystery Dungeon's alone: no N/A row for them in every other game.
-                    ) + COMPANION_TABS.filter { (it != "DUNGEON" && it != "JOBS") || it in availableTabs }.let { listed ->
+                    ) + COMPANION_TABS.filter { (it != "DUNGEON" && it != "JOBS" && it != "LINKS") || it in availableTabs }.let { listed ->
                         // The bar's tabs first, in the bar's order (HOME always leads it), then the others: a shown tab drags.
                         val chosen = settings.companionTabs.filter { it in listed }
                         val home = com.pokedaisy.app.companion.HomeTab.ID
@@ -310,6 +319,7 @@ fun CompanionSettingsScreen(
                                 "BOXES" -> NewFeatures.badge(NewFeatures.BOXES_TAB)
                                 "HUNT" -> NewFeatures.badge(NewFeatures.SHINY_HUNT)
                                 "MISSIONS" -> NewFeatures.badge(NewFeatures.MISSIONS_TAB)
+                                "TYPES" -> NewFeatures.badge(NewFeatures.TYPES_TAB)
                                 "STATES" -> settings.statesBadge
                                 "CARD" -> when (com.pokedaisy.app.companion.data.activeGame) {
                                     com.pokedaisy.app.companion.data.GameKind.CRYSTAL -> NewFeatures.badge(NewFeatures.CRYSTAL_CARD)
@@ -407,6 +417,7 @@ fun CompanionSettingsScreen(
                         onHotkey = { page = Page.HOTKEYS },
                         available = settings.quickMenuSupportedActions,
                         actionBadge = settings::quickActionBadge,
+                        room = settings.quickMenuRoom,
                     ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     Page.TOUCH -> touchControlsRows(
                         settings.touchStyle, set = { settings.setTouchStyle(it); tick++ },
@@ -421,17 +432,26 @@ fun CompanionSettingsScreen(
                         buttons = settings.touchButtons, xyBadge = settings.touchXyBadge,
                         n3dsRow = settings.touchStage?.n3ds == true,
                     ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
-                    // BATTLE and QUALITY OF LIFE: HOME's own rows, on a page of their own (SETTINGS_PAGES).
-                    Page.BATTLE, Page.QOL -> settingsPageRows(
+                    // ACCESSIBILITY: rows of HOME's shown a second time (ACCESS_PARTS).
+                    Page.ACCESS -> accessibilityRows(
+                        homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it })
+                            .let { if (settings.gameBlocked) withoutGameRows(it) else it }
+                            .let { withoutRows(it, settings.notInThisGame) },
+                    ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
+                    // BATTLE, QUALITY OF LIFE, LOOK OPTIONS...: HOME's own rows, on a page of their own (SETTINGS_PAGES).
+                    Page.BATTLE, Page.QOL, Page.EXPAND_OPTIONS, Page.FOLD, Page.DS_PERFORMANCE, Page.TEXT_OPTIONS, Page.LOOK_OPTIONS, Page.MAP_GUIDE,
+                    Page.GAME_LIST, Page.APP_OPTIONS -> settingsPageRows(
                         homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
                             { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } },
                             { startLevelUp(settings) { levelUp = it } }),
-                        if (page == Page.BATTLE) BATTLE_PAGE else QOL_PAGE,
+                        page.title,
                     ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     // EXPAND's AUTO ZOOM, a row per kind of screen.
                     Page.AUTO_ZOOM -> autoZoomRows(settings, { tick++ }, { selector = it }) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     Page.SPEED -> speedRows(settings, { tick++ }, { selector = it })
                         .let { withoutRows(it, settings.notInThisGame) } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
+                    Page.VOICE -> settings.voice?.let { voiceRows(it, asks { s -> selector = s }) { tick++ } }.orEmpty() + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
+                    Page.TEXT_COLORS -> settings.textColorPrefs?.let { textColorsRows(it, asks { s -> selector = s }) { settings.textColorsChanged(); tick++ } }.orEmpty() + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     Page.OVERLAYS -> overlayChoiceRows(settings.overlayChoices, settings.overlay, removingOverlays,
                         pick = { settings.setOverlay(it); tick++ }, remove = { id, label ->
                             confirm = Confirm(tk("REMOVE OVERLAY?"), label, tk("REMOVE")) { settings.deleteOverlay(id); tick++ }
@@ -467,10 +487,10 @@ fun CompanionSettingsScreen(
                     Page.CHEAT_ADD -> emptyList()
                     // Small preferences, each on by default (CompanionTweaks).
                     Page.TWEAKS -> CompanionTweaks.Tweak.entries.map { t ->
-                        // LIGHT COMPANION keeps the animations off whatever these say (CompanionTweaks.get).
-                        val held = t.motion && com.pokedaisy.app.companion.LightCompanion.on
+                        // LIGHT COMPANION and REDUCE MOTION keep the animations off whatever these say (CompanionTweaks.get).
+                        val held = if (t.motion) motionHeldSubtitle() else null
                         SettingRow(t.label, if (CompanionTweaks.stored(t)) tk("ON") else tk("OFF"),
-                                   subtitle = if (held) "Off while LIGHT COMPANION is on" else t.description) {
+                                   subtitle = held ?: t.description) {
                             CompanionTweaks[t] = !CompanionTweaks.stored(t)
                             settings.setTweak(t.key, CompanionTweaks.stored(t))
                             tick++
@@ -535,13 +555,18 @@ fun CompanionSettingsScreen(
                 } else DenseText {
                     // The lists a font pixel smaller where there's room (the Thor): more rows on screen. The title keeps its size.
                     val m = rememberGbaTextMetrics()
+                    if (page == Page.VOICE) settings?.voice?.let { QuietOnLeave(it) }
+                    if (page == Page.TEXT_COLORS) settings?.textColorPrefs?.let {
+                        @Suppress("UNUSED_EXPRESSION") tick
+                        TextColorsPreview(it, m, Modifier.fillMaxWidth())
+                    }
                     RailedWindow(m, Modifier.fillMaxWidth().weight(1f), rail = page == Page.HOME) {
                     // Rows share out the window's height (big touch targets) down
                     // to a floor, past which the list scrolls instead.
                     // SHADERS too: OptionRows shares the window out, so its 4 rows came out taller than SETTINGS'.
                     // TWEAKS: OptionRows has no subtitle line for each tweak's description; CHEATS' master switch has one too;
                     // QUALITY OF LIFE: its helpers' lines (and why one is N/A on this DS core).
-                    if (rows.any { it.header } || page == Page.SHADERS || page == Page.DISPLAY || page == Page.TWEAKS || page == Page.CHEATS || page == Page.QOL || page == Page.AUTO_ZOOM) {
+                    if (rows.any { it.header } || page == Page.SHADERS || page == Page.DISPLAY || page == Page.TWEAKS || page == Page.CHEATS || page in GROUP_PAGES || page == Page.AUTO_ZOOM || page == Page.VOICE || page == Page.TEXT_COLORS) {
                         // The row the page was opened for (SWAP SCREENS after the swap): the cursor onto it, scrolled to.
                         val reveal = if (page == Page.HOME) ui.revealRow?.let { r -> rows.indexOfFirst { !it.header && it.label == r } } ?: -1 else -1
                         if (reveal >= 0 && homeCursor != reveal) SideEffect { homeCursor = reveal }
@@ -658,7 +683,18 @@ fun CompanionSettingsScreen(
  * (CompanionScreen remembers it), so a visit to MAP and back lands where the player was.
  */
 class SettingsUiState(initialPage: String? = null, initialRow: String? = null) {
-    internal var page by mutableStateOf(Page.entries.firstOrNull { it.name == initialPage } ?: Page.HOME)
+    private var shown by mutableStateOf(Page.entries.firstOrNull { it.name == initialPage } ?: Page.HOME)
+    /** The page of rows (ACCESSIBILITY, LOOK OPTIONS...) the one shown was opened from: its way back is there, not HOME. */
+    private var from: Page? = null
+    internal var page: Page
+        get() = shown
+        set(v) {
+            val back = from
+            val to = if (v == Page.HOME && back != null && shown != back) back else v
+            if (shown in ROW_PAGES && to != Page.HOME) from = shown
+            if (to == Page.HOME || to in ROW_PAGES) from = null
+            shown = to
+        }
     /** HOME (the tab)'s EDIT opened [Page.HOME_TAB]: BACK from it is HOME, not the options. */
     internal var homeEdit by mutableStateOf(false)
         private set
@@ -719,7 +755,7 @@ private fun homeTabRows(
         ) {
             // Mystery Dungeon's own tabs only where the game has them, as in TAB BAR; the actions this device's quick menu has.
             val labels = home.shortcutTargets.filter { t ->
-                home.actionOf(t)?.let { it in actions } ?: ((t != "DUNGEON" && t != "JOBS") || t in available)
+                home.actionOf(t)?.let { it in actions } ?: ((t != "DUNGEON" && t != "JOBS" && t != "LINKS") || t in available)
             }.associateBy(label)
             // MOVE UP / DOWN for the D-pad (a finger drags the handle).
             val moves = listOfNotNull(
@@ -827,6 +863,12 @@ private class Selector(
     val onPick: (String) -> Unit,
 )
 
+/** [readAloudRows]' and [voiceRows]' questions as this screen's own. */
+private fun asks(select: (Selector) -> Unit) = RowAsks(
+    choose = { title, options, current, icon, onPick -> select(Selector(title, options, current, icon = icon, onPick = onPick)) },
+    slide = { title, slider -> select(Selector(title, emptyList(), "", slider = slider) {}) },
+)
+
 private class Confirm(val title: String, val message: String, val confirmLabel: String, val action: () -> Unit) {
     /** YES / NO style confirms name their buttons; [onCancel] runs on NO only (BACK just closes it). */
     var cancelLabel: String? = null
@@ -850,7 +892,7 @@ private fun withoutGameRows(rows: List<SettingRow>): List<SettingRow> {
 }
 
 /** The pages SETTINGS FOR applies to: the ones holding settings a game can have its own value of. */
-private val GAME_SCOPED_PAGES = setOf(Page.HOME, Page.SPEED, Page.DISPLAY, Page.SHADERS, Page.QOL, Page.BATTLE, Page.AUTO_ZOOM)
+private val GAME_SCOPED_PAGES = setOf(Page.HOME, Page.SPEED, Page.DISPLAY, Page.SHADERS, Page.AUTO_ZOOM, Page.ACCESS) + GROUP_PAGES
 
 /**
  * SETTINGS FOR (GameSettings.kt): on HOME, its switch (ALL GAMES / THIS GAME) and RESET THIS GAME at the top of the GAME
@@ -864,7 +906,10 @@ private fun gameScopedRows(g: GameSettingsControl?, page: Page, rows: List<Setti
     val marked = rows.map { r -> if (!r.header && r.setting in own) r.withSubtitle("Set for this game only") else r }
     val shown = if (!thisGame) marked else {
         val allowed = PerGameSettings.KEYS.keys + PerGameSettings.ALWAYS_PER_GAME + PerGameSettings.PAGES
-        val kept = marked.filter { it.header || it.setting in allowed || it.label == "QUALITY OF LIFE" || it.label == "CANCEL" }
+        // The pages with something for this game on them.
+        val labels = allowed.map { it.name.replace("N3DS", "3DS").replace('_', ' ') }.toSet()
+        val openers = SETTINGS_PAGES.filterValues { page -> page.any { it in labels } }.keys + QOL_PAGE
+        val kept = marked.filter { it.header || it.setting in allowed || it.label in openers || it.label == "CANCEL" }
         kept.filterIndexed { i, r -> !r.header || kept.getOrNull(i + 1)?.header == false }
     }
     if (page != Page.HOME) return shown
@@ -1081,7 +1126,7 @@ private fun homeRows(
         SettingRow(
             tk("FLY STYLE"), if (s.flyStyleSupported) s.flyStyle.label else tk("N/A"), setting = SharedSetting.FLY_STYLE,
             enabled = s.flyStyleSupported, labelBadge = s.flightBadge ?: NewFeatures.badge(NewFeatures.SCENIC_FLY),
-            subtitle = "SCENIC flies you there over the map",
+            subtitle = if (com.pokedaisy.app.companion.ReduceMotion.on) "Off while REDUCE MOTION is on" else "SCENIC flies you there over the map",
         ) {
             if (s.flyStyleSupported) {
                 s.setFlyStyle(if (s.flyStyle == FlyStyle.SCENIC) FlyStyle.CLASSIC else FlyStyle.SCENIC)
@@ -1134,16 +1179,19 @@ private fun homeRows(
         SettingRow(
             tk("EXP SHARE"),
             when {
+                s.expShareBuiltIn -> tk("ON")
                 !s.expShareSupported -> tk("N/A")
                 s.expShareGameDivides -> if (s.expShare == com.pokedaisy.app.companion.data.ExpShare.Mode.OFF) tk("OFF") else tk("ON")
                 else -> s.expShare.effective(s.expShareModernSupported).label
             },
             setting = SharedSetting.EXP_SHARE,
-            enabled = s.expShareSupported, labelBadge = s.gameplayModifiersBadge ?: NewFeatures.badge(NewFeatures.EXP_SHARE),
-            subtitle = unlessCoreLacks(s, SharedSetting.EXP_SHARE, "The whole party gains EXP from a win"),
+            enabled = s.expShareSupported && !s.expShareBuiltIn, labelBadge = s.gameplayModifiersBadge ?: NewFeatures.badge(NewFeatures.EXP_SHARE),
+            subtitle = if (s.expShareBuiltIn) "This game shares EXP by itself" else unlessCoreLacks(s, SharedSetting.EXP_SHARE, "The whole party gains EXP from a win"),
             alwaysSubtitle = SharedSetting.EXP_SHARE in s.dsCoreLacks,
         ) {
-            if (s.expShareSupported && s.expShareGameDivides) {
+            if (s.expShareBuiltIn) {
+                // Nothing to switch.
+            } else if (s.expShareSupported && s.expShareGameDivides) {
                 // The game divides the EXP its own way: on or off (ON is stored as SPLIT, the bits alone).
                 val on = s.expShare != com.pokedaisy.app.companion.data.ExpShare.Mode.OFF
                 select(
@@ -1180,7 +1228,7 @@ private fun homeRows(
         SettingRow(
             tk("TRADE EVOS"), if (s.tradeEvolutionsSupported) onOff(s.tradeEvolutions) else tk("N/A"), setting = SharedSetting.TRADE_EVOS,
             enabled = s.tradeEvolutionsSupported, labelBadge = s.tradeEvolutionsBadge,
-            subtitle = unlessCoreLacks(s, SharedSetting.TRADE_EVOS, "Evolve without a trade"),
+            subtitle = unlessCoreLacks(s, SharedSetting.TRADE_EVOS, "Press EVOLVE on its page in your party, no trade needed"),
             alwaysSubtitle = SharedSetting.TRADE_EVOS in s.dsCoreLacks,
         ) {
             if (s.tradeEvolutionsSupported) { s.setTradeEvolutions(!s.tradeEvolutions); changed() }
@@ -1317,6 +1365,14 @@ private fun homeRows(
             subtitle = "The island off Route 130 is always there",
         ) {
             if (s.mirageIslandSupported) { s.setMirageIsland(!s.mirageIsland); changed() }
+        },
+        // A catch, a gift and a hatched egg keep their own name, unasked (SkipNicknames.kt).
+        SettingRow(
+            tk("SKIP NICKNAMES"), if (s.skipNicknamesSupported) onOff(s.skipNicknames) else tk("N/A"), setting = SharedSetting.SKIP_NICKNAMES,
+            enabled = s.skipNicknamesSupported, labelBadge = NewFeatures.badge(NewFeatures.SKIP_NICKNAMES),
+            subtitle = "The game doesn't ask for a nickname",
+        ) {
+            if (s.skipNicknamesSupported) { s.setSkipNicknames(!s.skipNicknames); changed() }
         },
         // A state as each trainer battle starts; after a loss the card asks to go back to it (BattleRetryAsk).
         SettingRow(
@@ -1529,6 +1585,13 @@ private fun homeRows(
                 })
             }
         },
+        // The frame round that touch screen (and a menu page's two screens).
+        s.dsBorder?.let { on ->
+            SettingRow(
+                tk("TOUCH SCREEN BORDER"), onOff(on), setting = SharedSetting.DS_BORDER,
+                labelBadge = NewFeatures.badge(NewFeatures.DS_BORDER), subtitle = "The frame around the touch screen over the game",
+            ) { s.setDsBorder(!on); changed() }
+        },
         // The party, a minimap, the balls and BAG / WILD over the game on the field: its own page (layout, look, size, parts).
         SettingRow(tk("HUD"), onOff(s.fieldHud), setting = SharedSetting.HUD, labelBadge = s.fieldHudBadge ?: NewFeatures.badge(NewFeatures.HUD), opensPage = true, subtitle = if (s.fieldHudNotHere) "Unavailable in this game" else "Party, minimap and bag over the game") { navigate(Page.FIELD_HUD) },
         // Two screens: the game's own FIGHT / BAG and move menus off its screen, the companion's buttons pick.
@@ -1538,6 +1601,21 @@ private fun homeRows(
                 labelBadge = NewFeatures.badge(NewFeatures.HIDE_BATTLE_MENU),
             ) { s.setHideBattleMenu(!hide); changed() }
         },
+        // People's words in another font over the game's dialogue box (DialogueFont; behind its flag).
+        s.dialogueFont?.let { now ->
+            SettingRow(
+                tk("GAME FONT"), if (s.dialogueFontSupported) now.label else tk("N/A"), enabled = s.dialogueFontSupported,
+                subtitle = if (s.dialogueFontSupported) "The letters on the game's screens" else "Unavailable in this game",
+                labelBadge = NewFeatures.badge(NewFeatures.DIALOGUE_FONT),
+            ) {
+                if (s.dialogueFontSupported) select(Selector(tk("GAME FONT"), com.pokedaisy.app.companion.GameFonts.menu().map { it.label }, now.label, font = ::gameFontDrawnIn) { l ->
+                    s.setDialogueFont(com.pokedaisy.app.companion.GameFonts.labelled(l))
+                    changed()
+                })
+            }
+        },
+        s.textColorPrefs?.let { p -> textColorsRow(p, s.dialogueFontSupported) { navigate(Page.TEXT_COLORS) } },
+        *s.voice?.let { v -> readAloudRows(v, s.readAloudSupported, asks(select), { navigate(Page.VOICE) }, changed).toTypedArray() }.orEmpty(),
         // One screen: FIGHT, POKéMON and RUN in the room beside a battle (BattleButtons).
         SettingRow(
             tk("BATTLE BUTTONS"), onOff(s.battleButtons), setting = SharedSetting.BATTLE_BUTTONS, subtitle = "FIGHT, POKéMON and RUN beside a battle",
@@ -1552,6 +1630,8 @@ private fun homeRows(
                 labelBadge = s.companionViewBadge, subtitle = "A window over the game, or a side panel",
             ) { s.setCompanionWindow(!window); changed() }
         },
+        // The companion in a browser on the same network (Android).
+        *webCompanionRows().toTypedArray(),
         // A foldable: OFF, HALF-OPEN, or ALWAYS.
         s.foldMode?.let { mode ->
             foldLayoutRow(mode, { title, choices, current, onPick -> select(Selector(title, choices, current) { onPick(it); changed() }) }) {
@@ -1616,6 +1696,8 @@ private fun homeRows(
             s.setDarkMode(pick.ordinal)
             changed()
         },
+        accessibilityRow { navigate(Page.ACCESS) },
+        highContrastRow(changed),
         // The app's text: the pixel font or a smooth one, both screens at once.
         com.pokedaisy.app.companion.ui.theme.AppFonts.currentLabel.let { now ->
             SettingRow(tk("FONT TYPE"), now, setting = SharedSetting.FONT_TYPE, subtitle = fontSubtitle(), labelBadge = NewFeatures.badge(NewFeatures.PIXEL_SMALL)) {
@@ -1643,6 +1725,9 @@ private fun homeRows(
                 })
             }
         },
+        // GAME FONT's letters over the running game follow at once.
+        textShadowsRow { s.textColorsChanged(); changed() },
+        reduceMotionRow(changed),
         // MY LOOK's picture behind the companion (pictures are chosen on the top screen): only once there's one.
         com.pokedaisy.app.companion.ui.theme.CustomLook.let { look ->
             val bg = look.companionBackground

@@ -58,6 +58,8 @@ class MoneyTest {
         assertEquals(1748L, money("unbound_fr", NATIVE_UNBOUND_FR))
         assertEquals(3848L, money("unbound_it", NATIVE_UNBOUND_IT)) // English's save, booted in the Italian build
         assertEquals(3848L, money("unbound_es", NATIVE_UNBOUND_ES)) // and in the Spanish one
+        assertEquals(3848L, money("unbound_de", NATIVE_UNBOUND_DE)) // and in the German one
+        assertEquals(3848L, money("unbound_de_v200", NATIVE_UNBOUND_DE))
         assertEquals(13000L, money("crystal_advance_redux", NATIVE_CRYSTAL_ADVANCE_REDUX)) // its new game's 3000 + 10000 given
         assertEquals(3000L, money("heart_and_soul_legends", NATIVE_HNS_LEGENDS)) // Heart and Soul's save, booted in it
         assertEquals(3000L, money("heart_and_soul_legends_m9_17f", NATIVE_HNS_LEGENDS_M9_17F)) // the same save in M9.17f

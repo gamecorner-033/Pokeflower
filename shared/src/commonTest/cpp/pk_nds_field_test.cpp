@@ -1,4 +1,5 @@
 // Host C++ unit tests for DS EXP SHARE patch recovery, DS Wild Encounters state-load reset, and native DS action cancel.
+#include <initializer_list>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -9,6 +10,7 @@
 #include "pk_nds_call_memory.h"
 #include "pk_nds_code_settle.h"
 #include "pk_nds_field.h"
+#include "pk_nds_main_screen.h"
 #include "pk_nds_ports_gen.h"
 
 namespace {
@@ -887,6 +889,72 @@ void testDiamondPearlFieldReads() {
     CHECK(memcmp(before, ram, sizeof(before)) == 0, "foreign props wrote into D/P's memory");
 }
 
+// A cart's code, by what it holds: Platinum Kaizo's own (JAK7) and a cart that keeps retail's code are CPUE, Platinum Reforged's
+// rebuild under that header CPUZ (Black 2's battle engine on the row), any other rebuild a code no table knows.
+void testCartCodes() {
+    static uint8_t rom[0x43000];
+    auto put = [](int at, uint32_t v) { for (int i = 0; i < 4; i++) rom[at + i] = (uint8_t) (v >> (8 * i)); };
+    auto code = [](const char* header, uint32_t len) {
+        static char out[5];
+        memcpy(rom + 0xC, header, 4);
+        pk_nds_cart_code(rom, len, out);
+        return out;
+    };
+    rom[0x1E] = 1;
+    put(0x20, 0x4000);
+    put(0x2C, 0x105E98);
+    CHECK(!strcmp(code("CPUE", sizeof rom), "CPUZ"), "Platinum Reforged's rebuild");
+    CHECK(!strcmp(code("JAK7", sizeof rom), "CPUZ"), "Kaizo's code is read as CPUE before the probe");
+    CHECK(!strcmp(code("IPKE", sizeof rom), "IPKE"), "no other game is probed");
+    CHECK(!strcmp(code("CPUE", 0x200), "CPUE"), "a ROM that isn't all here is as its header says");
+    put(0x2C, 0x105F00);
+    CHECK(!strcmp(code("CPUE", sizeof rom), "CPU?"), "an unknown rebuild");
+    CHECK(!pk_nds_field_game("CPU?", 1), "no table for an unknown rebuild");
+    static const uint8_t retail[8] = { 0xF8, 0xB5, 0x05, 0x1C, 0x0E, 0x1C, 0x17, 0x1C };
+    memcpy(rom + 0x4000 + 0x3E880, retail, 8);
+    CHECK(!strcmp(code("CPUE", sizeof rom), "CPUE"), "retail's code");
+    CHECK(!strcmp(code("JAK7", sizeof rom), "CPUE"), "Kaizo keeps retail's code");
+    const PkNdsFieldGame* reforged = pk_nds_field_game("CPUZ", 1);
+    CHECK(reforged && reforged->battle5Template && reforged->battle5ProcSys, "Reforged's battles are Black 2's engine");
+    CHECK(!pk_nds_field_game("CPUE", 1)->battle5Template, "retail Platinum's aren't");
+}
+
+// Pokemon Conquest: which screen is the main one, and what its scenes say, only where the host asked for the swap.
+static void testConquestPlaysTheLowerScreen() {
+    for (const char* code : {"VPYT", "VPYP", "VPYJ"}) {
+        clearMem();
+        const PkNdsFieldGame* g = pk_nds_field_game(code, 0);
+        CHECK(g != nullptr, "%s has no field table", code);
+        if (!g) continue;
+        const uint32_t session = 0x0226FDD0u;
+        auto scene = [&](uint32_t n) {
+            write32(0x020C4D48u + 15 * 4 + (code[3] == 'J' ? 0x40 : 0), session);
+            write32(session, n << 8);
+            return pk_nds_field_state(g, read32, nullptr, 0);
+        };
+        pk_nds_field_main_first(0);
+        CHECK(!pk_nds_plays_lower(g), "%s swapped for a host that didn't ask", code);
+        CHECK(scene(4) == PK_NDS_FIELD_KNOWN, "%s reports scenes to a host that didn't ask", code);
+        pk_nds_field_main_first(1);
+        CHECK(pk_nds_plays_lower(g), "%s isn't played on the lower screen", code);
+        CHECK(scene(4) == (PK_NDS_FIELD_KNOWN | PK_NDS_FIELD_BATTLE), "%s: a battle", code);
+        CHECK(scene(3) == (PK_NDS_FIELD_KNOWN | PK_NDS_FIELD_STAGE), "%s: the map", code);
+        CHECK(scene(2) == (PK_NDS_FIELD_KNOWN | PK_NDS_FIELD_STAGE | PK_NDS_FIELD_TEXT), "%s: the title", code);
+
+        // The opening film: the lower screen black, the upper one takes the main place, and gives it back at once.
+        PkNdsMainScreen pick;
+        CHECK(pick.screen(g) == 1, "%s starts on the upper screen", code);
+        for (int i = 0; i < 19; i++) pick.after(g, PK_NDS_FIELD_KNOWN, true, false);
+        CHECK(pick.screen(g) == 1, "%s: a fade swapped the screens", code);
+        pick.after(g, PK_NDS_FIELD_KNOWN, true, false);
+        CHECK(pick.screen(g) == 0, "%s: the film stays on the other screen", code);
+        for (int i = 0; i < 4; i++) pick.after(g, PK_NDS_FIELD_KNOWN, false, true);
+        pick.after(g, PK_NDS_FIELD_KNOWN, false, false);
+        CHECK(pick.screen(g) == 1, "%s: the lower screen didn't come back", code);
+    }
+    pk_nds_field_main_first(0);
+}
+
 // Origin HeartGold's move-learning prompts run with the touch controller's input handler at 0: a YES / NO question
 // (panel object +0x508) and the forget-a-move list (manager +0x26C reading 9) are the touch screen's, and the plain turn
 // is nothing.
@@ -927,6 +995,7 @@ void testOriginLearnPrompts() {
 }
 
 int main() {
+    testCartCodes();
     testPlacesSettleAfterOtherGamesFilledTheList();
     testKitPortIsItsBasesPort();
     testBoundlessKitBuildsArm9Size();
@@ -945,6 +1014,7 @@ int main() {
     testKeptItcmPutBackAfterAJob();
     testHgssFieldTouchScreens();
     testDiamondPearlFieldReads();
+    testConquestPlaysTheLowerScreen();
     testOriginLearnPrompts();
     if (failures) {
         fprintf(stderr, "pk_nds_field_test: %d failure(s)\n", failures);

@@ -63,7 +63,7 @@ object HomeTab {
     val shortcutTabs: List<String> get() = COMPANION_TABS.filter { it != ID }
 
     /** Everything a shortcut can be: the QUICK MENU's actions, then the tabs. */
-    val shortcutTargets: List<String> get() = QuickAction.entries.map(::idOf) + shortcutTabs
+    val shortcutTargets: List<String> get() = QuickAction.entries.filter { it.shown }.map(::idOf) + shortcutTabs
 
     /** The tab bar's [tabs] with HOME first, the others as they are: it always leads the bar, a HOME taken off and put back
      * (added at the end) too. */

@@ -372,6 +372,8 @@ data class SnapshotView(
     val moveLearning: MoveLearningPrompt? = null,
     /** A Mystery Dungeon game's own state ([Telemetry.pmd]): team name, floor, bellies; null elsewhere. */
     val pmd: PmdState? = null,
+    /** Pokemon Conquest's own state ([Telemetry.conquest]): armies, kingdoms, the battle; null elsewhere. */
+    val conquest: ConquestState? = null,
     /** Non-null = the copy saved beside the savestate this launch resumed ([SnapshotCache]), shown
      * until the live game's data is in: the data tabs the game had then (DEX / GUIDE / CARD, whose
      * ROM tables aren't cached - they wait on LOADING). */
@@ -827,6 +829,7 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
         trainer = t.trainerGlance,
         moveLearning = t.moveLearning,
         pmd = t.pmd,
+        conquest = t.conquest,
     )
 }
 
@@ -855,7 +858,7 @@ fun isVanillaEgg(species: Int): Boolean =
  */
 val SnapshotView.hasBattleData: Boolean
     get() = battlePlayer.isNotEmpty() || battleOpponent.isNotEmpty() || enemyParty.isNotEmpty() ||
-        battleInputState != BATTLE_INPUT_NONE
+        battleInputState != BATTLE_INPUT_NONE || conquest?.battle != null
 
 /** In a battle with something to show ([hasBattleData]): when the BATTLE tab is there. */
 val SnapshotView.showsBattle: Boolean get() = inBattle && hasBattleData

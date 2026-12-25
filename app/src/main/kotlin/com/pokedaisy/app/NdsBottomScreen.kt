@@ -46,6 +46,10 @@ import java.util.concurrent.CopyOnWriteArrayList
  * ([NdsBottomFrame.publish]), like the top screen's ([EmulatorView.publishFrame]).
  */
 object NdsBottomFrame {
+    /** This is the DS's touch screen. Not in a game played on its lower screen (Pokemon Conquest): the main picture is that one
+     * ([EmulatorView.dsPoint]), and this the upper screen, which only tells. */
+    @Volatile var takesTouch = true
+
     const val W = 256
     const val H = 192
 
@@ -408,6 +412,7 @@ class NdsTouchScreenView(context: Context) : View(context) {
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (dst.isEmpty) return false
+        if (!NdsBottomFrame.takesTouch) return true
         // A held picture (DS LAYOUT's transition hold): the game behind it isn't what's shown.
         if (NdsBottomFrame.held) {
             MgbaCore.pkNdsTouch(false, 0, 0)

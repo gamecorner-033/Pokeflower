@@ -34,11 +34,14 @@ import com.pokedaisy.app.companion.ui.OptionTitleWindow
 import com.pokedaisy.app.companion.ui.PcBoxesScreen
 import com.pokedaisy.app.companion.ui.PcBoxesState
 import com.pokedaisy.app.companion.ui.SaveEditorText
+import com.pokedaisy.app.companion.ui.GIFT_CARD_BYTES
+import com.pokedaisy.app.companion.ui.openCard
 import com.pokedaisy.app.companion.ui.rememberGbaTextMetrics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okio.Path.Companion.toPath
 
 @Composable
 internal fun IosSaveEditorPicker(paths: List<String>, label: (String) -> String, onPick: (String) -> Unit, onClose: () -> Unit) {
@@ -58,6 +61,11 @@ internal fun IosSaveEditorPicker(paths: List<String>, label: (String) -> String,
         OptionSelector(tr("SAVE EDITOR"), games, games.first(), label, m, onPick = onPick, onDismiss = onClose)
     }
 }
+
+/** The start of the file at [path], no longer than a Wonder Card can be; null when it can't be read. */
+private fun readCardFile(path: String): ByteArray? = runCatching {
+    okio.FileSystem.SYSTEM.read(path.toPath()) { request(GIFT_CARD_BYTES.toLong()); readByteArray(minOf(buffer.size, GIFT_CARD_BYTES.toLong())) }
+}.getOrNull()
 
 private class OpenedSave(val source: IosSaveFile.Ready, val state: PcBoxesState)
 
@@ -180,6 +188,24 @@ internal fun IosSaveEditor(
                 }
             },
             onSave = ::saveChanges,
+            // MEMORY LINK: the library's Black / White games with a save.
+            linkSources = {
+                scanIosSaveCandidates(paths, allowed = setOf(IosSaveGen.GEN5)).map { it.path }.filter(::isIosBlackWhite).map { p ->
+                    com.pokedaisy.app.companion.ui.LinkSource(label(p)) {
+                        when (val save = readIosSave(p, label(p))) {
+                            is IosSaveFile.Ready -> (save.editor() as com.pokedaisy.app.companion.data.save.Gen5SaveEditor).file
+                            is IosSaveFile.Failed -> throw com.pokedaisy.app.companion.data.save.SaveEditRefused(save.message)
+                        }
+                    }
+                }
+            },
+            onAddCard = {
+                val from = platform.UIKit.UIApplication.sharedApplication.keyWindow?.rootViewController
+                if (!saving && from != null) com.pokedaisy.app.game.RomPicker.pickData(from) { picked ->
+                    // Null is also a cancelled pick: nothing to say then.
+                    if (picked != null) state.openCard(readCardFile(picked))
+                }
+            },
         )
     }
     IosSaveWriteStatus(tr("SAVE EDITOR"), saving, notice, clearNotice = { notice = null })
