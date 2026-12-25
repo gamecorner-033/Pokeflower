@@ -4,7 +4,7 @@ package com.pokedaisy.app.companion.data
 // TOML there and run `make gamedata` (gamedata/README.md). One val per config, each built on
 // its `base` with .copy(), so a config is still its own object (fireRedHackFor goes by identity).
 
-// ---- gamedata\gen3\retail\firered.toml ----
+// ---- gamedata/gen3/retail/firered.toml ----
 
 // Retail FireRed 1.0 (BPRE rev 0); CFRU/Unbound keeps these. rev 1 uses the
 // IDENTICAL gMain/gSaveBlock1Ptr/gSaveBlock2Ptr — see NATIVE_FIRERED_REV1.
@@ -119,7 +119,7 @@ val NATIVE_FIRERED_REV0_RETAIL = NATIVE_FIRERED_REV0.copy(
     summaryFireRed = true,
 )
 
-// ---- gamedata\gen3\retail\leafgreen.toml ----
+// ---- gamedata/gen3/retail/leafgreen.toml ----
 
 // LeafGreen (BPGE). pret/pokefirered @ c75f352 builds `leafgreen` and
 // `leafgreen_rev1` byte-identical to the user's retail dumps (sha1 574fa542…
@@ -176,7 +176,7 @@ val NATIVE_LEAFGREEN_REV1_RETAIL = NATIVE_LEAFGREEN_REV1.copy(
     summaryScreen = 0x0203B140L,
 )
 
-// ---- gamedata\gen3\retail\emerald.toml ----
+// ---- gamedata/gen3/retail/emerald.toml ----
 
 // Retail Emerald (BPEE). Same struct layouts as FireRed (gMain +0x439 inBattle,
 // +0x24 vblank counter both hold); only the global addresses differ. From
@@ -364,7 +364,7 @@ val NATIVE_EMERALD_JA = NATIVE_EMERALD_RETAIL.copy(
     guideTables = GUIDE_TABLES_EMERALD_JA,
 )
 
-// ---- gamedata\gen3\retail\ruby_sapphire.toml ----
+// ---- gamedata/gen3/retail/ruby_sapphire.toml ----
 
 // Ruby (AXVE) / Sapphire (AXPE), revs 1 and 2. pret/pokeruby's `ruby_rev1/2`
 // and `sapphire_rev1/2` build byte-identical to the user's dumps (sha1
@@ -437,7 +437,7 @@ val NATIVE_SAPPHIRE = NATIVE_RUBY.copy(
     guideTables = GUIDE_TABLES_SAPPHIRE,
 )
 
-// ---- gamedata\gen3\ports\firered.toml ----
+// ---- gamedata/gen3/ports/firered.toml ----
 
 // Pokemon - Feuerrote Edition (Germany).gba (sha1 18a3758c...): English BPRE0's config, mapped.
 private val NATIVE_PORT_BPRD0 by lazy {
@@ -878,7 +878,7 @@ private val NATIVE_PORT_BPRS0 by lazy {
     )
 }
 
-// ---- gamedata\gen3\ports\leafgreen.toml ----
+// ---- gamedata/gen3/ports/leafgreen.toml ----
 
 // Pokemon - Blattgruene Edition (Germany).gba (sha1 0802d1fb...): English BPGE0's config, mapped.
 private val NATIVE_PORT_BPGD0 by lazy {
@@ -1313,7 +1313,7 @@ private val NATIVE_PORT_BPGS0 by lazy {
     )
 }
 
-// ---- gamedata\gen3\ports\ruby.toml ----
+// ---- gamedata/gen3/ports/ruby.toml ----
 
 // Pokemon - Rubin-Edition (Germany).gba (sha1 1c2a5333...): English AXVE1's config, mapped.
 private val NATIVE_PORT_AXVD0 by lazy {
@@ -2103,7 +2103,7 @@ private val NATIVE_PORT_AXVS1 by lazy {
     )
 }
 
-// ---- gamedata\gen3\ports\sapphire.toml ----
+// ---- gamedata/gen3/ports/sapphire.toml ----
 
 // Pokemon - Saphir-Edition (Germany).gba (sha1 5a087835...): English AXPE1's config, mapped.
 private val NATIVE_PORT_AXPD0 by lazy {
@@ -2893,7 +2893,7 @@ private val NATIVE_PORT_AXPS1 by lazy {
     )
 }
 
-// ---- gamedata\gen3\hacks\amethyst.toml ----
+// ---- gamedata/gen3/hacks/amethyst.toml ----
 
 // Pokemon Amethyst v1.3.0 - FireRed-based (BPRE), no source access. Kept
 // vanilla FireRed rev 0's RAM layout entirely unchanged (party/bag/location
@@ -2978,7 +2978,7 @@ val NATIVE_AMETHYST_V1_4_3 = NATIVE_AMETHYST_V1_4_1.copy(
     handleInputChooseTarget = 0x0890CB8DL,
 )
 
-// ---- gamedata\gen3\hacks\azoth.toml ----
+// ---- gamedata/gen3/hacks/azoth.toml ----
 
 // Pokémon Azoth English Beta 33 (sum-light; BPRE rev 0, 32 MB, sha1 bc9abacb…; the BPS over FireRed 1.0): Johto and Kanto on
 // CFRU with DPE, FireRed rev 0's RAM (CFRU keeps its EWRAM: gPlayerParty, gEnemyParty, the battle globals and the save blocks
@@ -3001,7 +3001,7 @@ val NATIVE_AZOTH = NATIVE_FIRERED_REV0.copy(
     moveCursor = 0x02023FFCL,
 )
 
-// ---- gamedata\gen3\hacks\celia.toml ----
+// ---- gamedata/gen3/hacks/celia.toml ----
 
 // Pokemon Celia's Stupid Romhack v1.1.4 - BPRE rev 0, ~28.7 MB, no source.
 // A full pokefirered RECOMPILE (unlike Unbound/Gaia's in-place ASM patches),
@@ -3076,7 +3076,7 @@ val NATIVE_CELIA = NATIVE_FIRERED_REV0.copy(
     guideTables = GUIDE_TABLES_CELIA,
 )
 
-// ---- gamedata\gen3\hacks\ceruleum.toml ----
+// ---- gamedata/gen3/hacks/ceruleum.toml ----
 
 // Pokémon Ceruleum v1.1.1 (selenol; 32 MB, BPEE, sha1 2b0b6086…; the PokeCommunity thread's xdelta over Emerald):
 // pokeemerald-expansion 1.13.2 (its RHHEXP block), gcc, no source. Mapped headless from a new game played in it (`ceruleum`:
@@ -3164,7 +3164,7 @@ val NATIVE_CERULEUM_ALT = NATIVE_CERULEUM.copy(
     itemIconTable = 0x086FBC9CL, // gItemsInfo[0].iconPic
 )
 
-// ---- gamedata\gen3\hacks\crestfall.toml ----
+// ---- gamedata/gen3/hacks/crestfall.toml ----
 
 // Crestfall 2.0.0, BPEE, CRC32 7F430939 (official v2.0.0 BPS target).
 // Live swaps distinguish gPlayerParty from the saved copy; potion use changed both HP and bag quantity.
@@ -3254,7 +3254,7 @@ val NATIVE_CRESTFALL_V2_1_0 = NativeConfig(
     itemDescs = ItemDescTable(0x089ED4F0L, 0x30, -8, count = 884),
 )
 
-// ---- gamedata\gen3\hacks\dreamstone.toml ----
+// ---- gamedata/gen3/hacks/dreamstone.toml ----
 
 // Pokémon Dreamstone Mysteries (32 MB, BPEE, sha1 20e91aec…; dsmyst, no version shown in the game): the Cormoria region on
 // pokeemerald-expansion - its debug menu's EXPANSION VERSION prints "v1.11.2 Development Build" - built with gcc, no
@@ -3333,7 +3333,7 @@ val NATIVE_DREAMSTONE = NATIVE_EMERALD.copy(
     guideTables = GUIDE_TABLES_DREAMSTONE,
 )
 
-// ---- gamedata\gen3\hacks\elite_redux.toml ----
+// ---- gamedata/gen3/hacks/elite_redux.toml ----
 
 // Pokémon Elite Redux 2.65.4.1b (32 MB, BPEE, sha1 2f3e17e5…; 2.65.3b below): its own pokeemerald rebuild (gcc, from
 // Inclement Emerald), nothing at a retail address. Mapped headless from a save off its Discord ("v2.65 Beta2.1", Mia,
@@ -3446,7 +3446,7 @@ val NATIVE_ELITE_REDUX_V2_65_5_2B = NATIVE_ELITE_REDUX_V2_65_4_1B.copy(
     guideTables = GUIDE_TABLES_ELITE_REDUX_V2_65_5_2B,
 )
 
-// ---- gamedata\gen3\hacks\emerald_ex.toml ----
+// ---- gamedata/gen3/hacks/emerald_ex.toml ----
 
 // Pokémon Emerald Ex v1.0.5 - BPEE, 32 MB, pokeemerald-expansion 1.8.2 (its header's RHHEXP
 // block), gcc, no source. Its RAM is a plain build of the expansion's 1.8.2 tag's to the byte
@@ -3522,7 +3522,7 @@ val NATIVE_EMERALD_EX = NATIVE_EMERALD.copy(
     guideTables = GUIDE_TABLES_EMERALD_EX,
 )
 
-// ---- gamedata\gen3\hacks\emerald_kaizo.toml ----
+// ---- gamedata/gen3/hacks/emerald_kaizo.toml ----
 
 // Pokémon Glazed 9.2.0 - BPEE, 32 MB, an in-place binary edit of retail
 // Emerald (no source). Its RAM is retail's: every literal pool that loads
@@ -3546,7 +3546,7 @@ val NATIVE_EMERALD_KAIZO = NATIVE_EMERALD_RETAIL.copy(
     guideTables = GUIDE_TABLES_EMERALD_KAIZO,
 )
 
-// ---- gamedata\gen3\hacks\emerald_legacy.toml ----
+// ---- gamedata/gen3/hacks/emerald_legacy.toml ----
 
 // Pokémon Emerald Legacy v1.1.4 - BPEE, 16 MB: pret's pokeemerald rebuilt from its own source (cRz-Shadows/
 // Pokemon_Emerald_Legacy at V1.1.4, built with agbcc = the release byte for byte), so every address here is a symbol of
@@ -3583,7 +3583,7 @@ val NATIVE_EMERALD_LEGACY = NATIVE_EMERALD_RETAIL.copy(
     guideTables = GUIDE_TABLES_EMERALD_LEGACY,
 )
 
-// ---- gamedata\gen3\hacks\emerald_rogue.toml ----
+// ---- gamedata/gen3/hacks/emerald_rogue.toml ----
 
 // Emerald Rogue v2.2.1-EX. Its source is public (Pokabbie/pokeemerald-rogue,
 // `expansion` branch = v2.2.1) - struct layouts below come from there, every
@@ -3733,7 +3733,7 @@ val NATIVE_EMERALD_ROGUE_VANILLA = NATIVE_EMERALD.copy(
     pokedex = POKEDEX_EMERALD_ROGUE_VANILLA,
 )
 
-// ---- gamedata\gen3\hacks\epsilon_emerald.toml ----
+// ---- gamedata/gen3/hacks/epsilon_emerald.toml ----
 
 // Pokémon Epsilon Emerald v1.0.0 (pokemerrp's demake of the 3DS Hoenn remakes; BPEE, 32 MB, sha1 8decf057…, header title
 // "EPSILON EMER"): closed, a gcc pokeemerald with an older pokeemerald-expansion battle engine (Gen 9 moves, Fairy as type
@@ -3902,7 +3902,7 @@ val NATIVE_EPSILON_EMERALD_V1_0_6 = NATIVE_EPSILON_EMERALD_V1_0_5.copy(
     fieldItems = FIELD_ITEMS_EPSILON_EMERALD_V1_0_6,
 )
 
-// ---- gamedata\gen3\hacks\fire_of_sky.toml ----
+// ---- gamedata/gen3/hacks/fire_of_sky.toml ----
 
 // Pokémon Fire of Sky v1.0.3 (32 MB, BPEE, sha1 b9a94b4d…; CRC32 989E7D4B): pokeemerald-expansion 1.13.4 (its RHHEXP block),
 // gcc with link-time optimization (its EWRAM and code in an order of their own), no source. Mapped headless from a new game
@@ -3974,7 +3974,7 @@ val NATIVE_FIRE_OF_SKY = NativeConfig(
     guideTables = GUIDE_TABLES_FIRE_OF_SKY,
 )
 
-// ---- gamedata\gen3\hacks\firered_reignited.toml ----
+// ---- gamedata/gen3/hacks/firered_reignited.toml ----
 
 // Pokémon FireRed Reignited v2.19.5 (Bruhcation's pokefireredlegacy; BPRE rev 0, 16 MB, sha1 b7d14d9f…): a pret/pokefirered
 // fork built with agbcc, its source public. Its tag V2.19.5 builds the release byte for byte (with midi.cfg's line for
@@ -4023,7 +4023,7 @@ val NATIVE_FIRERED_REIGNITED = NATIVE_FIRERED_REV0.copy(
     guideTables = GUIDE_TABLES_FIRERED_REIGNITED,
 )
 
-// ---- gamedata\gen3\hacks\frlg_plus.toml ----
+// ---- gamedata/gen3/hacks/frlg_plus.toml ----
 
 // Pokémon FireRed & LeafGreen+ v1.5.1 (Deokishisu; BPRE rev 0, 16 MB, sha1 c34a4401…): a pokefirered fork built with agbcc,
 // its source public, so nothing sits at retail's address but the code is rev 0's own, moved. Every address here paired with
@@ -4077,7 +4077,7 @@ val NATIVE_FRLG_PLUS = NATIVE_FIRERED_REV0.copy(
     guideTables = GUIDE_TABLES_FRLG_PLUS,
 )
 
-// ---- gamedata\gen3\hacks\gaia.toml ----
+// ---- gamedata/gen3/hacks/gaia.toml ----
 
 // Pokémon Gaia v3.2 - another large (32 MB) BPRE hack, verified 2026-09-20 the
 // same way as Unbound above: static byte comparison against the same vanilla
@@ -4148,7 +4148,7 @@ val NATIVE_GAIA_V3_2 = NATIVE_FIRERED_REV0.copy(
     moveCursor = 0x02023FFCL,
 )
 
-// ---- gamedata\gen3\hacks\gen3_evolved.toml ----
+// ---- gamedata/gen3/hacks/gen3_evolved.toml ----
 
 // Pokémon Generation 3 Evolved v1.0.22 (32 MB, BPRE rev 0, sha1 558de090…): pokeemerald-expansion 1.16.3's FireRed build (its
 // RHHEXP block: 857 moves, 1576 species, 901 items), gcc, no source. Retail FireRed's save reads as erased in it, so it was
@@ -4406,7 +4406,7 @@ val NATIVE_GEN3_EVOLVED_V1_0_0 = NATIVE_GEN3_EVOLVED.copy(
     shinyBelow = 0,
 )
 
-// ---- gamedata\gen3\hacks\glazed.toml ----
+// ---- gamedata/gen3/hacks/glazed.toml ----
 
 val NATIVE_GLAZED = NATIVE_EMERALD.copy(
     // BOXES: retail's (gPokemonStoragePtr = gSaveBlock2Ptr + 4; the `glazed` capture's box names read).
@@ -4429,7 +4429,7 @@ val NATIVE_GLAZED = NATIVE_EMERALD.copy(
     moveCursor = NATIVE_EMERALD_RETAIL.moveCursor,
 )
 
-// ---- gamedata\gen3\hacks\gs_chronicles.toml ----
+// ---- gamedata/gen3/hacks/gs_chronicles.toml ----
 
 // Pokémon GS Chronicles v2.7.6 (Ruki Studios; 32 MB, sha1 25f8840e…): Johto and Kanto on CFRU,
 // FireRed 1.0's code and RAM with its data repointed. Every RAM global's literal-pool word is rev
@@ -4456,7 +4456,7 @@ val NATIVE_GS_CHRONICLES = NATIVE_FIRERED_REV0.copy(
     monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
 )
 
-// ---- gamedata\gen3\hacks\heart_and_soul.toml ----
+// ---- gamedata/gen3/hacks/heart_and_soul.toml ----
 
 // Heart and Soul v2.0.6 - a newer pokeemerald-expansion build (RHH's fork).
 // A first attempt took addresses from building the source tag
@@ -4581,7 +4581,7 @@ val NATIVE_HEART_AND_SOUL = NATIVE_EMERALD.copy(
     guideTables = GUIDE_TABLES_HEART_AND_SOUL,
 )
 
-// ---- gamedata\gen3\hacks\hns_legends.toml ----
+// ---- gamedata/gen3/hacks/hns_legends.toml ----
 
 // Pokémon Heart and Soul Legends M9.16 (32 MB, BPEE, sha1 18624b59…): Heart and Soul rebuilt on pokeemerald-expansion 1.15.2
 // (its RHHEXP block: 1573 species, 848 moves, 901 items), gcc, no source (GameKind.HNS_LEGENDS). Heart and Soul v2.0.6's save
@@ -4644,7 +4644,7 @@ val NATIVE_HNS_LEGENDS = NATIVE_EMERALD.copy(
     guideTables = null,
 )
 
-// ---- gamedata\gen3\hacks\heart_and_soul.toml ----
+// ---- gamedata/gen3/hacks/heart_and_soul.toml ----
 
 // Heart & Soul Deutsch (CRC32 DCC4406E), an expansion 1.15.2 build.
 // Runtime captures of the field, native menus and movement confirmed the
@@ -4679,7 +4679,7 @@ val NATIVE_HEART_AND_SOUL_DE = NATIVE_HNS_LEGENDS.copy(
     itemDescs = ItemDescTable(0x089BE4C8L, 0x2C, -8, count = 901),
 )
 
-// ---- gamedata\gen3\hacks\hns_legends.toml ----
+// ---- gamedata/gen3/hacks/hns_legends.toml ----
 
 // Legends M8.1b (CRC32 8F727140) has a separate runtime layout. Its species,
 // item, move and map names agree by ID with M9.16's where present.
@@ -4725,7 +4725,7 @@ val NATIVE_HNS_LEGENDS_M9_17F = NATIVE_HNS_LEGENDS.copy(
     itemDescs = ItemDescTable(0x08945A24L, 0x2C, -8),
 )
 
-// ---- gamedata\gen3\hacks\homestead.toml ----
+// ---- gamedata/gen3/hacks/homestead.toml ----
 
 // Homestead v1.0.1, BPEE, 32 MB (sha1 3d269307…): pokeemerald-expansion 1.16.3 (its RHHEXP block), gcc, no source.
 // Every RAM global from its own code (EngineSites, scripts/gen_engine_sites.py --rom), each read in dumps of a new game
@@ -4770,7 +4770,7 @@ val NATIVE_HOMESTEAD = NativeConfig(
     itemDescs = ItemDescTable(0x086BB418L, 0x30, -8, count = 876),
 )
 
-// ---- gamedata\gen3\hacks\imperium.toml ----
+// ---- gamedata/gen3/hacks/imperium.toml ----
 
 // Pokémon Emerald Imperium v1.3.1 - BPEE, 32 MB, pokeemerald-expansion 1.10.0 (its
 // header's RHHEXP block), gcc, no source. From headless captures of the user's save
@@ -4853,7 +4853,7 @@ val NATIVE_IMPERIUM = NATIVE_EMERALD.copy(
     guideTables = GUIDE_TABLES_IMPERIUM,
 )
 
-// ---- gamedata\gen3\hacks\journey.toml ----
+// ---- gamedata/gen3/hacks/journey.toml ----
 
 // Pokémon Journey v1.0.3 (Strey; BPRE rev 0, 32 MB, sha1 ad473f84…): pokeemerald-expansion 1.17.2's FireRed build (its
 // RHHEXP block: 863 moves, 1573 species, 984 items), gcc, no source. Generation 3 Evolved's save reads as erased in it, so
@@ -4972,7 +4972,7 @@ val NATIVE_JOURNEY_V1_0_4 = NATIVE_JOURNEY.copy(
     itemIconTable = 0x088C8548L, // gItemsInfo[0].icon
 )
 
-// ---- gamedata\gen3\hacks\lazarus.toml ----
+// ---- gamedata/gen3/hacks/lazarus.toml ----
 
 // Lazarus v2.0 - no source access, so every address below was found
 // empirically from live EWRAM+IWRAM dumps of the user's real session
@@ -5113,7 +5113,7 @@ val NATIVE_LAZARUS = NATIVE_EMERALD.copy(
     missions = MISSIONS_LAZARUS,
 )
 
-// ---- gamedata\gen3\hacks\light_and_shadow.toml ----
+// ---- gamedata/gen3/hacks/light_and_shadow.toml ----
 
 // Pokémon Light and Shadow v2.0.4 (32 MB, BPEE, sha1 369aca7d…; CRC32 7648783E): pokeemerald-expansion 1.15.2 (its RHHEXP
 // block), gcc, no source. Mapped headless from a new game played in it (`light_and_shadow`: five Pokémon and an egg in
@@ -5186,7 +5186,7 @@ val NATIVE_LIGHT_AND_SHADOW = NativeConfig(
     guideTables = GUIDE_TABLES_LIGHT_AND_SHADOW,
 )
 
-// ---- gamedata\gen3\hacks\light_platinum.toml ----
+// ---- gamedata/gen3/hacks/light_platinum.toml ----
 
 // Pokémon Light Platinum+ (sha1 06efa797…, 16 MB under retail Ruby's own header: AXVE rev 0): WesleyFG's Light Platinum with
 // its "+" patch, an IPS over retail Ruby rev 0, edited in place, so it runs on Ruby rev 0's config. 99.5% of the code
@@ -5231,7 +5231,7 @@ val NATIVE_LIGHT_PLATINUM_ORIGINAL = NATIVE_LIGHT_PLATINUM.copy(
     guideTables = GUIDE_TABLES_LIGHT_PLATINUM_ORIGINAL,
 )
 
-// ---- gamedata\gen3\hacks\mariomon.toml ----
+// ---- gamedata/gen3/hacks/mariomon.toml ----
 
 // Super Mariomon (Too Many Productions; BPEE, 32 MB, no source): every release is an old
 // pokeemerald-expansion (struct BaseStats 0x24 bytes, no RHHEXP header) built with agbcc - its
@@ -5424,7 +5424,7 @@ val NATIVE_MARIOMON_V1_2_1 = NATIVE_MARIOMON_V1_2_2.copy(
     missions = MISSIONS_MARIOMON_V1_2_1,
 )
 
-// ---- gamedata\gen3\hacks\mercury.toml ----
+// ---- gamedata/gen3/hacks/mercury.toml ----
 
 // Mercury DE Beta 28 (BPRE, CRC32 9FFC4E3C). The CFRU cart keeps FireRed
 // rev 0's party, SaveBlocks, battlers and gBagPockets. Its items pocket holds
@@ -5446,7 +5446,7 @@ val NATIVE_MERCURY_DE_B28 = NATIVE_FIRERED_REV0.copy(
     handleInputChooseTarget = 0,
 )
 
-// ---- gamedata\gen3\hacks\modern_emerald.toml ----
+// ---- gamedata/gen3/hacks/modern_emerald.toml ----
 
 // Pokémon Modern Emerald v3.6 (resetes12's pokeemerald fork, BPEE, 32 MB, sha1 ab3bc012…): its source is public
 // (github.com/resetes12/pokeemerald, tag Release3.6; cloned into $DECOMPS/pokemodernemerald). The release was built
@@ -5509,7 +5509,7 @@ val NATIVE_MODERN_EMERALD = NativeConfig(
     fieldItems = FIELD_ITEMS_MODERN_EMERALD,
 )
 
-// ---- gamedata\gen3\hacks\monomyth.toml ----
+// ---- gamedata/gen3/hacks/monomyth.toml ----
 
 // Pokémon Monomyth v1.0 (32 MB, game code MONE, sha1 ae1c4be9…; Team Monomyth, monomyth.jp): the Athanto region on its
 // own closed pokeemerald build (gcc: its globals sit in EWRAM behind section anchors, so literal-pool words point near a
@@ -5645,7 +5645,7 @@ val NATIVE_MONOMYTH_V1_2 = NATIVE_MONOMYTH.copy(
     guideTables = GUIDE_TABLES_MONOMYTH_V1_2,
 )
 
-// ---- gamedata\gen3\hacks\odyssey.toml ----
+// ---- gamedata/gen3/hacks/odyssey.toml ----
 
 // Pokemon Odyssey (English) v4.1.1 - a 32 MB BPRE hack like the others above.
 // UNTESTED GUESS, same starting point as Radical Red's first pass: inheriting
@@ -5675,7 +5675,7 @@ val NATIVE_ODYSSEY = NATIVE_FIRERED_REV0.copy(
     missions = MISSIONS_ODYSSEY,
 )
 
-// ---- gamedata\gen3\hacks\oops_all_eevees.toml ----
+// ---- gamedata/gen3/hacks/oops_all_eevees.toml ----
 
 // Pokémon Oops All Eevees! v1.3.2 Alpha (kddao16; 32 MB, the author's BPS over FireRed 1.0 rev 0, sha1 4234507f…): Kanto on
 // CFRU with DPE, every species an Eevee form. FireRed rev 0's RAM, checked on a new game played headless (it deletes retail
@@ -5694,7 +5694,7 @@ val NATIVE_OOPS_ALL_EEVEES = NATIVE_FIRERED_REV0.copy(
     moveCursor = 0x02023FFCL,
 )
 
-// ---- gamedata\gen3\hacks\orange_islands.toml ----
+// ---- gamedata/gen3/hacks/orange_islands.toml ----
 
 // Pokémon Orange Islands (BPRE rev 0, 16 MB, sha1 8bac897d…; Beta 5.7 d2e3800e… differs from it
 // in 80 bytes of map text / data and shares this): FireRed 1.0 edited in place, no source. Its
@@ -5721,7 +5721,7 @@ val NATIVE_ORANGE_ISLANDS = NATIVE_FIRERED_REV0.copy(
     monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
 )
 
-// ---- gamedata\gen3\hacks\petalburg_dynasty.toml ----
+// ---- gamedata/gen3/hacks/petalburg_dynasty.toml ----
 
 // Petalburg Dynasty 1.11.1, BPEE, CRC32 7135BEFD.
 // The player party count increased at the starter handoff and Pikipek survived a cold reload.
@@ -5790,7 +5790,7 @@ val NATIVE_PETALBURG_DYNASTY_V1_9_1 = NATIVE_PETALBURG_DYNASTY.copy(
     itemDescs = ItemDescTable(0x086EF580L, 0x30, -8, count = 1017),
 )
 
-// ---- gamedata\gen3\hacks\pisces.toml ----
+// ---- gamedata/gen3/hacks/pisces.toml ----
 
 // Pokémon Pisces v1.5.4 (Pebbler Platoon; BPEE rev 0, 32 MB, sha1 31ba55be…; the author's BPS over Emerald): an older
 // pokeemerald-expansion built with agbcc, no source, Super Mariomon's shape. Every RAM address paired with Super Mariomon
@@ -5846,7 +5846,7 @@ val NATIVE_PISCES = NATIVE_EMERALD.copy(
     itemIconTable = 0x089D6B60L,
 )
 
-// ---- gamedata\gen3\hacks\platinum_emerald.toml ----
+// ---- gamedata/gen3/hacks/platinum_emerald.toml ----
 
 // Pokémon Platinum Emerald v0.52.1 (BPEE, 32 MB, sha1 d3361269…; built by its own patcher from Emerald, FireRed 1.0, Platinum
 // and SoulSilver): pokeemerald-expansion 1.17.1, gcc, no source. No save existed: `platinum_emerald` is a new game played
@@ -5953,7 +5953,7 @@ val NATIVE_PLATINUM_EMERALD_V0_54_8 = NATIVE_PLATINUM_EMERALD.copy(
     itemIconTable = 0x089030C8L, // gItemsInfo[0].iconPic
 )
 
-// ---- gamedata\gen3\hacks\quetzal.toml ----
+// ---- gamedata/gen3/hacks/quetzal.toml ----
 
 // Pokémon Quetzal English Alpha 9 v0 - BPEE, 32 MB ("PKM QUETZAL"), TenmaRH's own
 // engine on pokeemerald (vanilla's table shapes, expansion-sized contents), no
@@ -6216,7 +6216,7 @@ val NATIVE_QUETZAL_MOEMON_V084_ES = NATIVE_QUETZAL_V084_ES.copy(
     guideTables = GUIDE_TABLES_QUETZAL_MOEMON_V084_ES,
 )
 
-// ---- gamedata\gen3\hacks\radical_red.toml ----
+// ---- gamedata/gen3/hacks/radical_red.toml ----
 
 // Pokémon Radical Red v4.1 - a 32 MB BPRE hack like Gaia/Unbound above, but
 // LESS verified: static byte comparison against the same vanilla rev-0 build
@@ -6269,7 +6269,7 @@ val NATIVE_RADICAL_RED_V4_1 = NATIVE_FIRERED_REV0.copy(
     moveCursor = 0x02023FFCL,
 )
 
-// ---- gamedata\gen3\hacks\recharged_emerald.toml ----
+// ---- gamedata/gen3/hacks/recharged_emerald.toml ----
 
 // Pokémon Recharged Emerald (Jaizu; BPEE, 16 MB, sha1 67f44fb4… v2.2.5 / 56c97772… v2.2.8 / 08b9c790… Rebalanced
 // v2.2.8): Recharged Yellow's treatment of Emerald - a pokeemerald rebuild with modern gcc, no source, nothing at a
@@ -6394,7 +6394,7 @@ val NATIVE_RECHARGED_EMERALD_REBALANCED_V2_2_8 = NATIVE_RECHARGED_EMERALD.copy(
     fieldItems = FIELD_ITEMS_RECHARGED_EMERALD_REBALANCED_V2_2_8,
 )
 
-// ---- gamedata\gen3\hacks\recharged_yellow.toml ----
+// ---- gamedata/gen3/hacks/recharged_yellow.toml ----
 
 // Pokémon Recharged Yellow (Jaizu; BPRE rev 0, 16 MB, sha1 be503359… v1.8.0 / ac30d1ed… v1.9.0 /
 // 7d9fae6c… v1.9.4 / ed60654d… v1.9.7): a full pokefirered rebuild with modern gcc, no source, so
@@ -6529,7 +6529,7 @@ val NATIVE_RECHARGED_YELLOW_V1_9_7 = NATIVE_RECHARGED_YELLOW_V1_9_4.copy(
     trainerCard = TRAINER_CARD_RECHARGED_YELLOW_V1_9_7,
 )
 
-// ---- gamedata\gen3\hacks\recordkeepers.toml ----
+// ---- gamedata/gen3/hacks/recordkeepers.toml ----
 
 // Pokémon RecordKeepers v1.2.1 (Eventide Devs; 32 MB, BPEE, sha1 8df1c972…; the Hackdex patch over Emerald): a roguelike on
 // a newer pokeemerald-expansion (its PRET x RHH splash) with no RHHEXP block or GF ROM header, gcc, no source. It deletes
@@ -6595,7 +6595,7 @@ val NATIVE_RECORDKEEPERS = NATIVE_EMERALD.copy(
     itemPalCompressed = false,
 )
 
-// ---- gamedata\gen3\hacks\rhythm.toml ----
+// ---- gamedata/gen3/hacks/rhythm.toml ----
 
 // Pokémon Rhythm v1.4.0 (invis292; 32 MB, Hackdex's xdelta over FireRed 1.0 rev 0, sha1 b0d6b913…): Vedeo on CFRU, no source.
 // FireRed rev 0's RAM, checked on a new game played headless (it deletes retail FireRed's save; `rhythm`: the intro, then the
@@ -6641,7 +6641,7 @@ val NATIVE_RHYTHM_V1_7_1 = NATIVE_RHYTHM_V1_6_0.copy(
     targetCursor = 0x03004FF4L,
 )
 
-// ---- gamedata\gen3\hacks\riverteal.toml ----
+// ---- gamedata/gen3/hacks/riverteal.toml ----
 
 // Pokémon RiverTeal, its 2026-12-07 build (32 MB, BPEE rev 0, sha1 2a15013b…; the game names no version, only that
 // date): retail Emerald edited in place, no source. Retail's code (the battle handlers byte for byte at retail's
@@ -6658,7 +6658,7 @@ val NATIVE_RIVERTEAL = NATIVE_EMERALD_RETAIL.copy(
     trainerCard = TRAINER_CARD_RIVERTEAL,
 )
 
-// ---- gamedata\gen3\hacks\rougerogue.toml ----
+// ---- gamedata/gen3/hacks/rougerogue.toml ----
 
 // Pokémon RougeRogue v1.0.2 (DigiThorn; the author's xdelta over Emerald from HackDex; BPEE, 32 MB, sha1 1b9d105a…):
 // pokeemerald-expansion 1.16.4 (its RHHEXP block: 848 moves, 1573 species, 884 items), gcc, no source. A battle-only
@@ -6733,7 +6733,7 @@ val NATIVE_ROUGEROGUE = NativeConfig(
     itemDescs = ItemDescTable(0x089DFC70L, 0x30, -8, count = 884),
 )
 
-// ---- gamedata\gen3\hacks\rowe.toml ----
+// ---- gamedata/gen3/hacks/rowe.toml ----
 
 // R.O.W.E. v2.1.9.1 Experimental (BPEE, 32 MB, BelialClover's own pokeemerald fork - no expansion;
 // 1.9.4's source is public, v2.x's isn't, and v2.x rewrote struct Pokemon: ROWE_PARTY_MON). The ROM
@@ -6803,7 +6803,7 @@ val NATIVE_ROWE = NATIVE_EMERALD.copy(
     pokedex = POKEDEX_ROWE,
 )
 
-// ---- gamedata\gen3\hacks\royal_sapphire.toml ----
+// ---- gamedata/gen3/hacks/royal_sapphire.toml ----
 
 // Pokémon Royal Sapphire v1.7 (sha1 c4e74c4a…, 32 MB under retail Sapphire's own header: AXPE rev 1):
 // retail Sapphire rev 1 edited in place and padded out, so it runs on Sapphire's config. 96% of its
@@ -6842,7 +6842,7 @@ val NATIVE_ROYAL_SAPPHIRE = NATIVE_SAPPHIRE.copy(
     shinyBelow = 33,
 )
 
-// ---- gamedata\gen3\hacks\seaglass.toml ----
+// ---- gamedata/gen3/hacks/seaglass.toml ----
 
 // Emerald Seaglass v3.0 - BPEE, exactly 16 MB (so Poller.detect()'s >16 MB
 // hack-hash branch never saw it - see its own 16 MB branch). No source
@@ -6960,7 +6960,7 @@ val NATIVE_EMERALD_SEAGLASS = NATIVE_EMERALD.copy(
     pokedex = POKEDEX_EMERALD_SEAGLASS,
 )
 
-// ---- gamedata\gen3\hacks\soulgold.toml ----
+// ---- gamedata/gen3/hacks/soulgold.toml ----
 
 // Pokémon SoulGold v1.1.4 - a 32 MB BPEE hack on newer pokeemerald-expansion
 // (gcc), no source. Everything below from headless mgba_dump captures of the
@@ -7195,7 +7195,7 @@ val NATIVE_SOULGOLD_V1_2_1 = NATIVE_SOULGOLD_V1_2.copy(
     pokedex = POKEDEX_SOULGOLD_V1_2_1,
 )
 
-// ---- gamedata\gen3\hacks\super_dark_worship.toml ----
+// ---- gamedata/gen3/hacks/super_dark_worship.toml ----
 
 // Pokémon Super Dark Worship v2.0.3, English (GRILOX's hack, Raizen's translation; 32 MB, the BPS over FireRed 1.0 rev 0, sha1
 // dcbeb6ca…): its own region on CFRU with DPE, in place on FireRed 1.0 (61% of its blocks retail's). FireRed rev 0's RAM, checked
@@ -7216,7 +7216,7 @@ val NATIVE_SUPER_DARK_WORSHIP = NATIVE_FIRERED_REV0.copy(
     moveCursor = 0x02023FFCL,
 )
 
-// ---- gamedata\gen3\hacks\super_emerald.toml ----
+// ---- gamedata/gen3/hacks/super_emerald.toml ----
 
 // Pokémon Super Emerald v1.8 (BPEE, 32 MB, sha1 9c0715a0…; the author's BPS over Emerald): pokeemerald-expansion 1.18.0 (its
 // RHHEXP block), gcc, no source. Retail Emerald's save loads in it as it is (CONTINUE; retail's species and item ids read as
@@ -7283,7 +7283,7 @@ val NATIVE_SUPER_EMERALD = NativeConfig(
     itemDescs = ItemDescTable(0x0893CEECL, 0x30, -8, count = 887),
 )
 
-// ---- gamedata\gen3\hacks\sword_shield.toml ----
+// ---- gamedata/gen3/hacks/sword_shield.toml ----
 
 // Pokémon Sword and Shield Ultimate Plus v1.2.1.2 (32 MB, sha1 afe4c8e0…): Galar on CFRU, so
 // FireRed 1.0's code and RAM with its data repointed. The words FireRed loads its tables from
@@ -7314,7 +7314,7 @@ val NATIVE_SWORD_SHIELD = NATIVE_FIRERED_REV0.copy(
     monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
 )
 
-// ---- gamedata\gen3\hacks\team_rocket.toml ----
+// ---- gamedata/gen3/hacks/team_rocket.toml ----
 
 // Pokémon Team Rocket Edition: Dragonsden Version (32 MB, BPEE, sha1 40780347…, unversioned; DragonsdenTV): its own closed
 // pokeemerald build (gcc) on an older pokeemerald-expansion - vanilla's struct shapes with expansion's ids (National Dex
@@ -7484,7 +7484,7 @@ val NATIVE_TEAM_ROCKET_V3_1 = NATIVE_TEAM_ROCKET_V3.copy(
     guideTables = GUIDE_TABLES_TEAM_ROCKET_V3_1,
 )
 
-// ---- gamedata\gen3\hacks\tmt2.toml ----
+// ---- gamedata/gen3/hacks/tmt2.toml ----
 
 // Pokemon Too Many Types 2 v1.5.2 - BPEE, 32 MB, a NEWER
 // pokeemerald-expansion recompile than Seaglass: BoxPokemon packs
@@ -7569,7 +7569,7 @@ val NATIVE_TMT2 = NATIVE_EMERALD.copy(
     pokedex = POKEDEX_TMT2,
 )
 
-// ---- gamedata\gen3\hacks\ultra_violet.toml ----
+// ---- gamedata/gen3/hacks/ultra_violet.toml ----
 
 // Pokémon Ultra Violet v1.22 (16 MB, sha1 3b6c51d8…): FireRed 1.0 edited in place, under a
 // game code of its own (PUVV, revision byte 0). Every literal pool the config points through
@@ -7595,7 +7595,7 @@ val NATIVE_ULTRA_VIOLET = NATIVE_FIRERED_REV0.copy(
     monToSwitchIntoOff = NATIVE_FIRERED_REV1.monToSwitchIntoOff,
 )
 
-// ---- gamedata\gen3\hacks\ash_gray.toml ----
+// ---- gamedata/gen3/hacks/ash_gray.toml ----
 
 // Pokémon Ash Gray v4.5.3 (16 MB, BPRE rev 0, sha1 1ee1557d…; its Fork Bug Fix v1.0 build, 92ed8214…,
 // differs in 493 bytes of scripts and shares this): FireRed 1.0 edited in place, no source. Its tables
@@ -7608,7 +7608,7 @@ val NATIVE_ASH_GRAY = NATIVE_ULTRA_VIOLET.copy(
     guideTables = GUIDE_TABLES_ASH_GRAY,
 )
 
-// ---- gamedata\gen3\hacks\clover.toml ----
+// ---- gamedata/gen3/hacks/clover.toml ----
 
 // Pokémon Clover v1.3.3 (16 MB, sha1 7eca3ef1…; poclo.net's BPS over FireRed 1.0 rev 0): FireRed 1.0 edited in place, no
 // source, but its header's game code is BPEE (title "POKEMON EMER"), so it's told apart by its hash in the small-BPEE check and
@@ -7623,7 +7623,7 @@ val NATIVE_CLOVER = NATIVE_ULTRA_VIOLET.copy(
     guideTables = GUIDE_TABLES_CLOVER,
 )
 
-// ---- gamedata\gen3\hacks\crystal_advance_redux.toml ----
+// ---- gamedata/gen3/hacks/crystal_advance_redux.toml ----
 
 // Pokémon Crystal Advance Redux (22-11-25 build; 32 MB, FireRed 1.0 rev 0 edited in place, sha1 9e825608…): Johto and Kanto on
 // FireRed's code and RAM, its tables repointed (CrystalAdvanceReduxGen.kt, gen_firered_hack_tables.py crystal_advance_redux:
@@ -7641,7 +7641,7 @@ val NATIVE_CRYSTAL_ADVANCE_REDUX = NATIVE_ULTRA_VIOLET.copy(
     guideTables = null,
 )
 
-// ---- gamedata\gen3\hacks\elysium.toml ----
+// ---- gamedata/gen3/hacks/elysium.toml ----
 
 // Pokémon Elysium v2.5.0 (black_kaiser; 16 MB each, Hackdex's two BPS patches over FireRed 1.0 rev 0): FireRed rev 0 edited in
 // place, no source, in two parts - Part A (sha1 d2440fd6…, the main game) and Part B (sha1 71bf4017…, the finale), told apart by
@@ -7661,7 +7661,7 @@ val NATIVE_ELYSIUM_B = NATIVE_ULTRA_VIOLET.copy(
     guideTables = GUIDE_TABLES_ELYSIUM_B,
 )
 
-// ---- gamedata\gen3\hacks\ghost_grey.toml ----
+// ---- gamedata/gen3/hacks/ghost_grey.toml ----
 
 // Pokémon Ghost Grey (JoeyZeed; 32 MB, BPRE rev 0): v1.0.2 (sha1 74337272…) and v1.0.4 (0dafc011…) share every
 // table; v1.0.1 (20dfaea1…) differs in one move's type, so it is its own config (ActiveTables' fireRedHack picks
@@ -7678,7 +7678,7 @@ val NATIVE_GHOST_GREY = NATIVE_ULTRA_VIOLET.copy(
 
 val NATIVE_GHOST_GREY_V1_0_1 = NATIVE_GHOST_GREY.copy()
 
-// ---- gamedata\gen3\hacks\lets_go.toml ----
+// ---- gamedata/gen3/hacks/lets_go.toml ----
 
 // Pokémon Let's Go Pikachu / Eevee (Kevin Pokefan, English translation; 32 MB, BPRE rev 0, no version in the game):
 // FireRed 1.0 edited in place, not CFRU. Each version has a "Translation Only" build that puts three moves' battle data
@@ -7702,7 +7702,7 @@ val NATIVE_LETS_GO_EEVEE = NATIVE_LETS_GO_PIKACHU.copy(
     guideTables = GUIDE_TABLES_LETS_GO_EEVEE,
 )
 
-// ---- gamedata\gen3\hacks\phoenix_red.toml ----
+// ---- gamedata/gen3/hacks/phoenix_red.toml ----
 
 // Pokémon Phoenix Red v2.0 (16 MB, BPRE rev 0, sha1 32deb685…): FireRed 1.0 edited in place, no source. Every literal
 // pool the config reads through still names rev 0's address but gTypeNames (0x08739200: FAIRY at type 18),
@@ -7717,7 +7717,7 @@ val NATIVE_PHOENIX_RED = NATIVE_ULTRA_VIOLET.copy(
     monIconPaletteTable = 0x087480C0L,
 )
 
-// ---- gamedata\gen3\hacks\rocket_edition.toml ----
+// ---- gamedata/gen3/hacks/rocket_edition.toml ----
 
 // Pokémon FireRed Rocket Edition (16 MB, BPRE rev 0, sha1 033d0537…): FireRed 1.0 edited in place, no
 // source. Every literal pool the config points through still names rev 0's address but for the moves
@@ -7730,7 +7730,7 @@ val NATIVE_ROCKET_EDITION = NATIVE_ULTRA_VIOLET.copy(
     guideTables = GUIDE_TABLES_ROCKET_EDITION,
 )
 
-// ---- gamedata\gen3\hacks\unbound.toml ----
+// ---- gamedata/gen3/hacks/unbound.toml ----
 
 // CFRU is on rev 0; icons via UnboundIconSource. Tier C (PLAN.md)
 // - battle input control - inherits ALL FIVE battle-input fields from rev 0
@@ -7868,7 +7868,7 @@ val NATIVE_UNBOUND_ZA = NATIVE_UNBOUND_WITH_DEX.copy(
     guideTables = GUIDE_TABLES_UNBOUND_ZA,
 )
 
-// ---- gamedata\gen3\hacks\wild_indigo.toml ----
+// ---- gamedata/gen3/hacks/wild_indigo.toml ----
 
 // Pokémon Wild Indigo v1.0.2 (32 MB, BPEE, sha1 f6229466…; CRC32 21F7C396): pokeemerald-expansion 1.16.0 (its RHHEXP block),
 // gcc, no source. Mapped headless from a new game played in it (`wild_indigo`: five Pokémon and an egg aboard the SHIP, saved in
@@ -7941,7 +7941,7 @@ val NATIVE_WILD_INDIGO = NativeConfig(
     guideTables = GUIDE_TABLES_WILD_INDIGO,
 )
 
-// ---- gamedata\gen3\hacks\wishes.toml ----
+// ---- gamedata/gen3/hacks/wishes.toml ----
 
 // Pokémon Wishes of Tomorrow v1.2.6 (32 MB, BPEE, sha1 60182b93…; FlatFoot Labs): pokeemerald-expansion 1.15.3 (its RHHEXP
 // block), gcc, no source. Mapped headless from a new game played in it (randomizer off: `wishes`, Cyndaquil Lv12, Pikachu,
