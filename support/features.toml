@@ -2855,6 +2855,24 @@ homebrew = "yes"
 vita = "1.7.2"
 
 [[feature]]
+id = "save-game"
+group = "field"
+label = "SAVE GAME"
+says = "The game's own save, from the quick menu or HOME."
+systems = ["gb", "gba"]
+manual = "controls.md#saving-your-game-from-the-menu"
+new = ["QUICK_SAVE_GAME"]
+games = ["Ruby", "Sapphire", "Emerald", "FireRed", "LeafGreen"]
+some = ["gen1", "gen2"]
+others = "no"
+[feature.on]
+android = "1.7.3"
+ios = "no"
+desktop = "no"
+homebrew = "no"
+vita = "no"
+
+[[feature]]
 id = "turbo"
 group = "look"
 label = "TURBO A AND B"

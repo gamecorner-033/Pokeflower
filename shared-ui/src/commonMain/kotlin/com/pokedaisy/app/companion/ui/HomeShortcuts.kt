@@ -54,6 +54,7 @@ private fun actionGlyph(action: QuickAction, flying: Boolean = false): ModernGly
     QuickAction.FLIGHT -> if (flying) ModernGlyph.LAND else ModernGlyph.TAKE_OFF
     QuickAction.FLASH -> ModernGlyph.FLASH
     QuickAction.WILD -> ModernGlyph.GRASS
+    QuickAction.SAVE_GAME -> ModernGlyph.GAME_SAVE
     QuickAction.CLOCK -> ModernGlyph.GAME_CLOCK
     QuickAction.SAVE_STATE -> ModernGlyph.STATE_SAVE
     QuickAction.LOAD_STATE -> ModernGlyph.STATE_LOAD

@@ -462,7 +462,8 @@ class QuickMenuState(
                 pickIndex = 1
                 confirm = a
             }
-            a == QuickAction.HEAL -> {
+            // The save it had is gone after: asked first too.
+            a == QuickAction.HEAL || a == QuickAction.SAVE_GAME -> {
                 pickIndex = 0
                 confirm = a
             }
@@ -497,7 +498,7 @@ fun quickBlocked(action: QuickAction, s: SnapshotView, repelSteps: Int = 0, dark
                 tr("No one in your party knows FLY")
             else -> null
         }
-        QuickAction.PC, QuickAction.HEAL -> if (!field) tr("Not during a battle") else null
+        QuickAction.PC, QuickAction.HEAL, QuickAction.SAVE_GAME -> if (!field) tr("Not during a battle") else null
         QuickAction.FLY -> when {
             !field -> tr("Not during a battle")
             !HmFree.active && !FlyWithoutMoveGame.active && s.party.none { !it.isEgg && it.moves.any { mv -> mv.id == FLY_MOVE } } ->
@@ -870,6 +871,7 @@ internal fun QuickAsk(state: QuickMenuState, snapshot: SnapshotView, m: GbaTextM
         clock != null -> ClockPicks(state, clock, m)
         fly != null -> FlyDestinations(state, fly, m)
         state.confirm == QuickAction.SOFT_RESET -> ResetConfirm(state, m)
+        state.confirm == QuickAction.SAVE_GAME -> SaveConfirm(state, m)
         state.confirm != null -> HealConfirm(state, snapshot, m)
         repels != null -> RepelKinds(state, repels, snapshot, m)
     }
@@ -900,6 +902,14 @@ private fun HealConfirm(state: QuickMenuState, s: SnapshotView, m: GbaTextMetric
 private fun ResetConfirm(state: QuickMenuState, m: GbaTextMetrics) {
     GbaText(tr("Reset the game?"), ink.text, ink.shadow, m)
     GbaText(tr("Anything you haven't saved in the game is lost."), ink.text, ink.shadow, rememberGbaTextMetrics(0.75f), maxLines = 2)
+    ConfirmButtons(state, m)
+}
+
+/** SAVE GAME's question: YES highlighted, as in the game. */
+@Composable
+private fun SaveConfirm(state: QuickMenuState, m: GbaTextMetrics) {
+    GbaText(tr("Save the game?"), ink.text, ink.shadow, m)
+    GbaText(tr("It's the game's own save, and it replaces your last one."), ink.text, ink.shadow, rememberGbaTextMetrics(0.75f), maxLines = 2)
     ConfirmButtons(state, m)
 }
 
@@ -1128,6 +1138,7 @@ internal fun QuickIcon(action: QuickAction, s: SnapshotView, actions: QuickActio
         QuickAction.WILD -> PixelArt(GRASS_ICON, GRASS_COLORS, Modifier.size(size * 0.8f))
         QuickAction.CLOCK -> PixelArt(CLOCK_ICON, CLOCK_COLORS, Modifier.size(size * 0.8f))
         QuickAction.FLASH -> PixelArt(FLASH_ICON, FLASH_COLORS, Modifier.size(size * 0.8f))
+        QuickAction.SAVE_GAME -> PixelArt(SAVE_GAME_ICON, STATE_COLORS, Modifier.size(size * 0.8f))
         QuickAction.SAVE_STATE -> PixelArt(SAVE_STATE_ICON, STATE_COLORS, Modifier.size(size * 0.8f))
         QuickAction.LOAD_STATE -> PixelArt(LOAD_STATE_ICON, STATE_COLORS, Modifier.size(size * 0.8f))
         QuickAction.FF -> PixelIcon(FF_ICON, tint, Modifier.size(size * 0.8f))
@@ -1182,6 +1193,7 @@ fun quickMenuRows(
             QuickAction.SOFT_RESET -> NewFeatures.badge(NewFeatures.QUICK_SOFT_RESET)
             QuickAction.READ_ALOUD, QuickAction.SAY_AGAIN -> NewFeatures.badge(NewFeatures.READ_ALOUD)
             QuickAction.HUD -> NewFeatures.badge(NewFeatures.QUICK_HUD)
+            QuickAction.SAVE_GAME -> NewFeatures.badge(NewFeatures.QUICK_SAVE_GAME)
             else -> null
         }
         SettingRow(a.label, onOff(a in shown), labelBadge = badge, labelIcon = quickRowIcon(a), iconPixels = ROW_ICON_PIXELS,
@@ -1207,6 +1219,7 @@ internal fun quickRowIcon(action: QuickAction): @Composable () -> Unit = {
         QuickAction.WILD -> PixelArt(GRASS_ICON, GRASS_COLORS, fill)
         QuickAction.CLOCK -> PixelArt(CLOCK_ICON, CLOCK_COLORS, fill)
         QuickAction.FLASH -> PixelArt(FLASH_ICON, FLASH_COLORS, fill)
+        QuickAction.SAVE_GAME -> PixelArt(SAVE_GAME_ICON, STATE_COLORS, fill)
         QuickAction.SAVE_STATE -> PixelArt(SAVE_STATE_ICON, STATE_COLORS, fill)
         QuickAction.LOAD_STATE -> PixelArt(LOAD_STATE_ICON, STATE_COLORS, fill)
         QuickAction.FF -> PixelIcon(FF_ICON, text, fill)
@@ -1224,6 +1237,7 @@ internal fun quickRowIcon(action: QuickAction): @Composable () -> Unit = {
 fun quickMenuBadge(): String? = NewFeatures.badge(NewFeatures.QUICK_MENU) ?: NewFeatures.badge(NewFeatures.QUICK_FLASH)
     ?: NewFeatures.badge(NewFeatures.FREE_FLIGHT) ?: NewFeatures.badge(NewFeatures.QUICK_TOUCH) ?: NewFeatures.badge(NewFeatures.QUICK_TURBO)
     ?: NewFeatures.badge(NewFeatures.REGISTERED_ITEMS) ?: NewFeatures.badge(NewFeatures.QUICK_SOFT_RESET) ?: NewFeatures.badge(NewFeatures.QUICK_HUD)
+    ?: NewFeatures.badge(NewFeatures.QUICK_SAVE_GAME)
     ?: NewFeatures.badge(NewFeatures.QUICK_CLOCK)
 
 /** MOVE_FLASH (the quick menu's FLASH tile, the party check). */
@@ -1299,6 +1313,22 @@ internal val LAND_ICON = listOf(
 private val WING_COLORS = mapOf('K' to Color(0xFF202850), 'B' to Color(0xFF5068C8), 'W' to Color(0xFFB8C8F8), 'G' to Color(0xFF58C858))
 
 private val FLASH_COLORS = mapOf('K' to Color(0xFF584818), 'Y' to Color(0xFFF8D030), 'W' to Color(0xFFFFFFF0))
+
+/** SAVE GAME: a whole disk, its metal shutter over the label. */
+internal val SAVE_GAME_ICON = listOf(
+    "KKKKKKKKKKK.",
+    "KDDLLLLLDDKK",
+    "KDDLLLKLDDDK",
+    "KDDLLLKLDDDK",
+    "KDDLLLLLDDDK",
+    "KDDDDDDDDDDK",
+    "KDAAAAAAAADK",
+    "KDALLLLLLADK",
+    "KDALLLLLLADK",
+    "KDALLLLLLADK",
+    "KDAAAAAAAADK",
+    "KKKKKKKKKKKK",
+)
 
 /** A disk with an arrow into it: K outline, D the disk, L its label, A the arrow. */
 internal val SAVE_STATE_ICON = listOf(

@@ -27,6 +27,8 @@ enum class QuickAction(val label: String) {
     ROD(tk("ROD")),
     /** WILD ENCOUNTERS off, or back to what it was. */
     WILD(tk("WILD ENCOUNTERS")),
+    /** The game's own save, asked first ([GameSaveAction]): the original GBA and Game Boy games. */
+    SAVE_GAME(tk("SAVE GAME")),
     /** Gold / Silver / Crystal's own weekday and time, picked from a list (companion.data.Gen2Clock). */
     CLOCK(tk("CLOCK")),
     SAVE_STATE(tk("SAVE STATE")),

@@ -152,6 +152,7 @@ The quick menu puts the things you'd otherwise dig through menus for under one b
 | `BIKE` | Gets on your bike. While you're riding it says `GET OFF` and gets you off. |
 | `ROD` | Casts your best fishing rod. Face the water first. |
 | `WILD` | Turns `WILD ENCOUNTERS` off, and back on the next time. An `OFF` tag on its corner says they're off. It shows in games where `WILD ENCOUNTERS` works. |
+| `SAVE GAME` | Saves your game the way `SAVE` in its own menu does: a real save, not a save state. See [Saving your game from the menu](#saving-your-game-from-the-menu). |
 | `CLOCK` | In Gold, Silver and Crystal: changes the game's [weekday or time](#clock). On the `HOME` tab its tile shows what they are now. |
 | `SAVE STATE`, `LOAD STATE` | Saves or loads the current state slot. |
 | `FF` | Turns fast-forward on or off. |
@@ -177,6 +178,18 @@ Pick which actions show, and turn the rest off, in `QUICK MENU` (in the `CONTROL
 To use another button, change the `QUICK MENU` hotkey.
 
 You can open it with the `QUICK MENU` touch button, even with `HOTKEYS` off. With hotkeys on, L3 or your chosen key opens and closes it. Use the D-pad, a hardware keyboard's game bindings, or the ring's left stick to choose, then press `A`. `B` returns from a destination or item list, then closes the menu. Held buttons stay out of the game until released after closing.
+
+### Saving your game from the menu
+
+`SAVE GAME` asks first (`YES` / `NO`), then has the game save itself. On the Game Boy Advance you see the game's own save window go by, and PokeDaisy presses A through it for you, so leave the buttons alone until it closes. On the Game Boy it saves without a window and a note tells you it's done.
+
+It's on Android, in the original Ruby, Sapphire, Emerald, FireRed and LeafGreen (not the Japanese ones), and in the original Red, Blue, Yellow, Gold, Silver and Crystal in the languages where you can move Pokémon to and from the [PC](boxes.md) in the companion. ROM hacks, DS and 3DS games don't have it.
+
+- You have to be standing free on the map: not in a battle, a menu or a conversation, and not somewhere the game itself won't let you save.
+- Your first save of a new game is made in the game. If the save file belongs to another player, `SAVE GAME` won't touch it.
+- Your save file is backed up before the first `SAVE GAME` each time you open the game. If it can't be backed up, nothing is saved.
+
+You can put `SAVE GAME` on [HOME](companion.md) too, under SHORTCUTS.
 
 ## Touch controls
 

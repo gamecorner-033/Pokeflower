@@ -80,6 +80,7 @@ enum class ModernGlyph(val top: Color, val low: Color) {
     LAND(Color(0xFF7CC8FF), Color(0xFF2F86E0)),
     FLASH(Color(0xFFFFD866), Color(0xFFE09C14)),
     GRASS(Color(0xFF7ADB86), Color(0xFF2F8A3E)),
+    GAME_SAVE(Color(0xFF7FB2FF), Color(0xFF3D6FE0)),
     GAME_CLOCK(Color(0xFF8FB4FF), Color(0xFF3F66C8)),
     STATE_SAVE(Color(0xFFCB96F4), Color(0xFF8A48D6)),
     STATE_LOAD(Color(0xFFCB96F4), Color(0xFF8A48D6)),
@@ -331,6 +332,12 @@ fun DrawScope.drawGlyph(glyph: ModernGlyph, c: Color) {
             path { m(9.5f, 20f); q(9f, 11f, 3.5f, 8f); q(3.5f, 16f, 6.5f, 20f) }
             path { m(9.5f, 20f); q(9.5f, 10f, 12f, 4f); q(14.5f, 10f, 14.5f, 20f) }
             path { m(14.5f, 20f); q(15f, 11f, 20.5f, 8f); q(20.5f, 16f, 17.5f, 20f); l(6.5f, 20f) }
+        }
+        ModernGlyph.GAME_SAVE -> {
+            // A disk: its cut corner, the shutter and the label.
+            path { m(5f, 4f); l(16f, 4f); l(20f, 8f); l(20f, 20f); l(4f, 20f); l(4f, 5f); q(4f, 4f, 5f, 4f) }
+            path { m(8f, 4f); l(8f, 9f); l(15f, 9f); l(15f, 4f) }
+            path { m(7.5f, 20f); l(7.5f, 13.5f); l(16.5f, 13.5f); l(16.5f, 20f) }
         }
         ModernGlyph.STATE_SAVE, ModernGlyph.STATE_LOAD -> {
             // A tray, an arrow into it (or out of it).

@@ -74,3 +74,12 @@ page can't measure the game's screen itself, so before the menu's first opening 
 HUD brings it back (standing still doesn't), whole for 4 s at least. Steps are the snapshot's place changing (about once a second); a 3DS game's come from a held direction on the
 field (`N3dsSession.headed`), as not every one's place is read. Taps come from the hosts (`dispatchTouchEvent`, iOS `hudFadeTaps`), which must leave out the touch controls'
 buttons: the D-pad would wake it at each step. WINGS in its bars never fades, nor does the HUD with a panel open. The C hosts' HUD hasn't got it.
+
+**SAVE GAME** (`QuickAction.SAVE_GAME`, 2026-12-25; GameSave.kt, `GameSaveAction`): the game's own save, retail GBA and Game Boy games, Android only so far
+(`ItemUse.canSaveGame`, false on the other hosts). GBA: the `SaveGame` special through Pc.kt's script; it's 93 in gSpecials, 96 on Western Emerald, and its code is
+checked. The app presses A (5 frames of 8: single-frame presses were missed on Emerald) **only while the script holds the field**: one press past the unlock
+talks to whoever stands in front, which saved a second time in Ruby. The lock is read as RAM, never by calling the game, as the flash write is under way then.
+**Ruby / Sapphire's "different game file" question starts on YES**, so the save file's trainer ID is checked before anything starts; no save at all is refused too.
+Japanese carts are out because the save editor can't read whose save it is. Game Boy: SaveGameData called from the overworld loop, silent, so the app says it saved;
+Gen 1's address is searched in bank 0x1C. The save file is backed up once per game session, not each time, or saving often would push the older backups out.
+A state save, load or rewind cancels it (`cancelFieldActions`) and lets go of A.

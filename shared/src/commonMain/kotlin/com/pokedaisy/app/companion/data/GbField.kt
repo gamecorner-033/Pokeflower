@@ -157,6 +157,15 @@ sealed class GbField {
         return if (!pcFree(g)) BoxChangeResult.NOT_NOW else box.changeBox(g, to)
     }
 
+    /** SAVE GAME on [pcBox] where the bag's PC could open and [savesHere]. */
+    fun saveGame(g: GameCalls): GameSaveResult {
+        val box = pcBox ?: return GameSaveResult.FAILED
+        return if (!pcFree(g)) GameSaveResult.NOT_NOW else if (!savesHere(g)) GameSaveResult.NOT_HERE else box.saveGame(g)
+    }
+
+    /** Whether the game's own START menu has SAVE on this map. */
+    protected open fun savesHere(g: GameCalls): Boolean = true
+
     protected fun u8(g: GameCalls, addr: Long) = g.read(addr, 1)[0].toInt() and 0xFF
 
     /** A refused free-field check's RAM, once per change ([refusedLog]): a bug report's answer to "NOT NOW on the field". */
@@ -321,6 +330,8 @@ sealed class GbField {
         /** The PC's items: wNumBoxItems is wNumBagItems + 0x21D in every retail cart (the carts with [itemCalls]). */
         override val pcItems: GbPcItems? by lazy { itemCalls?.let { Gen1PcItems(it, it.numBagItems + 0x21D) } }
         override fun pcFree(g: GameCalls) = free(g)
+        /** Not in the link rooms (TRADE_CENTER, COLOSSEUM): the save would put the player back in one, alone. */
+        override fun savesHere(g: GameCalls) = u8(g, curMap) !in 0xEF..0xF0
 
         override fun standOnMap(g: GameCalls) { put(g, tileset, u8(g, tileset) and 0x7F, 1, 1) }
 

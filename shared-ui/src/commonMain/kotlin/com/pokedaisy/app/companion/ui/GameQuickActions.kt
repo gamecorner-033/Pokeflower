@@ -15,9 +15,22 @@ import com.pokedaisy.app.companion.data.FlyResult
 import com.pokedaisy.app.companion.data.Gen2Clock
 import com.pokedaisy.app.companion.data.FlyTargets
 import com.pokedaisy.app.companion.data.FlashResult
+import com.pokedaisy.app.companion.data.GameSaveResult
 import com.pokedaisy.app.companion.data.ItemUseResult
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.i18n.tr
+
+/** What SAVE GAME did; null = the game said so on its own screen. */
+fun gameSaveMessage(r: GameSaveResult): String? = when (r) {
+    GameSaveResult.SHOWN -> null
+    GameSaveResult.SAVED -> tr("The game is saved.")
+    GameSaveResult.NOT_NOW -> tr("Not now: close the game's menus and battles first.")
+    GameSaveResult.IN_BATTLE -> tr("You can't do that during a battle.")
+    GameSaveResult.NOT_HERE -> tr("You can't save the game here.")
+    GameSaveResult.OTHER_SAVE -> tr("Save in the game first, then try again.")
+    GameSaveResult.NO_BACKUP -> tr("Your save couldn't be backed up. Nothing was changed.")
+    GameSaveResult.FAILED -> tr("The game wasn't saved.")
+}
 
 /** What came of setting the game's clock (SET CLOCK, the CLOCK action). */
 internal fun clockMessage(result: Gen2Clock.Result): String = when (result) {
@@ -57,6 +70,7 @@ class GameQuickActions(
     override fun offered(action: QuickAction): Boolean = when (action) {
         QuickAction.PC -> items()?.canPc() == true
         QuickAction.HEAL -> items()?.center()?.heal == true
+        QuickAction.SAVE_GAME -> items()?.canSaveGame() == true
         QuickAction.FLASH -> flash()?.available() == true
         QuickAction.FLY -> fly()?.canFly() == true
         QuickAction.BIKE, QuickAction.ROD -> extra.offered(action) || registeredItems()?.supported() == true
@@ -82,6 +96,9 @@ class GameQuickActions(
                     if (result == CenterResult.OK && show != null) show(before)
                     else notice(if (result == CenterResult.OK) tr("Your POKéMON are fully healed.") else centerMessage(result, ""))
                 }
+            }
+            QuickAction.SAVE_GAME -> items()?.saveGame { result ->
+                if (active()) gameSaveMessage(result)?.let(notice)
             }
             QuickAction.FLASH -> flash()?.use { result ->
                 if (active() && result != FlashResult.OK) notice(flashMessage(result))

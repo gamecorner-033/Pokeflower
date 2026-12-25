@@ -1511,6 +1511,11 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             }.start()
         }
 
+        override fun canSaveGame() = gameSave()?.available() == true
+
+        override fun saveGame(done: (com.pokedaisy.app.companion.data.GameSaveResult) -> Unit) =
+            gameSave()?.save(done) ?: done(com.pokedaisy.app.companion.data.GameSaveResult.FAILED)
+
         override fun canPc() = dsCalls() || sharedPc.available()
 
         override fun canPcItems() = romIsGameBoy && gbPcItemsField() != null
@@ -1711,6 +1716,30 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             else if (result != null && result != com.pokedaisy.app.companion.data.FlyResult.OK)
                 showHud(com.pokedaisy.app.companion.ui.flyMessage(result))
         }
+    }
+
+    /** This game session's save file backed up before its first SAVE GAME (reset on [loadRom]): saving often doesn't push the
+     * older backups out. */
+    @Volatile private var gameSaveBackedUp = false
+
+    /** SAVE GAME ([com.pokedaisy.app.companion.GameSaveAction]): the original GBA and Game Boy games. */
+    private fun gameSave(): com.pokedaisy.app.companion.GameSaveAction? {
+        if (romIsNds || romIs3ds || romBlocked != null || !::engine.isInitialized || !engine.running) return null
+        if (romIsGameBoy) gameBoyFields()
+        return engine.playback.bindGameSave(::fieldItemSupport, { romCode }, com.pokedaisy.app.companion.data.InProcessReader::readCoreMemory,
+            { off, len -> MgbaCore.pkRomRead(off, len) }, object : com.pokedaisy.app.companion.GameSaveAction.Host {
+                override fun backUp(done: (ByteArray?) -> Unit) {
+                    val r = rom ?: return done(null)
+                    Thread {
+                        if (!gameSaveBackedUp) gameSaveBackedUp = backUpSaveNow(r)
+                        done(if (!gameSaveBackedUp) null
+                            else runCatching { SavesLocation.saveFor(this@PokeDaisyActivity, Prefs(this@PokeDaisyActivity), r).readBytes() }.getOrNull())
+                    }.start()
+                }
+                override fun press(keys: Int) = input.setPress(keys)
+                override fun handedOver() = closeCompanionWindow()
+                override fun deliver(result: () -> Unit) = runOnUiThread(result)
+            })
     }
 
     /** Registered-item transactions and restoration are shared with iOS. */
@@ -3381,6 +3410,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         gbHatchCache = null
         gbGiveCache = null
         gbBoxesBackedUp = false
+        gameSaveBackedUp = false
         gbFollowerLead = null
         Prefs(this).let { p ->
             expandOfferUp.value = wideGame != WideScreen.OFF && !p.expandGameOfferSeen &&

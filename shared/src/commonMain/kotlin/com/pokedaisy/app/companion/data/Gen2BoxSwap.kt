@@ -153,6 +153,17 @@ class Gen2BoxCalls(
     }
 
     /**
+     * SAVE GAME: SaveGameData, what the START menu's SAVE runs once its questions are answered. Refused, like [changeBox],
+     * with no save or another player's on the cart.
+     */
+    fun saveGame(g: GameCalls): GameSaveResult {
+        fun mine() = u8(g, saveCheck) == SAVE_CHECK_VALUE && g.read(playerId, 2).contentEquals(g.read(savedPlayerId, 2))
+        if (!mine()) return GameSaveResult.OTHER_SAVE
+        if (!g.gbCallAt(at, FARCALL, SAVE_BANK, 0, saveGame)) return GameSaveResult.NOT_NOW
+        return if (settle(g, SAVE_SETTLE_TRIES) && mine()) GameSaveResult.SAVED else GameSaveResult.FAILED
+    }
+
+    /**
      * A box change that stopped half way, box [to] in sBox: wCurBox back to [current] and that box into sBox again, as the
      * save has them. If LoadBox can't run, wCurBox stays [to], the box sBox holds: naming it [current] would let the next
      * save's SaveBox write [to]'s Pokémon over [current]'s.
