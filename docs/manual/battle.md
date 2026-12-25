@@ -102,7 +102,7 @@ In a wild battle, a small white button with a ball on it sits at the corner of y
 
 It only shows when the game would let you throw: a wild battle with one Pokémon facing you, and room for a catch (a free spot in your party, or in a box). Turn it off with `LAST BALL` in SETTINGS (the `BATTLE` page, in the `COMPANION` group). It's there with the `GEN 4` look of `BATTLE STYLE`, in FireRed, LeafGreen, Emerald, Ruby and Sapphire and in the hacks on their code where the bag tab's `USE` works.
 
-In Diamond and Pearl (the USA releases), Platinum, HeartGold, SoulSilver, Black and White the button taps through the game's own bag for you: the Poké Balls pocket (or the bag's last used item) and the ball's `USE`, so you see the bag open and close. There it shows when the ball is the last item you used from the bag in a battle, or sits on the page the pocket opens on (in HeartGold and SoulSilver: when all your balls fit on one page); otherwise there's no button until you've thrown one of that ball from the bag yourself.
+In Diamond and Pearl (the USA and Italian releases), Platinum, HeartGold, SoulSilver, Black and White the button taps through the game's own bag for you: the Poké Balls pocket (or the bag's last used item) and the ball's `USE`, so you see the bag open and close. There it shows when the ball is the last item you used from the bag in a battle, or sits on the page the pocket opens on (in HeartGold and SoulSilver: when all your balls fit on one page); otherwise there's no button until you've thrown one of that ball from the bag yourself.
 
 On a device with one screen, the same ball sits under `RUN` in the [`BATTLE BUTTONS`](#on-one-screen-battle-buttons) of a GBA game.
 
@@ -167,7 +167,7 @@ Origin HeartGold has a throw of its own, and the line follows it. Your badges ma
 
 When there are more kinds of ball than fit on the line, a tag says how many more (`+4`): tap the line to see them all, and tap it again to fold it back. A ball whose rule needs something the companion can't read right now (your Pokédex, or the kind of place you're in) is left off rather than guessed.
 
-`CATCH` works in the original FireRed, LeafGreen, Ruby, Sapphire and Emerald in every language, their randomized versions, and the ROM hacks that kept the original games' throw. On the DS it works in HeartGold, SoulSilver and Platinum, in Diamond and Pearl (the USA releases), in Origin HeartGold and in some of the DS ROM hacks that kept those games' throw, but not yet in the fifth generation's games. It doesn't show in a trainer battle, with two foes, when you have no room for another Pokémon, or in ROM hacks with their own catching rules, where the numbers would be wrong.
+`CATCH` works in the original FireRed, LeafGreen, Ruby, Sapphire and Emerald in every language, their randomized versions, and the ROM hacks that kept the original games' throw. On the DS it works in HeartGold, SoulSilver and Platinum, in Diamond and Pearl (the USA and Italian releases), in Origin HeartGold and in some of the DS ROM hacks that kept those games' throw, but not yet in the fifth generation's games. It doesn't show in a trainer battle, with two foes, when you have no room for another Pokémon, or in ROM hacks with their own catching rules, where the numbers would be wrong.
 
 ### Shiny foes
 
@@ -227,7 +227,7 @@ The same pane appears when the game asks you to choose, for example after one of
 
 This works in the Game Boy games too (Red, Blue, Yellow, Yellow Legacy, PureRed, PureBlue, PureGreen, Brown, Gold, Silver, Crystal, Crystal Legacy, Ambrosia, Crystal Clear, Prism and Polished Crystal). There the game asks what to do with the Pokémon you picked, and PokeDaisy answers its switch option for you.
 
-On the DS it works in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, in every language PokeDaisy supports, and in Diamond and Pearl (the USA releases), in a single battle; in HeartGold and SoulSilver on Android in a double battle too. PokeDaisy taps the game's own touch screen for you: `POKéMON`, then your pick's panel, then its `SHIFT`. You'll see the touch screen do it, so it takes about a second. After one of your Pokémon faints, the game's own party screen is yours to tap, as usual.
+On the DS it works in Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, in every language PokeDaisy supports, and in Diamond and Pearl (the USA and Italian releases), in a single battle; in HeartGold and SoulSilver on Android in a double battle too. PokeDaisy taps the game's own touch screen for you: `POKéMON`, then your pick's panel, then its `SHIFT`. You'll see the touch screen do it, so it takes about a second. After one of your Pokémon faints, the game's own party screen is yours to tap, as usual.
 
 ![The switch pane: the party in the game's slots, one Pokémon tagged BEST, EMBERPUP tagged OUT and GALEFINCH fainted, with Choose a POKéMON. and CANCEL below](shots/companion-battle-switch.png "Choosing who to send in")
 

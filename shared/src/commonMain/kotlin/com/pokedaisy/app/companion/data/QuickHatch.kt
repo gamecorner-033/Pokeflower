@@ -196,6 +196,10 @@ val GEN4_QUICK_HATCH_CARTS: Map<Pair<String, Int>, Gen4Hatch> = mapOf(
     ("IPGE" to 10) to HEARTGOLD_HATCH,
     ("ADAE" to 5) to DIAMOND_PEARL_HATCH,
     ("APAE" to 5) to DIAMOND_PEARL_HATCH,
+    // Italian (2026-12-25): the same saves; an Egg hatched on each cart.
+    ("CPUI" to 0) to PLATINUM_HATCH,
+    ("ADAI" to 5) to DIAMOND_PEARL_HATCH,
+    ("APAI" to 5) to DIAMOND_PEARL_HATCH,
 )
 
 /**

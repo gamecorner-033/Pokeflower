@@ -6,11 +6,11 @@ name = "Platinum"
 system = "DS"
 official = true
 manual = [
-  "Pokémon Platinum: the USA releases (revisions 0 and 1), the European English one (revision 10), and the French, Spanish and German ones (revision 0).",
+  "Pokémon Platinum: the USA releases (revisions 0 and 1), the European English one (revision 10), and the French, Spanish, German and Italian ones (revision 0).",
 ]
 
   [[game.tabs]]
-  versions = "USA rev 0 / 1, Europe rev 10, FR/ES/DE rev 0"
+  versions = "USA rev 0 / 1, Europe rev 10, FR/ES/DE/IT rev 0"
   yes = ["Party", "Bag", "Map", "Dex", "Guide"]
   part = ["Battle"]
 
@@ -27,7 +27,7 @@ manual = [
   na = ["Player look"]
 
   [[game.features]]
-  versions = "Spain, Germany rev 0, USA rev 0, Europe rev 10"
+  versions = "Spain, Germany, Italy rev 0, USA rev 0, Europe rev 10"
   notes = [31]
   yes = ["EXPAND 14", "Battle buttons 26", "POKéMON switch 50", "FLY 14", "Field reads 14", "Wild encounters 14", "PC anywhere 14", "Reusable TMs 52", "Area map 36"]
   part = ["Bike / surf 31", "Wild pin 31"]
@@ -39,16 +39,16 @@ name = "Diamond / Pearl"
 system = "DS"
 official = true
 manual = [
-  "Pokémon Diamond and Pearl: the USA releases (revision 5). The companion has their party, bag, Town Map, Pokédex, guide and battles, with the pictures and pages read from your cart, and each version with its own wild Pokémon. `EXPAND`, the battle buttons, `CATCH`, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH`, `EXP SHARE`, `UNDO TURN` and `DS LAYOUT`'s floating touch screen work in them.",
+  "Pokémon Diamond and Pearl: the USA releases and the Italian ones, Versione Diamante and Versione Perla (revision 5). The companion has their party, bag, Town Map, Pokédex, guide and battles, with the pictures and pages read from your cart, and each version with its own wild Pokémon. `EXPAND`, the battle buttons, `CATCH`, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH`, `EXP SHARE`, `UNDO TURN` and `DS LAYOUT`'s floating touch screen work in them.",
 ]
 
   [[game.tabs]]
-  versions = "USA rev 5"
+  versions = "USA, Italy rev 5"
   yes = ["Party", "Bag", "Map", "Dex", "Guide"]
   part = ["Battle"]
 
   [[game.features]]
-  versions = "USA rev 5"
+  versions = "USA, Italy rev 5"
   notes = [67]
   yes = ["EXPAND 67", "Battle buttons 67", "POKéMON switch 67", "FLY 67", "Field reads 67", "Wild encounters 67", "PC anywhere 67", "Area map 36"]
   no = ["One-press picks", "Field items", "Trainer card", "Bike / surf", "Reusable TMs", "Shiny odds", "TMs from the bag", "FLASH", "Wild pin"]

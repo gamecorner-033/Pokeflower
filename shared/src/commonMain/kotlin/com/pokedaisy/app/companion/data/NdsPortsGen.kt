@@ -18,6 +18,7 @@ val NDS_PORT_BASES: List<NdsPortBase> = listOf(
 val NDS_PORTS: List<NdsPort> = listOf(
     NdsPort("CPUS", 0, GameKind.PLATINUM, "Pokémon Edición Platino", "12faf0dbcf0fb558438e464afbfe7c5b5e79e8c6", saveData = 0x021C0994, system = 0x021C09DC, battleTemplate = 0x020EA3EC, followed = true),
     NdsPort("CPUD", 0, GameKind.PLATINUM, "Pokémon Platin-Edition", "d40f19ac24d67c721a4ab25e1c013154443d75b4", saveData = 0x021C0934, system = 0x021C097C, battleTemplate = 0x020EA3B0, followed = true),
+    NdsPort("CPUI", 0, GameKind.PLATINUM, "Pokémon Versione Platino", "19148e7a38e731680fb2a045ed112b115be90fc2", saveData = 0x021C08F4, system = 0x021C093C, battleTemplate = 0x020EA374, followed = true),
     NdsPort("CPUE", 0, GameKind.PLATINUM, "Pokémon Platinum", "ce81046eda7d232513069519cb2085349896dec7", saveData = 0x021C0794, system = 0x021C07DC, battleTemplate = 0x020EA358, followed = true),
     NdsPort("CPUE", 10, GameKind.PLATINUM, "Pokémon Platinum", "8d15cd443d4e83e20493c79d3f9dc408c4f51ae0", saveData = 0x021C0794, system = 0x021C07DC, battleTemplate = 0x020EA358, followed = true),
     NdsPort("IPKE", 10, GameKind.HEARTGOLD, "Pokémon HeartGold", "eb47ab4ba0326ae842135f62c7ec68cf85c9785f", saveData = 0x021D2228, system = 0x021D4158, battleTemplate = 0x020FA484, followed = true),
@@ -53,4 +54,6 @@ val NDS_PORTS: List<NdsPort> = listOf(
     NdsPort("IPKJ", 0, GameKind.HEARTGOLD, "ポケットモンスター ハートゴールド", "82451ee0ca9c3b768ba21367b92d8aa0e8defda7", saveData = 0x021D1768, system = 0x021D3698, battleTemplate = 0x020F9C34, followed = true),
     NdsPort("IPGJ", 0, GameKind.SOULSILVER, "ポケットモンスター ソウルシルバー", "facb67d1b6eece6e2b9d5c614427ac6f99b653d3", saveData = 0x021D1768, system = 0x021D3698, battleTemplate = 0x020F9C34, followed = true),
     NdsPort("CPUZ", 1, GameKind.PLATINUM, "Pokémon Platinum Reforged", "8d58f7245a2664a129673cc5d4a0d86e19dd7c62", saveData = 0x021C4760, system = 0x021C47B4, battleTemplate = 0x020ED710, followed = true),
+    NdsPort("ADAI", 5, GameKind.PLATINUM, "Pokémon Versione Diamante", "cd7bcb4de080f3548ca3fb14d946d5ddc717b03b", saveData = 0x021C5AA8, system = 0x021C5AE8, battleTemplate = 0x020F2D48, followed = true, diamondPearl = true),
+    NdsPort("APAI", 5, GameKind.PLATINUM, "Pokémon Versione Perla", "23c5695662e906d9d57ff6e0b3e7842b9e7a1b84", saveData = 0x021C5AA8, system = 0x021C5AE8, battleTemplate = 0x020F2D48, followed = true, diamondPearl = true),
 )

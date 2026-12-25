@@ -604,7 +604,7 @@ bool hm_free_supported()
 {
     static const struct { const char* code; int revision; } carts[] = {
         {"CPUE", 1}, {"IPKE", 0}, {"IPGE", 0}, {"IRBO", 0}, {"IRAO", 0}, {"IREO", 0}, {"IRDO", 0},
-        {"CPUE", 0}, {"CPUE", 10}, {"CPUF", 0}, {"CPUS", 0},
+        {"CPUE", 0}, {"CPUE", 10}, {"CPUF", 0}, {"CPUS", 0}, {"CPUI", 0},
         {"IPKE", 10}, {"IPKD", 0}, {"IPKF", 0}, {"IPKI", 0}, {"IPKS", 0}, {"IPKJ", 0}, {"IPKK", 0},
         {"IPGE", 10}, {"IPGD", 0}, {"IPGF", 0}, {"IPGI", 0}, {"IPGS", 0}, {"IPGJ", 0}, {"IPGK", 0},
     };

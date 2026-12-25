@@ -89,7 +89,7 @@ object ExpShare {
     private val GEN4_OTHER_CARTS = setOf(
         "CPUE" to 0, "CPUE" to 10,   // Platinum rev 1's code (DsBag.SAME_CODE_BUILDS)
         "CPUF" to 0, "CPUS" to 0, "CPUD" to 0, "IPKD" to 0, "IPGD" to 0, "IPKF" to 0, "IPGF" to 0, "IPKE" to 10, "IPGE" to 10,
-        "IPKS" to 0, "IPGS" to 0, "IPKI" to 0, "IPGI" to 0, "IPKK" to 0, "IPGK" to 0, "IPKJ" to 0, "IPGJ" to 0,
+        "IPKS" to 0, "IPGS" to 0, "IPKI" to 0, "IPGI" to 0, "CPUI" to 0, "ADAI" to 5, "APAI" to 5, "IPKK" to 0, "IPGK" to 0, "IPKJ" to 0, "IPGJ" to 0,
     )
 
     private const val ROM_BASE = 0x08000000L

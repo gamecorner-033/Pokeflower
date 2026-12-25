@@ -4,7 +4,7 @@
 #
 # Each [[port]] is one cart by its header's game code (0x0C) and revision (0x1E):
 #   kind   the GameKind it runs as;  base  whose tables it copies: heartgold (HeartGold / SoulSilver USA),
-#          platinum (Platinum USA rev 1), black (Black / White USA / Europe: Black's overlays, White's own words),
+#          platinum (Platinum USA rev 1), diamond (Diamond / Pearl USA rev 5, run as PLATINUM), black (Black / White USA / Europe: Black's overlays, White's own words),
 #          black2 (Black 2 / White 2);
 #   name   for logs and nds_dump;  title  the library's and the website's name (the cart's own title);
 #   sha1   the whole file's (the library names the game by it);  cart  its No-Intro file name, for the tools.
@@ -69,6 +69,43 @@ sSaveDataPtr = 0x021C0934
 FieldMap_Main = 0x021D1109
 PartyMenu_Init = 0x0207E159
 OptionsMenu_Init = 0x021D0F21
+ScriptManager_Set = 0x0203E925
+FieldTask_GetEnv = 0x02050B09
+ScriptContext_CreateAndStart = 0x0203EB5D
+ScriptContext_Jump = 0x0203E8BD
+StringTemplate_New = 0x0200B37D
+String_Init = 0x02023801
+ScriptManager_GetMemberPtr = 0x0203F005
+FieldMoves_SetUsableMoves = 0x020707BD
+FieldMoves_CheckFly = 0x020709E5
+CheckFlyLocationUnlocked = 0x0203A9C5
+SaveData_GetParty = 0x0207A309
+Party_GetPokemonBySlotIndex = 0x0207A19D
+FlyContext_New = 0x020706E1
+FieldMoves_FlyTask = 0x02070715
+FieldSystem_CreateTask = 0x020509A9
+Journal_CreateEventUsedMove = 0x0202BE71
+Journal_SaveData = 0x0202B7C9
+
+# Italian Platinum: the French / Spanish / German carts' functions at the same addresses (rev 0), its globals and field
+# overlays 0x80 below the French cart's, the battle template 0x6C.
+[[port]]
+code = "CPUI"
+rev = 0
+kind = "PLATINUM"
+base = "platinum"
+name = "Platinum (Italy)"
+title = "Pokémon Versione Platino"
+sha1 = "19148e7a38e731680fb2a045ed112b115be90fc2"
+cart = "Pokemon - Versione Platino (Italy).nds"
+sFieldSystem = 0x021C093C
+gBattleApplicationTemplate = 0x020EA374
+sSoundSystem = 0x02101F58
+sSeqPlayer = 0x021CB0C4
+sSaveDataPtr = 0x021C08F4
+FieldMap_Main = 0x021D10C9
+PartyMenu_Init = 0x0207E159
+OptionsMenu_Init = 0x021D0EE1
 ScriptManager_Set = 0x0203E925
 FieldTask_GetEnv = 0x02050B09
 ScriptContext_CreateAndStart = 0x0203EB5D
@@ -1040,3 +1077,71 @@ FieldMoves_FlyTask = 0x02072811
 FieldSystem_CreateTask = 0x02051D4D
 Journal_CreateEventUsedMove = 0x0202CC51
 Journal_SaveData = 0x0202C5A9
+
+# Italian Diamond / Pearl (rev 5, as the USA carts): their code rebuilt with the globals and field overlays 0xE0 higher, the
+# ARM9's functions 0 to 0x70 higher and the battle template 0x4C lower; Pearl's words are Diamond's, as in the USA carts.
+[[port]]
+code = "ADAI"
+rev = 5
+kind = "PLATINUM"
+base = "diamond"
+name = "Diamond (Italy)"
+title = "Pokémon Versione Diamante"
+sha1 = "cd7bcb4de080f3548ca3fb14d946d5ddc717b03b"
+cart = "Pokemon - Versione Diamante (Italy) (Rev 5).nds"
+sFieldSystem = 0x021C5AE8
+BattleTemplate = 0x020F2D48
+sSeqPlayer = 0x021D1EF4
+sSaveDataPtr = 0x021C5AA8
+FieldMap_Main = 0x021D775D
+PartyMenu_Init = 0x0206F439
+OptionsMenu_Init = 0x021D75C1
+ScriptJump = 0x02038C59
+MessageFormat_New_Custom = 0x0200AA91
+String_New = 0x02021A41
+FieldMove_InitCheckData = 0x020639A1
+FieldMove_CheckFly = 0x02063B7D
+CheckFlyFlag = 0x02035009
+SaveArray_Party_Get = 0x0206BB59
+Party_GetMonByIndex = 0x0206B9ED
+FlyContext_New = 0x020638C5
+Task_Fly = 0x020638F9
+FieldSystem_CreateTask = 0x0204643D
+Journal_CreateFlewTo = 0x02029199
+Journal_Save = 0x02028B21
+CreateFieldContext = 0x02038E69
+CreateScriptContext = 0x02038EF9
+Task_RunScripts = 0x02038D91
+
+[[port]]
+code = "APAI"
+rev = 5
+kind = "PLATINUM"
+base = "diamond"
+name = "Pearl (Italy)"
+title = "Pokémon Versione Perla"
+sha1 = "23c5695662e906d9d57ff6e0b3e7842b9e7a1b84"
+cart = "Pokemon - Versione Perla (Italy) (Rev 5).nds"
+sFieldSystem = 0x021C5AE8
+BattleTemplate = 0x020F2D48
+sSeqPlayer = 0x021D1EF4
+sSaveDataPtr = 0x021C5AA8
+FieldMap_Main = 0x021D775D
+PartyMenu_Init = 0x0206F439
+OptionsMenu_Init = 0x021D75C1
+ScriptJump = 0x02038C59
+MessageFormat_New_Custom = 0x0200AA91
+String_New = 0x02021A41
+FieldMove_InitCheckData = 0x020639A1
+FieldMove_CheckFly = 0x02063B7D
+CheckFlyFlag = 0x02035009
+SaveArray_Party_Get = 0x0206BB59
+Party_GetMonByIndex = 0x0206B9ED
+FlyContext_New = 0x020638C5
+Task_Fly = 0x020638F9
+FieldSystem_CreateTask = 0x0204643D
+Journal_CreateFlewTo = 0x02029199
+Journal_Save = 0x02028B21
+CreateFieldContext = 0x02038E69
+CreateScriptContext = 0x02038EF9
+Task_RunScripts = 0x02038D91

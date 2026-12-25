@@ -57,7 +57,15 @@ class DsPortsTest {
     @Test
     fun `a port's config is its game's US one with its own globals`() {
         for (p in NDS_PORTS) {
-            if (p.kind == GameKind.PLATINUM) {
+            if (p.diamondPearl) {
+                val cfg = gen4ConfigFor(p.kind, p.code)!!
+                val us = if (DsPorts.isPearl(p.code)) GEN4_PEARL_US else GEN4_DIAMOND_US
+                assertEquals(p.code, p.saveData, cfg.saveDataPtr)
+                assertEquals(p.code, p.system, cfg.battle!!.fieldSystemPtr)
+                assertEquals(p.code, p.battleTemplate, cfg.battle!!.battleTemplate)
+                assertEquals(p.code, p.system, cfg.townMap!!.fieldSystemPtr)
+                assertEquals(p.code, us.copy(saveDataPtr = cfg.saveDataPtr, battle = cfg.battle, townMap = cfg.townMap).toString(), cfg.toString())
+            } else if (p.kind == GameKind.PLATINUM) {
                 val cfg = gen4ConfigFor(p.kind, p.code)!!
                 val us = GEN4_PLATINUM_US
                 assertEquals(p.code, p.saveData, cfg.saveDataPtr)
@@ -89,10 +97,12 @@ class DsPortsTest {
     @Test
     fun `the saves read through each port's globals`() {
         for (p in NDS_PORTS) withGame(p.kind, p.code) {
-            val fixture = p.kind.name.lowercase()
+            val pearl = DsPorts.isPearl(p.code)
+            diamondPearl = p.diamondPearl
+            val fixture = if (p.diamondPearl) (if (pearl) "pearl" else "diamond") else p.kind.name.lowercase()
             val us = FixtureMemoryReader.load(fixture)
             if (p.kind == GameKind.PLATINUM || p.kind.isHgss) {
-                val usCfg = gen4ConfigFor(p.kind, when (p.kind) { GameKind.PLATINUM -> "CPUE"; GameKind.HEARTGOLD -> "IPKE"; else -> "IPGE" })!!
+                val usCfg = gen4ConfigFor(p.kind, when (p.kind) { GameKind.PLATINUM -> if (!p.diamondPearl) "CPUE" else if (pearl) "APAE" else "ADAE"; GameKind.HEARTGOLD -> "IPKE"; else -> "IPGE" })!!
                 val cfg = gen4ConfigFor(p.kind, p.code)!!
                 val moved = moved(us, mapOf(cfg.saveDataPtr to usCfg.saveDataPtr, p.system to usCfg.battle!!.fieldSystemPtr))
                 assertSameSave(p.code, readGen4Telemetry(us, usCfg), readGen4Telemetry(moved, cfg))
@@ -137,7 +147,7 @@ class DsPortsTest {
                 val out = File(dir, "${p.code}-${p.revision}").apply { mkdirs() }
                 assertTrue(p.code, NdsArt.extractTo(rom.toOkioPath(), out.toOkioPath()))
                 val dex = when (p.kind) {
-                    GameKind.PLATINUM -> NdsArt.PLATINUM_DEX
+                    GameKind.PLATINUM -> if (!p.diamondPearl) NdsArt.PLATINUM_DEX else if (DsPorts.isPearl(p.code)) NdsArt.PEARL_DEX else NdsArt.DIAMOND_DEX
                     GameKind.HEARTGOLD, GameKind.SOULSILVER -> NdsArt.HEARTGOLD_DEX
                     GameKind.BLACK -> NdsArt.BLACK_DEX
                     GameKind.WHITE -> NdsArt.WHITE_DEX
@@ -150,6 +160,26 @@ class DsPortsTest {
                 assertTrue("${p.code}: no description", bulbasaurPage[2].isNotBlank())
             }
         } finally { dir.deleteRecursively() }
+    }
+
+    /** Italian Platinum, Diamond and Pearl: Diamond / Pearl never read as Platinum, and the save editor's tables off each cart. */
+    @Test
+    fun `the Italian Sinnoh carts`() {
+        assertTrue(DsPorts.isDiamondPearl("ADAI") && DsPorts.isDiamondPearl("APAI") && !DsPorts.isDiamondPearl("CPUI"))
+        assertTrue(DsPorts.isPearl("APAI") && !DsPorts.isPearl("ADAI") && !DsPorts.isPearl("CPUI"))
+        assertFalse(DsWildRates.supportsCodeMods("ADAI"))
+        assertArrayEquals(DsWildRates.retailRatesForCode("ADAE"), DsWildRates.retailRatesForCode("ADAI"))
+        assertArrayEquals(DsWildRates.retailRatesForCode("APAE"), DsWildRates.retailRatesForCode("APAI"))
+        assertArrayEquals(DsWildRates.retailRatesForCode("CPUE"), DsWildRates.retailRatesForCode("CPUI"))
+        for (code in listOf("CPUI:0", "ADAI:5", "APAI:5")) {
+            val rom = File(nds, carts.getValue(code)).takeIf { it.isFile } ?: continue
+            val g = NdsArt.readSaveTables(rom.toOkioPath())!!
+            assertEquals(code, "BULBASAUR", g.speciesName(1))
+            assertEquals(code, listOf(45, 49, 49, 45, 65, 65), g.baseStats(1).toList())
+            assertEquals(code, 1, g.regional[387])
+            assertEquals(code, code == "CPUI:0", g.hasItem(112))   // the item Platinum brought
+            assertEquals(code, "Erbaiuto", g.abilityName(65))
+        }
     }
 
     /** [us]'s memory with the pointers [moved] holds (a port's address to the US one) read at the port's addresses. */
@@ -180,6 +210,7 @@ class DsPortsTest {
         val oldNames = NdsArt.names
         val oldCode = romGameCode
         val oldLanguage = romLanguage
+        val oldDiamond = diamondPearl
         try {
             NdsArt.names = null
             activeGame = kind
@@ -187,7 +218,7 @@ class DsPortsTest {
             romLanguage = 'E'
             block()
         } finally {
-            activeGame = oldGame; NdsArt.names = oldNames; romGameCode = oldCode; romLanguage = oldLanguage
+            activeGame = oldGame; NdsArt.names = oldNames; romGameCode = oldCode; romLanguage = oldLanguage; diamondPearl = oldDiamond
         }
     }
 }

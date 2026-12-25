@@ -26,7 +26,7 @@ class DsExpShareTest {
     @Test
     fun `the other Gen 4 carts, found by their code`() {
         for ((code, rev) in listOf("CPUE" to 0, "CPUE" to 10, "CPUF" to 0, "CPUS" to 0, "IPKD" to 0, "IPGF" to 0, "IPKE" to 10, "IPGE" to 10, "IPKS" to 0,
-            "IPGI" to 0, "IPKK" to 0, "IPGJ" to 0)) {
+            "IPGI" to 0, "IPKK" to 0, "IPGJ" to 0, "CPUI" to 0, "ADAI" to 5, "APAI" to 5)) {
             assertTrue("$code rev $rev", ExpShare.dsFind(code, rev, hack = false)?.ds == true)
         }
     }

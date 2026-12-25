@@ -95,7 +95,7 @@ To switch layouts while you play, press R2 (the `DS LAYOUT` hotkey, see [Hotkeys
 
 To bring up the touch screen yourself in `ONE SCREEN` or `PICTURE IN PICTURE`, tap `TOUCH` on the [HUD](hud.md), pick `TOUCH SCREEN` in the [quick menu](controls.md#the-quick-menu), or press L2 (the `TOUCH SCREEN` hotkey, T on a keyboard). Close it with its X, the same button again, or `BACK`. Taps beside the window still reach your touch controls.
 
-HeartGold and SoulSilver (the USA releases), Platinum, Diamond and Pearl (the USA releases), Black, White, Black 2 and White 2 are the games PokeDaisy follows this closely so far, each its own way:
+HeartGold and SoulSilver (the USA releases), Platinum, Diamond and Pearl (the USA and Italian releases), Black, White, Black 2 and White 2 are the games PokeDaisy follows this closely so far, each its own way:
 
 - **Platinum** opens its X menu, its party and its options on the top screen, so those stay on the game alone. The bag, the trainer card and the Pokédex show side by side, and a battle's bag, party and questions float in, as do the party after one of yours faints, picking a move to forget and the naming screen after a catch.
 - **Diamond and Pearl** work like Platinum: the X menu, the party and the options stay on the game alone, the bag shows side by side, and a battle's bag and party float in.

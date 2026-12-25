@@ -63,7 +63,7 @@ RETAIL_BASE = {
     ("AXP", 2): "Pokemon - Sapphire Version (USA, Europe) (Rev 2).gba",
 }
 # The supported DS base games by header code prefix (a cart of another language is a port of these).
-DS_BASES = {"CPU": "Platinum", "IPK": "HeartGold", "IPG": "SoulSilver", "IRB": "Black", "IRA": "White",
+DS_BASES = {"ADA": "Diamond", "APA": "Pearl", "CPU": "Platinum", "IPK": "HeartGold", "IPG": "SoulSilver", "IRB": "Black", "IRA": "White",
             "IRE": "Black 2", "IRD": "White 2"}
 # Game Boy carts pret has a disassembly of (a hack of one is most likely a fork of it).
 GB_BASES = {"POKEMON RED": "pokered", "POKEMON BLUE": "pokered", "POKEMON YELLOW": "pokeyellow",

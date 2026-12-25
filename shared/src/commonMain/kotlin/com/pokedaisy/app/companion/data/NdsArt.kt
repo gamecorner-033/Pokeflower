@@ -347,7 +347,7 @@ object NdsArt {
 
     /** Carts on Platinum's files: USA rev 1, France rev 0, the Platinum language ports. */
     private fun isPlatinum(code: String, rev: Int) =
-        code == "CPUE" && rev == 1 || code == "CPUF" && rev == 0 || portIs(code, rev, GameKind.PLATINUM)
+        code == "CPUE" && rev == 1 || code == "CPUF" && rev == 0 || portIs(code, rev, GameKind.PLATINUM) && !isDiamondPearl(code)
 
     /**
      * A Platinum cart whose save the SAVE EDITOR reads: every print the app plays. A hack under the first US print's header
@@ -357,8 +357,8 @@ object NdsArt {
     fun platinumSave(code: String, rev: Int, read: (Long, Int) -> ByteArray?): Boolean =
         isPlatinum(code, rev) && (code == RenegadePlatinum.CODE && rev == RenegadePlatinum.REV || !RenegadePlatinum.matches(read))
 
-    /** English Diamond / Pearl (any revision): the save editor's only (their text banks, read off rev 5). */
-    private fun isDiamondPearl(code: String) = code == "ADAE" || code == "APAE"
+    /** Diamond / Pearl: the English carts (any revision) and the language ports, whose text banks are numbered as theirs. */
+    private fun isDiamondPearl(code: String) = DsPorts.isDiamondPearl(code)
 
     /** Carts on HeartGold / SoulSilver's files: USA, Germany and France, rev 0. */
     private fun isHgss(code: String, rev: Int) =
@@ -397,7 +397,7 @@ object NdsArt {
             white -> "nds/white-built"
             black -> "nds/black-built"
             platinum -> "nds/platinum-built"
-            diamondPearl -> if (code == "APAE") "nds/pearl-built" else "nds/diamond-built"
+            diamondPearl -> if (DsPorts.isPearl(code)) "nds/pearl-built" else "nds/diamond-built"
             else -> "nds/heartgold-built"
         }
         // A cart RANDOMIZE made (read just before, [DsRandomizer.shuffle]) can change its species records, learnsets and
@@ -477,7 +477,7 @@ object NdsArt {
         }
         if (diamondPearl) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir, listOf(DIAMOND_HEAD_M, DIAMOND_HEAD_F)) }
-            dex(f, header, dir, if (code == "APAE") DEX_PEARL else DEX_DIAMOND, forms)
+            dex(f, header, dir, if (DsPorts.isPearl(code)) DEX_PEARL else DEX_DIAMOND, forms)
         } else if (platinum) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir) }
             dex(f, header, dir, if (renegade) DEX_RENEGADE else DEX_PLATINUM, forms)
@@ -821,7 +821,7 @@ object NdsArt {
         val path = when {
             heartGold -> "/a/0/0/2"
             platinum -> "/poketool/personal/pl_personal.narc"
-            asciiString(header, 0x0C, 4) == "APAE" -> "/poketool/personal_pearl/personal.narc"
+            DsPorts.isPearl(asciiString(header, 0x0C, 4)) -> "/poketool/personal_pearl/personal.narc"
             else -> "/poketool/personal/personal.narc"
         }
         val personal = Narc(file(f, header, path) ?: return emptyList())
@@ -2161,7 +2161,7 @@ object NdsArt {
             val files = when {
                 hgss -> listOf("/a/0/2/7", "/a/0/0/2", "/a/0/3/3", "/a/0/3/4", "/a/0/1/1")
                 dp -> listOf("/msgdata/msg.narc",
-                    if (code == "APAE") "/poketool/personal_pearl/personal.narc" else "/poketool/personal/personal.narc",
+                    if (DsPorts.isPearl(code)) "/poketool/personal_pearl/personal.narc" else "/poketool/personal/personal.narc",
                     "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc", "/poketool/waza/waza_tbl.narc")
                 else -> listOf("/msgdata/pl_msg.narc", "/poketool/personal/pl_personal.narc", "/poketool/personal/wotbl.narc",
                     "/poketool/personal/evo.narc", "/poketool/waza/pl_waza_tbl.narc")

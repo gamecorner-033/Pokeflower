@@ -21,6 +21,15 @@ struct PkNdsPort4P {
     uint32_t fieldSystemPtr, battleTemplate, soundSystem, seqPlayer, saveDataPtr, fieldMapMain, partyInit, optionsInit, scriptManagerSet, fieldTaskGetEnv, scriptContextCreateAndStart, scriptContextJump, stringTemplateNew, stringInit, scriptManagerGetMemberPtr, fieldMovesSetUsableMoves, fieldMovesCheckFly, checkFlyLocationUnlocked, saveDataGetParty, partyGetPokemonBySlotIndex, flyContextNew, fieldMovesFlyTask, fieldSystemCreateTask, journalCreateEventUsedMove, journalSaveData;
 };
 
+// A Diamond / Pearl build: the US rev 5 tables (pk_nds_field.cpp's DIAMOND_PEARL_US, pk_nds_call.cpp's DIAMOND_PEARL)
+// with these words. partyInit / optionsInit 0 = those top-screen pages aren't followed.
+struct PkNdsPort4D {
+    char code[5];
+    int revision;
+    const char* name;
+    uint32_t fieldSystemPtr, battleTemplate, seqPlayer, saveDataPtr, fieldMapMain, partyInit, optionsInit, scriptJump, messageFormatNew, stringNew, fieldMoveInit, fieldMoveCheckFly, checkFlyFlag, partyGet, partyGetMon, flyNew, flyTask, createTask, journalCreate, journalSave, scriptEnvNew, createScriptContext, taskRunScripts;
+};
+
 // A Black / White build (sequel 0) or Black 2 / White 2 (sequel 1): the US tables with these words; the BGM stack's
 // depth is bgmStack - 0xC. startMenuEvent 0 = the touch-screen moments aren't followed.
 struct PkNdsPort5 {
@@ -65,6 +74,8 @@ static const PkNdsPort4P PK_NDS_PORTS4P[] = {
       0x021C09DC, 0x020EA3EC, 0x02101FF8, 0x021CB164, 0x021C0994, 0x021D1169, 0x0207E159, 0x021D0F81, 0x0203E925, 0x02050B09, 0x0203EB5D, 0x0203E8BD, 0x0200B37D, 0x02023801, 0x0203F005, 0x020707BD, 0x020709E5, 0x0203A9C5, 0x0207A309, 0x0207A19D, 0x020706E1, 0x02070715, 0x020509A9, 0x0202BE71, 0x0202B7C9 },
     { "CPUD", 0, "Platinum (Germany)",
       0x021C097C, 0x020EA3B0, 0x02101F98, 0x021CB104, 0x021C0934, 0x021D1109, 0x0207E159, 0x021D0F21, 0x0203E925, 0x02050B09, 0x0203EB5D, 0x0203E8BD, 0x0200B37D, 0x02023801, 0x0203F005, 0x020707BD, 0x020709E5, 0x0203A9C5, 0x0207A309, 0x0207A19D, 0x020706E1, 0x02070715, 0x020509A9, 0x0202BE71, 0x0202B7C9 },
+    { "CPUI", 0, "Platinum (Italy)",
+      0x021C093C, 0x020EA374, 0x02101F58, 0x021CB0C4, 0x021C08F4, 0x021D10C9, 0x0207E159, 0x021D0EE1, 0x0203E925, 0x02050B09, 0x0203EB5D, 0x0203E8BD, 0x0200B37D, 0x02023801, 0x0203F005, 0x020707BD, 0x020709E5, 0x0203A9C5, 0x0207A309, 0x0207A19D, 0x020706E1, 0x02070715, 0x020509A9, 0x0202BE71, 0x0202B7C9 },
     { "CPUE", 0, "Platinum (USA, rev 0)",
       0x021C07DC, 0x020EA358, 0x02101DF8, 0x021CAF64, 0x021C0794, 0x021D0F69, 0x0207E0B9, 0x021D0D81, 0x0203E881, 0x02050A65, 0x0203EAB9, 0x0203E819, 0x0200B369, 0x02023791, 0x0203EF61, 0x02070729, 0x02070951, 0x0203A921, 0x0207A269, 0x0207A0FD, 0x0207064D, 0x02070681, 0x02050905, 0x0202BE01, 0x0202B759 },
     { "CPUE", 10, "Platinum (Europe, rev 10)",
@@ -73,6 +84,14 @@ static const PkNdsPort4P PK_NDS_PORTS4P[] = {
       0x021C47B4, 0x020ED710, 0x0210589C, 0x021CF0E4, 0x021C4760, 0x021D518D, 0x0208042D, 0x021D4F61, 0x0203FA65, 0x02051EAD, 0x0203FC9D, 0x0203F9FD, 0x0200B961, 0x02024095, 0x02040145, 0x020728D9, 0x02072B11, 0x0203B8D9, 0x0207C579, 0x0207C40D, 0x020727DD, 0x02072811, 0x02051D4D, 0x0202CC51, 0x0202C5A9 },
 };
 static const int PK_NDS_PORTS4P_COUNT = (int) (sizeof PK_NDS_PORTS4P / sizeof PK_NDS_PORTS4P[0]);
+
+static const PkNdsPort4D PK_NDS_PORTS4D[] = {
+    { "ADAI", 5, "Diamond (Italy)",
+      0x021C5AE8, 0x020F2D48, 0x021D1EF4, 0x021C5AA8, 0x021D775D, 0x0206F439, 0x021D75C1, 0x02038C59, 0x0200AA91, 0x02021A41, 0x020639A1, 0x02063B7D, 0x02035009, 0x0206BB59, 0x0206B9ED, 0x020638C5, 0x020638F9, 0x0204643D, 0x02029199, 0x02028B21, 0x02038E69, 0x02038EF9, 0x02038D91 },
+    { "APAI", 5, "Pearl (Italy)",
+      0x021C5AE8, 0x020F2D48, 0x021D1EF4, 0x021C5AA8, 0x021D775D, 0x0206F439, 0x021D75C1, 0x02038C59, 0x0200AA91, 0x02021A41, 0x020639A1, 0x02063B7D, 0x02035009, 0x0206BB59, 0x0206B9ED, 0x020638C5, 0x020638F9, 0x0204643D, 0x02029199, 0x02028B21, 0x02038E69, 0x02038EF9, 0x02038D91 },
+};
+static const int PK_NDS_PORTS4D_COUNT = (int) (sizeof PK_NDS_PORTS4D / sizeof PK_NDS_PORTS4D[0]);
 
 static const PkNdsPort5 PK_NDS_PORTS5[] = {
     { "IRBS", 0, "Black (Spain)", 0,

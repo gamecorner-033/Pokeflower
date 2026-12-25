@@ -60,8 +60,8 @@ written here by hand.
 | Mystery Dungeon: Red Rescue Team | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Platinum (DS) | USA rev 1 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | ✅ ³⁶ | ✅ ⁶³ |
 | Platinum (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | — |
-| Platinum (DS) | Spain, Germany rev 0, USA rev 0, Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ³¹ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | ◐ ³¹ |
-| Diamond / Pearl (DS) | USA rev 5 ⁶⁷ | ✅ ⁶⁷ | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | ✅ ⁶⁷ | — | n/a | — | — | — | ✅ ³⁶ | — |
+| Platinum (DS) | Spain, Germany, Italy rev 0, USA rev 0, Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ³¹ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | ◐ ³¹ |
+| Diamond / Pearl (DS) | USA, Italy rev 5 ⁶⁷ | ✅ ⁶⁷ | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | ✅ ⁶⁷ | — | n/a | — | — | — | ✅ ³⁶ | — |
 | HeartGold (DS) | USA | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | ✅ ³⁶ | ✅ ⁶³ |
 | HeartGold (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | — |
 | HeartGold (DS) | Spain, Italy, Japan, Korea rev 0; Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ◐ ⁵⁴ | — | — | ✅ ³⁶ | ◐ ³¹ |
@@ -734,6 +734,10 @@ written here by hand.
     German Platinum (rev 0, 2026-11-18): the same functions again, its globals and field overlays 0x40 below the French cart's.
     A new game played headless in the USA cart loads in it: beside the USA cart with one script, the field bits, PC anywhere,
     FLY's checks (no flyer: refused as on the USA cart), the X menu and EXPAND in the player's room came out the same.
+    Italian Platinum (rev 0, 2026-12-25): the French cart's functions, its globals and field overlays 0x80 below. On a new game
+    saved in the USA cart, beside it with one script: the X menu, options, party and bag pages, the PC, a flight to a town,
+    `widecheck`, a wild battle's panels and a fight to its end; Route 203's grass with WILD ENCOUNTERS off (none) and back on
+    (a battle), NO HMS NEEDED's two hooks in and out, and QUICK HATCH through the hatch scene.
 
 32. Renegade Platinum (Drayano's, 1.3.0) is US Platinum rev 1 edited in place: the same header (`CPUE` rev 1) and RAM,
     its ARM9 retail's but one word (the shiny odds), so the native side runs it as Platinum (`pk_nds_field.cpp` /
@@ -1720,7 +1724,10 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
       cart (`NdsArt.DEX_DIAMOND` / `DEX_PEARL`); the pictures are scrambled from their last word back, Platinum's from the first.
       The Town Map's drawing is Platinum's to the pixel, but for the player's heads.
     - The Linux handhelds' own DS companion (C, `linux/dsperate`) doesn't know these two carts.
-    Other revisions and languages of Diamond / Pearl: nothing native.
+    Italian Diamond / Pearl (Versione Diamante and Versione Perla, `ADAI` / `APAI` rev 5, 2026-12-25): rows of `gamedata/nds/ports.toml` (base `diamond`, callSet
+    400 + n), Pearl's words the same as Diamond's; run beside the USA carts on the USA save with the list Italian Platinum had
+    (note 31; no NO HMS NEEDED, which Diamond / Pearl don't have). The save editor and the DEX read their text off the cart.
+    Diamond / Pearl's other revisions and languages: nothing native.
 
 
 68. Crystal Advance Redux (its 22-11-25 build, 2026-11-25): FireRed 1.0 edited in place, its species grown to 753 ids and its

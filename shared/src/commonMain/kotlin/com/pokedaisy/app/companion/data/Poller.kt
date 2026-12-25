@@ -98,7 +98,7 @@ class TelemetrySampler {
     /** The DS cart is Renegade Platinum's ([RenegadePlatinum]: the retail Platinum header, its own tables). */
     private var dsRenegade = false
     private var dsFairy = false
-    /** The DS cart is English Diamond / Pearl's ([GEN4_DIAMOND_US], run as PLATINUM). */
+    /** The DS cart is Diamond / Pearl's ([DsPorts.isDiamondPearl]; [GEN4_DIAMOND_US], run as PLATINUM). */
     private var dsDiamondPearl = false
     /** The DS cart is Heartfelt Gold's ([HeartfeltGold]: the US HeartGold's header, its own tables). */
     private var dsHeartfelt = false
@@ -596,7 +596,7 @@ class TelemetrySampler {
             renegadePlatinum = dsRenegade
             RenegadePlatinum.platinumWorld = dsRenegade && dsFairy
             diamondPearl = dsDiamondPearl
-            pearlVersion = dsDiamondPearl && dsGameCode == "APAE"
+            pearlVersion = DsPorts.isPearl(dsGameCode)
             heartfeltGold = dsHeartfelt
             hgReloaded = dsHgReloaded
             sacredGold = dsSacredGold
@@ -1231,7 +1231,7 @@ class TelemetrySampler {
         val rev = runCatching { reader0x1E() }.getOrDefault(-1)
         dsRevision = rev
         dsOrigin = code == OriginHeartGold.CODE && OriginHeartGold.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
-        dsDiamondPearl = code == "ADAE" || code == "APAE"
+        dsDiamondPearl = DsPorts.isDiamondPearl(code)
         dsRenegade = code == RenegadePlatinum.CODE && RenegadePlatinum.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
         dsFairy = dsRenegade && RenegadePlatinum.fairyType { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
         dsHeartfelt = code == HeartfeltGold.CODE && HeartfeltGold.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }

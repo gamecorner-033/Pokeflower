@@ -30,10 +30,12 @@ DEFAULT_ROMS = "~/Downloads/Game ROMs & Emulation/nds"
 
 PLATINUM = ["Pokemon - Platinum Version (USA).nds", "Pokemon - Platinum Version (USA) (Rev 1).nds",
             "Pokemon - Platinum Version (Europe) (Rev 10).nds", "Pokemon - Version Platine (France).nds",
-            "Pokemon - Edicion Platino (Spain).nds", "Pokemon - Platin Edition (Germany).nds"]
+            "Pokemon - Edicion Platino (Spain).nds", "Pokemon - Platin Edition (Germany).nds",
+            "Pokemon - Versione Platino (Italy).nds"]
 # Diamond / Pearl's is Platinum's routine compiled again, in overlay 11 (the same arithmetic, tables and context offsets,
 # compared instruction by instruction with the US Platinum's): the same family.
-DIAMOND = ["Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Pearl Version (USA) (Rev 5).nds"]
+DIAMOND = ["Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Pearl Version (USA) (Rev 5).nds",
+           "Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds"]
 HEARTGOLD = [
     "Pokemon - HeartGold Version (USA).nds", "Pokemon - SoulSilver Version (USA).nds",
     "Pokemon - HeartGold Version (Europe) (Rev 10).nds", "Pokemon - SoulSilver Version (Europe) (Rev 10).nds",
@@ -56,7 +58,7 @@ POOL_END = [0x040002B0, 0x040002B8, 0x040002B4, 0x000FFFF0]
 
 def windows(cart, family):
     overlay, tables = FAMILIES[family]
-    if cart.code in ("ADAE", "APAE"):
+    if cart.code[:3] in ("ADA", "APA"):
         overlay = 11
     ram, data = cart.regions[overlay]
     ends = [i for i in range(16, len(data) - 3, 4) if [u32(data, i - 12 + 4 * k) for k in range(4)] == POOL_END]

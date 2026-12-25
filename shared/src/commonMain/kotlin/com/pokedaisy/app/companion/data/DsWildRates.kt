@@ -198,7 +198,8 @@ object DsWildRates {
         "IRAO", "IRAF" -> ({ WHITE_WORLD.wildRateWords() })
         "IREO" -> ({ BLACK2_WORLD.wildRateWords() })
         "IRDO" -> ({ WHITE2_WORLD.wildRateWords() })
-        else -> when (DsPorts.byCode(code)?.kind) {
+        else -> if (DsPorts.isDiamondPearl(code)) ({ if (DsPorts.isPearl(code)) PEARL_WILD_RATES else DIAMOND_WILD_RATES })
+        else when (DsPorts.byCode(code)?.kind) {
             GameKind.PLATINUM -> PLATINUM_WORLD::wildRates
             GameKind.HEARTGOLD -> HEARTGOLD_WORLD::wildRates
             GameKind.SOULSILVER -> SOULSILVER_WORLD::wildRates

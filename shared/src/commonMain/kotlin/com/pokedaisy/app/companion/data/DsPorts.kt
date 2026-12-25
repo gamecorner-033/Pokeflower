@@ -17,6 +17,8 @@ data class NdsPort(
     val system: Long,
     val battleTemplate: Long = 0,
     val followed: Boolean,
+    /** A Diamond / Pearl build: runs as PLATINUM on [GEN4_DIAMOND_US] / [GEN4_PEARL_US], not on Platinum's config. */
+    val diamondPearl: Boolean = false,
 )
 
 /** One word of a port row ([NdsPortBase.words]): its name in gamedata/nds/ports.toml, and whether every row needs it. */
@@ -67,6 +69,12 @@ object DsPorts {
      * US cart's code), so a reader that only knows the code takes any. */
     fun byCode(code: String?): NdsPort? = NDS_PORTS.firstOrNull { it.code == code } ?: kit?.takeIf { it.code == code }
 
+    /** Diamond or Pearl by header code: the English carts and the ports built on them. */
+    fun isDiamondPearl(code: String?): Boolean = code == "ADAE" || code == "APAE" || byCode(code)?.diamondPearl == true
+
+    /** Of [isDiamondPearl]'s carts, Pearl (APA and the language's letter). */
+    fun isPearl(code: String?): Boolean = isDiamondPearl(code) && code!!.startsWith("APA")
+
     /** The game codes the ports add. */
     private val builtInCodes: Set<String> by lazy { NDS_PORTS.mapTo(LinkedHashSet()) { it.code } }
     val codes: Set<String> get() = kit?.let { builtInCodes + it.code } ?: builtInCodes
@@ -75,6 +83,14 @@ object DsPorts {
     val all: List<NdsPort> get() = kit?.let { NDS_PORTS + it } ?: NDS_PORTS
 
     fun gen4Config(p: NdsPort): Gen4Config? {
+        if (p.diamondPearl) {
+            val us = if (isPearl(p.code)) GEN4_PEARL_US else GEN4_DIAMOND_US
+            return us.copy(
+                saveDataPtr = p.saveData,
+                battle = us.battle!!.copy(fieldSystemPtr = p.system, battleTemplate = p.battleTemplate),
+                townMap = us.townMap!!.copy(fieldSystemPtr = p.system),
+            )
+        }
         if (p.kind == GameKind.PLATINUM) {
             val us = GEN4_PLATINUM_US
             return us.copy(

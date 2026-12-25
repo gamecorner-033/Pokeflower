@@ -745,9 +745,9 @@ static const PkNdsGen5Touch GEN5_TOUCH[] = {
 };
 
 // The language ports (gamedata/nds/ports.toml, pk_nds_ports_gen.h): each its base cart's tables with its own words. Built
-// once; callSet 100 + n / 200 + n is the n-th port of each kind (pk_nds_call.cpp builds its functions from the same rows).
+// once; callSet 100 + n / 200 + n / 300 + n / 400 + n is the n-th port of each kind (pk_nds_call.cpp builds its functions from the same rows).
 struct PortTables {
-    std::vector<PkNdsFieldGame> games4, games4p, games5;
+    std::vector<PkNdsFieldGame> games4, games4p, games4d, games5;
     std::vector<PkNdsTouchRules> touch4;
     std::vector<PkNdsGen5Touch> touch5;
 };
@@ -789,6 +789,22 @@ static PkNdsFieldGame game4p(const PkNdsPort4P& r, int callSet)
     }
     return g;
 }
+
+// Diamond / Pearl builds: the US rev 5 table, callSet 400 + n (pk_nds_call.cpp's portDiamondFns).
+static PkNdsFieldGame game4d(const PkNdsPort4D& r, int callSet)
+{
+    PkNdsFieldGame g = DIAMOND_PEARL_US;
+    g.name = r.name;
+    g.fieldSystemPtr = r.fieldSystemPtr;
+    g.battleTemplate = r.battleTemplate;
+    g.fieldMapMain = r.fieldMapMain;
+    g.seqPlayers = r.seqPlayer;
+    g.callSet = callSet;
+    return g;
+}
+
+// Diamond or Pearl, the US carts or a port.
+static bool diamondPearl(const PkNdsFieldGame* g) { return g->callSet == 11 || (g->callSet >= 400 && g->callSet < 500); }
 
 static PkNdsFieldGame game5(const PkNdsPort5& r, int callSet)
 {
@@ -833,6 +849,20 @@ static bool touch4p(const PkNdsPort4P& r, const PkNdsFieldGame* g, PkNdsTouchRul
     return true;
 }
 
+// Diamond / Pearl's: Platinum's way, its battle panel's first text pointer and its options' overlay their own.
+static bool touch4d(const PkNdsPort4D& r, const PkNdsFieldGame* g, PkNdsTouchRules* out)
+{
+    if (!r.partyInit || !r.optionsInit) return false;
+    PkNdsTouchRules t = {};
+    t.game = g;
+    t.offBattleInput = 0x19C;
+    t.offPanelShown = 0x4CC;
+    t.topOnly[0] = { r.partyInit, 0 };
+    t.topOnly[1] = { r.optionsInit, 0, 60 };
+    *out = t;
+    return true;
+}
+
 static bool touch5(const PkNdsPort5& r, const PkNdsFieldGame* g, PkNdsGen5Touch* out)
 {
     if (!r.startMenuEvent) return false;
@@ -850,17 +880,21 @@ static const PortTables& ports()
         PortTables p;
         p.games4.reserve(PK_NDS_PORTS4_COUNT);
         p.games4p.reserve(PK_NDS_PORTS4P_COUNT);
+        p.games4d.reserve(PK_NDS_PORTS4D_COUNT);
         p.games5.reserve(PK_NDS_PORTS5_COUNT);
         for (int i = 0; i < PK_NDS_PORTS4_COUNT; i++) p.games4.push_back(game4(PK_NDS_PORTS4[i], 100 + i));
         for (int i = 0; i < PK_NDS_PORTS4P_COUNT; i++) p.games4p.push_back(game4p(PK_NDS_PORTS4P[i], 300 + i));
+        for (int i = 0; i < PK_NDS_PORTS4D_COUNT; i++) p.games4d.push_back(game4d(PK_NDS_PORTS4D[i], 400 + i));
         for (int i = 0; i < PK_NDS_PORTS5_COUNT; i++) p.games5.push_back(game5(PK_NDS_PORTS5[i], 200 + i));
-        // After both reserves, so these pointers stay put.
+        // After every reserve, so these pointers stay put.
         PkNdsTouchRules r;
         PkNdsGen5Touch r5;
         for (int i = 0; i < PK_NDS_PORTS4_COUNT; i++)
             if (touch4(PK_NDS_PORTS4[i], &p.games4[i], &r)) p.touch4.push_back(r);
         for (int i = 0; i < PK_NDS_PORTS4P_COUNT; i++)
             if (touch4p(PK_NDS_PORTS4P[i], &p.games4p[i], &r)) p.touch4.push_back(r);
+        for (int i = 0; i < PK_NDS_PORTS4D_COUNT; i++)
+            if (touch4d(PK_NDS_PORTS4D[i], &p.games4d[i], &r)) p.touch4.push_back(r);
         for (int i = 0; i < PK_NDS_PORTS5_COUNT; i++)
             if (touch5(PK_NDS_PORTS5[i], &p.games5[i], &r5)) p.touch5.push_back(r5);
         return p;
@@ -940,6 +974,8 @@ static const PkNdsFieldGame* portGame(const char code[4], int revision)
         if (memcmp(code, PK_NDS_PORTS4[i].code, 4) == 0 && revision == PK_NDS_PORTS4[i].revision) return &p.games4[i];
     for (int i = 0; i < PK_NDS_PORTS4P_COUNT; i++)
         if (memcmp(code, PK_NDS_PORTS4P[i].code, 4) == 0 && revision == PK_NDS_PORTS4P[i].revision) return &p.games4p[i];
+    for (int i = 0; i < PK_NDS_PORTS4D_COUNT; i++)
+        if (memcmp(code, PK_NDS_PORTS4D[i].code, 4) == 0 && revision == PK_NDS_PORTS4D[i].revision) return &p.games4d[i];
     for (int i = 0; i < PK_NDS_PORTS5_COUNT; i++)
         if (memcmp(code, PK_NDS_PORTS5[i].code, 4) == 0 && revision == PK_NDS_PORTS5[i].revision) return &p.games5[i];
     if (kit.base && memcmp(code, kitCode(), 4) == 0 && revision == kitRevision()) return &kit.game;
@@ -1750,6 +1786,7 @@ const ExpGen4Cart EXP_GEN4_CARTS[] = {
     {"HeartGold / SoulSilver (Germany)", 0x0223E680}, {"HeartGold / SoulSilver (France)", 0x0223E6C0},
     {"HeartGold (Europe, rev 10)", 0x0223E6A0}, {"SoulSilver (Europe, rev 10)", 0x0223E6A0},
     {"HeartGold (Spain)", 0x0223E6C0}, {"SoulSilver (Spain)", 0x0223E6E0},
+    {"Platinum (Italy)", 0x02241EB0}, {"Diamond (Italy)", 0x02233A70}, {"Pearl (Italy)", 0x02233A70},
     {"HeartGold (Italy)", 0x0223E640}, {"SoulSilver (Italy)", 0x0223E640},
     {"HeartGold (Korea)", 0x0223F0A4}, {"SoulSilver (Korea)", 0x0223F0A4},
     {"HeartGold (Japan)", 0x0223DBE8}, {"SoulSilver (Japan)", 0x0223DBE8},
@@ -2118,8 +2155,9 @@ const TaskQueueGame TASK_QUEUE_GAMES[] = {
     {0x0201F858, 0x0200E2D0},   // HeartGold / SoulSilver (Korea)
     {0x02020080, 0x0200DE8C},   // Origin HeartGold
     {0x0201CE14, 0x0200DA00},   // Platinum (USA, Europe)
-    {0x0201CE84, 0x0200DA70},   // Platinum (French, Spanish)
+    {0x0201CE84, 0x0200DA70},   // Platinum (French, Spanish, Italian)
     {0x0201B60C, 0x0200CA5C},   // Diamond / Pearl (USA)
+    {0x0201B658, 0x0200CAA8},   // Diamond / Pearl (Italian)
 };
 const uint16_t INSERT_TASK[10] = {0xB538, 0x1C04, 0x2501, 0x62A5, 0xF000, 0xF804, 0x2100, 0x62A1, 0xBD38, 0x0000};
 const uint16_t INSERT_TASK_OURS[10] = {0xB510, 0x4C03, 0x60A4, 0xF000, 0xF805, 0x2101, 0x60A1, 0xBD10, 0x0200, 0x0400};
@@ -2431,7 +2469,7 @@ void pk_nds_field_foreign_props(const PkNdsFieldGame* g, uint32_t (*read32)(uint
         return;
     }
     // Gen 4's field: HeartGold / SoulSilver, Platinum (Diamond / Pearl's map headers and load manager aren't mapped)
-    if (!g || !write32 || g->gen != 0 || g == &DIAMOND_PEARL_US) return;
+    if (!g || !write32 || g->gen != 0 || diamondPearl(g)) return;
     const bool platinum = !g->rateBytes;
     const PropLayout& L = platinum ? PLATINUM_PROPS : HGSS_PROPS;
     if (foreign.game != g) {

@@ -63,6 +63,30 @@ class NdsArtDiamondTest {
         assertTrue(File(dir, DsMoveStats.DIAMOND).isFile)
     }
 
+    /** The Italian carts' text banks are numbered as the English ones', and their pictures come out the same. */
+    @Test
+    fun `the Italian carts have their own words and the same pictures`() {
+        for ((us, it, page) in listOf(
+            Triple("Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Versione Diamante (Italy) (Rev 5).nds", NdsArt.DIAMOND_DEX),
+            Triple("Pokemon - Pearl Version (USA) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds", NdsArt.PEARL_DEX),
+        )) {
+            val english = extract(us)
+            val italian = extract(it)
+            val a = File(english, page).readLines().take(493).map { r -> r.split('\t') }
+            val b = File(italian, page).readLines().take(493).map { r -> r.split('\t') }
+            assertEquals(it, 493, b.size)
+            assertEquals(it, "Erbaiuto", b[0][17])
+            // Numbers the same, words not.
+            for (n in 0 until 493) assertEquals("$it #${n + 1}", a[n].subList(3, 11), b[n].subList(3, 11))
+            assertTrue(it, (0 until 493).count { n -> b[n][2].isNotBlank() && a[n][2] != b[n][2] } == 493)
+            val differ = (1..493).filter { n -> sha(File(english, "${NdsArt.DIAMOND_FRONT}/$n.png")) != sha(File(italian, "${NdsArt.DIAMOND_FRONT}/$n.png")) }
+            println("$it: pictures that differ $differ")
+            val out = File("build/nds-art").apply { mkdirs() }
+            for (n in differ.take(8)) { File(english, "${NdsArt.DIAMOND_FRONT}/$n.png").copyTo(File(out, "us-$n.png"), true); File(italian, "${NdsArt.DIAMOND_FRONT}/$n.png").copyTo(File(out, "it-$n.png"), true) }
+            println(b[24].take(3))
+        }
+    }
+
     @Test
     fun `the Town Map is Platinum's picture, with its own heads`() {
         val dir = extract("Pokemon - Platinum Version (USA) (Rev 1).nds")

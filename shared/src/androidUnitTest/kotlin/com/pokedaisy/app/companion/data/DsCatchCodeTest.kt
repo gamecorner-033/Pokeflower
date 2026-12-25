@@ -53,7 +53,7 @@ class DsCatchCodeTest {
         val platinum = listOf(
             "Pokemon - Platinum Version (USA).nds", "Pokemon - Platinum Version (USA) (Rev 1).nds",
             "Pokemon - Platinum Version (Europe) (Rev 10).nds", "Pokemon - Version Platine (France).nds",
-            "Pokemon - Edicion Platino (Spain).nds",
+            "Pokemon - Edicion Platino (Spain).nds", "Pokemon - Versione Platino (Italy).nds",
         )
         val heartGold = listOf(
             "Pokemon - HeartGold Version (USA).nds", "Pokemon - SoulSilver Version (USA).nds",
@@ -67,6 +67,9 @@ class DsCatchCodeTest {
 
     @Test fun diamondAndPearlProveThemselves() {
         for (name in listOf("Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Pearl Version (USA) (Rev 5).nds")) {
+            assertTrue(name, DsCatchCode.proven(reader(name, CatchFamily.PLATINUM, overlay = 11), CatchFamily.PLATINUM))
+        }
+        for (name in listOf("Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds")) if (File(dir, name).isFile) {
             assertTrue(name, DsCatchCode.proven(reader(name, CatchFamily.PLATINUM, overlay = 11), CatchFamily.PLATINUM))
         }
     }
