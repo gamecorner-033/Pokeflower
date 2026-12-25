@@ -792,8 +792,15 @@ void testHgssFieldTouchScreens() {
     CHECK(touchUp(3, 1, 9), "a script menu's picked button should keep it up");
     CHECK(!touchUp(3, 1, 10), "a script menu's pick handed back shouldn't");
     CHECK(!touchUp(3, 1, 1), "a script's text box shouldn't");
+    auto held = [&]() { return (pk_nds_field_state(hg, read32, write32, 0) & PK_NDS_FIELD_OVERWORLD_TOUCH) != 0; };
+    touchUp(3, 1, 4);
+    CHECK(held(), "a script's YES / NO should put the companion aside");
+    touchUp(3, 1, 1);
+    CHECK(!held(), "a script's text box should leave the companion up");
     write32(fs + hg->offTask, 0);
     CHECK(!touchUp(2, 1, 0), "no script, no Mart: a mode left behind shouldn't");
+    CHECK(!held(), "a mode left behind shouldn't put the companion aside");
+    touchUp(0, 0, 0);
 
     // The X menu, and a task it called (Task_StartMenu at 0x0203BEF1).
     auto startMenu = [&]() { return (pk_nds_field_state(hg, read32, write32, 0) & PK_NDS_FIELD_OVERWORLD_TOUCH) != 0; };

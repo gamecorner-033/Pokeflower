@@ -275,7 +275,7 @@ cores swap the two (`pk_nds_main_first`, `pk_nds_main_screen.h`), so "top" / "bo
 a new DS feature that assumes the top screen is the world checks it. Its ids start at 0: the shared tables take id + 1. A settings
 row that can't act in it goes in `SharedSetting.NOT_IN_CONQUEST`.
 
-**HeartGold's X menu on two screens (2026-12-23)**: the companion makes way from the menu opening until the field is free
-again. `PK_NDS_FIELD_OVERWORLD_TOUCH` (Task_StartMenu anywhere in the field's task chain, so HG / SS / Origin and the hacks on
-their code) starts it; `DsBottomBattle.overworldHoldsTouchScreen` latches it, since the menu's screens are child processes that don't
-read the task. `PK_NDS_FIELD_TOUCH` alone can't: scripts set it too.
+**HeartGold's X menu and scripts' questions on two screens (2026-12-23)**: the companion makes way from the menu or question
+opening until the field is free again. `PK_NDS_FIELD_OVERWORLD_TOUCH` (Task_StartMenu anywhere in the field's task chain, so HG / SS / Origin and the hacks on
+their code; or `fieldScriptMenu`: a YES / NO, a menu, a Mart's list, the bank) starts it, never a plain text box; `DsBottomBattle.overworldHoldsTouchScreen` latches it, since the menu's screens are child processes that don't
+read the task. `PK_NDS_FIELD_TOUCH` alone can't: other games set it, and a menu's screens do.
