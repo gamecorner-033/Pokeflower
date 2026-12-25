@@ -150,6 +150,8 @@ void pk_ndsb_deinit(void);
 bool pk_ndsb_active(void);
 // BananaDS keeps its own copy of the field read (its library's): WILD ENCOUNTERS' rates go to it too.
 void pk_ndsb_set_wild_rates(const int32_t* triples, int n);
+// ... and which screen is the main one (pk_nds_main_first).
+void pk_ndsb_main_first(bool on);
 // ... and the HMs the bag holds, for its own NO HMS NEEDED (pk_nds_set_hm_owned).
 void pk_ndsb_set_hm_owned(uint32_t mask);
 // The HMs the bag holds as pk_nds_set_hm_owned last said (DSperate's NO HMS NEEDED, in libpokedaisy with melonDS's).

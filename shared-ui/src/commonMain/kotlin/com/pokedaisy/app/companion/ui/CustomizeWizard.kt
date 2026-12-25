@@ -98,7 +98,7 @@ enum class WizardStep(
 enum class WizardFocus { WHOLE, TAB_BAR }
 
 /** Mystery Dungeon's own tabs: offered only where they're already on (no other game has them). */
-private val PMD_ONLY_TABS = setOf("DUNGEON", "JOBS")
+private val PMD_ONLY_TABS = setOf("DUNGEON", "JOBS", "LINKS")
 
 /** What a step changes, for [LookSnapshot.restore] (BEFORE, UNDO ALL) and the DONE page's list. */
 enum class LookField { VIEW, THEME, DARK, FONT, SIZE, TAB_BAR, GAME_COLORS, BACKGROUND, HOME, BATTLE, LIBRARY }

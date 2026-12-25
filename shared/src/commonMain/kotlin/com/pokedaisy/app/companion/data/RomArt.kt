@@ -30,7 +30,7 @@ object RomArt {
     const val DIR = "rom-art"
 
     /** Bump when [OUTPUTS] grows, so ROMs scanned before get scanned again. */
-    private const val SCAN_VERSION = 34
+    private const val SCAN_VERSION = 36
 
     /** Bumped whenever new art lands on disk, so loaders can retry. */
     val updates: StateFlow<Int> get() = _updates
@@ -147,7 +147,7 @@ object RomArt {
             listOf(LETS_GO_BACKDROP, "$LETS_GO_PARTY_DIR/status_icons.png") + (slots + "empty").map { "$LETS_GO_PARTY_DIR/slot_$it.png" } +
             listOf("kanto", "sevii123", "sevii45", "sevii67", "hoenn", "seaglass", "lazarus", "soulgold", "glazed", "riverteal", "imperium", "emerald_ex", "hns", "recharged_emerald", "rowe_hoenn", "rowe_kanto", "rowe_sevii",
                 "mariomon", "quetzal_kanto", "quetzal_sevii123", "quetzal_sevii45", "quetzal_sevii67", "quetzal_johto", "dreamstone", "wishes", "monomyth",
-                "tr3_kanto", "tr3_sevii123", "tr3_sevii45", "tr3_sevii67", "tr3_johto", "tr3_hoenn", "tr3_sinnoh", "light_platinum").map { "regionmap/$it.png" } +
+                "tr3_kanto", "tr3_sevii123", "tr3_sevii45", "tr3_sevii67", "tr3_johto", "tr3_hoenn", "tr3_sinnoh", "light_platinum", "light_platinum_original").map { "regionmap/$it.png" } +
             PLAYER_ICONS.map { "regionmap/${it.first}.png" } +
             listOf(BAG_STARS_SOULGOLD, HOLD_ICONS, TYPE_TAGS_FIRERED, TYPE_TAGS_EMERALD) +
             TrainerCardArt.BLOBS.map { rawPath(it) }
@@ -453,6 +453,8 @@ object RomArt {
             "riverteal" to Triple(RomBlob.RT_REGION_GFX, RomBlob.RT_REGION_PAL, RomBlob.RT_REGION_MAP),
             // Light Platinum+'s Zhery and Lauren (Ruby's region_map.c, the same screen as Emerald's), its own art.
             "light_platinum" to Triple(RomBlob.LPT_REGION_GFX, RomBlob.LPT_REGION_PAL, RomBlob.LPT_REGION_MAP),
+            // The game without the "+" patch: its first drawing of them.
+            "light_platinum_original" to Triple(RomBlob.LPO_REGION_GFX, RomBlob.LPO_REGION_PAL, RomBlob.LPO_REGION_MAP),
             // R.O.W.E.'s three maps (Emerald's code, picked by the map's region), one palette.
             "rowe_hoenn" to Triple(RomBlob.RW_REGION_GFX, RomBlob.RW_REGION_PAL, RomBlob.RW_REGION_MAP),
             "rowe_kanto" to Triple(RomBlob.RW_KANTO_GFX, RomBlob.RW_REGION_PAL, RomBlob.RW_KANTO_MAP),

@@ -87,6 +87,7 @@ fun dsDexPattern(game: GameKind): DsPattern? = when (game) {
  * [NIGHT] like the other backdrops ([scrim]). */
 @Composable
 fun DsBackdrop(pattern: DsPattern, modifier: Modifier = Modifier.fillMaxSize(), scrim: Float = OptionColors.backdropScrim) {
+    if (PlainBackdrop(modifier)) return
     val px = rememberGbaTextMetrics().px
     val brush = remember(pattern, px) { tileBrush(pattern, px) }
     Canvas(if (scrim > 0f) modifier.drawWithContent { drawContent(); drawRect(NIGHT.copy(alpha = scrim)) } else modifier) {
@@ -145,6 +146,7 @@ private fun battleTones(): BattleTones {
  */
 @Composable
 fun BattleBackdrop(modifier: Modifier = Modifier.fillMaxSize()) {
+    if (PlainBackdrop(modifier)) return
     val scrim = OptionColors.backdropScrim
     val wash = com.pokedaisy.app.companion.ui.theme.AppColors.theme.gameWash
     val t = battleTones()

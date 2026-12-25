@@ -156,6 +156,21 @@ fun rememberGbaTextMetrics(textScale: Float = 1.25f, wholePixels: Boolean = true
     }
 }
 
+/** One line of a smooth font that's too wide for its place is drawn smaller, whole, instead of cut: they run wider than the pixel
+ * fonts the places were made for, OpenDyslexic most. A pixel font is left as it is (it would blur). */
+fun Modifier.shrinkToFit(): Modifier = if (com.pokedaisy.app.companion.ui.theme.AppFonts.current.pixel) this else layout { measurable, constraints ->
+    val whole = measurable.measure(constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity))
+    val k = if (whole.width <= constraints.maxWidth) 1f else constraints.maxWidth / whole.width.toFloat()
+    val w = (whole.width * k).toInt().coerceAtLeast(constraints.minWidth)
+    layout(w, whole.height) {
+        if (k == 1f) whole.place(0, 0)
+        else whole.placeWithLayer(0, 0) {
+            scaleX = k; scaleY = k
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+        }
+    }
+}
+
 fun gbaTextStyle(
     font: FontFamily, m: GbaTextMetrics, scaleX: Float = 1f,
     appFont: com.pokedaisy.app.companion.ui.theme.FontChoice = com.pokedaisy.app.companion.ui.theme.AppFonts.current,
@@ -271,7 +286,7 @@ fun GbaText(
                     text, style, overflow = TextOverflow.Ellipsis, maxLines = maxLines,
                     constraints = androidx.compose.ui.unit.Constraints(maxWidth = size.width.roundToInt().coerceAtLeast(0)),
                 ).also { laid[0] = it }
-                val skinShadow = CompanionSkins.current.shadow
+                val skinShadow = if (com.pokedaisy.app.companion.TextShadows.off) SkinShadow.NONE else CompanionSkins.current.shadow
                 val shadeColor = if (skinShadow == SkinShadow.SOFT) shadow.copy(alpha = shadow.alpha * 0.6f) else shadow
                 val under = if (shadow.alpha > 0f && skinShadow != SkinShadow.NONE) shade.of(layout, shadeColor) else layout
                 if (shadow.alpha > 0f) when (skinShadow) {
@@ -322,7 +337,7 @@ fun GbaRichText(
     val shadow = remember(parts) { build(true) }
     val main = remember(parts) { build(false) }
     Box(modifier) {
-        if (CompanionSkins.current.shadow == SkinShadow.PIXEL) {
+        if (CompanionSkins.current.shadow == SkinShadow.PIXEL && !com.pokedaisy.app.companion.TextShadows.off) {
             Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, 0) })
             Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(0, k) })
             Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, k) })

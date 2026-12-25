@@ -154,6 +154,12 @@ class GbGameData private constructor(
     /** The moves [species] learns at exactly [level]. */
     fun movesAt(species: Int, level: Int): List<Int> = learnsets.getOrNull(species).orEmpty().filter { it[0] == level }.map { it[1] }
 
+    /** Whether one of [a] and [b] can have become the other. */
+    fun sameLine(a: Int, b: Int): Boolean {
+        fun reaches(from: Int, to: Int): Boolean = from == to || evolutions.getOrNull(from).orEmpty().any { it.last() != from && reaches(it.last(), to) }
+        return reaches(a, b) || reaches(b, a)
+    }
+
     /**
      * What [species] becomes when it's traded holding [item] (EvolvePokemon with a link on), or null. In the Time Capsule
      * only an evolution that needs no item happens. An Everstone stops it.

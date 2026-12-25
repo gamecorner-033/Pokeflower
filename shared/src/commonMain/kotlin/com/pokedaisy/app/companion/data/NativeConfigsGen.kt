@@ -5222,6 +5222,15 @@ val NATIVE_LIGHT_PLATINUM_B = NATIVE_LIGHT_PLATINUM.copy(
     guideTables = GUIDE_TABLES_LIGHT_PLATINUM_B,
 )
 
+// Light Platinum itself, WesleyFG's game without the "+" patch (sha1 ff84d28f…, 16 MB, AXVE rev 0): the same retail Ruby
+// rev 0 edited in place, the same RAM. Its moves are still retail's (names and stats at 0x081F8320 / 0x081FB12C), its text is
+// in capitals, and gWildMonHeaders is at 0x089B8D2C (the same twelve literal-pool sites). Its places, map picture, tilemap,
+// palette, boxes and cursor grid are rewritten in place -> LightPlatinumOriginalGen.kt / MapSecDataLightPlatinumOriginal.kt,
+// from scripts/gen_light_platinum_tables.py. Both retail Ruby rev 1's save and the later "+" build's own save load in it.
+val NATIVE_LIGHT_PLATINUM_ORIGINAL = NATIVE_LIGHT_PLATINUM.copy(
+    guideTables = GUIDE_TABLES_LIGHT_PLATINUM_ORIGINAL,
+)
+
 // ---- gamedata/gen3/hacks/mariomon.toml ----
 
 // Super Mariomon (Too Many Productions; BPEE, 32 MB, no source): every release is an old
@@ -7820,6 +7829,18 @@ val NATIVE_UNBOUND_ES = NATIVE_UNBOUND_WITH_DEX.copy(
     pokedex = POKEDEX_UNBOUND_ES,
 )
 
+// Pokémon Unbound v2.1.1.1 DE - the German fan translation ("2.1.1.1 DE Port"), v2.1.3 (sha1 945c6532…) and v2.0.0 (sha1
+// 8f47e435…): Spanish "No ZA"'s case, every table's literal pools holding English's word but the two of the map names
+// (v2.1.3 only: its own code reads them; the table is still English's, in place) and English's save booting in both
+// (`unbound_de`, `unbound_de_v200`: the same EWRAM). Names in German (UNBOUND_DE_TEXT, gen_unbound_fr_tables.py: v2.0.0 words
+// three items and one place differently), its trainers renamed (the guide's probe); its POKéDEX page reads "Landhai-Pokémon", "Gr. 0,7 m", "Gew. 20,5 kg".
+val NATIVE_UNBOUND_DE = NATIVE_UNBOUND_WITH_DEX.copy(
+    language = 'D',
+    gameCode = UNBOUND_DE_TEXT,
+    pokedex = POKEDEX_UNBOUND_DE,
+    guideTables = GUIDE_TABLES_UNBOUND_DE,
+)
+
 // Pokémon Unbound v2.1.1.1 ES - the Spanish v1.25 build with Legends Z-A's Mega Evolutions (sha1 4f9d1c69…). The No ZA
 // build's RAM (English's save boots in it with the same party: `unbound_es_za`), but 43 forms added (species 254-276, empty
 // slots in the others, and 1294-1313) and 38 Mega Stones (item slots 729-766), so its species names, base stats, pictures,
@@ -8235,6 +8256,7 @@ internal fun kitBaseConfig(key: String): NativeConfig? = when (key) {
     "light_and_shadow" -> NATIVE_LIGHT_AND_SHADOW
     "light_platinum" -> NATIVE_LIGHT_PLATINUM
     "light_platinum_b" -> NATIVE_LIGHT_PLATINUM_B
+    "light_platinum_original" -> NATIVE_LIGHT_PLATINUM_ORIGINAL
     "mariomon_v1_5_1" -> NATIVE_MARIOMON_V1_5_1
     "mariomon_v1_5_2" -> NATIVE_MARIOMON_V1_5_2
     "mariomon_v1_3" -> NATIVE_MARIOMON_V1_3
@@ -8301,6 +8323,7 @@ internal fun kitBaseConfig(key: String): NativeConfig? = when (key) {
     "unbound_fr" -> NATIVE_UNBOUND_FR
     "unbound_it" -> NATIVE_UNBOUND_IT
     "unbound_es" -> NATIVE_UNBOUND_ES
+    "unbound_de" -> NATIVE_UNBOUND_DE
     "unbound_es_za" -> NATIVE_UNBOUND_ES_ZA
     "unbound_za" -> NATIVE_UNBOUND_ZA
     "wild_indigo" -> NATIVE_WILD_INDIGO
@@ -8410,6 +8433,7 @@ internal val KIT_BASE_KEYS: List<String> = listOf(
     "light_and_shadow",
     "light_platinum",
     "light_platinum_b",
+    "light_platinum_original",
     "mariomon_v1_5_1",
     "mariomon_v1_5_2",
     "mariomon_v1_3",
@@ -8476,6 +8500,7 @@ internal val KIT_BASE_KEYS: List<String> = listOf(
     "unbound_fr",
     "unbound_it",
     "unbound_es",
+    "unbound_de",
     "unbound_es_za",
     "unbound_za",
     "wild_indigo",

@@ -29,6 +29,7 @@
 #include "pk_perf.h"
 #include "pk_rewind.h"
 #include "pk_savevf.h"
+#include "pk_text.h"
 #include "pk_wide.h"
 #ifdef PK_NDS_ENABLED
 #include "nds/pk_nds.h"
@@ -232,6 +233,9 @@ void pk_api_deinit(void) {
     pk_coop_reset();                // never a stale "installed" for the next game
     pk_coop_lock_reset();           // coop-lock (plan 5 Task 5)
     g.saveReadOnly = false;
+    pk_text_close(g.text);
+    g.text = NULL;
+    g.textTried = false;
     free(g.video);
     g.video = NULL;
     g.vw = g.vh = 0;
@@ -456,6 +460,33 @@ int pk_api_video_height(void) {
     return (int) g.vh;
 }
 
+// GAME FONT over every text on the picture (pk_text.c). From the running ROM, so TEXT LOOK's font is found as well.
+int pk_api_text_open(void) {
+    if (!g.core || !pk_is_gba(g.core) || g.vw != 240 || g.vh != 160) return 0;
+    if (!g.textTried) {
+        const struct GBA* gba = g.core->board;
+        g.textTried = true;
+        if (gba->memory.rom) g.text = pk_text_open((const uint8_t*) gba->memory.rom, gba->memory.romSize);
+    }
+    return pk_text_fonts(g.text);
+}
+
+void pk_api_text_changed(void) {
+    pk_text_close(g.text);
+    g.text = NULL;
+    g.textTried = false;
+}
+
+int pk_api_text_scan(const uint8_t* letters, const int* skip, pk_text_run* out, int max) {
+    if (!pk_api_text_open()) return 0;
+    pk_text_letters(g.text, letters);
+    return pk_text_scan(g.text, (const uint32_t*) g.video, (int) g.vw, skip, out, max);
+}
+
+void pk_api_text_erase(uint32_t* px, int w, int h, int dx, int dy) {
+    if (g.text) pk_text_erase(g.text, (const uint32_t*) g.video, (int) g.vw, px, w, w, h, dx, dy);
+}
+
 void pk_api_set_audio_rate(double rate) {
 #ifdef PK_NDS_ENABLED
     if (pk_nds_active()) {
@@ -623,9 +654,13 @@ int pk_api_field_step(bool runIndoors, int wildKeep) {
     return state;
 }
 
+static bool pk_clockMoved;
+
 void pk_api_set_clock_offset(int64_t seconds) {
+    // Any thread, a game perhaps still closing on its own: only noted here, and the core takes it before its next frame
+    // (a core that starts takes it by itself: pk_host.c).
     pk_clock_offset_seconds = seconds;
-    if (g.core) pk_apply_clock_offset(g.core);
+    __atomic_store_n(&pk_clockMoved, true, __ATOMIC_RELEASE);
 }
 
 void pk_api_set_tint(int red, int green, int blue) {
@@ -874,6 +909,7 @@ void pk_api_run_frame(void) {
     if (!g.core) {
         return;
     }
+    if (__atomic_exchange_n(&pk_clockMoved, false, __ATOMIC_ACQUIRE)) pk_apply_clock_offset(g.core);
     if (g.rewindEntries > 0) {
         if (g.rewinding) {
             // Back one entry, then that frame runs to draw it. At the oldest one, stand still.
@@ -1046,6 +1082,19 @@ static bool pk_gba_read_ram(struct mCore* core, uint32_t addr, uint8_t* dst, int
     return false;
 }
 
+// BG0HOFS..BG3VOFS are write-only: a bus read gives whatever the CPU fetched last. mGBA keeps what was written.
+static bool pk_gba_read_scroll(struct mCore* core, uint32_t addr, uint8_t* dst, int len) {
+    if (!pk_is_gba(core) || addr < 0x04000010u || len <= 0 || addr + (uint32_t) len > 0x04000020u) {
+        return false;
+    }
+    const struct GBA* gba = core->board;
+    for (int i = 0; i < len; ++i) {
+        uint32_t off = addr - 0x04000000u + (uint32_t) i;
+        dst[i] = (uint8_t) (gba->memory.io[off >> 1] >> ((off & 1) * 8));
+    }
+    return true;
+}
+
 bool pk_api_read(uint32_t addr, uint8_t* dst, int len) {
     if (len <= 0 || !dst) {
         return false;
@@ -1070,6 +1119,8 @@ bool pk_api_read(uint32_t addr, uint8_t* dst, int len) {
             // a Color cart's WRAM bank, read by bank
         } else if (pk_gba_read_ram(g.core, addr, dst, len)) {
             // GBA EWRAM / IWRAM directly
+        } else if (pk_gba_read_scroll(g.core, addr, dst, len)) {
+            // the backgrounds' scroll registers, as the game last wrote them
         } else if (pk_read_rom_file(addr, dst, len)) {
             // the ROM, from the file
         } else {

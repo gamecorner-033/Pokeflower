@@ -45,7 +45,9 @@ enum class GameKind { FIRERED, EMERALD, UNBOUND, GAIA, RADICAL_RED, ODYSSEY, HEA
     /** Pokemon Mystery Dungeon: Explorers of Sky (DS): [readPmdSkyTelemetry], PmdSky*Gen.kt (from the player's cart). */
     PMD_SKY,
     /** Explorers of Time / Darkness (DS, US): Sky's reader at their own addresses ([readPmdTdTelemetry]), PmdTd*Gen.kt. */
-    PMD_TIME, PMD_DARKNESS, CRESTFALL, PETALBURG_DYNASTY, MERCURY,
+    PMD_TIME, PMD_DARKNESS,
+    /** Pokemon Conquest (DS): armies and kingdoms, its own reader ([readConquestTelemetry]); every name from the running game. */
+    CONQUEST, CRESTFALL, PETALBURG_DYNASTY, MERCURY,
     /** Pokémon Journey (expansion 1.17.2's FireRed build): its names read from its ROM ([JOURNEY_ROM_TEXT]). */
     JOURNEY,
     /** Pokémon Homestead (expansion 1.16.3): its names read from its ROM ([HOMESTEAD_ROM_TEXT]). */
@@ -68,6 +70,9 @@ enum class GameKind { FIRERED, EMERALD, UNBOUND, GAIA, RADICAL_RED, ODYSSEY, HEA
 
 /** A Pokemon Mystery Dungeon game: a rescue team and dungeon floors, not a party and battles. */
 val GameKind?.isPmd: Boolean get() = this == GameKind.PMD_RED || this == GameKind.PMD_SKY || isPmdTd
+
+/** Pokemon Conquest: its own tabs (ConquestScreens.kt), no party, map sections or Pokedex of the main games' kind. */
+val GameKind?.isConquest: Boolean get() = this == GameKind.CONQUEST
 
 /** Explorers of Time or Darkness: one engine, one table set, one look. */
 val GameKind?.isPmdTd: Boolean get() = this == GameKind.PMD_TIME || this == GameKind.PMD_DARKNESS
@@ -174,6 +179,7 @@ private inline val rechargedYellow get() = activeGame == GameKind.RECHARGED_YELL
 // them too: every table the generator reads comes out as Yellow's in both (gen_gen1_tables.py red / blue checks it).
 // Mystery Dungeon: the game's own ids for species, moves and items (gen_pmd_tables.py), Gen 3's types.
 private inline val pmd get() = activeGame.isPmd
+private inline val conquest get() = activeGame.isConquest
 private inline val pmdSky get() = activeGame == GameKind.PMD_SKY
 private inline val pmdTd get() = activeGame.isPmdTd
 private inline val yellow get() = activeGame.isGen1
@@ -196,6 +202,10 @@ var gen1Gen2Graphics = false
  * [activeGame] by the Poller. */
 @Volatile
 var gen1Shin = false
+/** PureRed, PureBlue or PureGreen v2.7.8 is running: v2.7.6's game, a few ROM addresses moved, art files of its own.
+ * Set with [activeGame] by the Poller. */
+@Volatile
+var pureRgbV278 = false
 // Yellow Legacy: Yellow's species, types, items and places (gen_gen1_tables.py checks them), its own moves and chart.
 private inline val yellowLegacy get() = activeGame == GameKind.YELLOW_LEGACY
 // Pokémon Crystal (Game Boy Color): Gen 2's own tables (gen_gen2_tables.py), keyed by National Dex number. Crystal
@@ -435,6 +445,9 @@ val runningLightPlatinum: Boolean get() = runningEmeraldHack.let { it === hackTe
 /** The second Light Platinum+ build is running ([NATIVE_LIGHT_PLATINUM_B]): its own places' boxes and cursor grid. */
 val runningLightPlatinumB: Boolean get() = runningEmeraldHack === hackTextLightPlatinumB
 
+/** Light Platinum without the "+" patch ([NATIVE_LIGHT_PLATINUM_ORIGINAL]): its own map picture, boxes and grid. */
+val runningLightPlatinumOriginal: Boolean get() = runningEmeraldHack === hackTextLightPlatinumOriginal
+
 internal val GameKind?.usesMappedExpansion: Boolean
     get() = this == GameKind.CRESTFALL || this == GameKind.PETALBURG_DYNASTY || this == GameKind.EXPANSION || this == GameKind.JOURNEY || this == GameKind.HOMESTEAD ||
         this == GameKind.SUPER_EMERALD || this == GameKind.ROUGEROGUE || this == GameKind.LIGHT_AND_SHADOW || this == GameKind.FIRE_OF_SKY || this == GameKind.WILD_INDIGO ||
@@ -475,6 +488,7 @@ fun emeraldHackFor(cfg: NativeConfig?): HackText? = when {
     cfg === NATIVE_ROYAL_SAPPHIRE -> hackTextRoyalSapphire
     cfg === NATIVE_LIGHT_PLATINUM -> hackTextLightPlatinum
     cfg === NATIVE_LIGHT_PLATINUM_B -> hackTextLightPlatinumB
+    cfg === NATIVE_LIGHT_PLATINUM_ORIGINAL -> hackTextLightPlatinumOriginal
     cfg === NATIVE_RECHARGED_EMERALD_V2_2_5 || cfg === NATIVE_RECHARGED_EMERALD_V2_2_8 -> hackTextRechargedEmerald
     cfg === NATIVE_RECHARGED_EMERALD_REBALANCED_V2_2_8 -> hackTextRechargedEmeraldRebalanced
     cfg === NATIVE_EPSILON_EMERALD || cfg === NATIVE_EPSILON_EMERALD_V1_0_3 -> hackTextEpsilonEmerald
@@ -595,6 +609,7 @@ var teamRocketV3 = false
 
 
 private val activeSpeciesNamesBase: Map<Int, String> get() = localText?.species ?: when {
+    conquest -> Conquest.speciesNames
     pmd -> if (pmdSky) speciesNamesPmdSky else if (pmdTd) speciesNamesPmdTd else speciesNamesPmdRed
     mercury -> runningFireRedHack?.species.orEmpty()
     black -> NdsArt.names?.speciesMerged ?: speciesNamesBlack
@@ -652,6 +667,7 @@ private val activeSpeciesNamesBase: Map<Int, String> get() = localText?.species 
 internal var soulGoldGermanMoves: Map<Int, MoveInfo>? = null
 
 private val activeMoveDataBase: Map<Int, MoveInfo> get() = localText?.moveData ?: when {
+    conquest -> Conquest.moves
     pmd -> if (pmdSky) moveDataPmdSky else if (pmdTd) moveDataPmdTd else moveDataPmdRed
     mercury -> runningFireRedHack?.moves.orEmpty()
     redux -> b2Hack?.moveData ?: NdsArt.names?.movesMerged ?: moveDataBlack
@@ -714,6 +730,7 @@ private val activeMoveDataBase: Map<Int, MoveInfo> get() = localText?.moveData ?
     else -> frHack?.movesMerged ?: moveData
 }
 private val activeItemNamesBase: Map<Int, String> get() = localText?.items ?: when {
+    conquest -> Conquest.itemNames
     pmd -> if (pmdSky) itemNamesPmdSky else if (pmdTd) itemNamesPmdTd else itemNamesPmdRed
     mercury -> runningFireRedHack?.items.orEmpty()
     black2 -> NdsArt.names?.itemsMerged(false) ?: (itemNamesBlack + itemNamesBlack2Added)
@@ -772,6 +789,7 @@ private val activeItemNamesBase: Map<Int, String> get() = localText?.items ?: wh
     else -> frHack?.itemsMerged ?: itemNames
 }
 private val activeSpeciesTypeDataBase: Map<Int, SpeciesTypes> get() = when {
+    conquest -> Conquest.speciesTypes
     pmd -> if (pmdSky) speciesTypeDataPmdSky else if (pmdTd) speciesTypeDataPmdTd else speciesTypeDataPmdRed
     mercury -> runningFireRedHack?.types.orEmpty()
     redux -> b2Hack?.speciesTypes ?: speciesTypesBlack
@@ -944,6 +962,7 @@ val activeTypeNames: Map<Int, String> get() = when {
     else -> frHack?.typeNamesMerged ?: typeNames
 }
 private val activeMapSecDataBase: Map<Int, MapSecInfo> get() = localText?.mapSecData ?: when {
+    conquest -> emptyMap()   // its kingdoms: ConquestState
     pmd -> emptyMap()   // no region map: the place is the dungeon floor (Telemetry.mapSecName)
     mercury -> emptyMap()
     gen4 -> emptyMap()   // no region map yet: the place comes from the map header (Telemetry.mapSecName)
@@ -961,6 +980,7 @@ private val activeMapSecDataBase: Map<Int, MapSecInfo> get() = localText?.mapSec
     // Light Platinum+'s own boxes on its own map (its regions at Ruby's section ids).
     emerald && runningLightPlatinumB -> mapSecDataLightPlatinumB
     emerald && runningLightPlatinum -> mapSecDataLightPlatinum
+    emerald && runningLightPlatinumOriginal -> mapSecDataLightPlatinumOriginal
     emerald -> runningEmeraldHack?.emeraldMapSecsMerged ?: mapSecDataEmerald
     seaglass || tmt2 -> mapSecDataEmerald
     // Own regions' names, text-only (no region-map image yet).
@@ -1119,6 +1139,7 @@ val activeRegionMapImages: Array<String> get() = when {
     emerald && runningRechargedEmerald -> regionMapImagesRechargedEmerald
     // Light Platinum+'s Zhery and Lauren (RomArt's LPT_REGION_*), on its own boxes and grid.
     emerald && runningLightPlatinum -> regionMapImagesLightPlatinum
+    emerald && runningLightPlatinumOriginal -> regionMapImagesLightPlatinumOriginal   // the game's own, before the "+" (LPO_REGION_*)
     // RiverTeal's own region (RomArt's RT_REGION_*), on its own boxes and grid (MapSecDataRiverTealGen.kt).
     emerald && riverTeal -> regionMapImagesRiverTeal
     emerald || tmt2 || eliteRedux -> regionMapImagesEmerald
@@ -1162,6 +1183,7 @@ val activeRegionMapImages: Array<String> get() = when {
  * (UnboundIconSource), like its region map (RomRegionMap).
  */
 val activeMonSpriteDir: String get() = when {
+    conquest -> ConquestArt.ICONS
     unbound -> "pokemon-unbound"
     redBlue && gen1Gen2Graphics -> Gen1Art.RED_GEN2_GRAPHICS_ICONS
     redBlue && gen1Shin -> Gen1Art.SHIN_RED_ICONS
@@ -1195,6 +1217,7 @@ val activeMonSpriteDir: String get() = when {
     else -> "pokemon"
 }
 val activeItemSpriteDir: String? get() = when {
+    conquest -> null   // the game's items have no pictures of their own
     pmd -> null   // not read from its cart yet
     unbound -> "items-unbound"
     yellow -> null   // Gen 1 has no item icons
@@ -1309,6 +1332,7 @@ fun GameKind.displayName(): String = when (this) {
     GameKind.PMD_SKY -> "Mystery Dungeon: Explorers of Sky"
     GameKind.PMD_TIME -> "Mystery Dungeon: Explorers of Time"
     GameKind.PMD_DARKNESS -> "Mystery Dungeon: Explorers of Darkness"
+    GameKind.CONQUEST -> "Pokémon Conquest"
 }
 
 

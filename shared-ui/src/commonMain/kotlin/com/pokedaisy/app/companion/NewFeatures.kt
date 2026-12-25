@@ -95,6 +95,21 @@ object NewFeatures {
     /** SETTINGS > BATTLE BUTTONS (companion.ui.BattleButtons). */
     const val BATTLE_BUTTONS = "battle_buttons"
 
+    /** SETTINGS > GAME FONT: people's words in another font over the game's box. */
+    const val DIALOGUE_FONT = "dialogue_font"
+    /** SETTINGS > TEXT COLORS: that font in high contrast or the player's colours. */
+    const val TEXT_COLORS = "text_colors"
+    const val ACCESSIBILITY = "accessibility"
+    /** SETTINGS > HIGH CONTRAST: the app itself black on white. */
+    const val HIGH_CONTRAST = "high_contrast"
+    /** SETTINGS > TEXT SHADOWS. */
+    const val TEXT_SHADOWS = "text_shadows"
+    /** SETTINGS > REDUCE MOTION. */
+    const val REDUCE_MOTION = "reduce_motion"
+
+    /** SETTINGS > READ ALOUD, its VOICE page, hotkeys and QUICK MENU tiles. */
+    const val READ_ALOUD = "read_aloud"
+
     /** SETTINGS > HIDE BATTLE MENU: two screens, the game's own battle menus off its screen (pk_wide.c's menuHideBegin). */
     const val HIDE_BATTLE_MENU = "hide_battle_menu"
 
@@ -318,6 +333,13 @@ object NewFeatures {
     /** Settings > FOLDERS > SAVE BACKUPS: turn the start's save backups off, keep more or fewer, one folder for all. */
     const val SAVE_BACKUPS = "save_backups"
     const val BACKUPS_WHILE_PLAYING = "backups_while_playing"
+
+    /** A game's menu > RESTORE BACKUP: backups named by the player, kept until they delete them (NamedBackups). */
+    const val NAMED_BACKUPS = "named_backups"
+    /** The DEX's AREA > ALL MY GAMES. */
+    const val DEX_ALL_GAMES = "dex_all_games"
+    /** SETTINGS > WEB COMPANION: the companion in a browser on the same network. */
+    const val WEB_COMPANION = "web_companion"
     const val AUTO_STATE = "auto_state"
     const val OTHER_VERSION = "other_version"
     const val BUILT_IN_CHEATS = "built_in_cheats"
@@ -350,6 +372,8 @@ object NewFeatures {
     const val SAVE_MISSING = "save_missing"
     /** TRADE SAVES' TRADE AND BACK, and MISSING's trade evolutions. */
     const val TRADE_BACK = "trade_back"
+    /** TOOLS > VAULT: Pokémon kept outside every game (save.VaultBook). */
+    const val VAULT = "vault"
     /** TOOLS > COLLECTION: every save's Pokémon in one list (save.SaveCollection). */
     const val SAVE_COLLECTION = "save_collection"
     /** TOOLS > POKé TRANSFER: six Pokémon from HeartGold / SoulSilver / Platinum into Black / White and their sequels (save.PokeTransfer). */
@@ -360,8 +384,26 @@ object NewFeatures {
     const val SAVE_EDITOR_DP = "save_editor_dp"
     /** The SAVE EDITOR on the Game Boy games' saves, Red to Crystal (save.GbSaves): every page, MISSING, COLLECTION, and their trades with each other, the Time Capsule's too. */
     const val SAVE_EDITOR_GB = "save_editor_gb"
+    /** The save tools on the 3DS games' saves (save.Gen6SaveEditor): X, Y, Omega Ruby and Alpha Sapphire edited and traded, Sun to Ultra Moon looked at. */
+    const val SAVE_EDITOR_3DS = "save_editor_3ds"
+    /** The SAVE EDITOR's WONDER CARDS on a DS save (save.GiftAlbum): a card file of the player's own added to it. */
+    const val GIFT_CARDS = "gift_cards"
+    /** MORE on a Pokémon's page in the SAVE EDITOR (save.SetText, save.MonCheck): copied out as Showdown text, a set pasted in, and CHECK. */
+    const val SET_TEXT = "set_text"
+    /** The SAVE EDITOR's JOURNEY page (save.SaveJourney). */
+    const val SAVE_JOURNEY = "save_journey"
+    /** JOURNEY's MEMORY LINK in a Black 2 / White 2 save (save.SaveMemoryLink). */
+    const val MEMORY_LINK = "memory_link"
+    /** TOOLS > LOOK AT A SAVE: a Brilliant Diamond / Shining Pearl save, only shown (save.Gen8SaveViewer). */
+    const val SAVE_VIEW = "save_view"
     /** The QUICK MENU's TURBO A tile: holding A mashes it until it's tapped again (GbaInput.turboLatch). */
     const val QUICK_TURBO = "quick_turbo"
+    /** FOLDERS > LOOK FOR NEW GAMES: the scan each time the library opens, off if you like (Prefs.findNewGames). */
+    const val FIND_NEW_GAMES = "find_new_games"
+    /** HUD > FADE WHILE WALKING (companion.ui.HudFade). */
+    const val HUD_FADE = "hud_fade"
+    /** The QUICK MENU's HUD tile: the HUD shown or hidden. */
+    const val QUICK_HUD = "quick_hud"
     /** The QUICK MENU's SOFT RESET tile (the SOFT RESET hotkey's, asked first): a touch or Steam Deck player's way. */
     const val QUICK_SOFT_RESET = "quick_soft_reset"
     /** The Game Boy games' POKéMON CENTER (HEAL THE PARTY, FORGET A MOVE: companion.data.GbCenter) on the summary and the
@@ -375,6 +417,12 @@ object NewFeatures {
     /** SETTINGS > DS LAYOUT: a DS game's two screens on one (companion.DsLayout), its touch screen floating in over the
      * game when wanted; the TOUCH SCREEN hotkey and the HUD's TOUCH button open it by hand. */
     const val DS_LAYOUT = "ds_layout"
+
+    /** CHEATS in a 3DS game: Action Replay / Gateway codes on Azahar's engine (cheats.N3dsCheats). */
+    const val N3DS_CHEATS = "n3ds_cheats"
+
+    /** DS > TOUCH SCREEN BORDER: the frame round a floating touch screen, off if you like (Prefs.dsBorder). */
+    const val DS_BORDER = "ds_border"
 
     /** SETTINGS > BATTLE FOCUS (Prefs.battleFocus). */
     const val BATTLE_FOCUS = "battle_focus"
@@ -475,6 +523,8 @@ object NewFeatures {
     const val THEME_COLORS = "theme_colors"
     /** HUD > LAYOUT's MY LAYOUT: the HUD's parts placed by hand (EDIT LAYOUT), several layouts kept. */
     const val HUD_EDITOR = "hud_editor"
+    /** HUD > EDIT LAYOUT: a part can go off the game's picture, into the black bars. */
+    const val HUD_BARS = "hud_bars"
     /** TOUCH CONTROLS > LAYOUT: several custom layouts kept. */
     const val TOUCH_LAYOUTS = "touch_layouts"
     /** The library's new views: CARTRIDGES, CAROUSEL, SPOTLIGHT. */
@@ -528,6 +578,12 @@ object NewFeatures {
     const val SPEED_ON_SCREEN = "speed_on_screen"
     /** HOTKEYS > EXPAND: flips ASPECT between EXPAND and ORIGINAL in a game. */
     const val EXPAND_HOTKEY = "expand_hotkey"
+    /** HOTKEYS > THROW BALL: LAST BALL's throw on a key (and its button in BATTLE BUTTONS). */
+    const val THROW_BALL = "throw_ball"
+    /** The TYPES tab: the game's type chart, for one type or two. */
+    const val TYPES_TAB = "types_tab"
+    /** GAMEPLAY > SKIP NICKNAMES: the game doesn't ask for a nickname (companion.data.SkipNicknames). */
+    const val SKIP_NICKNAMES = "skip_nicknames"
 
     /** The iPad game loop now supports fast-forward and per-game speed. */
     const val IPAD_PLAYBACK = "ipad_playback"
@@ -606,19 +662,20 @@ object NewFeatures {
         IPAD_PLAYBACK,
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
-        FOLLOWER, COMPANION_HOTKEY, NUZLOCKE, GBA_BUTTONS, DS_RESOLUTION, N3DS_RESOLUTION, TIPS, ROMS_FOLDERS, SAVE_BACKUPS, BACKUPS_WHILE_PLAYING, AUTO_STATE, OTHER_VERSION, BUILT_IN_CHEATS, DISCORD, BOXES_TAB, BOX_TO_BOX,
+        FOLLOWER, COMPANION_HOTKEY, NUZLOCKE, GBA_BUTTONS, DS_RESOLUTION, N3DS_RESOLUTION, TIPS, ROMS_FOLDERS, SAVE_BACKUPS, BACKUPS_WHILE_PLAYING, NAMED_BACKUPS, DEX_ALL_GAMES, WEB_COMPANION, AUTO_STATE, OTHER_VERSION, BUILT_IN_CHEATS, DISCORD, BOXES_TAB, BOX_TO_BOX,
         GAME_VOLUME, ROM_PATCH, TRADE_EVOLUTIONS, LEVEL_UP_ALL, DS_LAYOUT, DS_CPU_BOOST, DS_SMOOTH, BATTLE_ZOOM, N3DS_EXPAND, LINK_PLAY, BATTLE_FOCUS, THEMES, SAVE_TRADE, SAVE_EDITOR_PLUS, RESET_CONTROLS, FOLD_LAYOUT, TABLETOP_CONTROLS, TOUCH_STYLES, TOUCH_SKINS,
         AUDIO_EFFECTS, BATTLE_INFO, BATTLE_VIEW, GAME_NAMES, GAME_PATHS, SUPPORTED_ONLY, GAME_KITS, KIT_DOWNLOADS, LOOK_AROUND, INSTANT_TEXT, BATTLE_STYLE,
         QUICK_FLASH, ZOOM_SETTING, TOUCH_VIBRATION, TOUCH_MORE_BUTTONS, FREE_FLIGHT, SCENIC_FLY, FLIGHT_AREA, FLY_ON, RIDE_ON,
         DPAD_KEYS, RA_ICONS, DS_TOUCH_FILL, DS_TOUCH_PLACE, GAME_ROTATION, HUD_HEAL, GUIDE_HINTS, N3DS_CORE_RF, DS_CORE, DS_CORE_BANANADS, RA_POPUPS, HIDE_BATTLE_MENU, HM_FREE, POKEMON_CENTER, DS_CENTER, DS_TMS, DS_RELEARN, DS_NICKNAME, EXP_SHARE, LEVEL_CAP, REPEL_REFILL, SHINY_ALERT, LAST_BALL, ITEM_POPUPS, HUD_MOVE_ADVICE, BOSS_RETRY, UNDO_TURN, LOW_HP_BEEP, FIELD_POISON, ALWAYS_CATCH, EASY_FISHING, MIRAGE_ISLAND, RUNNING_SHOES, SETTINGS_LOOK,
-        QUICK_TOUCH, APP_FONT, PIXEL_SMALL, FONT_SIZE, APP_VIEW, PAL_PARK, SAVE_MISSING, TRADE_BACK, SAVE_COLLECTION, POKE_TRANSFER, SAVE_EDITOR_GEN5, SAVE_EDITOR_DP, SAVE_EDITOR_GB, QUICK_TURBO, CRYSTAL_CARD, GOLD_SILVER_CARD, GEN1_CARD,
+        QUICK_TOUCH, APP_FONT, PIXEL_SMALL, FONT_SIZE, APP_VIEW, PAL_PARK, SAVE_MISSING, TRADE_BACK, SAVE_COLLECTION, POKE_TRANSFER, SAVE_EDITOR_GEN5, SAVE_EDITOR_DP, SAVE_EDITOR_GB, SAVE_EDITOR_3DS, GIFT_CARDS, SET_TEXT, SAVE_JOURNEY, MEMORY_LINK, SAVE_VIEW, QUICK_TURBO, CRYSTAL_CARD, GOLD_SILVER_CARD, GEN1_CARD,
         GAME_LOOK, POKEMON_PICTURES, BETA_UPDATES, FOLLOWER_CRYSTAL, MORE_FONT_SIZES, MY_LOOK,
         THEME_EDITOR, CUSTOMIZE, MOVING_BACKGROUNDS, SIDE_BARS, TAB_ICONS, HUD_EDITOR, TOUCH_LAYOUTS, LIBRARY_VIEWS,
         TAB_BAR_PLACE, THEME_COLORS, SETTINGS_FILE, STATES_FOLDER, GAME_SETTINGS, SHINY_HUNT, SPOILER_FREE,
         WILD_PIN, WILD_PIN_KEEP, QUICK_HATCH, QUICK_HATCH_GEN2, GIVE_GEN2, FOLLOWER_GOLD_SILVER, FOLLOWER_RED_BLUE, HOME_TAB, HOME_ACTIONS, REORDER_TABS, TAB_ICONS_NAMED, MISSIONS_TAB,
         CLOUD_SYNC, CLOUD_COVERS, CLOUD_LIVE_VIEW, BUG_REPORTS, DETAILED_LOG, RA_PROXY, PC_ITEMS, MAP_OPENS_ON, MAP_ITEMS, QUICK_SOFT_RESET, HUNT_STEP, PC_GAMES,
         SHINY_ODDS_GIFTS, MORE_SHINY_ODDS, EXPAND_MENUS, AUTO_ZOOM_SCREENS, EXPORT_SAVE, BATTLE_NUMBERS, BATTLE_COACH, HINTS_ON_GAME, HUD_WINGS, RANDOMIZER,
-        N3DS_FOLDER, N3DS_ITEMS, N3DS_CENTER, N3DS_HATCH, N3DS_WILD, GAME_CLOCK, SUMMARY_DEX, EXPAND_HOTKEY, SPEED_ON_SCREEN, CAMERA_NOTCH, TOUCH_STICK,
+        N3DS_FOLDER, N3DS_ITEMS, N3DS_CENTER, N3DS_HATCH, N3DS_WILD, GAME_CLOCK, SUMMARY_DEX, EXPAND_HOTKEY, THROW_BALL, TYPES_TAB, SKIP_NICKNAMES, HUD_BARS, SPEED_ON_SCREEN, CAMERA_NOTCH, TOUCH_STICK, ACCESSIBILITY, HIGH_CONTRAST, REDUCE_MOTION, TEXT_COLORS, TEXT_SHADOWS, DIALOGUE_FONT, READ_ALOUD,
+        VAULT, DS_BORDER, N3DS_CHEATS, QUICK_HUD, FIND_NEW_GAMES, HUD_FADE,
     )
 
     private const val DAYS = 7

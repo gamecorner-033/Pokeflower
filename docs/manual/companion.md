@@ -3,7 +3,7 @@ title: The companion at a glance
 summary: What the bottom screen shows, how the tab bar works, and what the companion's SETTINGS tab holds.
 section: companion
 order: 1
-keywords: [bottom screen, second screen, home, missions, mission log, home tab, dashboard, overview, start page, shortcuts, widgets, tabs, tab bar, overview, back button, click, sound, language, translation, close, restart, reset, gear, more, apps, hidden tabs, extra tabs, grid, player look, hero, heroine, protagonist, character, outfit, costume, skin, sprite, play as, sprites, fly on, balloon, hot air balloon, helicopter, zeppelin, airship, blimp, vehicle, ride, tips, hints, feature tips, popup, tab icons, icons instead of names, icon tabs, tab bar position, tabs on top, tabs on the side, side tabs, compact tabs, smaller tabs]
+keywords: [bottom screen, second screen, web companion, browser, companion on a phone, tablet, wifi,  home, missions, mission log, home tab, dashboard, overview, start page, shortcuts, widgets, tabs, tab bar, overview, back button, click, sound, language, translation, close, restart, reset, gear, more, apps, hidden tabs, extra tabs, grid, player look, hero, heroine, protagonist, character, outfit, costume, skin, sprite, play as, sprites, fly on, balloon, hot air balloon, helicopter, zeppelin, airship, blimp, vehicle, ride, tips, hints, feature tips, popup, tab icons, icons instead of names, icon tabs, tab bar position, tabs on top, tabs on the side, side tabs, compact tabs, smaller tabs]
 ---
 
 The companion is everything on the bottom screen while a game runs. It reads your game as you play, so your party, bag, location and battles are always up to date without opening a single menu on the top screen. Its party and bag screens are drawn in the game's own style: FireRed's party screen in FireRed, Emerald's in Emerald, and each supported hack's own look where it has one. Everything else takes its look from the Gen 3 summary pages, in PokeDaisy's blue: a blue title strip on a pale blue window, blue section bands, keys for tabs and buttons (the open tab sits pressed in), and facts set out in ruled boxes. A `THEME` other than `POKEDAISY` moves them to its own colour. In Unbound the same menus wear Unbound's own purple and gold. The game's party backdrop sits behind the game's own screens (`PARTY`, `BAG`, `BOXES`, the battle, `MAP` and `CARD`); the companion's own pages, like `HOME`, `SETTINGS`, `DEX` and `GUIDE`, sit on your theme's backdrop, as on the top screen. Game Boy games keep their own look on every tab, and so do 3DS games with `GAME COLORS` in `MODERN`. In `RETRO` a 3DS game's menus take its colour, and with `MY THEME` they take your theme's, party and backdrop included.
@@ -22,7 +22,7 @@ Along the bottom of the companion is a row of tabs, with `MORE` (a grid of nine 
 | `MAP` | The region map with you on it. See [Map](map.md). |
 | `BAG` | Every pocket of your bag. See [Bag](bag.md). |
 
-A few more are off the bar to begin with and wait under `MORE`: `GUIDE` ([hints, the next boss and what's around you](guide.md)), `BOXES` (your [PC boxes](boxes.md), in the games its page lists), `CARD` (your [trainer card](trainer-card.md)), `STATES` (save states) and `CHEEVOS` ([RetroAchievements](achievements.md)). So does `NUZLOCKE`, where you can turn on [Nuzlocke](nuzlocke.md) tracking for a game, and `HUNT`, which counts a [shiny hunt](shiny-hunt.md). In Unbound, Lazarus, Super Mariomon, Odyssey and Rhythm there's also `MISSIONS` (`QUESTS` in Odyssey and Rhythm), the game's own [mission log](missions.md).
+A few more are off the bar to begin with and wait under `MORE`: `GUIDE` ([hints, the next boss and what's around you](guide.md)), `BOXES` (your [PC boxes](boxes.md), in the games its page lists), `CARD` (your [trainer card](trainer-card.md)), `STATES` (save states) and `CHEEVOS` ([RetroAchievements](achievements.md)). So does `NUZLOCKE`, where you can turn on [Nuzlocke](nuzlocke.md) tracking for a game, and `HUNT`, which counts a [shiny hunt](shiny-hunt.md). `TYPES` is a [type chart](types.md) for one type or two. In Unbound, Lazarus, Super Mariomon, Odyssey and Rhythm there's also `MISSIONS` (`QUESTS` in Odyssey and Rhythm), the game's own [mission log](missions.md).
 
 Some tabs only appear when the game has what they need. `DEX` needs the game's Pokédex data and `GUIDE` needs a guide for that game, so a game without them has fewer tabs. The bag tab also takes the game's own word for it: `PACK` in Gold, Silver, Crystal, Crystal Clear and Prism, `CUBE` in Unbound, `INVENTORY` in R.O.W.E., `POCKETS` in Super Mariomon, `BAG` everywhere else.
 
@@ -50,7 +50,7 @@ When you open a tab from HOME, BACK takes you back to HOME.
 
 ![The HOME tab: the status bar along the top, the party in six rows on the left, the map and the trainer card on the right, shortcuts and EDIT along the bottom](shots/companion-home.png "HOME")
 
-To choose what HOME shows, tap `EDIT` on it, or open SETTINGS and tap `HOME TAB` in the COMPANION group. Under CARDS, tap a card to show or hide it; HOME gives each card its own place. Under SHORTCUTS, tap one of the eight places to pick what it does: any of the quick menu's actions your game has, a tab, or `EMPTY`. Drag a shortcut by its bars to another place, or pick `MOVE UP` or `MOVE DOWN` in its list. `RESET TO DEFAULTS` puts everything back, after asking first. Like the tab bar, your choice is shared by every game.
+To choose what HOME shows, tap `EDIT` on it, or open SETTINGS and tap `HOME TAB` in the COMPANION group. Under CARDS, tap a card to show or hide it; HOME gives each card its own place. Under SHORTCUTS, tap one of the eight places to pick what it does: any of the quick menu's actions your game has (`HUD` among them, to hide or show the HUD from here), a tab, or `EMPTY`. Drag a shortcut by its bars to another place, or pick `MOVE UP` or `MOVE DOWN` in its list. `RESET TO DEFAULTS` puts everything back, after asking first. Like the tab bar, your choice is shared by every game.
 
 ![The HOME TAB page in the companion's SETTINGS](shots/companion-settings-home.png "SETTINGS > HOME TAB")
 
@@ -106,11 +106,11 @@ The options come in groups, the ones you change while playing first. With `GROUP
 - **MAKEOVER**: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK`, `FOLLOWER`, `FLY ON`, `RIDE ON` and `DAY AND NIGHT`, fresh looks for your game. It sits at the top, and only shows in a game it works in. See [MAKEOVER](#makeover) below.
 - **FF / SPEED**: `FF`, `FF SPEED`, `GAME SPEED`, `REWIND` and `SPEED OPTIONS` (a page with `SCENE SPEEDS`, `FF MODE` and `FF MUSIC`). See [Fast-forward](fast-forward.md).
 - **SOUND**: `GAME VOLUME`, `MUTE GAME` and `AUDIO EFFECTS`. See [Fast-forward](fast-forward.md#game-volume-and-mute-sound).
-- **GAMEPLAY**: `QUALITY OF LIFE`, `FLY STYLE`, `FLIGHT AREA`, `NUZLOCKE` and `CHEATS`. `QUALITY OF LIFE` opens a page of the helpers that save you time, its row saying how many you've changed from the game's own way: `WILD ENCOUNTERS`, `INSTANT TEXT`, `AUTO-RUN`, `RUN INDOORS`, `AUTO REFILL`, `REUSABLE TMS`, `NO HMS NEEDED`, `EXP SHARE`, `LEVEL CAP`, `LEVEL UP ALL`, `TRADE EVOS`, `QUICK HATCH`, `WILD PIN`, `SHINY ODDS`, `SHINY ALERT`, `UNCAUGHT ALERT`, `ALWAYS CATCH`, `EASY FISHING`, `BOSS RETRY`, `UNDO TURN`, `LOW HP BEEP`, `FIELD POISON`, `GAME CLOCK` and `SEASON`. See [Controls](controls.md), [Party](party.md#trade-evolutions), [Bag](bag.md), [Guide](guide.md#pin-your-next-wild-encounter), [Nuzlocke](nuzlocke.md) and [Cheats](cheats.md).
+- **GAMEPLAY**: `QUALITY OF LIFE`, `FLY STYLE`, `FLIGHT AREA`, `NUZLOCKE` and `CHEATS`. `QUALITY OF LIFE` opens a page of the helpers that save you time, its row saying how many you've changed from the game's own way: `WILD ENCOUNTERS`, `INSTANT TEXT`, `AUTO-RUN`, `RUN INDOORS`, `AUTO REFILL`, `REUSABLE TMS`, `NO HMS NEEDED`, `EXP SHARE`, `LEVEL CAP`, `LEVEL UP ALL`, `TRADE EVOS`, `QUICK HATCH`, `WILD PIN`, `SHINY ODDS`, `SHINY ALERT`, `UNCAUGHT ALERT`, `ALWAYS CATCH`, `EASY FISHING`, `MIRAGE ISLAND`, `SKIP NICKNAMES`, `BOSS RETRY`, `UNDO TURN`, `LOW HP BEEP`, `FIELD POISON`, `GAME CLOCK` and `SEASON`. See [Controls](controls.md), [Party](party.md#trade-evolutions), [Bag](bag.md), [Guide](guide.md#pin-your-next-wild-encounter), [Nuzlocke](nuzlocke.md) and [Cheats](cheats.md).
 - **GAME SCREEN**: `ASPECT`, `ZOOM`, `AUTO ZOOM` (a page; `AUTO ZOOM IN` in a DS game), `EXPAND MENUS`, `LOOK AROUND`, `DISPLAY OPTIONS` (a page with `STATUS BAR`, `SHADERS`, `OVERLAY`, `CAMERA NOTCH` and `LIGHT COMPANION`), `FPS / CPU` and `SPEED ON SCREEN`. See [Screen and display](screen.md).
 - **ON THE GAME**: `HUD` and, depending on your device, `BATTLE BUTTONS` or `HIDE BATTLE MENU`. See [HUD](hud.md) and [Battle](battle.md).
-- **SCREENS**: depending on your device, `COMPANION VIEW`, `COMPANION BUTTON`, `SWAP SCREENS`, `SINGLE SCREEN`, `ROTATION`, `FOLD LAYOUT` and `TABLETOP CONTROLS`. See [Devices](devices.md).
-- **DS**: while a DS game runs, `DS LAYOUT` or `DS TOUCH SCREEN`, `DS RESOLUTION`, `DS CPU BOOST`, `DS 60 FPS`, `BATTLE ZOOM` and `DS CORE`. While a 3DS game runs, `3DS RESOLUTION`, `3DS CORE` and `BATTLE ZOOM`. See [Devices](devices.md) and [Screen and display](screen.md).
+- **SCREENS**: depending on your device, `COMPANION VIEW`, `COMPANION BUTTON`, [`WEB COMPANION`](#the-companion-in-a-browser), `SWAP SCREENS`, `SINGLE SCREEN`, `ROTATION`, `FOLD LAYOUT` and `TABLETOP CONTROLS`. See [Devices](devices.md).
+- **DS**: while a DS game runs, `DS LAYOUT` and `TOUCH SCREEN BORDER`, or `DS TOUCH SCREEN`, `DS RESOLUTION`, `DS CPU BOOST`, `DS 60 FPS`, `BATTLE ZOOM` and `DS CORE`. While a 3DS game runs, `3DS RESOLUTION`, `3DS CORE` and `BATTLE ZOOM`. See [Devices](devices.md) and [Screen and display](screen.md).
 - **LOOK**: `VIEW`, `THEME`, `IN GAME`, `DARK MODE`, `FONT TYPE`, `FONT SIZE` and, once you've added a picture under the top screen's `MY LOOK`, `COMPANION BACKGROUND`. See [Screen and display](screen.md).
 - **COMPANION**: `BATTLE` (a page with `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `BATTLE STYLE`, `ONE-TAP MOVES`, `BATTLE COACH`, `HINTS ON GAME`, `LAST BALL`, `FOE IVS` and `BATTLE FOCUS`; see [Battle](battle.md)), `SPOILERS` (see [Playing without spoilers](spoilers.md)), `GUIDE HINTS` (see [Guide](guide.md#hints-first-answers-second)), `TAB BAR`, `CLICK SOUND`, `POKéMON PICTURES` (Crystal), `ITEM POPUPS` and `TWEAKS`.
 - **ACHIEVEMENTS**: `CHALLENGE ICONS`, `ACHIEVEMENT POPUPS` and `PROGRESS POPUPS`. See [Achievements](achievements.md).
@@ -235,7 +235,7 @@ One card doesn't wait the half hour: the first time you play a DS or 3DS game on
 - **`NO THANKS`** means that card never comes back.
 - Leave it, and it goes by itself when its bar runs out. It may come back once, much later.
 
-A card only shows while you're walking around the field, never in a battle, a menu or a conversation. There are always at least 5 minutes of play between two cards, and a feature you already use never gets one. Turn them off with `TIPS` in the `APP` group, on either screen.
+A card only shows while you're walking around the field, never in a battle, a menu or a conversation. There are always at least 5 minutes of play between two cards, and a feature you already use never gets one. Turn them off with `TIPS` in the `APP` group (under `APP OPTIONS`), on either screen.
 
 ### LANGUAGE
 
@@ -248,6 +248,20 @@ This only changes PokeDaisy's words (buttons, labels, hints). Pokémon, move and
 Chinese is the one exception: in Chinese the companion also shows Pokémon, move, item, ability, type and place names in Chinese, and the Pokédex's categories, the way the official Chinese games write them. That covers the Pokémon, moves and places of the first three generations of games; anything newer, or a ROM hack's own, keeps the game's name. Item descriptions and the Pokédex's text stay as your game has them. A Pokémon you never gave a nickname shows its Chinese name too.
 
 Some European DS games carry several languages and show the one the console is set to. PokeDaisy sets the DS to the language `LANGUAGE` shows (English for Portuguese and Korean), so such a game comes up in it when it starts. A game resumed from where you left it keeps the language it started in: use `RESTART GAME` once to switch.
+
+## The companion in a browser
+
+Turn on `WEB COMPANION` to open the companion on a phone, a tablet or a computer, in its browser. Both devices have to be on the same Wi-Fi (or cable) network. It's in the `SCREENS` group of the companion's `SETTINGS`, only while a game runs.
+
+1. Turn on `WEB COMPANION`. A row, `COPY ITS ADDRESS`, appears under it with the address, like `192.168.1.20:8422/k7mq3xpd/`.
+2. Type the whole address into the other device's browser. The letters at the end are a code, and the page doesn't open without it.
+3. Tap the companion there as you would on your handheld.
+
+The page has a companion of its own, so it can show the map while your handheld shows your party. The game's buttons are around it: hold one to hold it in the game. `FF` turns fast-forward on and off, `MENU` opens the [quick menu](controls.md#the-quick-menu) on the handheld, and `ZOOM` steps the zoom when `ASPECT` is on `EXPAND`. `FF` goes off by itself soon after you close the page.
+
+It's off each time you start a game, and the code is new each time you turn it on. Anyone on your network with the whole address can use the page, and what they tap counts as your own tap, so give it only to people you'd hand the companion to. Turn the row off when you're done. When you leave the game or the screen turns off, the page waits until you're back.
+
+If the page doesn't open, check that both devices are on the same network, and that it isn't a guest network: those often keep devices apart. Playing on a computer? See [Use the companion in a browser](linux.md#use-the-companion-in-a-browser).
 
 ## Closing and restarting
 

@@ -1,6 +1,7 @@
 // The companion's frame: the tab bar, the open tab, overlays, and the stylus.
 // Each tab draws itself in its own file (pd_ui_party.c, _battle, _bag,
 // _settings); pd_ui_internal.h has what they share.
+#include "pd_modern.h"
 #include "pd_font.h"
 #include "pd_tr.h"
 #include <stdio.h>
@@ -450,6 +451,7 @@ static void focus_ring(struct pd_ui* ui, struct pd_canvas* c) {
 }
 
 const struct pd_game* ui_game;
+bool (*pd_ui_backdrop_hook)(struct pd_canvas* b);
 
 // Built while the game loads, not by the paint after the first battle: the party slots' art, the type tags and the
 // party backdrop's picture at this canvas's size.
@@ -510,6 +512,7 @@ void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
             if (gen5) ui_gen5_backdrop(ui, b, s);
             else pd_battle_backdrop(b);
         }
+        else if (pd_ui_backdrop_hook && pd_ui_backdrop_hook(b)) {} // MY LOOK's picture, whatever the game
         else if (!pd_party_backdrop(b, g)) pd_backdrop(b);
         if (b != c) {
             pd_canvas_copy(c, 0, 0, b, ui->backdropX, ui->backdropY, c->w, c->h);
@@ -703,6 +706,8 @@ static void act(struct pd_ui* ui, int id) {
                 if (i < 2) ui->settings->ffMusicSteady = i == 0;
             }
             if (ui->overlay == PD_OVERLAY_PICK_SPEED) ui->settings->gameSpeed = i;
+            if (ui->overlay == PD_OVERLAY_PICK_FONT_TYPE && i < PD_FONT_TYPES) pd_font_type_pick(ui->settings, i);
+            if (ui->overlay == PD_OVERLAY_PICK_FONT_SIZE && i < PD_FONT_SIZES) ui->settings->fontSize = PD_FONT_SIZE_PERCENT[i];
             if (ui->overlay == PD_OVERLAY_PICK_SCENE && i < PD_SCENE_SPEED_COUNT) ui->settings->sceneSpeed[ui->scenePick] = i;
             if (ui->overlay == PD_OVERLAY_PICK_VOLUME) ui->settings->gameVolume = (i + 1) * 20;
             if (ui->overlay == PD_OVERLAY_PICK_FLY_ON && i < 4) ui->settings->flightVehicle = i;
@@ -822,6 +827,7 @@ static void act(struct pd_ui* ui, int id) {
         bool* flag = id == HIT_SETTING + SETTING_DARK ? &ui->settings->darkMode :
             id == HIT_SETTING + SETTING_FF_MODE ? &ui->settings->ffNormal : &ui->settings->cheats;
         *flag = !*flag;
+        if (flag == &ui->settings->darkMode) ui->settings->darkAuto = false; // a pick of its own: no longer the system's
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_FF_MUSIC) {
         if (ui->ffSteadyAvailable) { // three choices: a pick-list
@@ -830,9 +836,32 @@ static void act(struct pd_ui* ui, int id) {
             ui->settings->ffMusicOff = !ui->settings->ffMusicOff;
             ui->action = PD_ACTION_SETTINGS_CHANGED;
         }
+    } else if (id == HIT_SETTING + SETTING_FONT_TYPE && pd_modern_installed()) {
+        ui->overlay = PD_OVERLAY_PICK_FONT_TYPE;
+    } else if (id == HIT_SETTING + SETTING_FONT_SIZE) {
+        ui->overlay = PD_OVERLAY_PICK_FONT_SIZE;
     } else if (id == HIT_SETTING + SETTING_FONT_TYPE) {
         // Two values: a tap flips it, as the app's pick-list would with two (the host draws the next frame in it).
         ui->settings->fontPixel = !ui->settings->fontPixel;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id >= HIT_SETTING + SETTING_PAGE_QOL && id <= HIT_SETTING + SETTING_PAGE_DISPLAY) {
+        // A page off HOME (the desktop cores'): its rows alone, from the top; BACK or its title comes back.
+        ui->settingsHomeScroll = ui->settingsScroll;
+        ui->settingsPage = 1 + id - (HIT_SETTING + SETTING_PAGE_QOL);
+        ui->settingsScroll = 0;
+        ui->settingsNavId = -1;
+        ui->settingsRail = -1;
+    } else if (id == HIT_SETTING + SETTING_PAGE_BACK) {
+        pd_ui_settings_page_back(ui);
+    } else if (id == HIT_SETTING + SETTING_GROUP_TABS) {
+        ui->settings->noGroupTabs = !ui->settings->noGroupTabs;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_IN_GAME) {
+        ui->settings->myThemeInGame = !ui->settings->myThemeInGame;
+        ui->action = PD_ACTION_SETTINGS_CHANGED;
+    } else if (id == HIT_SETTING + SETTING_APP_VIEW) {
+        // VIEW: MODERN puts its own font on, RETRO gives back the one before (the app's AppViews).
+        pd_view_pick(ui->settings, !ui->settings->viewModern);
         ui->action = PD_ACTION_SETTINGS_CHANGED;
     } else if (id == HIT_SETTING + SETTING_RESET) {
         ui->overlay = PD_OVERLAY_CONFIRM_RESET;
@@ -1355,6 +1384,7 @@ bool pd_ui_back(struct pd_ui* ui) {
         ui->overlay = PD_OVERLAY_NONE;
         return true;
     }
+    if (ui->tab == PD_TAB_SETTINGS && ui->settingsPage) return pd_ui_settings_page_back(ui);
     if (*ui->boxMessage) {
         *ui->boxMessage = 0;
         return true;

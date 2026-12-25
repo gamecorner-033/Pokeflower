@@ -4,6 +4,7 @@ import com.pokedaisy.app.AutoZoomMode
 import com.pokedaisy.app.companion.data.fixed
 import com.pokedaisy.app.GbaControls
 import com.pokedaisy.app.Hotkeys
+import com.pokedaisy.app.shown
 import com.pokedaisy.app.companion.i18n.tk
 
 /**
@@ -93,6 +94,9 @@ interface CompanionSettings : StoredCompanionSettings {
     /** EXP SHARE is a plain ON / OFF here ([com.pokedaisy.app.companion.data.ExpShare.Found.gameDivides]: a game on the
      * newer engine divides a win's EXP its own way); any stored mode but OFF shows and runs as ON. */
     val expShareGameDivides: Boolean get() = false
+    /** The game pays the whole party by itself, always ([com.pokedaisy.app.companion.data.ExpShare.sharedByGame]): the row
+     * reads ON, greyed, and says so. */
+    val expShareBuiltIn: Boolean get() = false
     /** LEVEL CAP - see [com.pokedaisy.app.Prefs.levelCap]; [levelCapSupported]: the game's getexp is known
      * ([com.pokedaisy.app.companion.data.LevelCap]); [levelCapLevel]: the cap now (null = none worked out yet, or no
      * boss left). */
@@ -146,6 +150,8 @@ interface CompanionSettings : StoredCompanionSettings {
     val easyFishingSupported: Boolean get() = false
     /** MIRAGE ISLAND - supported = the ROM's code is known ([com.pokedaisy.app.companion.data.MirageIsland]). */
     val mirageIslandSupported: Boolean get() = false
+    /** SKIP NICKNAMES - supported = the ROM's code is known ([com.pokedaisy.app.companion.data.SkipNicknames]). */
+    val skipNicknamesSupported: Boolean get() = false
     val runningShoesSupported: Boolean get() = false
     /** AUTO REFILL - see [com.pokedaisy.app.Prefs.repelRefill]; [repelRefillSupported]: the game can take a REPEL from the
      * companion (the quick menu's REPEL). */
@@ -193,6 +199,10 @@ interface CompanionSettings : StoredCompanionSettings {
     val dsCpuBoost: Boolean? get() = null
     val dsCpuBoostBadge: String? get() = null
     fun setDsCpuBoost(on: Boolean) {}
+
+    /** TOUCH SCREEN BORDER ([com.pokedaisy.app.Prefs.dsBorder]): null where there's no DS LAYOUT (no row). */
+    val dsBorder: Boolean? get() = null
+    fun setDsBorder(on: Boolean) {}
 
     /** DS 60 FPS ([com.pokedaisy.app.Prefs.dsSmooth]): null when the game isn't a DS one (no row). */
     val dsSmooth: Boolean? get() = null
@@ -364,7 +374,7 @@ interface CompanionSettings : StoredCompanionSettings {
 
 
     /** Available actions and platform introduction badge. Hidden actions cannot take keys from gameplay. */
-    val hotkeyActions: List<Hotkeys.Action> get() = Hotkeys.Action.entries
+    val hotkeyActions: List<Hotkeys.Action> get() = Hotkeys.Action.entries.filter { it.shown }
     val hotkeysBadge: String? get() = null
 
     /** Current hotkey bindings, by display name. */
@@ -456,11 +466,22 @@ interface CompanionSettings : StoredCompanionSettings {
     val hideBattleMenu: Boolean? get() = null
     fun setHideBattleMenu(on: Boolean) {}
 
+    /** SETTINGS > GAME FONT - see [com.pokedaisy.app.Prefs.dialogueFont]. Null = no row (its flag is off). */
+    val dialogueFont: GameFont? get() = null
+    /** The running game's dialogue can be read ([com.pokedaisy.app.companion.data.DialogueAddresses]). */
+    val dialogueFontSupported: Boolean get() = false
+    fun setDialogueFont(font: GameFont) {}
+    /** SETTINGS > TEXT COLORS, kept in here; [textColorsChanged] after each change. Null = no row (its flag is off). */
+    val textColorPrefs: com.pokedaisy.app.Prefs? get() = null
+    fun textColorsChanged() {}
 
-
+    /** SETTINGS > READ ALOUD and its VOICE page. Null = no rows (their flag is off, or a host without a voice). */
+    val voice: VoiceSettings? get() = null
+    /** What people say in the running game can be read aloud. */
+    val readAloudSupported: Boolean get() = false
 
     /** SETTINGS > QUICK MENU: the actions it shows - see [Prefs.quickMenuActions]. */
-    val quickMenuSupportedActions: Set<QuickAction> get() = QuickAction.entries.toSet()
+    val quickMenuSupportedActions: Set<QuickAction> get() = QuickAction.entries.filterTo(LinkedHashSet()) { it.shown }
     val quickMenuBadge: String? get() = null
     /** A host's own NEW tag for one QUICK MENU action's row, ahead of the shared one (null = the shared one). */
     fun quickActionBadge(action: QuickAction): String? = null
@@ -691,10 +712,11 @@ interface CompanionSettings : StoredCompanionSettings {
  * HOME ([HomeTab]) comes first, so the companion opens on it.
  * CARD (the TRAINER CARD) and ACHIEVEMENTS (RetroAchievements) start off the
  * bar, under the MORE tab. HUNT (SHINY HUNT) only with its flag ([FlaggedFeatures.shinyHunt]),
- * MISSIONS with its own ([FlaggedFeatures.missions]). DUNGEON / JOBS:
- * Mystery Dungeon's alone (CompanionScreen keeps them off every other game). */
+ * MISSIONS with its own ([FlaggedFeatures.missions]). TYPES (the type chart) works in an unsupported
+ * ROM too. DUNGEON / JOBS:
+ * Mystery Dungeon's alone, LINKS: Pokemon Conquest's (CompanionScreen keeps them off every other game). */
 val COMPANION_TABS: List<String> get() = listOfNotNull(
-    HomeTab.ID.takeIf { FlaggedFeatures.homeTab }, "PARTY", "DUNGEON", "JOBS", "DEX", "MAP", "ITEMS", "BOXES", "GUIDE", "MISSIONS".takeIf { FlaggedFeatures.missions }, "NUZLOCKE", "HUNT".takeIf { FlaggedFeatures.shinyHunt }, "CARD", "STATES", "ACHIEVEMENTS",
+    HomeTab.ID.takeIf { FlaggedFeatures.homeTab }, "PARTY", "DUNGEON", "JOBS", "DEX", "MAP", "LINKS", "ITEMS", "BOXES", "GUIDE", "MISSIONS".takeIf { FlaggedFeatures.missions }, "NUZLOCKE", "HUNT".takeIf { FlaggedFeatures.shinyHunt }, "TYPES", "CARD", "STATES", "ACHIEVEMENTS",
 )
 /** HOME took GUIDE's place on the bar (GUIDE is under MORE and one of HOME's shortcuts). */
 val DEFAULT_COMPANION_TABS: List<String> get() =

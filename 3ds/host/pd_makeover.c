@@ -50,6 +50,30 @@ static void settle(struct pd_makeover* m) {
     m->refreshFrames = m->hasPlayerPal ? REFRESH_FRAMES : 0;
 }
 
+// This game's own heroes and box, kept for the others the first time it's played here: a pass over the ROM
+// each. What a ROM turned out not to have (Japanese Emerald's box) is remembered, or every start would look again.
+#define GONE_TEXT 1u
+#define GONE_HEROES 2u
+static void keep_own(struct pd_makeover* m) {
+    unsigned own = 0;
+    for (int female = 0; m->engine != PD_LOOK_NONE && female < 2; female++) {
+        const int c = pd_look_self(m->engine, female);
+        if (c >= 0) own |= 1u << c;
+    }
+    bool text = m->textHost && !pd_text_look_kept(m->dir, m->textHost);
+    bool heroes = (pd_look_kept(m->dir) & own) != own;
+    if (!text && !heroes) return;
+    uint32_t key = pd_look_sigs_key(), was = 0;
+    for (int i = 0; i < PD_TEXT_STYLES * PD_TEXT_PARTS; i++) key = (key ^ pd_text_look_sigs[i / PD_TEXT_PARTS][i % PD_TEXT_PARTS].crc) * 16777619u;
+    key &= ~(GONE_TEXT | GONE_HEROES);
+    if (!pd_romart_fact_get(m->game, "looks", &was) || (was & ~(GONE_TEXT | GONE_HEROES)) != key) was = key;
+    uint32_t now = was;
+    if (text && !(was & GONE_TEXT) && pd_text_look_keep(m->rom, m->romSize, m->dir) == 0) now |= GONE_TEXT;
+    unsigned whole = 0;
+    if (heroes && !(was & GONE_HEROES) && pd_look_keep_rom(m->rom, m->romSize, m->dir, &whole) >= 0 && (whole & own) != own) now |= GONE_HEROES;
+    if (now != was) pd_romart_fact_set(m->game, "looks", now);
+}
+
 void pd_makeover_start(struct pd_makeover* m, struct mCore* core, const struct pd_game* g, const char* dir, const struct pd_makeover_io* io,
                        struct pd_host_info* host) {
     pd_makeover_end(m);
@@ -70,17 +94,8 @@ void pd_makeover_start(struct pd_makeover* m, struct mCore* core, const struct p
     if (!m->on) return;
     snprintf(m->dir, sizeof m->dir, "%s", dir);
     m->engine = pd_look_engine(g->code);
-    // This game's own heroes and box, kept for the others the first time it's played here.
     m->textHost = pd_text_look_host(g);
-    if (m->textHost && !pd_text_look_kept(m->dir, m->textHost)) pd_text_look_keep(m->rom, m->romSize, m->dir);
-    if (m->engine != PD_LOOK_NONE) {
-        unsigned own = 0;
-        for (int female = 0; female < 2; female++) {
-            const int c = pd_look_self(m->engine, female);
-            if (c >= 0) own |= 1u << c;
-        }
-        if ((pd_look_kept(m->dir) & own) != own) pd_look_keep_rom(m->rom, m->romSize, m->dir);
-    }
+    keep_own(m);
     m->kept = m->engine != PD_LOOK_NONE ? pd_look_kept(m->dir) : 0;
     host->rivalLookSupported = m->engine == PD_LOOK_EMERALD || m->engine == PD_LOOK_RUBY;
     const int other = m->textHost == PD_TEXT_FIRERED ? PD_TEXT_EMERALD : PD_TEXT_FIRERED;

@@ -106,7 +106,9 @@ docs/manual's linux.md / windows-install.md / switch.md, which list the desktop'
         they start fullscreen now, each on its own. Checked under KWin with two virtual screens, not on a Thor.
   - [ ] Show the companion as a window of ArmadaOS's lower session instead, which its developers prefer to a lease (same
         section, "The other way").
-  - [ ] HIDE BATTLE MENU while the companion is on the second screen, as on Android.
+  - [x] HIDE BATTLE MENU while the companion is on the second screen (2026-12-22): FireRed, LeafGreen and Emerald's engine
+        (`menu_hide_*` in `pd_libretro.c`), played headless on Emerald with one window across both screens. Gen 2 as on
+        Android isn't there yet, nor is a try on a real pair of screens.
 - [ ] **Switch speed and sound** (switch-port.md's step 9): ask the three reporters for a `test-runs.txt` run
       (switch.md) and read their `test-results`; GB / GBC too, which run on mGBA's GB core and shouldn't be slow, so
       look at pacing and the audio queue first.
@@ -580,10 +582,9 @@ asked for:
 - [x] **HUD > HEAL** (the GBA core: two presses, HEAL THE PARTY's script), **GUIDE HINTS**, **HERE's NOT CAUGHT**
       (2026-12-15): `pd_settings` keys `hudheal`, `noguidehints`, `wilduncaught`.
 - [x] **DISCORD STATUS** (2026-12-15, Windows, Mac and Linux; no Android twin): `linux/discord.c` talks to Discord's program over
-      its local socket / pipe; off by default, the game's library name only, "PokeDaisy" alone for one it doesn't know or a
-      blocked one. Hidden until a build has an application ID (`-DPOCKET_DISCORD_APP_ID=`); its manual page waits in
-      `docs/manual-drafts/discord-status.md`. `linux/test_discord.py` runs the host against a stand-in. Windows' pipe and
-      Discord itself: not tried.
+      its local socket / pipe; off by default, the game's library name only (never its place or a file's name), "PokeDaisy" alone
+      for one it doesn't know or a blocked one. Application id in `linux/discord.h` since 2026-12-22, tried with Discord itself on
+      a Mac. `linux/test_discord.py` runs the host against a stand-in. Windows' pipe: not tried.
 - [x] The status bar is back over GBA / Game Boy games (its call was lost in a merge), and a picture without EXPAND is no longer
       cut at the bottom under it. Retail 3DS games lost their HACK tag.
 - [x] The mouse on the HUD (2026-12-15): under the status bar the host draws the HUD in the room left while the picture runs

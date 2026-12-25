@@ -3,7 +3,7 @@ title: Pokédex
 summary: Your Pokédex with seen and caught marks, and full entries with stats, evolutions, where to catch each Pokémon and the moves it learns.
 section: companion
 order: 7
-keywords: [search, find, filter, by type, by name, where is, box, boxes, pc, pokedex, dex, entry, seen, caught, owned, national, regional, evolution, evolve, how to evolve, where to catch, location, encounter, form, forms, regional form, variant, alternate form, mega, learnset, level up moves, tm, move description, move details, what does a move do, accuracy, pp, base stats, ability, ability description, what does an ability do, egg group, catch rate]
+keywords: [search, find, filter, by type, by name, where is, box, boxes, pc, pokedex, dex, entry, seen, caught, owned, national, regional, evolution, evolve, how to evolve, where to catch, which game, which of my games, all my games, other games, location, encounter, form, forms, regional form, variant, alternate form, mega, learnset, level up moves, tm, move description, move details, what does a move do, accuracy, pp, base stats, ability, ability description, what does an ability do, egg group, catch rate]
 ---
 
 The `DEX` tab is your Pokédex, read from your save, with entries that go further than the game's own: how each Pokémon evolves, where to catch it and which moves it learns, all from your game's own data. It's the page to check when you're wondering "does this one evolve?" or "where do I find that?".
@@ -33,7 +33,7 @@ The right side has up to four sections, switched with the chips at the top:
 
 - `INFO`: the dex text, base stats with their `TOTAL`, `ABILITY` (and `HIDDEN` ability in games that have them), `EGG GROUP`, `GENDER` ratio and `CATCH RATE`. Tap `ABILITY` or `HIDDEN` to see what each ability does, in your game's own words. That works in FireRed, LeafGreen, Ruby, Sapphire, Emerald and most ROM hacks of them; where your game's text can't be found, the names can't be tapped.
 - `EVOLVE`: the whole family, both ways, and how each step happens.
-- `AREA`: where it's found in the wild, and any gifts or trades.
+- `AREA`: where it's found in the wild, and any gifts or trades, in this game or in [all your games](#all-your-games).
 - `MOVES`: what it learns by leveling up, and by TM. Tap a move for its page.
 
 Only the sections a game has data for appear; `INFO` is always there. The section you pick stays open as you move between entries, so you can step through the dex comparing evolutions, for example.
@@ -66,6 +66,21 @@ Tap another member of the family to jump to its entry. A regional form shows its
 `AREA` lists every place the Pokémon appears in the wild, grouped by place. Each line says how you meet it (walking in grass or a cave, on water, smashing rocks, fishing with each rod, or, in Crystal, shaking a tree), the level range and the chance in percent. In games with a day and night cycle, a line can also say what time of day it appears.
 
 Gifts, eggs and in-game trades for that Pokémon are listed too, where the game's [guide](guide.md) has the area data. "Not found in the wild" means there's no wild encounter for it in this game.
+
+### All your games
+
+Looking for one this game doesn't have? On Android, iPhone and iPad, `AREA` has two buttons at the top: `THIS GAME`, and `ALL MY GAMES`, which looks through the games in your library.
+
+Each game that has the Pokémon gets a row with the place where you're most likely to meet it. Tap the row for every other place in that game, with the levels and the chance, plus any gifts, eggs and trades. The line under the list says how many of your games don't have it.
+
+- **On Android**, PokeDaisy reads your other games the first time you open `ALL MY GAMES`, and shows how many are left. It reads while the page is open. If you leave, it goes on from there when you come back. After that the page opens right away: only a new or changed game is read again, and all of them once after an app update. A DS game in a zip isn't read this way. Open its `DEX` once while you play it, and it's added.
+- **On iPhone and iPad**, a game is added the first time you open its own `DEX`. The page says how many aren't added yet.
+
+Only games whose wild Pokémon PokeDaisy can read are listed. The line at the end counts the others. 3DS games aren't part of it.
+
+If your game has Pokémon of its own, PokeDaisy looks for the same name in your other games instead of the same number.
+
+With [`SPOILERS`](spoilers.md) on `HIDE`, the list only says which games have it. Tap a game to see where.
 
 ## MOVES
 

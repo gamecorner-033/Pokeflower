@@ -445,6 +445,17 @@ diff --git a/src/GPU.cpp b/src/GPU.cpp
          // VBlank
  
          SetDispStatIRQ(0, 0);
+@@ -1733,6 +1742,10 @@
+ 
+ void GPU::SyncAllVRAMCaptures()
+ {
++    // PokeDaisy: the constructor's SetRenderer comes here before there is a renderer, with VRAMCaptureBlockFlags not set yet
++    // (Reset clears them): memory left from an earlier game read as a capture and the app crashed (Crashlytics e27f8199).
++    if (!Rend) return;
++
+     for (u32 b = 0; b < 16; b++)
+     {
+         u16 flags = VRAMCaptureBlockFlags[b];
 diff --git a/src/GPU.h b/src/GPU.h
 --- a/src/GPU.h
 +++ b/src/GPU.h
@@ -602,3 +613,15 @@ diff --git a/src/ARMJIT_A64/ARMJIT_LoadStore.cpp b/src/ARMJIT_A64/ARMJIT_LoadSto
  
      if (flags & memop_Store && flags & (memop_Post|memop_Writeback) && rd == rn)
      {
+diff --git a/src/NDSCart.cpp b/src/NDSCart.cpp
+--- a/src/NDSCart.cpp
++++ b/src/NDSCart.cpp
+@@ -443,6 +443,8 @@
+         romparams.ROMSize = cartromsize;
+         if (homebrew)
+             romparams.SaveMemType = 0; // no saveRAM for homebrew
++        else if (!memcmp(header.GameTitle, "POKEMON ", 8))
++            romparams.SaveMemType = 6; // PokeDaisy: a Pokemon hack under a game code of its own; every main game saves to 512 KB of flash
+         else
+             romparams.SaveMemType = 2; // assume EEPROM 64k (TODO FIXME)
+     }

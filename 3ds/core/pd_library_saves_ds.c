@@ -450,13 +450,7 @@ int lib_dsed_holdable(uint16_t* items, int max) {
 }
 
 // The bag pocket an item goes into, by the cart's filing (Gen 5's five pockets mapped to the bag's), -1 unknown.
-static int bag_kind_of(int item) {
-    static const int GEN5_KIND[5] = { PD_DSB_ITEMS, PD_DSB_MEDICINE, PD_DSB_TMHM, PD_DSB_BERRIES, PD_DSB_KEY };
-    int cp = ed.cart ? pd_ds_cart_item_pocket(ed.cart, item) : -1;
-    if (cp < 0) return -1;
-    if (ed.save.l.gen5) return cp <= 4 ? GEN5_KIND[cp] : -1;
-    return cp <= 7 ? cp : -1;
-}
+static int bag_kind_of(int item) { return pd_ds_bag_kind_of(&ed.save, ed.cart ? pd_ds_cart_item_pocket(ed.cart, item) : -1); }
 
 const char* lib_dsed_set_item(int at, int item) {
     GB(set_item(at, item));

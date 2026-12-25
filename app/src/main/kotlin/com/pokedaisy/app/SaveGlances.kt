@@ -32,13 +32,14 @@ object SaveGlances {
         SaveFileEdits.isDsEditable(rom) -> listOf(SaveTool.EDITOR, SaveTool.TRADE, SaveTool.COLLECTION, SaveTool.POKE_TRANSFER)
         SaveFileEdits.isGen5(rom) -> listOf(SaveTool.EDITOR, SaveTool.TRADE, SaveTool.COLLECTION)
         SaveFileEdits.gameBoyCart(rom) != null -> listOf(SaveTool.EDITOR, SaveTool.TRADE, SaveTool.COLLECTION)
+        SaveFileEdits.n3dsTitle(rom) != null -> listOf(SaveTool.EDITOR, SaveTool.TRADE, SaveTool.COLLECTION)
         SaveFileEdits.formatFor(rom) != null -> listOf(SaveTool.EDITOR, SaveTool.TRADE, SaveTool.COLLECTION, SaveTool.PAL_PARK)
         else -> emptyList()
     }
 
     /** [rom]'s save card, or null (no save, one it can't read, a game it doesn't read). Blocking: off the main thread. */
     fun read(context: Context, prefs: Prefs, rom: File): SaveGlance? {
-        val save = SavesLocation.saveFor(context, prefs, rom)
+        val save = SaveFileEdits.saveOf(context, prefs, rom)
         if (!save.isFile) return null
         val stamp = "${save.path}#${save.length()}#${save.lastModified()}"
         cache[rom.absolutePath]?.takeIf { it.stamp == stamp }?.let { return it.glance }
@@ -73,6 +74,13 @@ object SaveGlances {
                 val ready = GbSaves.open(gb, bytes, save.readBytes()) as? GbSaves.Result.Ready ?: return null
                 val art = GbMonArt(gb, RomIdentity.sha1(rom).orEmpty(), bytes)
                 ready.editor to { species: Int, egg: Boolean -> art.icon(species, egg)?.imageBitmap() }
+            }
+            SaveFileEdits.n3dsTitle(rom) != null -> {
+                val title = SaveFileEdits.n3dsTitle(rom)!!
+                val editor = com.pokedaisy.app.n3ds.N3dsSaveTables.open(rom, title, save.readBytes()) as? com.pokedaisy.app.companion.data.save.Gen6SaveEditor
+                    ?: return null
+                val icons = com.pokedaisy.app.n3ds.Gen6MonIcons.open(rom, com.pokedaisy.app.n3ds.N3dsLayout.forTitle(title))
+                editor to { species: Int, egg: Boolean -> icons?.get(species, egg)?.imageBitmap() }
             }
             else -> {
                 val format = SaveFileEdits.formatFor(rom) ?: return null

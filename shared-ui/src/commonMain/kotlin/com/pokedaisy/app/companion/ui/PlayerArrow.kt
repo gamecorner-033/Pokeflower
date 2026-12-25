@@ -65,6 +65,10 @@ internal object PlayerArrow {
 /** [PlayerArrow] centred on (cx, cy), [px] screen pixels one of its pixels. */
 internal fun DrawScope.drawPlayerArrow(facing: String, cx: Float, cy: Float, px: Float) {
     val rows = PlayerArrow.rows(facing)
+    if (modernView) {
+        with(ModernArt) { playerArrow(facing, cx, cy, rows.size * px / 2) }
+        return
+    }
     val left = (cx - rows[0].length * px / 2).toInt().toFloat()
     val top = (cy - rows.size * px / 2).toInt().toFloat()
     for ((y, row) in rows.withIndex()) {

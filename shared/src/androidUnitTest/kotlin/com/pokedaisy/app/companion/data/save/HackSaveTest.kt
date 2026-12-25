@@ -388,6 +388,7 @@ class HackSaveTest {
                 listOf(File(saves, "Pokemon Unbound (v2.1.1.1) (French).sav")) + unbound, "Bulbizarre", "Charge"),
             CfruCase("Pokemon Unbound (v2.1.1.1) (Italian v7).gba", Gen3SaveFormat.UNBOUND, unbound, "Bulbasaur", "Azione"),
             CfruCase("Pokemon Unbound (v2.1.1.1) (Spanish v1.25) (No ZA).gba", Gen3SaveFormat.UNBOUND, unbound, "Bulbasaur", "Placaje"),
+            CfruCase("Pokemon Unbound (v2.1.1.1) (German v2.1.3).gba", Gen3SaveFormat.UNBOUND, unbound, "Bisasam", "Tackle"),
             // The other CFRU games (Amethyst's v1.3.0 save loads in its later versions; Sword and Shield's in each patch).
             *listOf("v1.3.0", "v1.4.1", "v1.4.3").map {
                 CfruCase("Pokemon Amethyst ($it).gba", Gen3SaveFormat.AMETHYST, listOf(File(saves, "Pokemon Amethyst (v1.3.0).sav")), "Bulbasaur", "Tackle")

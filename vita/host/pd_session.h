@@ -214,6 +214,9 @@ struct pd_session {
     struct pd_rom_write tmWrites[PD_TM_SITES_MAX], textWrites[PD_TEXT_WRITES_MAX];
     int tmCount, textCount;
     bool tmApplied, textApplied;
+    struct pd_rom_write wildGate; // WILD ENCOUNTERS OFF in a game with no switch of its own for it
+    int wildGateCount;
+    bool wildGateIn;
 
     // TRADE EVOS: the config's functions checked in this ROM; EVOLVE asked (run between frames).
     bool tradeEvoOk, evolveAsk;
@@ -254,7 +257,7 @@ struct pd_session {
     bool swapAsk; // the summary's SWITCH asked: ui.switchFrom / switchTo
 
     // What the overlay shows.
-    char notice[64];
+    char notice[160];     // a sentence, in the longest language
     int noticeFrames;
     int lastAspect; // VIEW: a move to EXPAND 1x shows that it's experimental
     uint32_t overlayKey;

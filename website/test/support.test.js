@@ -26,6 +26,7 @@ test('every build the ROM check knows is a game of the table', () => {
   ].map((g) => g.title);
   assert.deepEqual([...new Set(lost)], [], "give these README's name in support.js' TITLE_OF");
   assert.equal(gameOfTitle(names, { title: 'Pokémon Feuerrote Edition', code: 'BPRD' }), 'FireRed');
+  assert.equal(gameOfTitle(names, { title: "Pokémon + Nobunaga's Ambition", code: 'VPYJ' }), 'Conquest');
   assert.equal(gameOfTitle(names, { title: 'Pokémon Emerald (Randomized)', code: 'BPEE' }), 'FireRed / Emerald, randomized');
   assert.equal(gameOfTitle(names, { title: 'Pokémon Somebody\'s New Hack', code: 'BPRE', hack: true }), null);
 });
@@ -39,7 +40,7 @@ test('every game has a page address of its own', () => {
 
 test('an answer is the weakest of the device, the feature there and the game', () => {
   assert.equal(ask(all, 'party', 'windows', 'unbound').state, 'y');
-  assert.deepEqual(ask(all, 'hide-battle-menu', 'windows', 'emerald'), { state: 'n', why: 'device' });
+  assert.deepEqual(ask(all, 'touch-controls', 'windows', 'emerald'), { state: 'n', why: 'device' });
   assert.deepEqual(ask(all, 'missions', 'android', 'emerald'), { state: 'n', why: 'game' });
   assert.equal(ask(all, 'missions', 'android', 'unbound').state, 'y');
   assert.equal(ask(all, 'ds-layout', 'android', 'emerald').state, 'a'); // a GBA game has no second screen
@@ -50,7 +51,8 @@ test('an answer is the weakest of the device, the feature there and the game', (
   // A console that doesn't play the system has nothing of it.
   assert.equal(plays(of(all).d('vita'), of(all).g('platinum')), 'no');
   assert.equal(ask(all, 'party', 'vita', 'platinum').state, 'n');
-  assert.deepEqual(worksOn(all, of(all).f('hide-battle-menu'), { game: of(all).g('emerald') }).map((d) => d.id), ['android', '3ds']);
+  assert.deepEqual(worksOn(all, of(all).f('hide-battle-menu'), { game: of(all).g('emerald') }).map((d) => d.id),
+    ['android', 'linux-pc', 'linux-handheld', 'windows', 'mac', 'switch', '3ds']);
 });
 
 test("a game a device can't read keeps what needs no companion", () => {

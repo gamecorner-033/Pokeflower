@@ -395,6 +395,10 @@ private val hiddenMarkerPalette by lazy { mapOf('K' to Color(0xFF181818), 'F' to
 private fun DrawScope.drawMarker(kind: AreaMarkers.Kind, cx: Float, cy: Float, px: Float, taken: Boolean) {
     val art = if (kind == AreaMarkers.Kind.BALL) PixelIcons.itemBall else PixelIcons.hiddenItem
     val palette = if (kind == AreaMarkers.Kind.BALL) ballMarkerPalette else hiddenMarkerPalette
+    if (modernView) {
+        with(ModernArt) { marker(kind != AreaMarkers.Kind.BALL, cx, cy, px * 3.2f, markerColor(kind), Color(0xFF181818), if (taken) MARKER_TAKEN_ALPHA else 1f) }
+        return
+    }
     val cell = kotlin.math.floor(px).coerceAtLeast(1f)
     val left = kotlin.math.floor(cx - art.maxOf { it.length } * cell / 2f)
     val top = kotlin.math.floor(cy - art.size * cell / 2f)

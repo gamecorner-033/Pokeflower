@@ -46,8 +46,11 @@ unsigned pd_look_scan_chars(const struct pd_look_scan* s);
 
 // Keeps every whole hero of [s] under [dir] not kept yet; returns how many it kept.
 int pd_look_keep(const struct pd_look_scan* s, const char* dir);
-// pd_look_keep from a ROM in memory (a scan of its own).
-int pd_look_keep_rom(const uint8_t* rom, size_t size, const char* dir);
+// pd_look_keep from a ROM in memory, looking for the graphics alone. [whole]: the heroes all of whose graphics it has, a
+// bit each. -1 = no memory to look.
+int pd_look_keep_rom(const uint8_t* rom, size_t size, const char* dir, unsigned* whole);
+// The fingerprints this build looks for: another value, and a ROM once looked through is worth another look.
+uint32_t pd_look_sigs_key(void);
 // The heroes kept under [dir], a bit each.
 unsigned pd_look_kept(const char* dir);
 

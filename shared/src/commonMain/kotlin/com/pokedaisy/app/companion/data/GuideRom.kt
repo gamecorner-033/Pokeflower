@@ -310,6 +310,10 @@ val GUIDE_TABLES_LIGHT_PLATINUM = GUIDE_TABLES_RUBY.copy(
 // NEXT BOSS (GuideLightPlatinumB.kt).
 val GUIDE_TABLES_LIGHT_PLATINUM_B = GUIDE_TABLES_LIGHT_PLATINUM.copy(guide = GuideId.LIGHT_PLATINUM_B)
 
+// The game without the "+" patch: the same tables but gWildMonHeaders, at 0x089B8D2C (the same twelve sites). HERE only:
+// its gym leaders share their trainer classes with its rivals and grunts, so nothing in gTrainers lists them.
+val GUIDE_TABLES_LIGHT_PLATINUM_ORIGINAL = GUIDE_TABLES_LIGHT_PLATINUM.copy(wildHeaders = 0x089B8D2CL, probeName = "REINH")
+
 private const val TRAINER_PARTY_CUSTOM_MOVESET = 1
 private const val TRAINER_PARTY_HELD_ITEM = 2
 private const val WILD_SET_SIZE = 16 // four WildPokemonInfo pointers (+ expansion's hidden one, see below)
@@ -434,6 +438,12 @@ object GuideRomSource {
         }
     }
 
+    /** Keeps what a read of [t]'s tables found, unless another game's took over meanwhile: FireRed's list stored after LeafGreen
+     * cleared the maps stayed LeafGreen's for that map. */
+    private inline fun keep(t: GuideTables, store: () -> Unit) {
+        synchronized(lock) { if (cachedFor == t) store() }
+    }
+
     fun cachedEncounters(t: GuideTables, group: Int, num: Int, set: Int = 0): MapEncounters? =
         if (cachedFor == t) encounters[group shl 8 or num or (set shl 16)]?.let(GuideRandomizer::wild) else null
 
@@ -473,7 +483,7 @@ object GuideRomSource {
             read(t, h, ::ptr)
         }.onFailure { Logs.w("encounters $group.$num failed", it) }.getOrNull()
         if (!dive) return own
-        return own?.let { withDive(t, group, num, set, it) }?.also { encounters[key or (set shl 16)] = it }
+        return own?.let { withDive(t, group, num, set, it) }?.also { keep(t) { encounters[key or (set shl 16)] = it } }
     }
 
     /** WILD PIN ([WildPin]): map [group].[num]'s primary slot array for [method] as the file has it - where it is and
@@ -530,9 +540,9 @@ object GuideRomSource {
     private fun timedHeader(t: GuideTables, key: Int, set: Int): Long? {
         val n = t.nightWild?.takeIf { it.arrays } ?: return null
         return if (set >= 1) {
-            (nightHeaders ?: indexHeaders(n.nightHeaders).also { nightHeaders = it })[key]
+            (nightHeaders ?: indexHeaders(n.nightHeaders).also { keep(t) { nightHeaders = it } })[key]
         } else {
-            (dayHeaders ?: indexHeaders(n.dayHeaders).also { dayHeaders = it })[key]
+            (dayHeaders ?: indexHeaders(n.dayHeaders).also { keep(t) { dayHeaders = it } })[key]
         }
     }
 
@@ -637,7 +647,7 @@ object GuideRomSource {
                 )
             }
         }.onFailure { Logs.w("trainer $id failed", it) }
-            .getOrNull()?.also { parties[id] = it }
+            .getOrNull()?.also { keep(t) { parties[id] = it } }
     }
 
     /** GiveMonInitialMoveset: the level-up moves up to [level], newest four, no repeats. */
@@ -687,7 +697,7 @@ object GuideRomSource {
     /** Map (group << 8 | num) -> its header's address, read once. */
     private fun headerIndex(t: GuideTables): Map<Int, Long> {
         headers?.let { return it }
-        return indexHeaders(t.wildHeaders, wildHeaderStride(t)).also { headers = it }
+        return indexHeaders(t.wildHeaders, wildHeaderStride(t)).also { keep(t) { headers = it } }
     }
 
     /** Map -> header address over the array at [start] ([stride] bytes a header) up to its FF terminator. */
@@ -822,6 +832,8 @@ val GUIDE_TABLES_UNBOUND_ZA = GUIDE_TABLES_UNBOUND.copy(learnsets = 0x09FF10A4L)
 
 // Unbound v2.1.1.1 FR: English's tables, its trainers renamed in place (MIRSKLE is Sylvain).
 val GUIDE_TABLES_UNBOUND_FR = GUIDE_TABLES_UNBOUND.copy(probeName = "Sylvain")
+// The German one: likewise (MIRSKLE is Wermut).
+val GUIDE_TABLES_UNBOUND_DE = GUIDE_TABLES_UNBOUND.copy(probeName = "Wermut")
 
 /**
  * Radical Red v4.1 (CFRU): gTrainers rewritten in place at FireRed rev 0's

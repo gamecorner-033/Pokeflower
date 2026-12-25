@@ -86,8 +86,9 @@ fun boxSwapFor(fields: FieldItemFns?, cfg: NativeConfig?): BoxSwapFns? {
         // Royal Sapphire: retail Sapphire rev 1's table copied with its own flight record (fieldItemsByKind), its PC
         // code and static gPokemonStorage retail's.
         cfg === NATIVE_ROYAL_SAPPHIRE && fields.party === FIELD_ITEMS_SAPPHIRE.party -> BOX_SWAP_SAPPHIRE
-        // The second Light Platinum+ build: retail Ruby rev 0's table copied with its own FLY and flight record.
-        cfg === NATIVE_LIGHT_PLATINUM_B && fields.party === FIELD_ITEMS_PORTS["AXVE0"]?.party -> BOX_SWAP_PORTS["AXVE0"]
+        // The second Light Platinum+ build and the game without the "+": retail Ruby rev 0's table copied with its own FLY and
+        // flight record.
+        (cfg === NATIVE_LIGHT_PLATINUM_B || cfg === NATIVE_LIGHT_PLATINUM_ORIGINAL) && fields.party === FIELD_ITEMS_PORTS["AXVE0"]?.party -> BOX_SWAP_PORTS["AXVE0"]
         fields === FIELD_ITEMS_FIRERED_REIGNITED -> BOX_SWAP_FIRERED_REIGNITED
         fields === FIELD_ITEMS_FIRERED_REV1 -> BOX_SWAP_FIRERED_REV1
         fields === FIELD_ITEMS_LEAFGREEN_REV1 -> BOX_SWAP_LEAFGREEN_REV1

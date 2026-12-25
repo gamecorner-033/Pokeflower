@@ -286,7 +286,7 @@ object AppColors {
      * theme reaches the companion or the HUD there (the user's call, 2026-11-20: the game's colours, or the default where a
      * game has none, never a mix with the theme). */
     val theme: ThemeSpec
-        get() = if (com.pokedaisy.app.companion.ui.OptionColors.inGame && com.pokedaisy.app.companion.ui.CompanionSkins.enabled) daisy else chosen
+        get() = if (HighContrast.on || com.pokedaisy.app.companion.ui.OptionColors.inGame && com.pokedaisy.app.companion.ui.CompanionSkins.enabled) daisy else chosen
     private val daisy by lazy { APP_THEMES.first { it.id == DAISY_THEME_ID } }
 
     val bgTop = Color(0xFF3AA890)
@@ -337,7 +337,8 @@ object AppColors {
     // default orange's strength: the default's orange is PokeDaisy blue's opposite already, so each theme's ring stands out
     // against its own windows and solid tabs the way the orange does against the blue.
     val focusRing: Color get() =
-        if (com.pokedaisy.app.companion.ui.OptionColors.inGame &&
+        if (HighContrast.on) HighContrast.ring(DarkMode.on)
+        else if (com.pokedaisy.app.companion.ui.OptionColors.inGame &&
             com.pokedaisy.app.companion.data.activeGame == com.pokedaisy.app.companion.data.GameKind.MONOMYTH
         ) Color(0xFF1F4FC8)
         else (com.pokedaisy.app.companion.ui.CompanionSkins.gameHue ?: theme.hue)?.let { hslColor(it + 180f, 1f, 0.61f) } ?: Color(0xFFFFB238)
@@ -498,6 +499,7 @@ fun AppTheme(content: @Composable () -> Unit) {
         // runCatching: a store that can't be read leaves the defaults (previews and screenshot tests have none).
         runCatching { loadTheme() }
         runCatching { DarkMode.load() }
+        runCatching { HighContrast.load() }
         runCatching { AppFonts.load() }
         runCatching { AppViews.load() }
     }
@@ -691,7 +693,8 @@ private fun buildGameBackground(game: GameKind): GameBackground? {
 fun Modifier.gbaFocusRing(focused: Boolean, shape: androidx.compose.ui.graphics.Shape): Modifier =
     if (!focused) this else drawWithContent {
         drawContent()
-        val width = 4.dp.toPx()
+        // HIGH CONTRAST: half as thick again.
+        val width = (if (HighContrast.on) 6.dp else 4.dp).toPx()
         // The element's outline, minus the same shape [width] smaller: a ring flush with its edge.
         val outer = shape.createOutline(size, layoutDirection, this).asPath()
         val inner = shape.createOutline(
@@ -718,7 +721,7 @@ private fun androidx.compose.ui.graphics.Outline.asPath(): androidx.compose.ui.g
  * over the item's innermost (already-drawn) fill color.
  */
 fun Modifier.gbaFocusTint(focused: Boolean, shape: androidx.compose.ui.graphics.Shape): Modifier =
-    if (focused) this.background(AppColors.focusRing.copy(alpha = 0.30f), shape) else this
+    if (focused) this.background(AppColors.focusRing.copy(alpha = if (HighContrast.on) 0.12f else 0.30f), shape) else this
 
 /** A FR/LG "window": cream fill, blue outer frame, gold hairline, light inner edge. */
 @Composable
@@ -821,7 +824,7 @@ fun OnSlotText(
         fontSize = fontSize.sp,
         fontFamily = pixelFontFamily(),
         style = TextStyle(
-            shadow = Shadow(AppColors.onSlotOutline, Offset(1.5f, 1.5f), 0f),
+            shadow = if (com.pokedaisy.app.companion.TextShadows.off) null else Shadow(AppColors.onSlotOutline, Offset(1.5f, 1.5f), 0f),
         ),
     )
 }

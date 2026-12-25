@@ -137,10 +137,12 @@ static void cap_tick(struct pd_helpers* h, const struct pd_helper_now* now) {
 static void exp_tick(struct pd_helpers* h) {
     const struct pd_snapshot* s = h->snap;
     if (!h->settings->expShare || !h->expOk || !s->valid || !s->inBattle) return;
-    uint8_t mask = 0, now;
+    uint8_t mask = 0, now[2];
     for (int i = 0; i < s->partyCount && i < PD_PARTY_SIZE; i++)
         if (!s->party[i].egg && s->party[i].species > 0 && s->party[i].hp > 0) mask |= (uint8_t) (1u << i);
-    if (mask && h->io.read(h->io.ctx, h->exp.sent, &now, 1) && now != mask) h->io.write(h->io.ctx, h->exp.sent, &mask, 1);
+    if (!mask || !h->io.read(h->io.ctx, h->exp.sent, now, 2) || !pd_qol_exp_mark(&h->exp, now, mask)) return;
+    now[0] = now[1] = mask;
+    h->io.write(h->io.ctx, h->exp.sent, now, 2);
 }
 
 // --- SHINY ODDS ---
@@ -847,8 +849,11 @@ static void find_patches(struct pd_helpers* h) {
     h->ballCount = pd_always_catch_at(h->rom, h->romSize, at[PD_SITE_CATCH], h->ball);
     h->fishCount = pd_easy_fishing_at(h->rom, h->romSize, at[PD_SITE_BITE], at[PD_SITE_DOTS], h->fish);
     h->hmCount = pd_qol_no_hms_at(h->rom, h->romSize, at[PD_SITE_HM_CHECK], at[PD_SITE_HM_SURF], h->hm, PD_HM_WRITES_MAX);
-    h->expOk = pd_qol_exp_at(h->rom, h->romSize, at[PD_SITE_GETEXP], &h->exp);
-    h->capOk = h->expOk && pd_qol_level_cap_find(h->rom, h->romSize, h->exp.getexp, &h->cap);
+    if (!h->hmCount) h->hmCount = pd_qol_no_hms_newer_at(h->rom, h->romSize, &at[PD_SITE_HM_NEWER], h->hm, PD_HM_WRITES_MAX);
+    h->expOk = pd_qol_exp_from(h->rom, h->romSize, at[PD_SITE_GETEXP], at[PD_SITE_EXP_ARRAY], &h->exp);
+    h->expByGame = at[PD_SITE_EXP_ARRAY] == PD_EXP_BY_GAME;
+    h->capOk = pd_qol_level_cap_find(h->rom, h->romSize, h->exp.getexp, &h->cap);
+    if (!h->capOk) h->capOk = pd_qol_challenge_cap_at(h->rom, h->romSize, &at[PD_SITE_CAP_TEST], &h->cap);
     const struct pd_config* cfg = h->game->cfg;
     h->centerOk = pd_center_find(cfg, h->rom, h->romSize, at, &h->center);
     h->throwOk = h->itemsOk && cfg->fieldRemoveBag &&
@@ -858,7 +863,7 @@ static void find_patches(struct pd_helpers* h) {
 // --- CHEATS' BUILT IN (the app's BuiltInCheats, a GBA game's way): no code to find, the game's own memory as the companion
 // maps it, each this game's own (the "builtin" file) and only while CHEATS is ON. INFINITE HP: gBattleMons[0] / [2]'s HP
 // back to full each frame while above 0 (a hit bigger than its whole HP still knocks it out); INFINITE PP: a move's PP back
-// to what it had as the Pokémon came out; MAX MONEY: SaveBlock1's money held at the most the game allows, stored as the
+// to what it had as the Pokémon came out; both in its party record too (pd_party_refill); MAX MONEY: SaveBlock1's money held at the most the game allows, stored as the
 // game stores it (XOR the save's key), which its save keeps once the game saves. ---
 
 static void builtin_start(struct pd_helpers* h) {
@@ -891,10 +896,11 @@ static void builtin_tick(struct pd_helpers* h) {
     if (!h->builtIn || !h->settings->cheats) return;
     const struct pd_config* cfg = h->game->cfg;
     const struct pd_snapshot* s = h->snap;
-    if (!s->valid || !s->inBattle) h->builtInKept[0] = h->builtInKept[1] = false;
+    if (!s->valid || !s->inBattle) h->builtInKept[0] = h->builtInKept[1] = false, h->builtInFrames = 0;
     if ((h->builtIn & (PD_CHEAT_HP | PD_CHEAT_PP)) && s->valid && s->inBattle) {
         const struct pd_battle_layout* l = cfg->battleLayout ? cfg->battleLayout : &pd_battle_layout_vanilla;
         uint8_t mon[256];
+        const bool party = h->builtInFrames++ % PD_PARTY_REFILL_EVERY == 0;
         for (int k = 0; k < 2 && l->size <= (int) sizeof mon; k++) {
             const uint32_t base = cfg->battleMons + (uint32_t) (k * 2) * (uint32_t) l->size;
             if (!h->io.read(h->io.ctx, base, mon, (size_t) l->size)) continue;
@@ -904,13 +910,24 @@ static void builtin_tick(struct pd_helpers* h) {
                 if (hp > 0 && hp < max) h->io.write(h->io.ctx, base + (uint32_t) l->hp, mon + l->maxHp, 2);
             }
             // A Pokémon switched in is another one: its PP as it came out is what's kept.
-            uint8_t who[10];
-            memcpy(who, mon + l->species, 2);
-            memcpy(who + 2, mon + l->moves, 8);
+            uint8_t who[PD_BATTLER_WHO];
+            pd_battler_who(l, mon, who);
             if (!h->builtInKept[k] || memcmp(who, h->builtInWho[k], sizeof who)) {
                 memcpy(h->builtInWho[k], who, sizeof who);
                 memcpy(h->builtInPp[k], mon + l->pp, 4);
                 h->builtInKept[k] = true;
+            }
+            for (int m = 0; m < 4; m++) // PP that went up (an Ether)
+                if (mon[l->pp + m] > h->builtInPp[k][m]) h->builtInPp[k][m] = mon[l->pp + m];
+            if (party) {
+                // Its record in the party, which is what's left of it after the battle. Not a battler at 0 HP: the game is
+                // about to put that in its record.
+                uint32_t at;
+                struct pd_party_patch fix[3];
+                const bool hp = (h->builtIn & PD_CHEAT_HP) && (mon[l->hp] | mon[l->hp + 1] << 8) > 0;
+                const int n = pd_party_refill(cfg, mon, k * 2, h->builtIn & PD_CHEAT_PP ? h->builtInPp[k] : NULL, hp, h->io.read,
+                                              h->io.ctx, &at, fix);
+                for (int i = 0; i < n; i++) h->io.write(h->io.ctx, at + (uint32_t) fix[i].off, fix[i].bytes, (size_t) fix[i].size);
             }
             if (!(h->builtIn & PD_CHEAT_PP)) continue;
             uint8_t fixed[4];
@@ -960,6 +977,7 @@ void pd_helpers_start(struct pd_helpers* h, struct mCore* core, struct pd_game* 
     host->easyFishingSupported = h->fishCount > 0;
     host->noHmsSupported = h->hmCount > 0;
     host->expShareSupported = h->expOk;
+    host->expShareByGame = h->on && h->expByGame;
     const struct pd_guide* guide = h->capOk ? pd_guide_for(g) : NULL; // a NEXT BOSS list for the cap to follow
     host->levelCapSupported = guide && guide->bossCount > 0;
     host->levelCapLevel = 0;

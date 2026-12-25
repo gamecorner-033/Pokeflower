@@ -97,7 +97,8 @@ static int cmp_long(const void* a, const void* b) {
     return x < y ? -1 : x > y;
 }
 
-struct pd_look_scan* pd_look_scan_rom(const uint8_t* rom, size_t size) {
+// The graphics alone, at most [cap] copies of each, and which heroes are whole: no refs, no tail.
+static struct pd_look_scan* scan_graphics(const uint8_t* rom, size_t size, int cap) {
     if (!rom || size < 16) return NULL;
     struct pd_look_scan* s = calloc(1, sizeof *s);
     if (!s) return NULL;
@@ -111,17 +112,27 @@ struct pd_look_scan* pd_look_scan_rom(const uint8_t* rom, size_t size) {
             sigs[c * PD_LOOK_PARTS + p] = &pd_look_sigs[c][p];
             at[c * PD_LOOK_PARTS + p] = s->hits[c][p];
         }
-    pd_romart_find_all(rom, size, sigs, PD_LOOK_CHARS * PD_LOOK_PARTS, at, count, HITS_CAP);
-    int ntargets = 0;
+    if (!pd_romart_find_all(rom, size, sigs, PD_LOOK_CHARS * PD_LOOK_PARTS, at, count, cap) && !pd_romart_stop) {
+        free(s);
+        return NULL;
+    }
     for (int c = 0; c < PD_LOOK_CHARS; c++) {
         bool whole = true;
         for (int p = 0; p < PD_LOOK_PARTS; p++) {
             s->nhits[c][p] = count[c * PD_LOOK_PARTS + p];
-            ntargets += s->nhits[c][p];
             if (has_sig(c, p) && !s->nhits[c][p]) whole = false;
         }
         if (whole) s->chars |= 1u << c;
     }
+    return s;
+}
+
+struct pd_look_scan* pd_look_scan_rom(const uint8_t* rom, size_t size) {
+    struct pd_look_scan* s = scan_graphics(rom, size, HITS_CAP);
+    if (!s) return NULL;
+    int ntargets = 0;
+    for (int c = 0; c < PD_LOOK_CHARS; c++)
+        for (int p = 0; p < PD_LOOK_PARTS; p++) ntargets += s->nhits[c][p];
     // The words pointing at a graphic: palette table entries ({ptr, tag}), picture tables ({ptr, size, tag}), pools.
     long* targets = malloc(sizeof *targets * (size_t) (ntargets + 1));
     int nt = 0;
@@ -167,7 +178,7 @@ void pd_look_scan_free(struct pd_look_scan* s) {
 #define SCAN_HEAD (6 + PD_LOOK_CHARS * PD_LOOK_PARTS)
 
 // The fingerprints it was made with: others (a new build's) make it again.
-static uint32_t sigs_key(void) {
+uint32_t pd_look_sigs_key(void) {
     uint32_t k = 2166136261u;
     for (int c = 0; c < PD_LOOK_CHARS; c++)
         for (int p = 0; p < PD_LOOK_PARTS; p++) {
@@ -183,7 +194,7 @@ bool pd_look_scan_save(const struct pd_look_scan* s, const char* path) {
     if (!s || snprintf(tmp, sizeof tmp, "%s.tmp", path) >= (int) sizeof tmp) return false;
     FILE* f = fopen(tmp, "wb");
     if (!f) return false;
-    uint32_t h[SCAN_HEAD] = { SCAN_MAGIC, sigs_key(), (uint32_t) s->size, (uint32_t) s->free, s->chars, (uint32_t) s->nrefs };
+    uint32_t h[SCAN_HEAD] = { SCAN_MAGIC, pd_look_sigs_key(), (uint32_t) s->size, (uint32_t) s->free, s->chars, (uint32_t) s->nrefs };
     for (int i = 0; i < PD_LOOK_CHARS * PD_LOOK_PARTS; i++) h[6 + i] = (uint32_t) s->nhits[i / PD_LOOK_PARTS][i % PD_LOOK_PARTS];
     bool ok = fwrite(h, sizeof h, 1, f) == 1;
     for (int c = 0; c < PD_LOOK_CHARS; c++)
@@ -207,7 +218,7 @@ struct pd_look_scan* pd_look_scan_load(const uint8_t* rom, size_t size, const ch
     if (!f) return NULL;
     struct pd_look_scan* s = calloc(1, sizeof *s);
     uint32_t h[SCAN_HEAD];
-    bool ok = s && fread(h, sizeof h, 1, f) == 1 && h[0] == SCAN_MAGIC && h[1] == sigs_key() && h[2] == size && h[3] <= size && h[5] <= size / 4;
+    bool ok = s && fread(h, sizeof h, 1, f) == 1 && h[0] == SCAN_MAGIC && h[1] == pd_look_sigs_key() && h[2] == size && h[3] <= size && h[5] <= size / 4;
     if (ok) {
         s->rom = rom;
         s->size = size;
@@ -299,9 +310,10 @@ int pd_look_keep(const struct pd_look_scan* s, const char* dir) {
     return kept;
 }
 
-int pd_look_keep_rom(const uint8_t* rom, size_t size, const char* dir) {
-    struct pd_look_scan* s = pd_look_scan_rom(rom, size);
-    const int n = pd_look_keep(s, dir);
+int pd_look_keep_rom(const uint8_t* rom, size_t size, const char* dir, unsigned* whole) {
+    struct pd_look_scan* s = scan_graphics(rom, size, 1);
+    *whole = pd_look_scan_chars(s);
+    const int n = s ? pd_look_keep(s, dir) : -1;
     pd_look_scan_free(s);
     return n;
 }

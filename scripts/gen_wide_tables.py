@@ -116,7 +116,11 @@ HACKS = [
          save="unbound_it", a=dict(MAP_GROUPS=0x08B70498, MAP_GROUPS_XOR=0x00B749DE, NORMAL_BG3=0, **CFRU_UNBOUND)),
     dict(name="Unbound v2.1.1.1 ES", sha1="e7573638cd25aa455b933090775de42338a0dcd7", family="FR", mapped=True,
          save="unbound_es", a=dict(MAP_GROUPS=0x08B70498, MAP_GROUPS_XOR=0x00B749DE, NORMAL_BG3=0, **CFRU_UNBOUND)),
-    # Its other v1.25 build (Legends Z-A's Mega Evolutions): its species / items tables moved, its maps and overworld
+    dict(name="Unbound v2.1.1.1 DE v2.1.3", sha1="945c6532be1a1bc066b09f37055d8e112c2d685d", family="FR", mapped=True,
+         save="unbound_de", a=dict(MAP_GROUPS=0x08B70498, MAP_GROUPS_XOR=0x00B749DE, NORMAL_BG3=0, **CFRU_UNBOUND)),
+    dict(name="Unbound v2.1.1.1 DE v2.0.0", sha1="8f47e43555917e33823d3f69efb1b765f9db0896", family="FR", mapped=True,
+         save="unbound_de_v200", a=dict(MAP_GROUPS=0x08B70498, MAP_GROUPS_XOR=0x00B749DE, NORMAL_BG3=0, **CFRU_UNBOUND)),
+    # The Spanish one's other v1.25 build (Legends Z-A's Mega Evolutions): its species / items tables moved, its maps and overworld
     # graphics tables where the others keep them.
     dict(name="Unbound v2.1.1.1 ES ZA", sha1="4f9d1c691828f62c227f9678eed92fe9d2c82905", family="FR", mapped=True,
          save="unbound_es_za", a=dict(MAP_GROUPS=0x08B70498, MAP_GROUPS_XOR=0x00B749DE, NORMAL_BG3=0, **CFRU_UNBOUND)),

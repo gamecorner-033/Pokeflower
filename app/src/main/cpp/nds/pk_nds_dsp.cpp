@@ -22,9 +22,11 @@
 #include "pk_nds_cores.h"
 #include "pk_nds_field.h"
 #include "pk_nds_music_stream.h"
+#include "pk_nds_main_screen.h"
 #include "pk_nds_call_memory.h"
 #include "pk_nds_dsp_smooth.h"
 #include "pk_nds_dsp_wide.h"
+#include "pk_nds_save.h"
 
 #include "core/nds.h"
 #include "core/state/state.h"
@@ -73,6 +75,7 @@ namespace {
 
 constexpr int SAVE_QUIET_FRAMES = 30;
 constexpr size_t BOUNDLESS_SAVE = 0x100000;
+constexpr size_t PLATINUM_SAVE = 0x80000;
 constexpr u32 STATE_MAGIC = PK_NDS_STATE_MAGIC_DSPERATE;
 constexpr u32 STATE_VERSION = 1;
 constexpr u32 ROM_WINDOW = 0x08000000; // pk_nds_read: the cart's ROM file from here
@@ -100,8 +103,10 @@ struct Ds {
     int audioFrames = 0;
     double rate = 48000;                     // output frames per emulated second (pk_nds_set_audio_rate)
     double pos = 0;                          // the next output frame's place in `in`, in input frames
+    char code[5] = {};                       // the cart's code as pk_nds_cart_code reads it
     const PkNdsFieldGame* field = nullptr;   // the field read's table entry for this cart, if any
     int fieldBits = 0;
+    PkNdsMainScreen mainPick;   // a game played on the lower screen: which one is the main picture
     bool fieldBitsValid = false;             // cached for this frame (avoid recomputing in pkFieldState)
     bool wildOff = false;
     bool keepStartMenu = false;
@@ -174,7 +179,8 @@ void setBoost() { d->nds->bus.set_clock9_shift(d->cpuBoost ? 2 : 1); }
 // BATTLE ZOOM: the view the scene of the last field read wants. A battle that's all 3D (Black's) stands back.
 int32_t zoomWanted()
 {
-    const bool zoomed = d->battleZoom > 100 && (d->fieldBits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_3d(d->field);
+    const bool zoomed = d->battleZoom > 100 && (d->fieldBits & PK_NDS_FIELD_BATTLE) && pk_nds_battle_3d(d->field) &&
+                        !pk_nds_plays_lower(d->field);   // Conquest's battlefield is touched: the taps go by the game's own view
     return zoomed ? (0x1000 * 100 + d->battleZoom / 2) / d->battleZoom : 0x1000;
 }
 
@@ -214,8 +220,10 @@ bool saveState(ds::state::Writer& w, std::string& err)
 u32 crcOf(const u8* data, size_t len) { return (u32) crc32(0, data, (uInt) len); }
 
 // GAME CLOCK (pk_ndsd_set_clock_offset): seconds added to the device's time whenever the DS clock is set (at boot, after a
-// state load, and as it changes). File-wide, so it's there before the core starts.
+// state load, and as it changes). File-wide, so it's there before the core starts. A change from another thread is only
+// noted, and reaches the clock before the next frame (pk_nds.cpp's says why).
 std::atomic<int64_t> clockOffset {0};
+std::atomic<bool> clockMoved {false};
 
 // The DS clock at the device's time, plus GAME CLOCK's offset. DSperate seeds its clock from the device's time only
 // (Io::rtc_seed), so an offset time is written over that seed, in the chip's own form (yy mm dd weekday hh mm ss, BCD).
@@ -364,6 +372,7 @@ bool writeSaveFile()
     bool ok = fwrite(s.data(), 1, s.size(), f) == s.size();
     ok = fflush(f) == 0 && ok;
     fclose(f);
+    if (ok) pk::nds::stampBattery(d->savePath);   // the file's time, for the player's sync (PD-JV44N9)
     return ok;
 }
 
@@ -553,7 +562,7 @@ void pk_ndsd_set_language(int language) { firmwareLanguage.store(language); }
 void pk_ndsd_set_clock_offset(int64_t seconds)
 {
     clockOffset.store(seconds);
-    if (d && d->nds) setClock(*d->nds);
+    clockMoved.store(true);
 }
 
 bool pk_ndsd_init(const char* romPath, const char* savePath, int sampleRate)
@@ -583,7 +592,19 @@ bool pk_ndsd_init(const char* romPath, const char* savePath, int sampleRate)
         // file (one of those failed saves) is the 1 MB chip, its rest erased; melonDS picks 1 MB by itself.
         if (std::memcmp(d->nds->cart->header().game_code, "IMWE", 4) == 0 && save.size() < BOUNDLESS_SAVE)
             save.resize(BOUNDLESS_SAVE, 0xFF);
-        if (!save.empty() && !d->nds->cart->load_save(save.data(), save.size()).fitted) {
+        // Platinum Kaizo (JAK7) saves to Platinum's 512 KB. melonDS gave it an 8 KB chip until 1.7.3, and the file that left
+        // would name an 8 KB one here too.
+        if (std::memcmp(d->nds->cart->header().game_code, "JAK7", 4) == 0 && !save.empty() && save.size() < PLATINUM_SAVE)
+            save.resize(PLATINUM_SAVE, 0xFF);
+        bool fitted = save.empty() || d->nds->cart->load_save(save.data(), save.size()).fitted;
+        // Other emulators pad a save out past the chip (Pokemon Conquest's 256 KB kept as 512 KB): the blank half is
+        // left off until it fits. Anything written there isn't padding, and the file is left alone as below.
+        while (!fitted && save.size() >= 2 && save.size() % 2 == 0 &&
+               std::all_of(save.begin() + (long) save.size() / 2, save.end(), [](u8 b) { return b == 0xFF; })) {
+            save.resize(save.size() / 2);
+            fitted = d->nds->cart->load_save(save.data(), save.size()).fitted;
+        }
+        if (!fitted) {
             // Not the size of this game's save chip: the file is left alone (a write would cut it to the chip's size).
             LOGE("DSperate: the save isn't this game's save size (%zu bytes); not starting, so it isn't overwritten",
                 save.size());
@@ -597,11 +618,12 @@ bool pk_ndsd_init(const char* romPath, const char* savePath, int sampleRate)
     d->audio.resize(8192 * 2);
     {
         // The field read's table (pk_nds_field.cpp), as on melonDS: by the header, and a hack by a word of its code
-        // (Origin HeartGold's, 0x2B73C in) - the cart's first 256 KB is all it reads.
-        const u32 len = std::min<u32>(d->nds->cart->rom_size(), 0x40000);
+        // (Origin HeartGold's, 0x2B73C in) - the cart's first PK_NDS_CART_CODE_LEN bytes are all it reads.
+        const u32 len = std::min<u32>(d->nds->cart->rom_size(), PK_NDS_CART_CODE_LEN);
         std::vector<u8> head(len);
         d->nds->cart->rom_read(0, head.data(), len);
         d->field = pk_nds_field_game_rom(head.data(), len);
+        pk_nds_cart_code(head.data(), len, d->code);
     }
     LOGI("DSperate up: save %zu bytes, %d Hz, JIT %s", d->nds->cart->sram().size(), sampleRate, d->jit ? "on" : "off");
     return true;
@@ -648,6 +670,7 @@ void pk_ndsd_run_frame(void)
 {
     if (!d) return;
     ds::NDS& n = *d->nds;
+    if (clockMoved.exchange(false)) setClock(n);
     // DSperate's frameskip is decided a frame ahead (at line 215) as drawNext is; the frame now starting was decided
     // by the last one. A frame it skips can't be shown, nor (with EXPAND) one whose slices weren't drawn after the
     // previous frame, so the next one is drawn in its place (as pk_nds.cpp does).
@@ -659,7 +682,9 @@ void pk_ndsd_run_frame(void)
     // When no view displays the bottom screen and the game is in a steady lit scene (no fade, menu, touch prompt or
     // dark screen), tell DSperate to skip Engine B's 2D scanline rendering on the emu thread. Engine A and LCD-swapped
     // top screens are unaffected by set_screen_visible(1, false).
-    const bool needBottomGpu = d->bottomNeeded
+    // (A game played on the lower screen, Conquest, always has both.)
+    const bool playsLower = pk_nds_plays_lower(d->field);
+    const bool needBottomGpu = playsLower || d->bottomNeeded
         || pk_ndsd_fade() != 0
         || (d->fieldBits & (PK_NDS_FIELD_MENU | PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_DARK_TOP | PK_NDS_FIELD_DARK_BOTTOM)) != 0
         || (n.gpu.engine[1].dispcnt() & 0x30000u) == 0;
@@ -680,17 +705,20 @@ void pk_ndsd_run_frame(void)
     d->drawn = draw;
     d->usedTopOut = false;
     if (draw) {
-        u32* topDst = (d->topOut && d->topOutCap >= sizeof(d->top)) ? d->topOut : d->top;
-        convert(n.gpu.framebuffer(0), topDst);
+        const int main = d->mainPick.screen(d->field);   // as pk_nds.cpp's mainScreen
+        // A game played on the lower screen keeps both pictures here: which one is the main one changes.
+        u32* topDst = (!playsLower && d->topOut && d->topOutCap >= sizeof(d->top)) ? d->topOut : d->top;
+        convert(n.gpu.framebuffer(main), topDst);
         d->usedTopOut = (topDst == d->topOut);
         d->topStale = d->usedTopOut;
-        if (d->bottomNeeded) {
-            convert(n.gpu.framebuffer(1), d->bottom);
+        if (playsLower || d->bottomNeeded) {
+            convert(n.gpu.framebuffer(main ^ 1), d->bottom);
         }
     }
     takeAudio();
     d->fieldBitsValid = false;
     d->fieldBits = pk_ndsd_field_bits();
+    if (draw && playsLower) d->mainPick.after(d->field, d->fieldBits, oneColour(d->top), oneColour(d->bottom));
     // BATTLE ZOOM moves from the next frame, a step a frame, as in pk_nds.cpp.
     {
         const int32_t want = zoomWanted();
@@ -699,12 +727,13 @@ void pk_ndsd_run_frame(void)
     }
     if (d->wide) {
         const bool inBattle = (d->fieldBits & PK_NDS_FIELD_BATTLE) != 0;
-        const bool overworld = ((d->fieldBits & PK_NDS_FIELD_SCREEN)
+        // Conquest's maps have no margins drawn on this core: its picture goes in the middle as a page of the game's.
+        const bool overworld = !playsLower && (((d->fieldBits & PK_NDS_FIELD_SCREEN)
                                    && !(d->fieldBits & (PK_NDS_FIELD_MENU | PK_NDS_FIELD_BATTLE)))
-            || (inBattle && pk_nds_battle_3d(d->field));
-        const bool battle = inBattle && pk_nds_battle_margins(d->field);
+            || (inBattle && pk_nds_battle_3d(d->field)));
+        const bool battle = !playsLower && inBattle && pk_nds_battle_margins(d->field);
         pk_nds_dsp_wide_in_battle(inBattle);
-        pk_nds_dsp_wide_frame(&n, n.gpu.framebuffer(0), draw, overworld, drawNext, battle);
+        pk_nds_dsp_wide_frame(&n, n.gpu.framebuffer(d->mainPick.screen(d->field)), draw, overworld, drawNext, battle);
         if (!pk_nds_dsp_wide_on()) wideFailed();
     }
     // The code-patch helpers after every frame, as melonDS's runFrame (pk_nds_helpers_tick), then the job in flight (PC,
@@ -981,7 +1010,10 @@ int pk_ndsd_field_bits(void)
     ds::NDS& n = *d->nds;
     int bits = pk_nds_field_state(d->field, mainRead32, mainWrite32, d->wildOff);
     bits |= pk_nds_field_screen_touch(d->field, bits, n.gpu.engine[0].dispcnt());
-    const bool darkTop = oneColour(n.gpu.framebuffer(0)), darkBottom = oneColour(n.gpu.framebuffer(1));
+    // A game played on the lower screen: by which picture is the main one, as it was handed out.
+    const bool lower = pk_nds_plays_lower(d->field);
+    const bool darkTop = oneColour(lower ? d->top : n.gpu.framebuffer(0));
+    const bool darkBottom = oneColour(lower ? d->bottom : n.gpu.framebuffer(1));
     bits = pk_nds_field_screen_bits(bits, darkTop, darkBottom);
     if (!(bits & PK_NDS_FIELD_MENU)) d->menuLitFrames = 0;
     else if (!darkTop || !darkBottom) d->menuLitFrames++;
@@ -1249,7 +1281,7 @@ int pk_ndsd_wide_scene(void)
     u16 mb = d ? d->nds->gpu.engine[0].master_bright() : 0;
     if (((mb >> 14) == 1 || (mb >> 14) == 2) && (mb & 0x1F) >= 16) return 5;
     if (b & PK_NDS_FIELD_MENU) return 6;
-    if (!(b & PK_NDS_FIELD_SCREEN)) return 4;
+    if (!(b & (PK_NDS_FIELD_SCREEN | PK_NDS_FIELD_STAGE))) return 4;
     return (b & PK_NDS_FIELD_TEXT) ? 1 : 0;
 }
 
@@ -1268,8 +1300,7 @@ bool pk_ndsd_gpu_frame_info(int64_t, int32_t[6]) { return false; }
 bool pk_ndsd_rom_code(char out[5])
 {
     if (!d) return false;
-    memcpy(out, d->nds->cart->header().game_code, 4);
-    out[4] = 0;
+    std::memcpy(out, d->code, 5);
     return true;
 }
 

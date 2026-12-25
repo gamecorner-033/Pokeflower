@@ -29,11 +29,11 @@ test-old3ds:
 	cmake --build $(BUILD)/old3ds-tests -j4
 	ctest --test-dir $(BUILD)/old3ds-tests --output-on-failure
 
-.PHONY: ds-bench-host preview library-preview docs-shots test-scroll test-save test-save-gb test-missions test-lib-saves 3ds-dev cia test-shiny test-shiny-odds test-roms test-gbguide test-gbdex test-dex test-font test-card-scale test-tr 3ds decomps fixture-roms azahar-test azahar-battle-test tables clean
+.PHONY: ds-bench-host preview library-preview docs-shots test-scroll test-save test-save-gb test-missions test-lib-saves 3ds-dev cia test-shiny test-shiny-odds test-party-refill test-roms test-gbguide test-gbdex test-dex test-font test-card-scale test-tr 3ds decomps fixture-roms azahar-test azahar-battle-test tables clean
 
-$(BUILD)/pd_font_test: core/pd_canvas.c core/pd_canvas.h core/pd_font.h core/pd_font_gen.c core/pd_font_cjk_gen.c core/pd_tr.c core/pd_tr_gen.c test/font_test.c
+$(BUILD)/pd_font_test: $(CORE_SRC) $(wildcard core/*.h) test/font_test.c
 	@mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) -o $@ core/pd_canvas.c core/pd_font_gen.c core/pd_font_cjk_gen.c core/pd_tr.c core/pd_tr_gen.c test/font_test.c -lm
+	$(CC) $(CFLAGS) -Icore -o $@ $(CORE_SRC) test/font_test.c -lm
 
 test-font: $(BUILD)/pd_font_test
 	$(BUILD)/pd_font_test
@@ -230,6 +230,10 @@ $(BUILD)/pd_shiny_odds_test: $(CORE_SRC) $(wildcard core/*.h) test/shiny_odds_te
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/shiny_odds_test.c -lm
 
+$(BUILD)/pd_party_refill_test: $(CORE_SRC) $(wildcard core/*.h) test/party_refill_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/party_refill_test.c -lm
+
 $(BUILD)/pd_gb_patches_test: core/pd_gb_patches.c core/pd_gb_patches.h core/pd_hm_free_gb_gen.c core/pd_sha1.c core/pd_sha1.h test/gb_patches_test.c
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -o $@ core/pd_gb_patches.c core/pd_hm_free_gb_gen.c core/pd_sha1.c test/gb_patches_test.c
@@ -244,6 +248,10 @@ test-gb-patches: $(BUILD)/pd_gb_patches_test
 # make test-shiny-odds: SHINY ODDS' roller (pd_shiny_odds.c) over a GBA memory of its own; no ROM or fixture needed.
 test-shiny-odds: $(BUILD)/pd_shiny_odds_test
 	$(BUILD)/pd_shiny_odds_test
+
+# make test-party-refill: INFINITE HP / PP's party side (pd_party_refill) on each form of record; no ROM or fixture needed.
+test-party-refill: $(BUILD)/pd_party_refill_test
+	$(BUILD)/pd_party_refill_test
 
 # make test-shiny ROMS=<dir with the ROMs>: retail Emerald's shiny marks and icons on the emerald_shiny_battle fixture.
 test-shiny: $(BUILD)/pd_shiny_test
@@ -591,6 +599,22 @@ $(BUILD)/pd_ds_tools_test: $(CORE_SRC) $(wildcard core/*.h) test/ds_tools_test.c
 test-ds-tools: $(BUILD)/pd_ds_tools_test
 	python3 tools/gen_ds_items.py --check
 	$(BUILD)/pd_ds_tools_test
+
+# THE VAULT (pd_vault.c, pd_vault_moves.c): the app's file read and written back byte for byte; with real saves, every Pokémon
+# they hold put in and taken home, and the page driven by its keys (VAULT_SAVES="CODE=save=rom ...").
+$(BUILD)/pd_vault_test: $(CORE_SRC) $(wildcard core/*.h) test/vault_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/vault_test.c -lm
+
+$(BUILD)/pd_vault_page_test: $(CORE_SRC) $(wildcard core/*.h) test/vault_page_test.c desktop/pd_png.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/vault_page_test.c desktop/pd_png.c -lm
+
+.PHONY: test-vault test-vault-page
+test-vault: $(BUILD)/pd_vault_test
+	$(BUILD)/pd_vault_test test/vault/sample.vault $(VAULT_SAVES)
+test-vault-page: $(BUILD)/pd_vault_page_test
+	$(BUILD)/pd_vault_page_test - $(VAULT_SAVES)
 
 $(BUILD)/pd_host_display_test: $(CORE_SRC) $(wildcard core/*.h) test/host_display_test.c
 	@mkdir -p $(BUILD)

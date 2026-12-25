@@ -58,7 +58,7 @@ CASES = [
     ("a build left out", lambda p, f, t: f["pc"]["on"].pop("vita"), None, "no answer for vita"),
     ("a version that isn't one", on("pc", "ios", "1.7.2-beta.1"), None, "is not a version"),
     ("a part with no note", on("pc", "ios", {"since": "1.7.0", "state": "part"}), None, "needs a note"),
-    ("a new settings row", None, swap("SettingRows.kt", '"HIDE BATTLE MENU")', '"HIDE BATTLE MENU", "BRAND NEW")'), "settings row BRAND NEW"),
+    ("a new settings row", None, swap("SettingRows.kt", '"HIDE BATTLE MENU",', '"HIDE BATTLE MENU", "BRAND NEW",'), "settings row BRAND NEW"),
     ("a new NewFeatures id", None, swap("NewFeatures.kt", "const val HUD =", 'const val BRAND_NEW = "x"\n    const val HUD ='), "NewFeatures id BRAND_NEW"),
     ("a dead manual link", lambda p, f, t: f["pc"].__setitem__("manual", "bag.md#nowhere"), None, "no heading for #nowhere"),
     ("a game without an answer for a column", game("Homestead", lambda g: g["features"][0]["no"].remove("FLY")), None, "FLY is missing"),

@@ -81,8 +81,8 @@ android {
         targetSdk = 34
         // Bump both for every GitHub release: the updater compares versionName
         // against the release tag (v<versionName>), Android needs versionCode to grow.
-        versionCode = 43
-        versionName = "1.7.2-beta.6"
+        versionCode = 50
+        versionName = "1.7.3-beta.1"
         // Whether this build can send crash reports at all (CrashReports.available).
         buildConfigField("boolean", "CRASHLYTICS", crashlytics.toString())
         buildConfigField("String", "SCREENSCRAPER_DEV_ID", "\"${buildSecret("screenscraper.devId", "SCREENSCRAPER_DEV_ID")}\"")
@@ -107,8 +107,13 @@ android {
         // RAOfflineProxy (achievements/RaOfflineProxy.kt): achievements through its local proxy, on for players since it was
         // tried on the Thor (FeatureFlags.raProxy); -Ppokedaisy.raProxy=false builds without it.
         buildConfigField("boolean", "FEATURE_RA_PROXY", featureFlag("raProxy", default = true).toString())
+        // The VAULT (Pokémon kept outside every game, VaultActivity): on since 1.7.3 (FeatureFlags.vault);
+        // -Ppokedaisy.vault=false builds without it.
+        buildConfigField("boolean", "FEATURE_VAULT", featureFlag("vault", default = true).toString())
         // CO-OP (the connection to a paired partner): off until the feature ships (FeatureFlags.coop).
         buildConfigField("boolean", "FEATURE_COOP", featureFlag("coop").toString())
+        // GAME FONT and READ ALOUD (docs/plans/accessibility.md): off (FeatureFlags.accessibility).
+        buildConfigField("boolean", "FEATURE_ACCESSIBILITY", featureFlag("accessibility").toString())
         // PC fan games (the mkxp-z core, PcGameActivity): off, not in 1.7.0 beta 2 after all (the user's call, 2026-12-01;
         // FeatureFlags.pcGames, `-Ppokedaisy.pcGames=true` / marker `pc-games` turns them on).
         buildConfigField("boolean", "FEATURE_PC_GAMES", featureFlag("pcGames").toString())
@@ -276,6 +281,7 @@ val licensesAsset by tasks.registering {
         "Fusion Pixel 12px zh-Hans (PixelCJK) - SIL Open Font License 1.1" to "app/src/main/assets/fonts/LICENSE-PixelCJK.txt",
         "Atkinson Hyperlegible - SIL Open Font License 1.1" to "app/src/main/assets/fonts/LICENSE-AtkinsonHyperlegible.txt",
         "Nunito - SIL Open Font License 1.1" to "app/src/main/assets/fonts/LICENSE-Nunito.txt",
+        "OpenDyslexic - SIL Open Font License 1.1" to "app/src/main/assets/fonts/LICENSE-OpenDyslexic.txt",
         "PokeAPI data - BSD 3-Clause" to "third_party/licenses/PokeAPI-BSD-3-Clause.txt",
         "AndroidX, Jetpack Compose / Compose Multiplatform, Kotlin, Ktor, kotlinx.atomicfu, kotlinx-datetime, Apache Commons Compress / IO / Codec / Lang, Firebase Crashlytics, ZXing, OkHttp, Okio - Apache License 2.0" to "third_party/licenses/Apache-2.0.txt",
         "Apache Commons - NOTICE" to "third_party/licenses/Apache-Commons-NOTICE.txt",
@@ -417,13 +423,20 @@ tasks.withType<Test> {
         systemProperty("user.home", "${layout.buildDirectory.get().asFile}/no-roms")
     }
     // `make test-quick` (-Pquick): the everyday run. The Paparazzi renders assert nothing and were 86% of the
-    // full run's time; BestEffortTest scans 26 whole ROMs. The forks run side by side (still one class each).
+    // full run's time; BestEffortTest scans 26 whole ROMs. The forks run side by side.
     if (project.hasProperty("quick")) {
+        val named = gradle.startParameter.taskRequests.any { r -> r.args.any { it.startsWith("--tests") } }   // asked by name: it runs
         filter {
             excludeTestsMatching("*ScreenshotTest")
-            excludeTestsMatching("*BestEffortTest")
+            if (!named) excludeTestsMatching("*BestEffortTest")
         }
         maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+        // Whole quick runs share a JVM between classes ([scripts/quick_suite.py] tries a failed class again in its own);
+        // CI and full runs keep one each. -PskipTests: the slow classes whose code hasn't changed since they passed.
+        if (System.getenv("CI") == null && !project.hasProperty("oneJvmPerClass")) { forkEvery = 0; maxHeapSize = "1g" }
+        (project.findProperty("skipTests") as String?)?.split(",")?.filter { it.isNotBlank() }?.let { skip ->
+            filter { skip.forEach { excludeTestsMatching(it) } }
+        }
     }
 }
 

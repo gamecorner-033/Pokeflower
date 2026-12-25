@@ -170,6 +170,9 @@ object Gen3SaveReader {
                 UNBOUND_V2_1_1_1_FR_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_FR }, "unbound", cfru = CFRU_UNBOUND_FR),
                 UNBOUND_V2_1_1_1_IT_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_IT }, "unbound", cfru = CFRU_UNBOUND),
                 UNBOUND_V2_1_1_1_ES_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_ES }, "unbound", cfru = CFRU_UNBOUND_ES),
+                // The German one's move names run to 922 too (its table is English's, in place).
+                UNBOUND_V2_1_1_1_DE_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_DE }, "unbound", cfru = CFRU_UNBOUND_ES),
+                UNBOUND_V2_1_1_1_DE_V2_0_0_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_DE }, "unbound", cfru = CFRU_UNBOUND_ES),
                 // Gaia v3.2: FireRed's shapes (two-byte learnsets, 28-byte base stats, 50 TMs + 8 HMs where FireRed keeps them),
                 // tables moved by FireRed rev 0's pools; 16 evolutions a species, its own 721 numbers, records unencrypted.
                 GAIA_V3_2_SHA1 to Hack(
@@ -240,11 +243,12 @@ object Gen3SaveReader {
      * - Recharged Yellow: a SaveBlock1 of its own past the bag (Recharged Emerald's is in [HACKS]).
      * - FireRed & LeafGreen+ v1.5.1 (a 16 MB BPRE rev 0 the companion doesn't support yet): its bag isn't where FireRed's
      *   is - read there, a new game's key items pocket held Poke Balls and an item 11823 (EditorRomSweepTest).
+     * - Light Platinum, with and without the "+": Ruby edited in place, its own species and moves in Ruby's ids.
      */
     private val NOT_RETAIL_SAVES = with(com.pokedaisy.app.companion.data.TelemetrySampler) {
         setOf(
             RECHARGED_YELLOW_V1_8_0_SHA1, RECHARGED_YELLOW_V1_9_0_SHA1, RECHARGED_YELLOW_V1_9_4_SHA1, RECHARGED_YELLOW_V1_9_7_SHA1,
-            FIRERED_LEAFGREEN_PLUS_V1_5_1_SHA1, LIGHT_PLATINUM_PLUS_UNVERSIONED_SHA1, LIGHT_PLATINUM_PLUS_B_UNVERSIONED_SHA1,
+            FIRERED_LEAFGREEN_PLUS_V1_5_1_SHA1, LIGHT_PLATINUM_PLUS_UNVERSIONED_SHA1, LIGHT_PLATINUM_PLUS_B_UNVERSIONED_SHA1, LIGHT_PLATINUM_UNVERSIONED_SHA1,
         )
     }
 

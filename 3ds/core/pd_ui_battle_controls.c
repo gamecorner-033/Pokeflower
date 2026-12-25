@@ -1,6 +1,7 @@
 // BATTLE's touch controls (BattleControlsScreen.kt): the party-health strips, INFO / SUGGESTIONS, and over them the
 // game's own menu as big buttons - FIGHT, then BAG / RUN / POKéMON, or the move grid, or the party to send in. A tap
 // presses the game's own buttons (pd_binput.c); only while it's the player's turn.
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -45,7 +46,8 @@
 #define GAP 4
 
 // The Game Boy games' windows have no shadows: their buttons are plain text boxes, ink on paper (Gen1ActionButtons).
-#define GB_LOOK (pd_cur->titleShadow == PD_NO_SHADOW)
+// A Game Boy game's windows (pd_gb_look): not "titles without a shadow", which MODERN's are too.
+#define GB_LOOK (pd_gb_look != 0)
 
 static uint32_t mix(uint32_t a, uint32_t b, int pct) {
     uint32_t out = 0;
@@ -56,15 +58,20 @@ static uint32_t mix(uint32_t a, uint32_t b, int pct) {
     return out;
 }
 
+static uint32_t savedNone;
+
 void ui_fade_rect(struct pd_canvas* c, const uint32_t* before, int x, int y, int w, int h, int alpha) {
-    for (int yy = 0; yy < h; yy++) {
-        int sy = y + yy;
-        if (sy < c->cy0 || sy >= c->cy1) continue;
-        for (int xx = 0; xx < w; xx++) {
-            int sx = x + xx;
-            if (sx < c->cx0 || sx >= c->cx1) continue;
-            uint32_t* d = &c->px[sy * c->w + sx];
-            uint32_t out = 0, was = before[yy * w + xx];
+    // [before]: the area's pixels (w * s by h * s, pd_canvas_read's).
+    const int s = pd_scale_of(c), W = w * s, row = c->w * s;
+    if (!before || before == &savedNone) return;
+    for (int yy = 0; yy < h * s; yy++) {
+        int sy = y * s + yy;
+        if (sy < c->cy0 * s || sy >= c->cy1 * s) continue;
+        for (int xx = 0; xx < W; xx++) {
+            int sx = x * s + xx;
+            if (sx < c->cx0 * s || sx >= c->cx1 * s) continue;
+            uint32_t* d = &c->px[sy * row + sx];
+            uint32_t out = 0, was = before[yy * W + xx];
             for (int sh = 0; sh <= 16; sh += 8) {
                 uint32_t a = (*d >> sh) & 0xFF, b = (was >> sh) & 0xFF;
                 out |= ((a * (uint32_t) alpha + b * (255 - (uint32_t) alpha)) / 255) << sh;
@@ -74,20 +81,22 @@ void ui_fade_rect(struct pd_canvas* c, const uint32_t* before, int x, int y, int
     }
 }
 
-static uint32_t saved[PD_UI_WIDTH * PD_UI_HEIGHT];
+static uint32_t* saved;
+static size_t savedCap;
 
 static void save_rect(const struct pd_canvas* c, int x, int y, int w, int h) {
-    for (int yy = 0; yy < h; yy++) {
-        for (int xx = 0; xx < w; xx++) {
-            int sx = x + xx, sy = y + yy;
-            saved[yy * w + xx] = sx >= 0 && sx < c->w && sy >= 0 && sy < c->h ? c->px[sy * c->w + sx] : 0;
-        }
+    if (!pd_scratch(&saved, &savedCap, pd_area_pixels(c, w, h))) { // no room: nothing faded
+        free(saved);
+        saved = NULL;
+        savedCap = 0;
+        return;
     }
+    pd_canvas_read(c, x, y, w, h, saved);
 }
 
 const uint32_t* ui_save_rect(const struct pd_canvas* c, int x, int y, int w, int h) {
     save_rect(c, x, y, w, h);
-    return saved;
+    return saved ? saved : &savedNone;
 }
 
 // HeartGold's button (PlatinumButton): a thick dark outline, a thin white ring, then [fill] over [frame] (drawTwoTone). A Game

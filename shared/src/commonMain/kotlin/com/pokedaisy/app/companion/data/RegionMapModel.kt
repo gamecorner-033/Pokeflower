@@ -195,6 +195,7 @@ fun activeRegionMap(): RegionMapModel? {
         GameKind.EMERALD -> when {
             runningLightPlatinumB -> regionLayoutsLightPlatinumB
             runningLightPlatinum -> regionLayoutsLightPlatinum
+            runningLightPlatinumOriginal -> regionLayoutsLightPlatinumOriginal
             riverTeal -> regionLayoutsRiverTeal
             else -> regionLayoutsEmerald
         }

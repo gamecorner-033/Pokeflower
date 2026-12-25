@@ -189,6 +189,8 @@ static bool rom_patch(struct pd_session* s, const struct pd_rom_write* w, int n,
 static void options_sync(struct pd_session* s) {
     bool tms = s->settings->reusableTms && s->tmCount > 0, text = s->settings->instantText && s->textCount > 0;
     if (tms != s->tmApplied && rom_patch(s, s->tmWrites, s->tmCount, tms)) s->tmApplied = tms;
+    const bool wild = s->settings->wildOff && s->wildGateCount > 0;
+    if (wild != s->wildGateIn && rom_patch(s, &s->wildGate, s->wildGateCount, wild)) s->wildGateIn = wild;
     if (text != s->textApplied && rom_patch(s, s->textWrites, s->textCount, text)) s->textApplied = text;
 }
 
@@ -215,7 +217,8 @@ static void options_find(struct pd_session* s) {
     }
     // Radical Red's, Unbound's and SoulGold's TMs never run out by themselves (ReusableTms.BUILT_IN): ON, greyed.
     bool builtIn = s->game.guide == PD_GUIDE_UNBOUND || s->game.guide == PD_GUIDE_RADICAL_RED ||
-                   (s->game.title && !strncmp(s->game.title, "Pokémon SoulGold", strlen("Pokémon SoulGold")));
+                   (s->game.title && !strncmp(s->game.title, "Pokémon SoulGold", strlen("Pokémon SoulGold"))) ||
+                   pd_tms_kept(s->rom, s->romSize);
     s->host.tmsSupported = s->tmCount ? 1 : builtIn ? 2 : 0;
     s->textCount = pd_instant_text_find(s->rom, s->romSize, s->textWrites);
     s->host.textSupported = s->textCount > 0;
@@ -947,11 +950,22 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     s->fieldKnown = gba && pk_field_configure(plain ? 0 : s->romCrc) != 0;
     // WILD ENCOUNTERS' switch: a pass over the ROM (~0.3 s of a 32 MB hack's start on a 3DS), kept per ROM after the first.
     s->wildSwitch = 0;
-    if (s->fieldKnown && !pd_romart_fact_get(&s->game, "wild", &s->wildSwitch)) {
+    if (s->fieldKnown && !pd_romart_fact_get(&s->game, "wild2", &s->wildSwitch)) {
         s->wildSwitch = pk_wild_switch_find(s->rom, s->romSize);
-        pd_romart_fact_set(&s->game, "wild", s->wildSwitch);
+        pd_romart_fact_set(&s->game, "wild2", s->wildSwitch);
     }
     if (s->wildSwitch) pk_field_wild(s->wildSwitch, settings->wildOff);
+    // No switch: the game's own check answers "none" while OFF (options_sync).
+    s->wildGateCount = 0;
+    s->wildGateIn = false;
+    uint32_t gate = 0;
+    if (gba && !plain && s->rom && s->game.cfg && !s->wildSwitch) {
+        if (!pd_romart_fact_get(&s->game, "wildgate", &gate)) {
+            gate = pd_wild_gate_find(s->rom, s->romSize);
+            pd_romart_fact_set(&s->game, "wildgate", gate);
+        }
+        s->wildGateCount = pd_wild_gate_at(s->rom, s->romSize, gate, &s->wildGate);
+    }
     s->host.hasExpand = true;
     s->host.expandGame = s->wideKnown;
     s->host.hasHud = !plain;
@@ -968,7 +982,7 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     s->host.hintsOnGameSupported = pd_game_move_hints_game(&s->game);
     s->host.fullSettings = true;
     s->gbField = !gba && s->game.cfg ? gb_field_find(s->rom, s->romSize) : NULL;
-    s->host.wildSupported = s->wildSwitch != 0 || s->gbField;
+    s->host.wildSupported = s->wildSwitch != 0 || s->wildGateCount > 0 || s->gbField;
     s->host.fieldSupported = s->fieldKnown;
     START_MARK("field+wild");
     options_find(s);
@@ -1526,7 +1540,7 @@ static void quick_items(struct pd_session* s) {
         q[n++] = (struct quick_item) { QUICK_BIKE, false, false, bike ? NULL : "No bike in your bag", 0,
                                        bike ? bike : 360, riding ? "GET OFF" : NULL };
     }
-    q[n++] = (struct quick_item) { QUICK_WILD, s->settings->wildOff, false, s->wildSwitch || s->gbField ? NULL : "Not in this game", 0, 0, NULL };
+    q[n++] = (struct quick_item) { QUICK_WILD, s->settings->wildOff, false, s->host.wildSupported ? NULL : "Not in this game", 0, 0, NULL };
     q[n++] = (struct quick_item) { QUICK_SAVE_STATE, false, false, NULL, 0, 0, NULL };
     q[n++] = (struct quick_item) { QUICK_LOAD_STATE, false, false,
                                    s->host.slots[s->host.slotSelected].used ? NULL : "No state saved yet", 0, 0, NULL };
@@ -1581,6 +1595,7 @@ static void quick_run(struct pd_session* s, const struct quick_item* item) {
         break;
     case QUICK_WILD:
         s->settings->wildOff = !s->settings->wildOff;
+        options_sync(s);
         pd_session_settings_save(s);
         if (s->files.settingsChanged) s->files.settingsChanged(s->files.ctx);
         pd_session_show(s, s->settings->wildOff ? "Wild encounters off" : "Wild encounters on");
@@ -2489,10 +2504,16 @@ static void overlay_update(struct pd_session* s) {
         s->overlayShown = true;
     }
     if (s->noticeFrames > 0) {
-        int w = pd_text_width(s->notice) + 12;
-        int x = PD_TOP_W - w - 4;
-        pd_round_rect(&c, x, inset + 4, w, 18, 2, 0xB8121620u);
-        pd_text(&c, x + 6, inset + 4, s->notice, 0xF8F8F8, 0x303840);
+        // Under FPS / CPU, which goes over everything in the same corner; two lines when it is wider than the screen.
+        char first[sizeof s->notice];
+        const char* rest = NULL;
+        snprintf(first, sizeof first, "%s", s->notice);
+        for (char* cut; pd_text_width(first) + 12 > PD_TOP_W - 8 && (cut = strrchr(first, ' ')); rest = s->notice + (cut - first) + 1) *cut = 0;
+        const int wide = pd_text_width(first), under = rest ? pd_text_width(rest) : 0;
+        const int w = (wide > under ? wide : under) + 12, x = PD_TOP_W - w - 4, y = inset + 4 + (s->settings->showPerf ? PD_PERF_H : 0);
+        pd_round_rect(&c, x, y, w, rest ? 32 : 18, 2, 0xB8121620u);
+        pd_text(&c, x + 6, y, first, 0xF8F8F8, 0x303840);
+        if (rest) pd_text(&c, x + 6, y + 14, rest, 0xF8F8F8, 0x303840);
         s->overlayShown = true;
     }
     if (hints) {

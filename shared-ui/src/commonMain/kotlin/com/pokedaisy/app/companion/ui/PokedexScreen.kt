@@ -64,6 +64,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pokedaisy.app.companion.CatchGames
+import com.pokedaisy.app.companion.data.CatchIndex
 import com.pokedaisy.app.companion.data.DexEntry
 import com.pokedaisy.app.companion.data.DexForms
 import com.pokedaisy.app.companion.data.DexSort
@@ -146,6 +148,8 @@ class DexUiState(val list: LazyListState) {
     var lastOpened by mutableStateOf<Int?>(null)
     /** The entry page's section (INFO / EVOLVE / AREA / MOVES), kept while stepping through entries. */
     var section by mutableStateOf(DexSection.INFO)
+    /** AREA shows ALL MY GAMES ([DexAllGames]) instead of this one. */
+    var allGames by mutableStateOf(false)
     /** A move opened from MOVES ([DexMovePage]); shown only on its own entry ([DexMoveOpen.species]). */
     var move by mutableStateOf<DexMoveOpen?>(null)
     /** The move page just closed: its row in MOVES takes the D-pad's focus back. */
@@ -296,7 +300,10 @@ fun PokedexScreen(
     dex: PokedexState, ui: DexUiState, modifier: Modifier = Modifier,
     /** Where the save keeps each species ([dexHoldings]), null where the boxes aren't read. */
     holdings: Map<Int, Int>? = null,
+    guide: GuideTables? = null,
 ) {
+    // This game's own file for ALL MY GAMES in the others, where reading its ROM alone wasn't enough.
+    LaunchedEffect(dex.tables, guide) { CatchGames.source?.record { CatchIndex.of(guide, dex.tables) } }
     // Dense pages sized to Pixel Operator: a game font keeps its metrics here.
     val m = rememberGbaTextMetrics()
     val small = rememberGbaTextMetrics(1f)
@@ -593,8 +600,8 @@ fun PokedexEntryScreen(
             targetState = current,
             transitionSpec = {
                 val down = targetState > initialState
-                (fadeIn(tween(160)) + slideInVertically(tween(180)) { h -> if (down) h / 10 else -h / 10 }) togetherWith
-                    fadeOut(tween(110))
+                ((fadeIn(tween(160)) + slideInVertically(tween(180)) { h -> if (down) h / 10 else -h / 10 }) togetherWith
+                    fadeOut(tween(110))).unlessStill()
             },
             modifier = Modifier.fillMaxSize(),
             label = "dex-entry",
@@ -716,7 +723,7 @@ private fun EntryPage(
             val body = Modifier.fillMaxWidth().weight(1f)
             when {
                 section == DexSection.EVOLVE -> Box(body) { DexEvolveSection(t, species, m, small, known = { no, id -> Spoilers.seenNational(no, id, dex) }) { no, id -> ui.openForm(no, id) } }
-                section == DexSection.AREA -> Box(body) { DexAreaSection(guide, species, m, small) }
+                section == DexSection.AREA -> Box(body) { DexAreaSection(t, guide, n, species, m, small, ui) }
                 section == DexSection.MOVES -> Box(body) {
                     val opened = ui.move?.takeIf { it.species == species }
                     if (opened != null) DexMovePage(opened, m, small) { ui.moveReturn = opened; ui.move = null }

@@ -297,7 +297,7 @@ private fun WizardTile(c: WizardChoice, onPick: (WizardChoice) -> Unit, m: GbaTe
         if (c.blocked) {
             onRefused()
             scope.launch {
-                for (x in listOf(1f, -1f, 0.7f, -0.7f, 0.35f, 0f)) shake.animateTo(x, tween(45))
+                if (!com.pokedaisy.app.companion.ReduceMotion.on) for (x in listOf(1f, -1f, 0.7f, -0.7f, 0.35f, 0f)) shake.animateTo(x, tween(45))
             }
         } else onPick(c)
     }
@@ -761,7 +761,7 @@ fun CustomizePreview(
         if (step.focus == WizardFocus.WHOLE) { glow.snapTo(0f); lean.snapTo(1f); return@LaunchedEffect }
         // Laid out first (a new tab, a moved bar), then the blink.
         delay(120)
-        if (com.pokedaisy.app.companion.LightCompanion.on) { glow.snapTo(1f); return@LaunchedEffect }
+        if (com.pokedaisy.app.companion.ReduceMotion.still) { glow.snapTo(1f); return@LaunchedEffect }
         val lens = aim?.let { a ->
             kotlin.math.floor(minOf(2f, box.width * 0.9f / a.width, box.height * 0.9f / a.height)).coerceAtLeast(1f)
         } ?: 1f

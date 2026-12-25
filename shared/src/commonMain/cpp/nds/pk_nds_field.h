@@ -75,6 +75,19 @@ typedef struct PkNdsFieldGame {
     int offBattleStage;
     uint32_t learnListStage;
     int offPanelPrompt;
+    // Black 2's battle engine as a Gen 4 game's child process (Platinum Reforged): the template that child starts from and,
+    // while it runs, the static pointer to the engine's proc system (offCurrentProc, offProcWork, offClient, ... as in Gen 5).
+    // battleTemplate stays the game's own engine, which its link and Battle Frontier battles still use. 0 = no such engine.
+    uint32_t battle5Template;
+    uint32_t battle5ProcSys;
+    // The game is played on the DS's lower screen, where its 3D engine draws (Pokemon Conquest: the map of Ransei and the
+    // battlefields; its upper screen only tells about them). Such a cart's main screen is that one: the cores hand it out
+    // as the "top" picture (with EXPAND's margins) and the upper screen as the other, and the stylus goes to the main one.
+    int playsLower;
+    // The picture its map scrolls behind the 3D (pk_nds_wide_map_picture's struct); 0: none.
+    uint32_t mapPicture;
+    // Where it keeps the pointer to its running story's state (the scene in bits 8-11 of its first word); 0: not such a game.
+    uint32_t session;
 } PkNdsFieldGame;
 
 // pk_wide.h's PK_FIELD_* bits, which the engine already reads, plus two the DS sets:
@@ -110,6 +123,9 @@ typedef struct PkNdsFieldGame {
 /** A menu screen all on the top screen, its touch screen only a picture (Platinum's party and options): one screen's DS
  * LAYOUT keeps the game alone, not side by side. */
 #define PK_NDS_FIELD_TOP_ONLY 131072
+// A game that is no field (Pokemon Conquest's maps and scenes): what's on the main screen is there for EXPAND to widen, and
+// nothing that waits for a field (the HUD, AUTO-RUN, PC, FLY) belongs over it.
+#define PK_NDS_FIELD_STAGE 524288
 
 #ifdef __cplusplus
 }
@@ -145,7 +161,26 @@ const struct PkNdsPort4* pk_nds_field_kit4(void);
 const struct PkNdsPort4P* pk_nds_field_kit4p(void);
 const struct PkNdsPort5* pk_nds_field_kit5(void);
 
-/** The table entry for this cart (its header's game code and revision), or NULL. */
+/** PkNdsFieldGame.gen of Pokemon Conquest: neither Gen 4's engine (0) nor Gen 5's (5). */
+#define PK_NDS_GEN_CONQUEST 100
+
+/** The host shows a game played on the DS's lower screen (PkNdsFieldGame.playsLower) the other way round: its lower screen
+ * as the main picture, EXPAND's and the one that takes the stylus, the upper one as the second. Off (a host whose touches
+ * only come from the second picture): both screens where the DS has them, and no EXPAND for such a game. Before its start. */
+void pk_nds_field_main_first(int on);
+/** [game]'s screens are handed out the other way round: played on the lower one, for a host that asked. */
+int pk_nds_plays_lower(const PkNdsFieldGame* game);
+
+/** The code a DS cart is read by, into out[5] (rom: the cart, or its start; PK_NDS_CART_CODE_LEN bytes are enough): its
+ *  header's, but for three kinds of cart. A hack under a code of its own that is a retail cart edited in place goes by that
+ *  cart's (Platinum Kaizo's JAK7: US Platinum). A rebuilt one that kept retail's header gets a code no cart has, its row in
+ *  gamedata/nds/ports.toml (Platinum Reforged's CPUZ). And a US Platinum whose code has moved some other way is "CPU?",
+ *  which nothing maps: the retail addresses would be read, and written, in the wrong places. The Kotlin twin is
+ *  DsCartCode.kt's dsCartCode. */
+#define PK_NDS_CART_CODE_LEN 0x44000
+void pk_nds_cart_code(const uint8_t* rom, uint32_t romLen, char out[5]);
+
+/** The table entry for this cart (its code as pk_nds_cart_code gives it, and its header's revision), or NULL. */
 const PkNdsFieldGame* pk_nds_field_game(const char code[4], int revision);
 
 /** The table entry for this cart from its bytes (header, and for a hack sharing a retail header its code: Origin

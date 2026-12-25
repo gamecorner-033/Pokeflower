@@ -18,6 +18,8 @@ interface SaveMon {
     val friendship: Int
     val exp: Long
     val nature: Int
+    /** The nature its stats go by: a mint changes that one alone (Gen 8). */
+    val statNature: Int get() = nature
     /** Which of the species' abilities (0 / 1). */
     val abilityNum: Int
     /** The ability's id. */
@@ -39,6 +41,8 @@ interface SaveMon {
     /** Its nickname as the game shows it, or null (unreadable here: the species' name stands in). */
     val nickname: String?
     val otName: String
+    /** Its trainer's ID as its game prints it. */
+    val otIdText: String get() = otTid.toString().padStart(5, '0')
     /** The game it was met in, as a label. */
     val metGameLabel: String
     /** The game data its names and numbers come from. */
@@ -54,6 +58,8 @@ interface MonSave {
     val trainerName: String
     val trainerId: Int
     val secretId: Int
+    /** The ID as the game prints it. */
+    val trainerIdText: String get() = trainerId.toString().padStart(5, '0')
     val partyCount: Int
     val partyMons: List<PartyEntry>
     val boxCount: Int
@@ -76,6 +82,8 @@ enum class BoxSort { DEX, LEVEL, NAME }
 class EditorSnapshot internal constructor(internal val parts: List<ByteArray>)
 
 interface MonSaveEditor {
+    /** The save is only shown: the screens leave out what would change it. */
+    val readOnly: Boolean get() = false
     val data: MonSave
     val changed: Boolean
     /** A new editor over the same file (UNDO ALL). */
@@ -174,6 +182,8 @@ interface SaveGameData {
     fun nationalDex(species: Int): Int?
     /** The species' abilities: one or two ids. */
     fun abilities(species: Int): List<Int>
+    /** [mon]'s, where its form has its own (the 3DS games). */
+    fun abilities(mon: SaveMon): List<Int> = abilities(mon.species)
     /** 0 always male, 254 always female, 255 genderless, else the female threshold. */
     fun genderRatio(species: Int): Int
     /** HP, Attack, Defense, Speed, Sp. Atk, Sp. Def. */
@@ -215,8 +225,8 @@ interface SaveGameData {
 }
 
 /** A bag pocket as the editor shows it: every generation's pockets, named by what they hold. */
-/** ITEMS..KEY in the DS games' item.h order (Gen4Save goes by the ordinal); HELD / MEGA after them (SoulGold's). */
-enum class PocketKind { ITEMS, MEDICINE, BALLS, TMHM, BERRIES, MAIL, BATTLE, KEY, HELD, MEGA }
+/** ITEMS..KEY in the DS games' item.h order (Gen4Save goes by the ordinal); HELD / MEGA after them (SoulGold's), TREASURE (Gen 8). */
+enum class PocketKind { ITEMS, MEDICINE, BALLS, TMHM, BERRIES, MAIL, BATTLE, KEY, HELD, MEGA, TREASURE }
 
 /** One pocket: its stacks in the save's order and how many slots it has. */
 class SavePocket(val kind: PocketKind, val slots: Int, val stacks: List<ItemStack>)

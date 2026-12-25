@@ -37,7 +37,7 @@ uint32_t pd_rom_scan(struct pd_game* g, bool gpsp, void (*ahead)(const void* at,
     const bool hash = strlen(g->sha1) != 40;
     const bool art = hash || !pd_romart_kept(g);
     const bool mixer = hash || !kept(g, "mixer") || !kept(g, "mixstock") || !kept(g, "mixhq");
-    const bool wild = hash || !kept(g, "wild");
+    const bool wild = hash || !kept(g, "wild2");
     const bool tms = hash || !kept(g, "tms");
     const bool test = gpsp && (hash || !kept(g, "selftest"));
     const bool helpers = hash || !pd_helper_sites_kept(g);
@@ -85,7 +85,7 @@ uint32_t pd_rom_scan(struct pd_game* g, bool gpsp, void (*ahead)(const void* at,
         pd_romart_fact_set(g, "mixstock", found[1]);
         pd_romart_fact_set(g, "mixhq", found[2]);
     }
-    if (wild) pd_romart_fact_set(g, "wild", pk_wild_search_end(&wilds));
+    if (wild) pd_romart_fact_set(g, "wild2", pk_wild_search_end(&wilds));
     if (tms) {
         struct pd_rom_write w[PD_TM_SITES_MAX];
         pd_tms_keep(g, w, pd_tm_search_end(&tm, rom, size, w));

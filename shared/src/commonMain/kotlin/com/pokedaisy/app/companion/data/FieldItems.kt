@@ -1417,6 +1417,8 @@ private fun fieldItemsByKind(kind: GameKind?, gameCode: String, revision: Int): 
                 // The second Light Platinum+ build: retail Ruby rev 0's table with its own FLY (GetMapsecType rewritten,
                 // its towns' table moved) and flight record (its heal locations moved).
                 activeNativeConfig === NATIVE_LIGHT_PLATINUM_B -> it.copy(fly = FLY_LIGHT_PLATINUM_B, flight = FLIGHT_LIGHT_PLATINUM_B)
+                // Without the "+" patch: GetMapsecType rewritten the same way, its towns' and heal locations' tables in place.
+                activeNativeConfig === NATIVE_LIGHT_PLATINUM_ORIGINAL -> it.copy(fly = FLY_LIGHT_PLATINUM_ORIGINAL, flight = FLIGHT_LIGHT_PLATINUM_ORIGINAL)
                 else -> it
             }
         }

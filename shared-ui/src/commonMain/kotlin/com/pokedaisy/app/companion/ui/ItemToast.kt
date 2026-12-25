@@ -151,8 +151,8 @@ fun ItemToastHost(
     Box(modifier) {
         AnimatedVisibility(
             visible = visible && current != null,
-            enter = fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 3 },
-            exit = fadeOut(tween(600)) + slideOutVertically(tween(600)) { it / 3 },
+            enter = (fadeIn(tween(200)) + slideInVertically(tween(220)) { it / 3 }).unlessStill(),
+            exit = (fadeOut(tween(600)) + slideOutVertically(tween(600)) { it / 3 }).unlessStill(),
         ) {
             current?.let { ItemGainCard(it, m, small) }
         }

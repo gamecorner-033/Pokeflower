@@ -176,7 +176,7 @@ fun flightAllowed(kind: GameKind?, retail: Boolean, flight: FlightFns? = null): 
     GameKind.FIRERED -> retail || FIRERED_HACK_FLIGHTS.any { it === flight }
     GameKind.EMERALD -> retail || flight === FLIGHT_EMERALD_LEGACY || flight === FLIGHT_EMERALD_KAIZO ||
         flight === FLIGHT_ROYAL_SAPPHIRE || flight === FLIGHT_MODERN_EMERALD || flight === FLIGHT_LIGHT_PLATINUM_B ||
-        flight === FLIGHT_RIVERTEAL
+        flight === FLIGHT_LIGHT_PLATINUM_ORIGINAL || flight === FLIGHT_RIVERTEAL
     // Known by their hash, their worlds flown headless.
     GameKind.RADICAL_RED, GameKind.UNBOUND, GameKind.GLAZED, GameKind.ORANGE_ISLANDS, GameKind.ODYSSEY, GameKind.GAIA,
     GameKind.AMETHYST, GameKind.SWORD_SHIELD, GameKind.GS_CHRONICLES, GameKind.IMPERIUM, GameKind.LAZARUS, GameKind.HEART_AND_SOUL, GameKind.EMERALD_SEAGLASS, GameKind.TMT2, GameKind.ROWE, GameKind.MARIOMON, GameKind.QUETZAL,
@@ -193,6 +193,10 @@ fun flightAllowed(kind: GameKind?, retail: Boolean, flight: FlightFns? = null): 
 val FLIGHT_LIGHT_PLATINUM_B: FlightFns by lazy {
     FIELD_ITEMS_PORTS.getValue("AXVE0").flight!!.copy(healLocations = 0x08EEA5D0L)
 }
+
+/** FREE FLIGHT for Light Platinum without the "+" patch: retail Ruby rev 0's record, its heal locations rewritten in place
+ * at retail's address. Its own copy, so [flightAllowed] can name it (flown headless over its own world). */
+val FLIGHT_LIGHT_PLATINUM_ORIGINAL: FlightFns by lazy { FIELD_ITEMS_PORTS.getValue("AXVE0").flight!!.copy() }
 
 /** The FireRed 1.0 hacks running as FIRERED that have a flight record of their own (FieldItems.kt's fireRedHackFlight). */
 private val FIRERED_HACK_FLIGHTS: List<FlightFns> by lazy {

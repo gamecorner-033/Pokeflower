@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +40,9 @@ import com.pokedaisy.app.companion.QuickAction
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.ui.theme.gbaFocusRing
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** A HOME shortcut's name: a QUICK MENU action's, or the tab's as the running game calls it. */
 internal fun shortcutName(id: String): String = HomeTab.actionOf(id)?.let { tr(it.label) } ?: companionTabLabel(id)
@@ -57,7 +60,10 @@ private fun actionGlyph(action: QuickAction, flying: Boolean = false): ModernGly
     QuickAction.TURBO -> ModernGlyph.TURBO
     QuickAction.TOUCH_SCREEN -> ModernGlyph.TOUCH
     QuickAction.COMPANION -> ModernGlyph.COMPANION
+    QuickAction.HUD -> ModernGlyph.HUD
     QuickAction.SOFT_RESET -> ModernGlyph.RESET
+    QuickAction.READ_ALOUD -> ModernGlyph.VOICE
+    QuickAction.SAY_AGAIN -> ModernGlyph.SAY_AGAIN
     QuickAction.FLY, QuickAction.REPEL, QuickAction.BIKE, QuickAction.ROD -> null
 }
 
@@ -105,8 +111,14 @@ internal class HomeActions(quick: QuickActions) {
 
     fun say(text: String) { notice = ItemNotice(0, text, ok = false) }
 
+    /** Whether FLASH would light this place up, as [readDark] last found it (null: not read yet, or it can't be told). */
+    private var dark by mutableStateOf<Boolean?>(null)
+
+    /** Off the UI thread: it reads the game's memory, which waits for the frame being made (the QUICK MENU's was an ANR). */
+    suspend fun readDark() { dark = withContext(Dispatchers.Default) { quick.flashDark() } }
+
     fun blocked(action: QuickAction, s: SnapshotView): String? =
-        quickBlocked(action, s, quick.repelSteps(), if (action == QuickAction.FLASH) quick.flashDark() else null, quick.flying())
+        quickBlocked(action, s, quick.repelSteps(), if (action == QuickAction.FLASH) dark else null, quick.flying())
 
     /** A tap on [action]'s tile: it runs, or says why it can't now. */
     fun tap(action: QuickAction, s: SnapshotView) {
@@ -142,6 +154,7 @@ private data class ShortcutPoll(
     val wild: Boolean,
     val ff: Boolean?,
     val turbo: Boolean?,
+    val hud: Boolean,
     val flying: Boolean,
     val labels: List<String>,
 )
@@ -164,6 +177,7 @@ internal fun HomeShortcuts(
         wild = quick.wildEncounters() != 0,
         ff = quick.fastForward(),
         turbo = quick.turbo(),
+        hud = quick.hudShown(),
         flying = quick.flying(),
         labels = shown.map { id -> HomeTab.actionOf(id)?.let { quickLabel(it, quick) } ?: "" },
     )
@@ -176,6 +190,9 @@ internal fun HomeShortcuts(
         }
     }
     val poll = polled?.takeIf { it.ids == shownIds } ?: readPoll(shownIds)
+    if (actions != null && shownIds.any { HomeTab.actionOf(it) == QuickAction.FLASH }) LaunchedEffect(actions, actions.runs) {
+        while (true) { actions.readDark(); delay(1000) }
+    }
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(u * HomeLayouts.GAP)) {
         for ((idx, id) in shownIds.withIndex()) {
             val tile = Modifier.width(u * layout.shortcutTileW).fillMaxSize().testTag("home-$id")
@@ -188,6 +205,8 @@ internal fun HomeShortcuts(
                 QuickAction.WILD -> poll.wild
                 QuickAction.FF -> poll.ff
                 QuickAction.TURBO -> poll.turbo
+                QuickAction.HUD -> poll.hud
+                QuickAction.READ_ALOUD -> quick.readingAloud()
                 else -> null
             }
             HomeTile(
@@ -286,7 +305,7 @@ private fun SwitchTag(on: Boolean, text: Boolean, u: Dp, modifier: Modifier) {
     ) { GbaText(tr(if (on) "ON" else "OFF"), Color.White, Color.Transparent, m, bold = modernView) }
 }
 
-private val PENCIL_ICON = listOf(
+internal val PENCIL_ICON = listOf(
     "...........KK...",
     "..........KRRK..",
     ".........KSRRRK.",

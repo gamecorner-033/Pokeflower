@@ -140,21 +140,76 @@ class GbSaveRealTest {
         }
     }
 
+    /** [cart]'s save here, made one whose story allows trades: its flags as the story leaves them. */
+    private fun linked(cart: GbCart): GbSaveEditor {
+        val sav = File(saves, roms.first { it.second == cart && (cart != GbCart.CRYSTAL || it.first.name.contains("(USA).gbc")) }.first.nameWithoutExtension + ".sav")
+        val ed = open(cart, sav.readBytes())
+        val d = ed.file.data
+        val l = cart.layout
+        fun flag(off: Int, n: Int, on: Boolean) { val o = off + n / 8; d[o] = (if (on) d[o].toInt() or (1 shl (n % 8)) else d[o].toInt() and (1 shl (n % 8)).inv()).toByte() }
+        if (l.gen == 1) flag(l.events, 0x25, true) else { flag(l.events, 0x1F, true); flag(l.events, 0x712, false); flag(l.dailyFlags, 3, false) }
+        return open(cart, ed.file.withData(d))
+    }
+
+    /** Everyone into the Vault and home again: the save is byte for byte what it was. */
+    @Test
+    fun theVaultGivesEveryBoxBack() {
+        val tried = roms.map { it.second }.distinct().filter { it in listOf(GbCart.RED, GbCart.YELLOW, GbCart.GOLD, GbCart.SILVER, GbCart.CRYSTAL) }
+        assumeTrue(tried.isNotEmpty())
+        for (cart in tried) {
+            val ed = linked(cart)
+            (1..19).forEach { ed.putIncoming(MonRef.Pc(BoxSlot(2, 19)), GbTestSave.mon(ed.game, it, it + 4, dvs = it to it * 3, ot = "ASH", id = 4242)) }
+            val side = VaultSide.of(open(cart, ed.build()), cart.name, "")
+            val was = side.editor.build()
+            val desk = VaultDesk(VaultBook().encode())
+            desk.open("g", side)
+            val at = side.save.pc.map { MonRef.Pc(it.first) }
+            val moved = desk.deposit(side, at, BoxSlot(0, 0), today)
+            assertEquals("${cart.name} ${moved.stayed}", at.size, moved.places.size)
+            assertEquals(0, side.save.pc.size)
+            for ((stored, home) in moved.places.zip(at)) assertEquals(home.at, (desk.withdraw(listOf((stored as MonRef.Pc).at), side, home.at, null, today).places.single() as MonRef.Pc).at)
+            assertTrue("${cart.name}: the same save", was.contentEquals(side.editor.build()))
+            println("${cart.name}: ${at.size} in the Vault and home again, the same save")
+        }
+    }
+
+    /** GB_VAULT_OUT=<folder>: Red, Yellow, Gold and Crystal's saves after moves through one Vault, to boot as [editedSavesForTheGames]'. */
+    @Test
+    fun vaultSavesForTheGames() {
+        val out = System.getenv("GB_VAULT_OUT")?.let(::File) ?: return
+        out.mkdirs()
+        val desk = VaultDesk(VaultBook().encode())
+        val sides = listOf(GbCart.RED, GbCart.YELLOW, GbCart.GOLD, GbCart.CRYSTAL).associateWith { cart ->
+            val ed = linked(cart)
+            listOf(64, 81, 95, 129, 10).forEachIndexed { i, sp ->
+                val item = if (ed.game.gen == 2 && i < 2) 0x52 else 0
+                ed.putIncoming(MonRef.Pc(BoxSlot(0, 19)), GbTestSave.mon(ed.game, sp, 21 + i, dvs = (cart.ordinal * 16 + i) to (i * 17), item = item, nick = if (i == 2) "ROCKY" else null, ot = "ASH", id = 4242))
+            }
+            desk.open(cart.name, VaultSide.of(open(cart, ed.build()), cart.name, ""))
+        }
+        for ((from, to) in listOf(GbCart.RED to GbCart.CRYSTAL, GbCart.CRYSTAL to GbCart.RED, GbCart.GOLD to GbCart.YELLOW, GbCart.YELLOW to GbCart.GOLD, GbCart.RED to GbCart.YELLOW, GbCart.CRYSTAL to GbCart.GOLD)) {
+            val a = sides.getValue(from)
+            val n = a.editor.data.let { d -> (0 until d.boxCount).first { !d.boxMons(it)[0].isEmpty } }
+            val party = if (a.editor.data.partyCount > 1) listOf(MonRef.Party(a.editor.data.partyCount - 1)) else emptyList()
+            val inn = desk.deposit(a, listOf(MonRef.Pc(BoxSlot(n, 0)), MonRef.Pc(BoxSlot(n, 1))) + party, BoxSlot(0, 0), today)
+            assertTrue("$from ${inn.stayed}", inn.places.size >= 2)
+            val gone = desk.withdraw(inn.places.map { (it as MonRef.Pc).at }, sides.getValue(to), BoxSlot(0, 0), null, today)
+            println("$from > $to: ${inn.places.size} in, ${gone.places.size} out, stayed ${gone.stayed}")
+        }
+        for ((cart, side) in sides) {
+            val e = side.editor as GbSaveEditor
+            File(out, "${cart.name}.sav").writeBytes(e.build())
+            File(out, "${cart.name}.txt").writeText(describe(e).joinToString("\n"))
+        }
+    }
+    private val today = kotlinx.datetime.LocalDate(2026, 12, 24)
+
     /** GB_TRADE_OUT=<folder>: Red, Yellow, Gold and Crystal's saves after trades with each other, to boot as [editedSavesForTheGames]'. */
     @Test
     fun tradedSavesForTheGames() {
         val out = System.getenv("GB_TRADE_OUT")?.let(::File) ?: return
         out.mkdirs()
-        val sides = listOf(GbCart.RED, GbCart.YELLOW, GbCart.GOLD, GbCart.CRYSTAL).associateWith { cart ->
-            val sav = File(saves, roms.first { it.second == cart && (cart != GbCart.CRYSTAL || it.first.name.contains("(USA).gbc")) }.first.nameWithoutExtension + ".sav")
-            val ed = open(cart, sav.readBytes())
-            // A save too early in the story to trade: its flags as the story leaves them.
-            val d = ed.file.data
-            val l = cart.layout
-            fun flag(off: Int, n: Int, on: Boolean) { val o = off + n / 8; d[o] = (if (on) d[o].toInt() or (1 shl (n % 8)) else d[o].toInt() and (1 shl (n % 8)).inv()).toByte() }
-            if (l.gen == 1) flag(l.events, 0x25, true) else { flag(l.events, 0x1F, true); flag(l.events, 0x712, false); flag(l.dailyFlags, 3, false) }
-            TradeSide(cart.name, open(cart, ed.file.withData(d)), cart.code)
-        }
+        val sides = listOf(GbCart.RED, GbCart.YELLOW, GbCart.GOLD, GbCart.CRYSTAL).associateWith { TradeSide(it.name, linked(it), it.code) }
         fun ed(c: GbCart) = sides.getValue(c).editor as GbSaveEditor
         fun new(c: GbCart, species: Int, level: Int, moves: IntArray, item: Int = 0, nick: String? = null) =
             GbTestSave.mon(ed(c).game, species, level, moves = moves, item = item, nick = nick, ot = "ASH", id = 4242)

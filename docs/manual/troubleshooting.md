@@ -17,7 +17,7 @@ Work through these in order:
 - **Is it deep in subfolders?** The scan looks a few folders down, not forever. Move very deeply nested games up a level or two.
 - **Is it a file PokeDaisy reads?** `.gba`, `.gb`, `.gbc` and `.nds` files, or one of those inside a `.zip` or `.7z`. Other archives and disc images aren't games it can play.
 - **Is it a game the companion supports?** The linked folders only list Pokémon games: supported ones, plus unknown ones built on FireRed, LeafGreen, Emerald, Ruby or Sapphire (tagged `NOT SUPPORTED`, so you can still try them). Any other GBA or Game Boy game can be added with the **+** button in the library; PokeDaisy asks before adding a game the companion can't read.
-- **Did you hide it?** Games you hid with `HIDE` stay out of the library. Open Settings > `HIDDEN GAMES` and tap `SHOW` next to it.
+- **Did you hide it?** Games you hid with `HIDE` stay out of the library. Open Settings > `GAME LIST` > `HIDDEN GAMES` and tap `SHOW` next to it.
 
 See [Library](library.md) for more on folders and importing.
 
@@ -82,7 +82,7 @@ When a game opens, PokeDaisy normally puts you back exactly where you were. Befo
 
 Two more reasons a game might start from its save:
 
-- `RESUME GAMES` is off in Settings (in the `LIBRARY` group).
+- `RESUME GAMES` is off in Settings (in the `GAMEPLAY` group).
 - You used `LOAD SAVE` in the game's library menu, which always starts from the save you picked.
 
 > [!TIP]
@@ -157,6 +157,7 @@ PokeDaisy has no ads and no tracking. Your games and saves never leave your devi
 - **RetroAchievements**, only if you sign in. Opening a game's `INFO` in the library also asks RetroAchievements whether there's an achievement set for that ROM, by its fingerprint.
 - **Crash reports**, only if you turn `CRASH REPORTS` on (it's off until you do; the app asks once, after a few days). A report holds the device model, the Android or iOS version, the game that was open and where the app crashed.
 - **Bug reports**, only when you tap `SEND` in `SEND A BUG REPORT` (on Steam Deck, Linux, Windows and Mac, when you say yes to it, or after a crash with `CRASH REPORTS` on `ALWAYS`): the report described in [Bug reports](#bug-reports), kept 90 days.
+- **Discord status**, only on a computer and only if you turn `DISCORD STATUS` on: the game's name and the time you started go to the Discord program on that computer, which shows them on your profile. See [Discord status](discord-status.md).
 - **Sharing a best effort match**, only if you tap `SHARE` when asked. The window lists every value sent: the ROM's SHA-1, size, game code and revision, the game it was read as and how well, and the app version. No file name, account or device details.
 
 The play time the library uses to ask for support once ([Supporting PokeDaisy](library.md#supporting-pokedaisy)) never leaves your device either.

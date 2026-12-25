@@ -793,6 +793,68 @@ open class CompanionScreenshotTest {
         com.pokedaisy.app.companion.ui.theme.AppFonts.override = font
         try { gen5Shot(com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT, com.pokedaisy.app.companion.BattleStyle.GEN4) } finally { com.pokedaisy.app.companion.ui.theme.AppFonts.override = null }
     }
+    // FONT TYPE's OPENDYSLEXIC (behind FlaggedFeatures.accessibility): letters wider than any other font's, where they fit least.
+    private fun dyslexic(bold: Boolean = false, shot: () -> Unit) {
+        val fonts = com.pokedaisy.app.companion.ui.theme.AppFonts
+        fonts.override = if (bold) com.pokedaisy.app.companion.ui.theme.AppFont.OPEN_DYSLEXIC_BOLD else com.pokedaisy.app.companion.ui.theme.AppFont.OPEN_DYSLEXIC
+        com.pokedaisy.app.companion.FlaggedFeatures.accessibility = true
+        try { shot() } finally { fonts.override = null; com.pokedaisy.app.companion.FlaggedFeatures.accessibility = false }
+    }
+    @Test fun dyslexicHome() = dyslexic { home() }
+    @Test fun dyslexicSettings() = dyslexic { tab("SETTINGS") }
+    @Test fun dyslexicSettingsModern() = modern { dyslexic { tab("SETTINGS") } }
+    @Test fun dyslexicStats() = dyslexic { partyDetailStats() }
+    @Test fun dyslexicStatsBold() = dyslexic(bold = true) { partyDetailStats() }
+    @Test fun dyslexicMoves() = dyslexic { battleControlsMoves() }
+    @Test fun dyslexicMovesBold() = dyslexic(bold = true) { battleControlsMoves() }
+    @Test fun dyslexicGen5() = dyslexic { battleControlsGen5() }
+    @Test fun dyslexicGen5Moves() = dyslexic { battleControlsGen5Moves() }
+    @Test fun dyslexicGuide() = dyslexic { tab("GUIDE") }
+    @Test fun dyslexicBag() = dyslexic { tab("ITEMS") }
+
+    // TEXT SHADOWS off: no drop shadow under any text; the outlines of the DS looks stay.
+    private fun shadowless(shot: () -> Unit) {
+        com.pokedaisy.app.companion.FlaggedFeatures.accessibility = true
+        com.pokedaisy.app.companion.TextShadows.on = false
+        try { shot() } finally {
+            com.pokedaisy.app.companion.TextShadows.on = true
+            com.pokedaisy.app.companion.FlaggedFeatures.accessibility = false
+        }
+    }
+    @Test fun shadowlessHome() = shadowless { home() }
+    @Test fun shadowlessParty() = shadowless { tab("PARTY") }
+    @Test fun shadowlessSettings() = shadowless { tab("SETTINGS") }
+    @Test fun shadowlessStats() = shadowless { partyDetailStats() }
+    @Test fun shadowlessMoves() = shadowless { battleControlsMoves() }
+    @Test fun shadowlessGen5Moves() = shadowless { battleControlsGen5Moves() }
+
+    // HIGH CONTRAST: every tab in plain ink on paper, both VIEWs, day and night.
+    private fun contrast(dark: Boolean = false, shot: () -> Unit) {
+        com.pokedaisy.app.companion.ui.theme.HighContrast.override = true
+        com.pokedaisy.app.companion.ui.theme.DarkMode.override = dark
+        try { shot() } finally {
+            com.pokedaisy.app.companion.ui.theme.HighContrast.override = null
+            com.pokedaisy.app.companion.ui.theme.DarkMode.override = null
+        }
+    }
+    @Test fun contrastHome() = contrast { home() }
+    @Test fun contrastHomeModern() = modern { contrast { home() } }
+    @Test fun contrastParty() = contrast { tab("PARTY") }
+    @Test fun contrastPartyModernDark() = modern { contrast(dark = true) { tab("PARTY") } }
+    @Test fun contrastBag() = contrast { tab("ITEMS") }
+    @Test fun contrastBagModernDark() = modern { contrast(dark = true) { tab("ITEMS") } }
+    @Test fun contrastCard() = contrast { cardShot(back = false) }
+    @Test fun contrastDex() = contrast(dark = true) { tab("DEX") }
+    @Test fun contrastBoxes() = contrast { fireRedBoxes() }
+    @Test fun contrastGuide() = contrast { tab("GUIDE") }
+    @Test fun contrastMap() = contrast { tab("MAP") }
+    @Test fun contrastSettings() = contrast { tab("SETTINGS") }
+    @Test fun contrastSettingsDark() = contrast(dark = true) { tab("SETTINGS") }
+    @Test fun contrastSettingsModern() = modern { contrast { tab("SETTINGS") } }
+    @Test fun contrastStats() = contrast { partyDetailStats() }
+    @Test fun contrastStatsModernDark() = modern { contrast(dark = true) { partyDetailStats() } }
+    @Test fun contrastMoves() = contrast { battleControlsMoves() }
+    @Test fun contrastGen5Moves() = contrast(dark = true) { battleControlsGen5Moves() }
     @Test fun battleControlsMoves() = gen5Shot(com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT, com.pokedaisy.app.companion.BattleStyle.GEN4)
     // Hold to preview: the first move held (the card below), then a teammate in the party picker.
     @Test fun battleControlsMoveHold() = gen5Shot(com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT, com.pokedaisy.app.companion.BattleStyle.GEN4, previewHeld = 0)
@@ -1512,6 +1574,11 @@ open class CompanionScreenshotTest {
     @Test fun tmt2Battle() = retail("tmt2_battle", NATIVE_TMT2, "Pokemon Too Many Types 2 (v1.5.2).gba", GameKind.TMT2, "BATTLE", art = true)
     @Test fun amethystBattle() = retail("amethyst_battle", NATIVE_AMETHYST, "Pokemon Amethyst (v1.3.0).gba", GameKind.AMETHYST, "BATTLE", art = true)
     @Test fun heartAndSoulMap() = retail("heart_and_soul", NATIVE_HEART_AND_SOUL, "Pokemon Heart and Soul (v2.0.6).gba", GameKind.HEART_AND_SOUL, "MAP", art = true)
+    /** FLY and TAKE OFF over PLACES, all of them clear of the place's name (bottom right). */
+    @Test fun heartAndSoulMapFly() = retail("heart_and_soul", NATIVE_HEART_AND_SOUL, "Pokemon Heart and Soul (v2.0.6).gba", GameKind.HEART_AND_SOUL, "MAP", art = true,
+        fly = object : com.pokedaisy.app.companion.FlyAction by flyAction {
+            override fun canFreeFlight() = true
+        })
     @Test fun emeraldRogueDex() = hackDex("emerald_rogue", NATIVE_EMERALD_ROGUE, "Pokemon Emerald Rogue (v2.2.1-EX).gba", GameKind.EMERALD_ROGUE)
     @Test fun emeraldRogueDexEntry() = hackDex("emerald_rogue", NATIVE_EMERALD_ROGUE, "Pokemon Emerald Rogue (v2.2.1-EX).gba", GameKind.EMERALD_ROGUE, 744)
     // Its Vanilla build: retail Emerald's ids, its own items (the emerald_rogue_vanilla fixtures, a new game played headless).
@@ -2233,6 +2300,7 @@ open class CompanionScreenshotTest {
         areaMap: Boolean = false,
         /** The first Pokémon's summary, this move's page open. */
         movePage: Int? = null,
+        fly: com.pokedaisy.app.companion.FlyAction? = null,
     ) {
         val rom = RomFileReader.load(RETAIL_ROM_DIR + romFile) ?: return
         if (art) RomArt.extractTo(java.io.File(RETAIL_ROM_DIR + romFile).readBytes(), RomArt.dirOverride!!)
@@ -2267,7 +2335,9 @@ open class CompanionScreenshotTest {
             com.pokedaisy.app.companion.data.ExpansionMoveFacts.read(rom, cfg.movesInfoBase, cfg.movesInfoStride, it.size)
         })
         val t = readNativeTelemetry(rom.withRam(FixtureMemoryReader.load(fixture)), cfg)
-        val v = buildSnapshotView(t).copy(game = kind)
+        val v = buildSnapshotView(t).copy(game = kind).let { s ->
+            if (fly == null) s else s.copy(party = s.party.mapIndexed { i, m -> if (i == 0) m.copy(moves = m.moves + MoveView("Fly", "Flying", 15, 70, id = 19)) else m })
+        }
         com.pokedaisy.app.companion.data.activeAreaMapCrc =
             if (areaMap) java.util.zip.CRC32().apply { update(java.io.File(RETAIL_ROM_DIR + romFile).readBytes()) }.value else 0
         com.pokedaisy.app.companion.data.AreaMaps.romChanged()
@@ -2347,7 +2417,7 @@ open class CompanionScreenshotTest {
                 if (summary == "pick") AppTheme { BoxDepositPicker(v.pcBoxes!!, v.party[1], onPick = {}, onDismiss = {}) }
             }
             else if (entry == null) CompanionScreen(
-                v, SampleCompanion.Slots, SampleCompanion.Settings(), initialTab = tab,
+                v, SampleCompanion.Slots, SampleCompanion.Settings(), initialTab = tab, fly = fly,
                 battleInput = if (!controls) null else object : com.pokedaisy.app.companion.BattleInput {
                     override val busy = false
                     override fun selectAction(actionIndex: Int) {}

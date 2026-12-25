@@ -17,8 +17,7 @@ import okio.Path
  * Found in the ROM by that code, no table per game ([find]): every site must call the same function, and there must be
  * as many as the engine has ([expectedSites], by the header's game code) - so retail in every language and revision,
  * and the hacks that kept that code (Emerald Legacy's agbcc rebuild, Kaizo, Orange Islands, FireRed Rocket Edition,
- * Ultra Violet, Celia), all get it, and a hack that changed some of them (Ash Gray, Ghost Grey) gets none: it would
- * still use TMs up on the other paths. Radical Red's, Unbound's and SoulGold's TMs never run out by themselves ([BUILT_IN]), nor
+ * Ultra Violet, Celia), all get it. A hack that edited them in place did it to keep its TMs: [keptInPlace]. Radical Red's, Unbound's and SoulGold's TMs never run out by themselves ([BUILT_IN]), nor
  * do Gen 5's (Black). The hacks on pokeemerald-expansion keep the rule as data, a byte a TM ([findNewer]).
  *
  * Patched through [com.pokedaisy.app.MgbaCore.pkRomPatch]: only where the ROM holds the whole site, the file's bytes
@@ -89,7 +88,7 @@ object ReusableTms {
             o += 2
         }
         return sites.takeIf { it.size == want && it.map { s -> s.calls }.distinct().size == 1 }
-            ?: findNewer(rom).ifEmpty { findFlagGated(rom) }
+            ?: findNewer(rom).ifEmpty { findFlagGated(rom) }.ifEmpty { keptInPlace(rom)?.left ?: emptyList() }
     }
 
     /**
@@ -246,6 +245,82 @@ object ReusableTms {
         return if (sites.size <= MAX_TMS) Newer(sites, builtIn = false) else NOT_NEWER
     }
 
+    /** A hack that edited retail's own spots so its TMs stay: [left] = the spots it left alone, still using them up. */
+    internal class Kept(val left: List<Site>)
+
+    /**
+     * The hacks laid over retail's code (FireRed rev 0, Emerald) keep their TMs by editing the very spots [find] looks
+     * for, in one of three ways: the compare against the item before the first TM (Ash Gray, Let's Go, Glazed, Crystal
+     * Advance Redux), the RemoveBagItem call blanked (Clover, Gaia, Odyssey), or a jump to CFRU's IsTMHMReusable
+     * ([alwaysKept]: Unbound, Amethyst, GS Chronicles, Azoth, Rhythm, Sword and Shield...). Null where a spot is
+     * neither that nor retail's, or none was edited.
+     *
+     * FireRed's first two spots are the ones a TM goes through (a free move slot; a move forgotten for it): the third
+     * is left as it was in Ash Gray and Let's Go, whose TMs stay all the same. Elysium edited the second and third
+     * only, so a TM taught into a free slot is spent: that spot is what's [Kept.left] to patch. Each taught headless
+     * both ways (Ash Gray, Let's Go Pikachu, Elysium A; Odyssey).
+     */
+    internal fun keptInPlace(rom: LittleEndianReader): Kept? {
+        for (spots in listOf(FIRERED_SPOTS, EMERALD_SPOTS)) {
+            if (spots.any { (at, after) -> at + SITE_LEN + after.size > rom.limit() || after.indices.any { rom.get(at + SITE_LEN + it) != after[it] } }) continue
+            val left = ArrayList<Site>()
+            var kept = 0
+            for ((at, _) in spots) when {
+                keeps(rom, at) -> kept++
+                else -> left += siteAt(rom, at) ?: return null
+            }
+            return if (kept == 0) null else Kept(left)
+        }
+        return null
+    }
+
+    /** The spot at [o] never takes a TM away. */
+    private fun keeps(rom: LittleEndianReader, o: Int): Boolean {
+        fun h(at: Int) = rom.getShort(at).toInt() and 0xFFFF
+        if (h(o) and 0xFF00 == 0x2000 && h(o + 2) == 0x0040 && h(o + 4) and 0xFFF8 == 0x4280 && h(o + 6) == 0xD803) {   // movs r0, #n; lsls r0, r0, #1; cmp rN, r0; bhi past it
+            if ((h(o) and 0xFF) * 2 < FIRST_TM) return true
+            return (h(o) and 0xFF) == 0xA9 && h(o + 12) == h(o + 14) && (h(o + 12) == 0 || h(o + 12) == 0x46C0)         // the call blanked
+        }
+        if (h(o) != 0x4800 || h(o + 2) != 0x4700) return false                                                          // ldr r0, [pc]; bx r0
+        val to = romCode(rom, o + 4) ?: return false
+        if (h(to) and 0xFFC7 != 0x1C00) return false                                                                    // adds r0, rN, #0
+        val call = (to + 2..to + 4 step 2).firstOrNull { h(it) and 0xF800 == 0xF000 && h(it + 2) and 0xF800 == 0xF800 } ?: return false
+        val fn = (blTarget(ROM_BASE + call, ByteArray(4) { rom.get(call + it) }, 0) - ROM_BASE).toInt()
+        if (fn < 0 || fn + 0x40 > rom.limit()) return false
+        // Hyper Emerald: `movs r1, #1; cmp r1, #1; beq` past the removal, whatever the item.
+        if ((to until to + 24 step 2).any { h(it) == 0x2101 && h(it + 2) == 0x2901 && h(it + 4) and 0xFF00 == 0xD000 }) return true
+        // CFRU: `cmp r0, #0; bne` past the removal, after its IsTMHMReusable.
+        return (call + 4..call + 6 step 2).any { h(it) == 0x2800 && h(it + 2) and 0xFF00 == 0xD100 } && alwaysKept(rom, fn)
+    }
+
+    /** CFRU's IsTMHMReusable at [fn] says yes to every TM: `return TRUE`, or `return TMIdFromItemId(item) != 0`. */
+    private fun alwaysKept(rom: LittleEndianReader, fn: Int): Boolean {
+        fun h(at: Int) = rom.getShort(at).toInt() and 0xFFFF
+        // Rhythm 1.7.1 jumps on from here to a copy of its own.
+        val at = if (h(fn) == 0x4901 && h(fn + 2) == 0x4708) romCode(rom, fn + 8 and 3.inv()) ?: return false else fn
+        if (at + 0x40 > rom.limit() || h(at) != 0xB510) return false                                                    // push {r4, lr}
+        for (o in at + 2 until at + 0x24 step 2) {
+            if (h(o) == 0x2001 && h(o + 2) == 0xBD10 && o <= at + 8) return true                                        // movs r0, #1; pop {r4, pc}
+            if (h(o) == 0x1E43 && h(o + 2) == 0x4198 && h(o + 4) == 0xBD10) return true                                 // r0 = r0 != 0; pop
+            if (h(o) == 0x0003 && h(o + 2) == 0x2001 && h(o + 4) == 0x2B00 && h(o + 6) and 0xFF00 == 0xD100) return true // r3 = r0; r0 = 1; if (r3 != 0) return
+        }
+        return false
+    }
+
+    /** The Thumb code the pointer at [at] names, as a ROM offset. */
+    private fun romCode(rom: LittleEndianReader, at: Int): Int? {
+        val w = rom.getInt(at).toLong() and 0xFFFFFFFFL
+        val o = w - 1 - ROM_BASE
+        return if (w and 1L == 1L && o >= 0 && o + 0x40 <= rom.limit()) o.toInt() else null
+    }
+
+    /** ITEM_TM01, retail's number and these hacks'. */
+    private const val FIRST_TM = 289
+    private fun code(hex: String) = ByteArray(hex.length / 2) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    /** Retail's spots a TM goes through, each with the code right after it (which says the ROM is laid over that cart). */
+    private val FIRERED_SPOTS = listOf(0x124EA0 to code("41460868dbf646fb15e00000"), 0x124F6C to code("41460868dbf6e0fa15e00000"))
+    private val EMERALD_SPOTS = listOf(0x1B6EE0 to code("1449281cfaf726fe13480021"))
+
     private val builtInCache = HashMap<String, Boolean>()
 
     /** [rom] is a hack built with reusable TMs: a newer-engine one ([Newer.builtIn]), or one that kept agbcc's sites with
@@ -254,7 +329,7 @@ object ReusableTms {
     fun alreadyReusable(rom: Path): Boolean {
         val key = fileKey(rom)
         synchronized(lock) { builtInCache[key]?.let { return it } }
-        val found = runCatching { withRomFile(rom) { FileLittleEndian(it).let { r -> readNewer(r).builtIn || callsRemoved(r) || limitLowered(r) } } }.getOrDefault(false)
+        val found = runCatching { withRomFile(rom) { FileLittleEndian(it).let { r -> readNewer(r).builtIn || keptInPlace(r)?.left?.isEmpty() == true || callsRemoved(r) || limitLowered(r) } } }.getOrDefault(false)
         synchronized(lock) { builtInCache[key] = found }
         return found
     }
@@ -326,9 +401,6 @@ object ReusableTms {
         }
         return n == want
     }
-
-    /** ITEM_TM01 in every Gen 3 game. */
-    private const val FIRST_TM = 289
 
     private fun siteAt(rom: LittleEndianReader, o: Int): Site? {
         if (o < 0 || o % 2 != 0 || o + SITE_LEN > rom.limit()) return null

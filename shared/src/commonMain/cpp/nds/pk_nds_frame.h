@@ -15,6 +15,8 @@ struct TopScreen {
     bool bind(uint32_t* dst, size_t bytes);
     void beforeFrame(bool draw, const uint32_t* back);
     void drawSoftware(const uint32_t* src);
+    /** Into [pixels] alone, for a game whose main picture changes screens (pk_nds_main_screen.h). */
+    void drawOwn(const uint32_t* src);
     void sync();
     int screenBits(int bits, const uint32_t* bottom) const;
 

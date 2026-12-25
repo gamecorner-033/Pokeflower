@@ -309,6 +309,15 @@ val POKEDEX_UNBOUND_ES = POKEDEX_UNBOUND.copy(
     probeCategory = "Semilla",
 )
 
+/** Unbound v2.1.1.1 DE: English's tables, the dex text translated in place - "Landhai-Pokémon", "Gr. 0,7 m", "Gew. 20,5 kg"
+ * (headless, the game's own POKéDEX): metric with a decimal comma, the category hyphened to its suffix. */
+val POKEDEX_UNBOUND_DE = POKEDEX_UNBOUND.copy(
+    categorySuffix = "-Pokémon",
+    categorySeparator = "",
+    metric = true,
+    probeCategory = "Samen",
+)
+
 /** Unbound v2.1.1.1 ES (v1.25, with Legends Z-A's Mega Evolutions): the No ZA build's page, its base stats, pictures,
  * palettes and species-to-National list moved for its 43 added forms (1314 species ids; the dex entries, Borrius order,
  * ability names and evolutions where English keeps them, the Mega forms' rows added in place). */
@@ -1254,6 +1263,8 @@ val POKEDEX_FRLG_PLUS = POKEDEX_FIRERED_REV0.copy(
     evolutions = 0x08284BF0L,
     tmhmLearnsets = 0L,
     tmhmMoves = 0x084F14F0L,
+    // No copies of seen in SaveBlock1: this build writes neither, so asking them to agree left the DEX empty.
+    flags = DexFlags(DexFlagBlock.SAVE_BLOCK_2, 0x5C, 0x28, 52),
 )
 
 /**
@@ -2712,6 +2723,16 @@ object Gen3Text {
         val chars = if (jp) japanese else table
         val rev = if (jp) japaneseRev else westernRev
         return IntArray(256) { b -> if (jp) b else rev[chars[b].uppercaseChar()] ?: b }
+    }
+
+    /** How many argument bytes follow the 0xFC control code [code]; null for a code the engine doesn't have. */
+    internal fun controlArgs(code: Int): Int? = FC_ARGS.getOrNull(code)
+
+    /** What the one glyph byte [b] draws in the running game's font (more than one letter for PK, MN ...); null for a byte
+     * this table doesn't know. */
+    internal fun glyph(b: Int): String? {
+        if (romLanguage == 'J') return japanese[b].takeIf { it != UNKNOWN }?.toString()
+        return (pokeblock[romLanguage] ?: pokeblock.getValue('E'))[b] ?: western[b] ?: table[b].takeIf { it != UNKNOWN }?.toString()
     }
 
     /** Up to [max] bytes from [off], stopping at 0xFF; line breaks become

@@ -19,6 +19,9 @@ enum pd_helper_site {
     // one (pd_center_find then looks at the specials table's entries themselves), 0 = none.
     PD_SITE_CTR_FORGET, PD_SITE_CTR_NICKNAME, PD_SITE_CTR_OT_ID, PD_SITE_CTR_RELEARN, PD_SITE_CTR_RELEARN_TASK,
     PD_SITE_CTR_WINDOW_FRAME,
+    PD_SITE_EXP_ARRAY, // pd_qol_exp_array's answer, not a place in the ROM
+    PD_SITE_HM_NEWER, PD_SITE_HM_NEWER_LAST = PD_SITE_HM_NEWER + 7, // pd_qol_hm_newer's PD_HM_NEWER_MAX places
+    PD_SITE_CAP_TEST, PD_SITE_CAP_CALL, // pd_qol_challenge_cap's two
     PD_HELPER_SITES
 };
 

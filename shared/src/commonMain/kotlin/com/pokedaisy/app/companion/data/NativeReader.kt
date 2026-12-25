@@ -538,6 +538,7 @@ fun resetNativeBagCache() {
         lastStorage = null
         pcReadScratch = null
     }
+    synchronized(cfruExpTableLock) { cfruExpTableCache.clear() }   // kept by address: another CFRU hack can have its own there
     resetPokedexStateCache()
 }
 
@@ -1312,6 +1313,8 @@ private fun readNativeBag(c: MemoryReader, cfg: NativeConfig): List<Item> {
         val capacity = when {
             stride != BAG_POCKET_STRIDE -> u16le(pockets, entry + stride - 4) and 0x3FF   // capacity:10, id:6
             cfg.bagCapacity16 -> u16le(pockets, entry + 4)
+            // Expansion 1.18's first builds: capacity:10, id:6 in the 8-byte record too (0 above the older ones' u8).
+            u16le(pockets, entry + 4) ushr 10 == p -> u16le(pockets, entry + 4) and 0x3FF
             else -> pockets[entry + 4].toInt() and 0xFF
         }
         if (slotsPtr < 0x02000000L || slotsPtr >= 0x04000000L || capacity == 0) continue

@@ -42,6 +42,7 @@ class WildEncountersTest {
         "Pokemon Celia's Stupid Romhack (v1.1.4).gba" to 0x020388D8L,
         "Pokemon Unbound (v2.1.1.1).gba" to 0x020386DCL,
         "Pokemon Unbound (v2.1.1.1) (Spanish v1.25).gba" to 0x020386DCL,
+        "Pokemon Unbound (v2.1.1.1) (German v2.1.3).gba" to 0x020386DCL,
         "Pokemon Unbound (v2.1.1.1) (ZA Megas v1.2).gba" to 0x020386DCL,
         "Pokemon Radical Red (v4.1).gba" to 0x020386DCL,
         "Pokemon Amethyst (v1.4.1).gba" to 0x020386DCL,
@@ -158,6 +159,54 @@ class WildEncountersTest {
             val bytes = ByteArray(WildEncounters.Gate.EXPECT.size)
             java.io.RandomAccessFile(rom, "r").use { it.seek(at); it.readFully(bytes) }
             assertEquals(name, WildEncounters.Gate.EXPECT.toList(), bytes.toList())
+        }
+    }
+
+    /**
+     * StandardWildEncounter found by its code ([WildEncounters.Gate.find]) where no switch is known: Monomyth's at its
+     * configs' addresses, and the ones no config names. Generation 3 Evolved 1.1.7's is found too, but the game checks that
+     * code ([GuardedCode]), so it isn't offered.
+     */
+    @Test
+    fun findsTheGateByItsCode() {
+        for ((name, want) in listOf(
+            "Pokemon Monomyth (v1.0).gba" to 0x080B3F58L,
+            "Pokemon Monomyth (v1.1).gba" to 0x080B41ECL,
+            "Pokemon Monomyth (v1.2).gba" to 0x080B4414L,
+            "Pokemon Quetzal (Alpha 9.0) (English).gba" to 0x0810E118L,
+            "Pokemon Quetzal (Alpha 9.0) (Spanish).gba" to 0x0810E130L,
+            "Pokemon Quetzal (Alpha 9v1) (English).gba" to 0x08111210L,
+            "Pokemon Quetzal (Alpha 9v1) (Spanish).gba" to 0x08111228L,
+            "Pokemon Quetzal (Alpha 0.8.4) (English).gba" to 0x080FEF1CL,
+            "Pokemon Quetzal (Alpha 0.8.4) (Spanish).gba" to 0x080FEF38L,
+            "Pokemon Platinum Emerald (v0.52.1).gba" to 0x08215850L,
+            "Pokemon Platinum Emerald (v0.54.8).gba" to 0x0821966CL,
+            "Pokemon Super Emerald (v1.8).gba" to 0x0825A338L,
+            "Pokemon Generation 3 Evolved (v1.1.7).gba" to 0x08253B30L,
+            "Pokemon Journey (v1.0.4).gba" to 0L,
+            "Pokemon - Emerald Version (USA, Europe).gba" to 0x080B5288L,
+        )) {
+            val rom = File(RETAIL_ROM_DIR + name).takeIf { it.isFile } ?: continue
+            val w = WildEncounters.Gate.find(rom.toOkioPath())?.writes?.single()
+            assertEquals(name, "%08X".format(want), "%08X".format(w?.addr ?: 0L))
+        }
+    }
+
+    /** Generation 3 Evolved 1.1.7's own list of the code it checks: the wild encounters and the catch roll are in it, the
+     * options that work there aren't; no other GBA game here has one. */
+    @Test
+    fun guardedCode() {
+        val dir = File(RETAIL_ROM_DIR)
+        for (rom in dir.listFiles().orEmpty().filter { it.extension == "gba" }) {
+            val guarded = GuardedCode.find(rom.toOkioPath())
+            if (!rom.name.startsWith("Pokemon Generation 3 Evolved (v1.1.")) { assertEquals(rom.name, 0, guarded.size); continue }
+            val f = rom.toOkioPath()
+            assertEquals(rom.name, 94, guarded.size)
+            assertEquals(true, GuardedCode.touched(guarded, WildEncounters.Gate.find(f)?.writes))
+            assertEquals(true, GuardedCode.touched(guarded, AlwaysCatch.find(f)?.writes))
+            assertEquals(false, GuardedCode.touched(guarded, EasyFishing.find(f)?.writes))
+            assertEquals(false, GuardedCode.touched(guarded, InstantText.find(f)?.writes))
+            assertEquals(false, GuardedCode.touched(guarded, QuietPatches.find(f)?.let { it.beep!!.writes + it.poison!!.writes }))
         }
     }
 }

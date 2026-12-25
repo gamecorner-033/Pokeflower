@@ -75,6 +75,9 @@ data class Gen4Config(
     val battle: Gen4Battle? = null,
     /** A hack's own battle engine, read instead of [battle] ([Gen4ManagedBattle]). */
     val managedBattle: Gen4ManagedBattle? = null,
+    /** Black 2's battle engine in a Gen 4 game (Platinum Reforged), beside [battle], which the game keeps for its link and
+     * Battle Frontier battles: whichever's app is running is the one read. */
+    val gen5Battle: Gen5Battle? = null,
     /** The Town Map ([Gen4TownMap]); null = none. */
     val townMap: Gen4TownMap? = null,
     /** HeartGold / SoulSilver: the save's event flags in the body (VarsFlags' flags, after its vars), for the flypoint
@@ -908,6 +911,14 @@ internal class Gen4BattleRead(
     val own: List<Gen4LiveMon?> = emptyList(),
 )
 
+/** A battle on Black 2's engine ([Gen4Config.gen5Battle]) as this reader's: the battlers' personalities are their party
+ * records', by the places they came from. */
+private fun Gen5BattleRead.asGen4(party: List<Mon>): Gen4BattleRead = Gen4BattleRead(
+    mons,
+    places.mapIndexed { i, at -> (if (i % 2 == 0) party else foes).getOrNull(at)?.takeIf { mons[i].species != 0 }?.personality ?: 0L },
+    foes, trainer, doubles,
+)
+
 /** What an Origin HeartGold battle object says about one party member. */
 internal class Gen4LiveMon(val personality: Long, val level: Int, val hp: Int, val maxHp: Int, val status: Long)
 
@@ -1421,9 +1432,12 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
     // The live map and position where the field has them (the save's Location only moves on a warp or a save).
     // (FieldSystem.location is the save's own Location, so its map id is live too; its x / z move only on a warp.)
     val mapHeader = map?.live?.first ?: u32(location, 0).toInt()
-    val battle = cfg.battle?.let { readGen4Battle(r, it, cfg.maxSpecies, cfg.formSpecies) } ?: cfg.managedBattle?.let { readManagedBattle(r, it, cfg) }
+    val savedParty = partySlots.filterNotNull()
+    val battle5 = cfg.gen5Battle?.let { readGen5Battle(r, it, cfg.maxSpecies, cfg.formSpecies) }
+    val battle = battle5?.asGen4(savedParty) ?: cfg.battle?.let { readGen4Battle(r, it, cfg.maxSpecies, cfg.formSpecies) }
+        ?: cfg.managedBattle?.let { readManagedBattle(r, it, cfg) }
     val party = when {
-        battle == null -> partySlots.filterNotNull()
+        battle == null || battle5 != null -> savedParty
         cfg.battle != null -> partySlots.withGen4Battle(gen4BattleParty(r, cfg.battle, cfg.maxSpecies, cfg.formSpecies))
         else -> partySlots.withManagedBattle(battle.own)
     }
@@ -1444,7 +1458,8 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
         (((w ushr 18) and 0x7F).toInt() shl 2) or ((w ushr 27) and 3).toInt()
     } else null
     // The foe that's out, by its personality among the foe's party (no slot index to read).
-    val gen4Input = if (battle != null) cfg.battle?.let { readGen4BattleInputAt(r, it) } else null
+    val gen4Input = if (battle5 != null) readGen5BattleInputAt(r, cfg.gen5Battle!!)
+        else if (battle != null) cfg.battle?.let { readGen4BattleInputAt(r, it) } else null
     val foePid = battle?.personalities?.getOrNull(BATTLE_POS_OPPONENT_LEFT)
     val enemyActive = battle?.foes?.indexOfFirst { it.personality == foePid } ?: -1
     return Telemetry(
@@ -1453,7 +1468,8 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
         // The battle type's trainer bit (BOSS RETRY, SHINY ALERT's count, NUZLOCKE); the catching lesson is neither kind.
         isTrainerBattle = battle?.takeIf { !it.tutorial }?.trainer,
         isDoubleBattle = battle?.doubles == true,
-        battleSwitchPick = if (battle?.doubles == true && cfg.battle != null) {
+        unmappedDouble = battle5 != null && battle5.doubles && !battle5.plainDouble,
+        battleSwitchPick = if (battle5 == null && battle?.doubles == true && cfg.battle != null) {
             partySlots.gen4VisibleSlot(gen4SwitchPick(r, cfg.battle))
         } else -1,
         battleActiveBattler = gen4Input?.first ?: battle?.asking ?: BATTLE_POS_PLAYER_LEFT,
@@ -1466,7 +1482,7 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
         y = map?.live?.third ?: u32(location, 12).toInt(),
         facingDirection = u32(location, 16).toInt(),
         partyCount = party.size,
-        party = party,
+        party = battle5?.let { party.withBattle(it.own) } ?: party,
         // A battler is shiny when its party record is (the foe's party, or the player's), matched by personality.
         battleMons = battle?.let { bt ->
             val shinies = (bt.foes + party).filter { it.shiny }.map { it.personality }.toSet()

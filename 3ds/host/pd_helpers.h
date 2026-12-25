@@ -84,8 +84,9 @@ struct pd_helpers {
     bool gbGame; // a Game Boy game the companion reads, not a blocked one: its alerts and BOSS RETRY
     // CHEATS' BUILT IN (PD_CHEAT_* bits): this game's, and each battler's PP as it came out (by species + moves).
     uint8_t builtIn;
-    uint8_t builtInWho[2][10], builtInPp[2][4];
+    uint8_t builtInWho[2][PD_BATTLER_WHO], builtInPp[2][4];
     bool builtInKept[2];
+    unsigned builtInFrames; // of this battle (PD_PARTY_REFILL_EVERY)
     struct pd_makeover makeover;
 
     // The patches: their writes, and whether they're in.
@@ -94,7 +95,7 @@ struct pd_helpers {
     int beepCount, poisonCount, ballCount, fishCount, hmCount;
     bool beepIn, poisonIn, ballIn, fishIn, hmIn, expIn;
     struct pd_qol_exp exp;
-    bool expOk, capOk;
+    bool expOk, expByGame, capOk;
     struct pd_qol_level_cap cap;
     int capNow;
 

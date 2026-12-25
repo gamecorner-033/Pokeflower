@@ -112,6 +112,10 @@ class TelemetrySampler {
     private var gbGen2Graphics = false
     /** The Game Boy cart is Shin Pokémon Red ([gen1Shin]). */
     private var gbShin = false
+
+    /** The Game Boy cart is PureRed, PureBlue or PureGreen v2.7.8 ([pureRgbV278]). */
+    @Volatile
+    private var gbPureV278 = false
     private var dsRedux = false
     private var dsBlaze = false
     private var ds251 = false
@@ -634,6 +638,7 @@ class TelemetrySampler {
             brownV601 = gbBrownV601
             gen1Gen2Graphics = gbGen2Graphics
             gen1Shin = gbShin
+            pureRgbV278 = gbPureV278
             quetzalV1 = base?.quetzalV1 == true
             gen2Cfg?.let { activeGen2 = it }
             // A DS cart: its own text's language (NdsArt.names: a French Sacred Gold is an IPKE HeartGold, GitHub #230).
@@ -699,6 +704,7 @@ class TelemetrySampler {
                     readGen2Telemetry(reader, gen2Cfg ?: GEN2_CRYSTAL).withGbRepel(reader, kind)
                 GameKind.PLATINUM, GameKind.HEARTGOLD, GameKind.SOULSILVER -> readGen4Telemetry(reader, gen4Cfg ?: GEN4_PLATINUM_US)
                 GameKind.BLACK, GameKind.WHITE, GameKind.BLACK2, GameKind.WHITE2 -> readGen5Telemetry(reader, gen5Cfg ?: GEN5_BLACK)
+                GameKind.CONQUEST -> readConquestTelemetry(reader)
                 GameKind.PMD_SKY -> readPmdSkyTelemetry(reader)
                 GameKind.PMD_TIME, GameKind.PMD_DARKNESS -> readPmdTdTelemetry(reader)
                 GameKind.PMD_RED -> {
@@ -734,7 +740,7 @@ class TelemetrySampler {
     /** Where the detected game's item descriptions are ([RomItemText]): its config's
      * table when the ROM has it there, else the vanilla table found by its shape. */
     private fun itemTable(reader: MemoryReader): ItemDescTable? {
-        if (kind.isGen1 || kind.isGen2 || kind.isDsGame || kind.isPmd || unsupportedHackLabel != null) return null
+        if (kind.isGen1 || kind.isGen2 || kind.isDsGame || kind.isPmd || kind.isConquest || unsupportedHackLabel != null) return null
         val cfg = if (kind == GameKind.UNBOUND) nativeCfg ?: NATIVE_UNBOUND_WITH_DEX else nativeCfg
         val t = cfg?.itemDescs
         if (t != null && RomItemText.matchesRom(reader, t)) return t
@@ -913,6 +919,7 @@ class TelemetrySampler {
                 UNBOUND_V2_1_1_1_FR_SHA1 -> { kind = GameKind.UNBOUND; nativeCfg = NATIVE_UNBOUND_FR }
                 UNBOUND_V2_1_1_1_IT_SHA1 -> { kind = GameKind.UNBOUND; nativeCfg = NATIVE_UNBOUND_IT }
                 UNBOUND_V2_1_1_1_ES_SHA1 -> { kind = GameKind.UNBOUND; nativeCfg = NATIVE_UNBOUND_ES }
+                UNBOUND_V2_1_1_1_DE_SHA1, UNBOUND_V2_1_1_1_DE_V2_0_0_SHA1 -> { kind = GameKind.UNBOUND; nativeCfg = NATIVE_UNBOUND_DE }
                 UNBOUND_V2_1_1_1_ES_ZA_SHA1 -> { kind = GameKind.UNBOUND; nativeCfg = NATIVE_UNBOUND_ES_ZA }
                 UNBOUND_V2_1_1_1_ZA_SHA1 -> { kind = GameKind.UNBOUND; nativeCfg = NATIVE_UNBOUND_ZA }
                 GAIA_V3_2_SHA1 -> { kind = GameKind.GAIA; nativeCfg = NATIVE_GAIA_V3_2 }
@@ -1198,6 +1205,12 @@ class TelemetrySampler {
     val knownGMain: Pair<Long, Long>?
         get() = (if (kind == GameKind.UNBOUND) NATIVE_UNBOUND else nativeCfg)?.takeIf { it.gMain != 0L }?.let { it.gMain to it.inBattleOff }
 
+    /** The detected game's ROM tables, there without its RAM too: a game that isn't running, read from its file ([CatchIndex]).
+     * Null = not a game the app reads. */
+    internal val romTables: Pair<GuideTables?, PokedexTables?>?
+        get() = if (kind == null || unsupportedHackLabel != null || blocked != null) null
+        else (nativeCfg ?: unboundCfg.takeIf { kind == GameKind.UNBOUND }).let { it?.guideTables to it?.pokedex }
+
     /** A Game Boy / Color cart, by the whole ROM's SHA1 (read from the cart: it's bank-switched). */
     /**
      * A DS cart: by its header's game code and revision (a 128 MB+ ROM isn't hashed live). Platinum USA rev 1 and
@@ -1242,6 +1255,8 @@ class TelemetrySampler {
                 kind = if (code == PmdTd.TIME_CODE || code == PmdTd.TIME_EU_CODE) GameKind.PMD_TIME else GameKind.PMD_DARKNESS
                 PmdTd.europe = code == PmdTd.TIME_EU_CODE || code == PmdTd.DARKNESS_EU_CODE
             }
+            // Pokémon Conquest (US rev 0 / 1, Europe, Japan): its own reader, the code picking the addresses.
+            code in Conquest.CODES && ndsSupported(code, rev) -> { kind = GameKind.CONQUEST; Conquest.code = code }
             dsOrigin && NDS_SUPPORT -> { kind = GameKind.HEARTGOLD; gen4Cfg = GEN4_ORIGIN_HEARTGOLD }
             ndsSupported(code, rev) && DsPorts.of(code, rev) != null -> {
                 val port = DsPorts.of(code, rev)!!
@@ -1281,7 +1296,8 @@ class TelemetrySampler {
                 unsupportedHackLabel = if (code == BoundlessBlack2.CODE &&
                     BoundlessBlack2.isAnyBuild { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }) {
                     BoundlessBlack2.UNSUPPORTED_BUILD
-                } else "DS game $code (rev $rev) isn't supported yet"
+                } else if (code == UNKNOWN_PLATINUM) "this build of a Platinum ROM hack isn't supported yet"
+                else "DS game $code (rev $rev) isn't supported yet"
             }
         }
     }
@@ -1305,6 +1321,7 @@ class TelemetrySampler {
         } ?: own
         gbBrownV601 = hash == BROWN_V6_0_1_SHA1
         gbGen2Graphics = hash == RED_GEN2_GRAPHICS_V2_0_SHA1 || hash == YELLOW_GEN2_GRAPHICS_V1_1_SHA1
+        gbPureV278 = hash in PURE_RGB_V2_7_8_SHA1S
         gbShin = hash == SHIN_RED_V1_25_0_SHA1 || hash == SHIN_BLUE_V1_25_0_SHA1
         when {
             GAME_BOY_SUPPORT && hash == RED_SHA1 -> { kind = GameKind.RED; gen1Cfg = GEN1_RED }
@@ -1326,6 +1343,9 @@ class TelemetrySampler {
             GAME_BOY_SUPPORT && hash == PURE_RED_V2_7_6_SHA1 -> { kind = GameKind.PURE_RED; gen1Cfg = GEN1_PURE_RED }
             GAME_BOY_SUPPORT && hash == PURE_BLUE_V2_7_6_SHA1 -> { kind = GameKind.PURE_BLUE; gen1Cfg = GEN1_PURE_BLUE }
             GAME_BOY_SUPPORT && hash == PURE_GREEN_V2_7_6_SHA1 -> { kind = GameKind.PURE_GREEN; gen1Cfg = GEN1_PURE_GREEN }
+            GAME_BOY_SUPPORT && hash == PURE_RED_V2_7_8_SHA1 -> { kind = GameKind.PURE_RED; gen1Cfg = GEN1_PURE_RED_V278 }
+            GAME_BOY_SUPPORT && hash == PURE_BLUE_V2_7_8_SHA1 -> { kind = GameKind.PURE_BLUE; gen1Cfg = GEN1_PURE_BLUE_V278 }
+            GAME_BOY_SUPPORT && hash == PURE_GREEN_V2_7_8_SHA1 -> { kind = GameKind.PURE_GREEN; gen1Cfg = GEN1_PURE_GREEN_V278 }
             GAME_BOY_SUPPORT && hash == YELLOW_LEGACY_V1_0_10_SHA1 -> { kind = GameKind.YELLOW_LEGACY; gen1Cfg = GEN1_YELLOW_LEGACY }
             // Pokémon Brown (Koolboyman's Rijon on Red's engine): Red's RAM, its own tables (GEN1_BROWN; 6.0.1: brownV601).
             GAME_BOY_SUPPORT && hash == BROWN_V6_1_2_SHA1 -> { kind = GameKind.BROWN; gen1Cfg = GEN1_BROWN }
@@ -1482,6 +1502,11 @@ class TelemetrySampler {
         }
         if (kind != GameKind.HEARTGOLD && kind != GameKind.SOULSILVER && kind != GameKind.PLATINUM) return null
         val cfg = gen4Cfg ?: return null
+        cfg.gen5Battle?.let { b ->
+            val ranges = NdsArt.names?.moveRanges ?: IntArray(0)
+            runCatching { readGen5TargetScreen(reader, b) { move, asking -> gen4TargetBoxes(ranges.getOrElse(move) { 0 }, asking) } }
+                .getOrNull()?.let { return it }
+        }
         return runCatching {
             if (originHeartGold && kind == GameKind.HEARTGOLD) cfg.managedBattle?.let { b ->
                 readManagedTargetScreen(reader, b, OriginHeartGold.data?.moveTargets.orEmpty())
@@ -1502,6 +1527,10 @@ class TelemetrySampler {
             // Origin HeartGold: its own battle engine (0 outside a battle: the manager pointer is cleared after one).
             gen4Cfg?.managedBattle?.takeIf { originHeartGold && kind == GameKind.HEARTGOLD }?.let { b ->
                 return runCatching { 0 to readManagedBattleInput(reader, b) }.getOrNull()
+            }
+            // Platinum Reforged: Black 2's battle engine first, then the retail one it keeps for its link battles.
+            gen4Cfg?.gen5Battle?.let { b ->
+                runCatching { readGen5BattleInput(reader, b) }.getOrNull()?.takeIf { it != BATTLE_INPUT_NONE }?.let { return 0 to it }
             }
             return gen4Cfg?.battle?.takeIf { it.offBattleInput != 0 }?.let { b ->
                 if (kind != GameKind.HEARTGOLD && kind != GameKind.SOULSILVER && kind != GameKind.PLATINUM) null
@@ -1571,6 +1600,9 @@ class TelemetrySampler {
         const val UNBOUND_V2_1_1_1_IT_SHA1 = "8114e0f81eb3581f699c74a5891c7b75a130269d"
         // Its Spanish fan translation v1.25, the "No ZA" build (text in place; the other build moved its data tables).
         const val UNBOUND_V2_1_1_1_ES_SHA1 = "e7573638cd25aa455b933090775de42338a0dcd7"
+        // Its German fan translation ("2.1.1.1 DE Port"), v2.1.3 and v2.0.0: text in place too, four names apart.
+        const val UNBOUND_V2_1_1_1_DE_SHA1 = "945c6532be1a1bc066b09f37055d8e112c2d685d"
+        const val UNBOUND_V2_1_1_1_DE_V2_0_0_SHA1 = "8f47e43555917e33823d3f69efb1b765f9db0896"
         // Its other v1.25 build, with Legends Z-A's Mega Evolutions: the No ZA build's RAM, its species / items tables moved.
         const val UNBOUND_V2_1_1_1_ES_ZA_SHA1 = "4f9d1c691828f62c227f9678eed92fe9d2c82905"
         // English v2.1.1.1 with Alphapenguin42's unofficial ZA Megas patch v1.2: English's RAM, the ZA builds' tables.
@@ -1670,6 +1702,8 @@ class TelemetrySampler {
         private const val LIGHT_PLATINUM_PLUS_CRC = 0x6f3d0145
         // The second Light Platinum+ build: the same tables at the same addresses, its maps edited in place too.
         private const val LIGHT_PLATINUM_PLUS_B_CRC = 0x4499ae2f
+        // The game without the "+" patch: the same again.
+        private const val LIGHT_PLATINUM_CRC = 0x3dc1f0a8
         private const val RUBY_REV0_RETAIL_CRC = 0xf0815ee7.toInt()
 
         /** Retail's CRC32 for a ROM that is retail with a patch leaving its code, RAM, maps and sprites alone
@@ -1678,7 +1712,7 @@ class TelemetrySampler {
         fun retailTablesCrc(crc: Int): Int? = when (crc) {
             EMERALD_MWISBEST_V1_0_CRC -> EMERALD_RETAIL_CRC
             ROYAL_SAPPHIRE_V1_7_CRC -> SAPPHIRE_REV1_RETAIL_CRC
-            LIGHT_PLATINUM_PLUS_CRC, LIGHT_PLATINUM_PLUS_B_CRC -> RUBY_REV0_RETAIL_CRC
+            LIGHT_PLATINUM_PLUS_CRC, LIGHT_PLATINUM_PLUS_B_CRC, LIGHT_PLATINUM_CRC -> RUBY_REV0_RETAIL_CRC
             else -> null
         }
         // Pokémon Emerald Legacy v1.1.4 (BPEE, 16 MB) - its source at tag V1.1.4 built with agbcc is this file byte for byte.
@@ -1796,6 +1830,8 @@ class TelemetrySampler {
         // Its second build (a later release of the "+" patch, no version in the game): the first's code, RAM and ROM
         // tables, its own places and map boxes (NATIVE_LIGHT_PLATINUM_B).
         const val LIGHT_PLATINUM_PLUS_B_UNVERSIONED_SHA1 = "a4dc4641d54b41bda3a89b6180a3d2cb86b3f24e"
+        // The game itself, without the "+" patch: the same RAM, its own wild table, places and map (NATIVE_LIGHT_PLATINUM_ORIGINAL).
+        const val LIGHT_PLATINUM_UNVERSIONED_SHA1 = "ff84d28fd4facb4f137d5ab96864bbd6e238cbe2"
 
         /** The config of a Ruby / Sapphire hack edited in place that runs on retail's RAM (Royal Sapphire), or null.
          * Its ROM is bigger than retail's, so [detect] and [RomSupportClassifier] ask this before turning a
@@ -1809,6 +1845,7 @@ class TelemetrySampler {
             ROYAL_SAPPHIRE_V1_7_SHA1 -> NATIVE_ROYAL_SAPPHIRE
             LIGHT_PLATINUM_PLUS_UNVERSIONED_SHA1 -> NATIVE_LIGHT_PLATINUM
             LIGHT_PLATINUM_PLUS_B_UNVERSIONED_SHA1 -> NATIVE_LIGHT_PLATINUM_B
+            LIGHT_PLATINUM_UNVERSIONED_SHA1 -> NATIVE_LIGHT_PLATINUM_ORIGINAL
             else -> null
         }
 
@@ -1998,6 +2035,11 @@ class TelemetrySampler {
         // PureRed / PureBlue / PureGreen v2.7.6 (Vortyne/pureRGB): its source at tag v2.7.6 builds the three byte for byte
         // (PureGreen is a BPS over retail Blue, the same file).
         const val PURE_RED_V2_7_6_SHA1 = "2e94d09c1e16a57eb079404c030f26fdeeac949d"
+        // v2.7.8: v2.7.6's RAM and tables, six ROM addresses moved ([pureRgbV278]).
+        const val PURE_RED_V2_7_8_SHA1 = "740114ff0a7c967816cee0b204cfca3e5365733c"
+        const val PURE_BLUE_V2_7_8_SHA1 = "2bda54862e47baa913ec270e7e73ac6e4143c0e8"
+        const val PURE_GREEN_V2_7_8_SHA1 = "fbc9abe39106929eeb6986307ce7f4ebcf01053d"
+        val PURE_RGB_V2_7_8_SHA1S = setOf(PURE_RED_V2_7_8_SHA1, PURE_BLUE_V2_7_8_SHA1, PURE_GREEN_V2_7_8_SHA1)
         // Pokémon Brown (Koolboyman's; 2 MB Game Boy carts, a hack of Red): GEN1_BROWN.
         const val BROWN_V6_1_2_SHA1 = "24eeda80ee78fa214a6f4a85164a2492d2b017ad"
         const val BROWN_V6_0_1_SHA1 = "2d6d1f1a6010f578d67045802611a288ebd8748b"
@@ -2120,7 +2162,7 @@ class TelemetrySampler {
         val SUPPORTED_GB_SHA1S = setOf(YELLOW_SHA1, YELLOW_GEN2_GRAPHICS_V1_1_SHA1, YELLOW_DE_SHA1, YELLOW_FR_SHA1, YELLOW_IT_SHA1, YELLOW_ES_SHA1, RED_SHA1, RED_GEN2_GRAPHICS_V2_0_SHA1, SHIN_RED_V1_25_0_SHA1, SHIN_BLUE_V1_25_0_SHA1, BLUE_SHA1,
             RED_DE_SHA1, BLUE_DE_SHA1, RED_FR_SHA1, BLUE_FR_SHA1, RED_IT_SHA1, BLUE_IT_SHA1, RED_ES_SHA1, BLUE_ES_SHA1) +
             CRYSTAL_SHA1S + CRYSTAL_DE_SHA1 + CRYSTAL_CLEAR_SHA1S + PRISM_V0_95_254_SHA1 + GOLD_SHA1 + SILVER_SHA1 + GOLD_DE_SHA1 + SILVER_DE_SHA1 + GEN2_EUROPE_SHA1S + POLISHED_CRYSTAL_SHA1S +
-            PURE_RED_V2_7_6_SHA1 + PURE_BLUE_V2_7_6_SHA1 + PURE_GREEN_V2_7_6_SHA1 + YELLOW_LEGACY_V1_0_10_SHA1 + CRYSTAL_LEGACY_V1_3_1_SHA1 + AMBROSIA_V3_2_1_SHA1 + AMBROSIA_V3_2_0_SHA1 + AMBROSIA_V3_2_2_SHA1 +
+            PURE_RED_V2_7_6_SHA1 + PURE_BLUE_V2_7_6_SHA1 + PURE_GREEN_V2_7_6_SHA1 + PURE_RGB_V2_7_8_SHA1S + YELLOW_LEGACY_V1_0_10_SHA1 + CRYSTAL_LEGACY_V1_3_1_SHA1 + AMBROSIA_V3_2_1_SHA1 + AMBROSIA_V3_2_0_SHA1 + AMBROSIA_V3_2_2_SHA1 +
             BROWN_V6_1_2_SHA1 + BROWN_V6_0_1_SHA1 + GREEN_LANDAR_V1_0_SHA1
 
         /**
@@ -2147,6 +2189,8 @@ class TelemetrySampler {
             "IRBO" to 0, "IRBF" to 0, "IRAO" to 0, "IRAF" to 0, "IREO" to 0, "IRDO" to 0,
             // English Diamond / Pearl rev 5 (pret/pokediamond's builds; GEN4_DIAMOND_US / GEN4_PEARL_US).
             "ADAE" to 5, "APAE" to 5,
+            // Pokémon Conquest: US rev 0 and 1, Europe, Japan (ConquestReader.kt).
+            Conquest.US_CODE to 0, Conquest.US_CODE to 1, Conquest.EU_CODE to 0, Conquest.JP_CODE to 0,
         ) + NDS_PORTS.map { it.code to it.revision }
 
         private val NDS_GAME_SET by lazy { NDS_GAMES.toSet() }
@@ -2164,7 +2208,8 @@ class TelemetrySampler {
             EMERALD_MWISBEST_V1_0_SHA1,
             SOULGOLD_V1_1_4_SHA1, SOULGOLD_V1_2_SHA1, SOULGOLD_V1_2B_SHA1, SOULGOLD_V1_2C_SHA1, GLAZED_V9_2_0_SHA1, RIVERTEAL_2026_12_07_UNVERSIONED_SHA1, IMPERIUM_V1_3_1_SHA1,
             SOULGOLD_V1_2_1_SHA1, SOULGOLD_V1_2_1B_SHA1, SOULGOLD_V1_2_DE_ALPHA1_SHA1,
-            QUETZAL_V9_0_ALPHA_SHA1, QUETZAL_V9_0_ALPHA_ES_SHA1, QUETZAL_V9_1_ALPHA_SHA1, QUETZAL_V9_1_ALPHA_ES_SHA1, UNBOUND_V2_1_1_1_FR_SHA1, UNBOUND_V2_1_1_1_IT_SHA1, UNBOUND_V2_1_1_1_ES_SHA1, UNBOUND_V2_1_1_1_ES_ZA_SHA1, UNBOUND_V2_1_1_1_ZA_SHA1,
+            QUETZAL_V9_0_ALPHA_SHA1, QUETZAL_V9_0_ALPHA_ES_SHA1, QUETZAL_V9_1_ALPHA_SHA1, QUETZAL_V9_1_ALPHA_ES_SHA1, UNBOUND_V2_1_1_1_FR_SHA1, UNBOUND_V2_1_1_1_IT_SHA1, UNBOUND_V2_1_1_1_ES_SHA1,
+            UNBOUND_V2_1_1_1_DE_SHA1, UNBOUND_V2_1_1_1_DE_V2_0_0_SHA1, UNBOUND_V2_1_1_1_ES_ZA_SHA1, UNBOUND_V2_1_1_1_ZA_SHA1,
             QUETZAL_V9_1_ALPHA_DE_V017_SHA1, QUETZAL_V0_8_4_ALPHA_SHA1, QUETZAL_V0_8_4_ALPHA_ES_SHA1, MOEMON_QUETZAL_V0_8_4_ALPHA_Hotfix_SHA1,
             MOEMON_QUETZAL_V0_8_4_ALPHA_ES_Hotfix_SHA1,
             ORANGE_ISLANDS_V5_7_BETA_SHA1, ORANGE_ISLANDS_UNVERSIONED_SHA1,
@@ -2193,7 +2238,7 @@ class TelemetrySampler {
             MARIOMON_V1_5_2_Anniversary_SHA1, PISCES_V1_5_4_SHA1, PLATINUM_EMERALD_V0_52_1_SHA1,
             PLATINUM_EMERALD_V0_54_8_SHA1,
             GS_CHRONICLES_V2_7_6_SHA1, ROYAL_SAPPHIRE_V1_7_SHA1, LIGHT_PLATINUM_PLUS_UNVERSIONED_SHA1,
-            LIGHT_PLATINUM_PLUS_B_UNVERSIONED_SHA1,
+            LIGHT_PLATINUM_PLUS_B_UNVERSIONED_SHA1, LIGHT_PLATINUM_UNVERSIONED_SHA1,
         )
     }
 }

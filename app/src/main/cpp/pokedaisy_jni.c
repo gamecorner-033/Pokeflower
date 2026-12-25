@@ -35,6 +35,7 @@
 #include "pk_coop_lock.h"   // coop-lock (plan 5 Task 5)
 #include "pk_core_access.h"   // coop-lock (plan 5 Task 5)
 #include "pk_savevf.h"
+#include "pk_text.h"
 #include "pk_wide.h"
 #include "pk_flight.h"
 #include "pk_gb_field.h"
@@ -359,6 +360,36 @@ JNIEXPORT jint JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkBattleMenuHidden(JNIEnv* env, jobject thiz) {
     (void) env; (void) thiz;
     return g.core ? pk_battle_menu_hidden() : 0;
+}
+
+// GAME FONT over every text on the picture (pk_text.c; ScreenText.kt reads the runs, 72 bytes each). Emu thread.
+JNIEXPORT jint JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkTextOpen(JNIEnv* env, jobject thiz) {
+    (void) env; (void) thiz;
+    return pk_api_text_open();
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkTextScan(JNIEnv* env, jobject thiz, jbyteArray jLetters, jint x, jint y, jint w, jint h,
+                                           jbyteArray jOut) {
+    (void) thiz;
+    _Static_assert(sizeof(pk_text_run) == 72, "ScreenText.kt reads it by offset");
+    static pk_text_run runs[PK_TEXT_RUNS];
+    uint8_t letters[256];
+    if ((*env)->GetArrayLength(env, jLetters) != 256) return 0;
+    (*env)->GetByteArrayRegion(env, jLetters, 0, 256, (jbyte*) letters);
+    const int skip[4] = { x, y, w, h };
+    int max = (int) ((*env)->GetArrayLength(env, jOut) / (jsize) sizeof(pk_text_run));
+    int n = pk_api_text_scan(letters, w > 0 ? skip : NULL, runs, max < PK_TEXT_RUNS ? max : PK_TEXT_RUNS);
+    if (n > 0) (*env)->SetByteArrayRegion(env, jOut, 0, (jsize) (n * (int) sizeof(pk_text_run)), (const jbyte*) runs);
+    return n;
+}
+
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkTextErase(JNIEnv* env, jobject thiz, jobject frame, jint w, jint h, jint dx, jint dy) {
+    (void) thiz;
+    uint32_t* px = (*env)->GetDirectBufferAddress(env, frame);
+    if (px && w > 0 && h > 0 && (*env)->GetDirectBufferCapacity(env, frame) >= (jlong) w * h * 4) pk_api_text_erase(px, w, h, dx, dy);
 }
 
 JNIEXPORT jint JNICALL
@@ -998,6 +1029,7 @@ Java_com_pokedaisy_app_MgbaCore_pkRomBlocks(JNIEnv* env, jobject thiz, jintArray
     jbyte* data = (*env)->GetByteArrayElements(env, jData, NULL);
     int done = addrs && lens && crcs && data ?
         pk_api_look_blocks(addrs, lens, crcs, n, (const uint8_t*) data, size) : -1;
+    pk_api_text_changed();   // TEXT LOOK's blocks are another font
     if (data) (*env)->ReleaseByteArrayElements(env, jData, data, JNI_ABORT);
     if (crcs) (*env)->ReleaseIntArrayElements(env, jCrcs, crcs, JNI_ABORT);
     if (lens) (*env)->ReleaseIntArrayElements(env, jLens, lens, JNI_ABORT);
@@ -1009,6 +1041,7 @@ Java_com_pokedaisy_app_MgbaCore_pkRomBlocks(JNIEnv* env, jobject thiz, jintArray
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkRomUnblock(JNIEnv* env, jobject thiz) {
     pk_api_look_blocks(NULL, NULL, NULL, 0, NULL, 0);
+    pk_api_text_changed();
 }
 
 // --- co-op (pk_coop.c's retail check, the link bridge, the after-battle steps; Emerald, GBA only) ---------
@@ -1298,6 +1331,13 @@ Java_com_pokedaisy_app_MgbaCore_pkNdsKeepItcm(JNIEnv* env, jobject thiz, jint ad
     jbyte* b = len ? (*env)->GetByteArrayElements(env, bytes, NULL) : NULL;
     pk_nds_keep_itcm((uint32_t) addr, (const uint8_t*) b, (uint32_t) len);
     if (b) (*env)->ReleaseByteArrayElements(env, bytes, b, JNI_ABORT);
+}
+
+// A game played on the DS's lower screen comes with that one as the main picture (pk_nds_main_first): this app takes the
+// stylus there too (EmulatorView.dsPoint). Before a game starts.
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsMainFirst(JNIEnv* env, jobject thiz, jboolean on) {
+    pk_nds_main_first(on);
 }
 
 // A DS game's frames no one will see (fast-forward's): this one / the next skip their drawing (pk_nds_set_draw).

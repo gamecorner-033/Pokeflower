@@ -557,8 +557,11 @@ class EmulatorEngine(
         announceSpeed()
     }
 
-    /** SPEED CYCLE: 1x, 1.5x ... 4x and round; from a slow step (GAME SPEED's 0.5x / 0.25x), back to 1x. */
+    /** SPEED CYCLE: 1x, 1.5x ... 4x and round; from a slow step (GAME SPEED's 0.5x / 0.25x), back to 1x.
+     * With FF TOGGLE on (it's kept from one game to the next) its steps ran under FF's own speed and the key looked dead
+     * (PD-7SKSTS), so it turns FF off as it steps. */
     fun cycleSpeed() {
+        if (ffToggled) setFastForwardToggled(false)
         setGameSpeed(PlaybackPolicy.cycleSpeed(gameSpeed))
     }
 
@@ -907,12 +910,14 @@ class EmulatorEngine(
         thread = null
         pendingSuspend = null
         sleptTo = null
+        looping = false
         running = true
         loadError = null
         startNotice = null
         val r = resume
         thread = Thread({
-            if (old != null && !awaitLoop(old)) {
+            // Not only for [old]: a start stopped while it waited is a dead [coreLoop] with the loop it waited for still up.
+            if (!coreLease.acquire(OLD_LOOP_WAIT_NANOS) { running }) {
                 if (running) {
                     Log.e("pokedaisy", "emu thread still running, not starting another")
                     loadError = tr("The previous game is still closing, try again")
@@ -921,16 +926,8 @@ class EmulatorEngine(
                 if (r != null) onResumeResult?.invoke(false)
                 return@Thread
             }
-            loop(rom, save, r)
+            try { loop(rom, save, r) } finally { coreLease.release() }
         }, "pokedaisy-emu").also { coreLoop = it; coreOwner = java.lang.ref.WeakReference(this); it.start() }
-    }
-
-    /** New emu thread: waits for the last loop to let go of the core; false if it didn't in time or this start was
-     * stopped meanwhile. */
-    private fun awaitLoop(old: Thread): Boolean {
-        val end = System.nanoTime() + OLD_LOOP_WAIT_NANOS
-        while (old.isAlive && running && System.nanoTime() < end) runCatching { old.join(100) }
-        return !old.isAlive && running
     }
 
     /** Another engine's [start] found this loop still running its game: it ends after the frame it's on (a suspend
@@ -958,7 +955,8 @@ class EmulatorEngine(
         pendingSuspend = target
         nudgeSleep()
         // A [sleep] just before that the loop never answered has had its wait: a second whole one held the UI thread past
-        // Android's 5 s (Crashlytics: the ANRs here). The loop still writes the state when it gets there ([awaitLoop]).
+        // Android's 5 s (Crashlytics: the ANRs here). The loop still writes the state when it gets there, or as it ends
+        // ([writeSuspend]; the next one waits for it: [CoreLease]).
         val stuck = System.nanoTime() - sleepGaveUpAt < SLEEP_WAIT_NANOS
         thread?.join(if (stuck) STUCK_STOP_WAIT_MS else STOP_WAIT_MS)
         if (thread?.isAlive != true) thread = null
@@ -981,6 +979,8 @@ class EmulatorEngine(
     @Volatile var sleeping = false
         private set
     private val sleepLock = Object()
+    /** The loop is past opening the game (the ROM, its resume state): it answers [sleep] and a stop within a frame. */
+    @Volatile private var looping = false
     /** When [sleep] last gave up on a loop that didn't answer. */
     private var sleepGaveUpAt = System.nanoTime() - SLEEP_WAIT_NANOS
 
@@ -988,6 +988,9 @@ class EmulatorEngine(
      * does (bounded); false if the loop isn't running or didn't get there - stop it the usual way then. */
     fun sleep(target: File): Boolean {
         if (!running) return false
+        // Still opening the game (seconds, off a slow card): no frame boundary to wait for. Stopped the usual way instead,
+        // whose own wait is enough for the UI thread (Crashlytics: an ANR here, the two waits one after the other).
+        if (!looping) return false
         pendingSleep = target
         sleptTo = target
         val end = System.nanoTime() + SLEEP_WAIT_NANOS
@@ -996,6 +999,16 @@ class EmulatorEngine(
         }
         if (!sleeping) { pendingSleep = null; sleepGaveUpAt = System.nanoTime() }
         return sleeping
+    }
+
+    /** The loop's thread, the core up: the state [stopWithSuspend] asked for, a save in progress finished first. False if none was. */
+    private fun writeSuspend(): Boolean {
+        val target = pendingSuspend ?: return false
+        pendingSuspend = null
+        finishSave()
+        val ok = saveState(target)
+        Log.i("pokedaisy", "suspend state save: $ok -> ${target.name}")
+        return true
     }
 
     /** Lets a sleeping loop go on (from the frame it held on). */
@@ -1367,6 +1380,7 @@ class EmulatorEngine(
         // ADPF (Android 12+, FrameHint.kt): made here, after every early return, and closed in the finally below.
         val hint = FrameHints.forThisThread(appContext, (1_000_000_000.0 / if (nds) NDS_FPS else GBA_FPS).toLong())
         val run = GameRun(sampleRate, track, trackGain, hint)
+        looping = true
         try {
             while (running) {
                 if (!run.beforeFrame()) continue
@@ -1380,6 +1394,10 @@ class EmulatorEngine(
                 run.frameStats()
                 run.pace()
             }
+            // Told to stop with the resume state still owed: [stopWithSuspend]'s wait ran out while the game was opening
+            // (its last resume state read and deleted by then) or in a long frame. Without it the player was back at the
+            // last in-game save.
+            writeSuspend()
         } catch (t: Throwable) {
             Log.e("pokedaisy", "emu loop crashed", t)
             loadError = t.message ?: t.toString()
@@ -2731,11 +2749,7 @@ class EmulatorEngine(
             if (gen5 != null) builtInSession.stepGen5(gen5, builtIn, read, write)
             else com.pokedaisy.app.companion.data.gen4ConfigFor(game)?.let { builtInSession.stepGen4(it, builtIn, read, write) }
         }
-        pendingSuspend?.let { target ->
-            pendingSuspend = null
-            finishSave()
-            val ok = saveState(target)
-            Log.i("pokedaisy", "suspend state save: $ok -> ${target.name}")
+        if (writeSuspend()) {
             running = false
             return
         }
@@ -2910,6 +2924,7 @@ class EmulatorEngine(
         @Volatile private var coreOwner: java.lang.ref.WeakReference<EmulatorEngine>? = null
         /** How long a new loop waits for the last one to end before giving up ([start]). */
         const val OLD_LOOP_WAIT_NANOS = 10_000_000_000L
+        private val coreLease = CoreLease()
         private val coreLock = Any()
 
         /** [dsTouchWanted]: frames the game wants its touch screen before it floats in, and frames without before it goes. */

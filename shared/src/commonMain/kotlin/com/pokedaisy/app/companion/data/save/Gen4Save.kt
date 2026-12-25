@@ -54,6 +54,8 @@ enum class Gen4Layout(
     val dexSpinda: Int = 0x104, val dexForms: Int = 0x108, val dexUnownSeen: Int = 0x10C,
     /** Deoxys' four nibbles: the top byte of the caught and the seen arrays' word at this offset in each. */
     val dexDeoxys: Int = 60,
+    /** Mystery Gift's block in the general one ([Gen4GiftAlbum]; -1: not known) and where its own CRC is in it (0: none). */
+    val gifts: Int = -1, val giftsCrc: Int = 0,
 ) {
     HGSS(
         "HEARTGOLD / SOULSILVER", 0xF628, 0xF700, 0x12310, trainer = 0x64, party = 0x90, aprijuice = 0x98 + 6 * 0xEC,
@@ -61,13 +63,16 @@ enum class Gen4Layout(
         bag = 0x644, pocketSizes = intArrayOf(165, 50, 101, 12, 40, 64, 24, 30),
         dex = 0x12B8, dexLanguages = 0x144, dexInternational = 0x335, dexUnownCaught = 0x128, dexPichu = 0x33E,
         dexRotom = 0x338, dexShaymin = 0x33C, dexGiratina = 0x33D, dexNational = 0x337, region = "JOHTO", badges = GEN4_JOHTO_BADGES,
+        gifts = 0x9D3C, giftsCrc = 0x1680,
     ),
     PLATINUM(
         "PLATINUM", 0xCF2C, 0xCF2C, 0x121E4, trainer = 0x68, party = 0x98, aprijuice = -1,
         boxes = 4, boxStride = 30 * 0x88, curBox = 0, boxNames = 4 + 18 * 30 * 0x88, modifiedFlags = -1,
         bag = 0x630, pocketSizes = intArrayOf(165, 50, 100, 12, 40, 64, 15, 30),
         dex = 0x1328, dexLanguages = 0x128, dexInternational = -1, dexUnownCaught = -1, dexPichu = -1,
-        dexRotom = 0x31C, dexShaymin = 0x320, dexGiratina = 0x321, dexNational = 0x319, region = "SINNOH",
+        // recordedLanguages is 496 long (the two egg ids too): the four flags after it start at 0x318, the National Pokédex last.
+        dexRotom = 0x31C, dexShaymin = 0x320, dexGiratina = 0x321, dexNational = 0x31B, region = "SINNOH",
+        gifts = 0xB4C0, giftsCrc = 0x132C,
     ),
     // pret/pokediamond, and the player's Diamond saved headless: Platinum's footer and PC block (0x4 smaller), the general
     // block's structs a little earlier; the Pokédex has no Rotom / Shaymin / Giratina forms and its languages for 14 species.
@@ -77,6 +82,7 @@ enum class Gen4Layout(
         bag = 0x624, pocketSizes = intArrayOf(165, 50, 100, 12, 40, 64, 15, 30),
         dex = 0x12DC, dexLanguages = 0x129, dexInternational = -1, dexUnownCaught = -1, dexPichu = -1,
         dexRotom = -1, dexShaymin = -1, dexGiratina = -1, dexNational = 0x139, region = "SINNOH", meisterLanguages = true,
+        gifts = 0xA6D0,
     ),
     // Heartfelt Gold (hg-engine over the US HeartGold, the player's save): 30 PC boxes (the PC block 0x1E4FC at 0x10000), the
     // bag grown (Items 245, Key Items 92, Balls 26) and everything after it 0x1F0 later. Its Pokédex keeps retail's struct but
@@ -585,6 +591,8 @@ class Gen4GameData(
     val formSpecies: ((species: Int, form: Int) -> Int)? = null,
     /** The personal record of a form's own id that isn't in [personal] ([com.pokedaisy.app.companion.data.DsForms]). */
     private val formPersonal: ((id: Int) -> ByteArray?)? = null,
+    /** GAME_VERSION: 7 HeartGold, 8 SoulSilver, 10 Diamond, 11 Pearl, 12 Platinum (0: not told). The Wonder Cards go by it. */
+    val cartVersion: Int = 0,
 ) : SaveGameData {
     /** The species ids the Pokédex lists, in National Dex order (its bits go by species id). */
     val dexIds: List<Int> = nationalNumbers?.let { n -> (1..lastSpecies).filter { n.getOrElse(it) { 0 } > 0 }.sortedBy { n[it] } }
@@ -756,7 +764,7 @@ class Gen4SaveData(
  * friendship, moves and the traits its personality decides - each value one the game could hold. Names and held items
  * stay as they are for now.
  */
-class Gen4SaveEditor(val file: Gen4SaveFile, val game: Gen4GameData) : MonSaveEditor, TrainerBagEditor {
+class Gen4SaveEditor(val file: Gen4SaveFile, val game: Gen4GameData) : MonSaveEditor, TrainerBagEditor, GiftCardEditor {
     private val l: Gen4Layout get() = file.layout
     private val general = file.general.copyOf()
     private val pc = file.pc.copyOf()
@@ -766,6 +774,7 @@ class Gen4SaveEditor(val file: Gen4SaveFile, val game: Gen4GameData) : MonSaveEd
     override val data: Gen4SaveData get() = Gen4SaveData(game, general, pc, file.layout)
     override val changed: Boolean get() = !general.contentEquals(file.general) || !pc.contentEquals(file.pc)
     override fun fresh(): MonSaveEditor = Gen4SaveEditor(file, game)
+    override val gifts: GiftAlbum? get() = Gen4GiftAlbum.of(general, l, game)
     override fun snapshot() = EditorSnapshot(listOf(general.copyOf(), pc.copyOf()))
     override fun restore(snapshot: EditorSnapshot) {
         snapshot.parts.zip(listOf(general, pc)).forEach { (from, to) -> from.copyInto(to) }

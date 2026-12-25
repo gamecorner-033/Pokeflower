@@ -17,14 +17,24 @@
 // shorter only if the code ends unaligned, which it doesn't in the games), and that many, or 0 when the code isn't there.
 int pd_qol_no_hms_find(const uint8_t* rom, size_t size, struct pd_rom_write* out, int max);
 
+// The same in newer engines, where the check is a branch after a test (HmFree.kt's locateNewer): the branches, 0 after the
+// last, found in the whole ROM (none on demand from a card), and their writes.
+#define PD_HM_NEWER_MAX 8
+void pd_qol_hm_newer(const uint8_t* rom, size_t size, uint32_t out[PD_HM_NEWER_MAX]);
+int pd_qol_no_hms_newer_at(const uint8_t* rom, size_t size, const uint32_t at[PD_HM_NEWER_MAX], struct pd_rom_write* out, int max);
+
 // EXP SHARE: the address of gSentPokesToOpponent (EWRAM) and FULL's two division patches. false = not this engine.
 struct pd_qol_exp {
     uint32_t sent;
     struct pd_rom_write writes[2];
     int count;
-    uint32_t getexp; // Cmd_getexp's ROM offset (LEVEL CAP's checks are in it)
+    uint32_t getexp; // Cmd_getexp's ROM offset (LEVEL CAP's checks are in it), 0 = its own build of it, not found
+    bool gameDivides; // only the bits to mark: no writes, the game's own build decides how a win's EXP is divided
 };
-bool pd_qol_exp_find(const uint8_t* rom, size_t size, struct pd_qol_exp* out);
+// [byGame]: the game pays its whole party by itself (nothing to do: the row reads ON, greyed).
+bool pd_qol_exp_find(const uint8_t* rom, size_t size, struct pd_qol_exp* out, bool* byGame);
+// Whether the array's two bytes (a foe flank each) should be written as [mask] now: every frame of a battle.
+bool pd_qol_exp_mark(const struct pd_qol_exp* f, const uint8_t now[2], uint8_t mask);
 
 // Both a place at a time, beside others over the same bytes (pd_rom_options.h's *_try): asked at every halfword whose top
 // byte is 0xB5. The *_at make the writes from the places found (bus addresses, 0 = none).
@@ -36,6 +46,11 @@ void pd_qol_try(struct pd_qol_search* t, const uint8_t* rom, size_t size, size_t
 uint32_t pd_qol_getexp_site(const struct pd_qol_search* t);
 int pd_qol_no_hms_at(const uint8_t* rom, size_t size, uint32_t check, uint32_t surf, struct pd_rom_write* out, int max);
 bool pd_qol_exp_at(const uint8_t* rom, size_t size, uint32_t getexp, struct pd_qol_exp* out);
+// The array where getexp isn't retail's as it was, found in the whole ROM (0 on demand from a card), or PD_EXP_BY_GAME; 0 =
+// retail's way (pd_qol_exp_at) or none. [getexp] is cleared where the game runs another.
+#define PD_EXP_BY_GAME 1u
+uint32_t pd_qol_exp_array(const uint8_t* rom, size_t size, uint32_t* getexp);
+bool pd_qol_exp_from(const uint8_t* rom, size_t size, uint32_t getexp, uint32_t array, struct pd_qol_exp* out);
 
 // LEVEL CAP (the app's LevelCap.getexpChecks): getexp's two `movs r1, #MON_DATA_LEVEL; bl GetMonData; cmp r0, #100; b<eq|ne>`,
 // both calling one GetMonData; the second must skip on equal. sites[i] = the cmp's ROM address, expect = its 4 bytes now.
@@ -43,8 +58,13 @@ struct pd_qol_level_cap {
     uint32_t sites[2];
     uint8_t expect[2][4];
     bool skipsOnEqual[2];
+    bool challenge; // the game's own capped EXP behind an option (pd_qol_challenge_cap): sites = the option's test, the cap's call
 };
 bool pd_qol_level_cap_find(const uint8_t* rom, size_t size, uint32_t getexp, struct pd_qol_level_cap* out);
+// The same where getexp isn't retail's: Heart and Soul's own level cap, played as if its challenge option were on. Both places
+// from the whole ROM (0 = none), then checked and made ready.
+void pd_qol_challenge_cap(const uint8_t* rom, size_t size, uint32_t sites[2]);
+bool pd_qol_challenge_cap_at(const uint8_t* rom, size_t size, const uint32_t sites[2], struct pd_qol_level_cap* out);
 // The 4 bytes site i gets for a cap of level (1..99): `cmp r0, #level`, the branch taken on "at or past it" (bcs / bcc).
 void pd_qol_level_cap_bytes(const struct pd_qol_level_cap* f, int i, int level, uint8_t out[4]);
 

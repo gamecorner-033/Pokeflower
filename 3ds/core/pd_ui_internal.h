@@ -269,6 +269,13 @@ enum setting_row {
     SETTING_SETTINGS_FOR, // hosts with perGameSettings: ALL GAMES / THIS GAME, flips in place
     SETTING_RESET_GAME,   // ... RESET THIS GAME, once the game has its own values
     SETTING_STATUS_BAR,   // hosts with hasStatusBar: flips in place
+    SETTING_APP_VIEW,     // VIEW: RETRO / MODERN, where the host draws MODERN (pd_modern_installed); flips in place
+    SETTING_FONT_SIZE,    // FONT SIZE, where the host draws MODERN (pd_modern_installed): a pick-list of PD_FONT_SIZES
+    // The rows on HOME that open the app's pages (the desktop cores': pd_ui_settings.c's PAGES), in its order, and
+    // the page's title window, which goes back.
+    SETTING_PAGE_QOL, SETTING_PAGE_BATTLE, SETTING_PAGE_SPEED, SETTING_PAGE_DISPLAY, SETTING_PAGE_BACK,
+    SETTING_GROUP_TABS,   // GROUP TABS (the desktop cores'): the groups' tabs beside the list, flips in place
+    SETTING_IN_GAME,      // LOOK > IN GAME (the desktop cores'): GAME COLORS / MY THEME, flips in place
     // ZOOM must stay out of SETTING_SCENE's block: its rows are SETTING_SCENE + i, so a setting sat inside it read
     // as a scene row (ZOOM's tap opened a scene's pick-list instead and the step never changed).
     SETTING_FRONT,      // + i: the frontend's own rows (pd_host_info.front*), 8 of them at most
@@ -310,6 +317,7 @@ void ui_list_row_back(struct pd_canvas* c, int x, int y, int w, int index, bool 
 void ui_icon_smooth(struct pd_canvas* c, const struct pd_art* art, const struct pd_mono* mono, uint32_t color, int x, int y, int size);
 
 void ui_add_hit(struct pd_ui* ui, int x, int y, int w, int h, int id);
+bool pd_ui_settings_page_back(struct pd_ui* ui); // SETTINGS' page back to HOME, its own row under the cursor
 void ui_add_scroll_hit(struct pd_ui* ui, int x, int y, int w, int h, int id);
 
 // A white framed button; pressed = grey, like the tab chips.
