@@ -92,7 +92,7 @@ object QuietPatches {
 
     /** The one `movs r0, #SE_LOW_HEALTH; bl X` whose X no other such call shares (the rest: m4aSongNumStop, 4 or more), in
      * reach of one of those: HandleLowHpMusicChange stops the sound too. A lone match elsewhere is some other 83 / 90 (an
-     * RNG tag in Light and Shadow, data in Dreamstone Mysteries). Else gcc's ([beepNewer]). */
+     * RNG tag in Light and Shadow, data in Dreamstone Mysteries and Too Many Types 2). Else gcc's ([beepNewer]). */
     private fun beep(rom: LittleEndianReader): InstantText.Patch? {
         for (se in LOW_HEALTH_SE) {
             val sites = ArrayList<Pair<Int, Int>>()

@@ -2,9 +2,9 @@ package com.pokedaisy.app.companion.data
 
 /**
  * The item balls and hidden items a map's events hold, read from the ROM ([AreaMapTables.itemBallScript],
- * [AreaMapTables.hiddenFlagBase], [AreaMapTables.hiddenIdWide], [AreaMapTables.groundBalls]). A marker in the wrong place is worse than none, so
- * anything that doesn't read as one is skipped: a bad pointer or a cell outside the map. A count past the caps
- * ([AreaMap.MAX_OBJECTS], [AreaMap.MAX_BG_EVENTS]) is cut to them, so the events past the cap are not read.
+ * [AreaMapTables.hiddenFlagBase], [AreaMapTables.hiddenIdWide], [AreaMapTables.groundBalls]). A marker in the wrong
+ * place is worse than none, so anything that doesn't read as one is skipped: a bad pointer or a cell outside the map. A
+ * count past the caps ([AreaMap.MAX_OBJECTS], [AreaMap.MAX_BG_EVENTS]) is cut to them, so the events past the cap are not read.
  */
 object AreaMarkers {
     enum class Kind { BALL, HIDDEN }

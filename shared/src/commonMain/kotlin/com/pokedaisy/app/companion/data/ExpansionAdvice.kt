@@ -17,13 +17,15 @@ class ExpansionAdvice private constructor(private val facts: Array<Fact?>) {
     fun fact(id: Int): Fact? = facts.getOrNull(id)
 
     companion object {
-        /** The running game's (from the Poller, once per game); null for a game whose advice doesn't come from here. */
         @Volatile
-        var current: ExpansionAdvice? = null
-            private set
+        private var held: Pair<GameKind, ExpansionAdvice>? = null
+
+        /** The running game's (from the Poller, once per game); null for a game whose advice doesn't come from here. Kept
+         * with its game, as [ExpansionMachines.moves]. */
+        val current: ExpansionAdvice? get() = held?.takeIf { it.first == activeGame }?.second
 
         fun use(a: ExpansionAdvice?) {
-            current = a
+            held = a?.let { activeGame to it }
         }
 
         private const val EFFECT_OFF = 0x08

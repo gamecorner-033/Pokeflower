@@ -131,7 +131,7 @@ object MoveLearning {
             itemId >= DS_HM01 -> "HM" + (1 + itemId - DS_HM01).pad(2)
             else -> "TM" + (1 + itemId - DS_TM01).pad(2)
         }
-        if (expansion) return itemName(itemId)   // "TM14" is all its item is called
+        if (expansion) return ExpansionMachines.label(itemId)
         val i = gbaMachine(itemId) ?: (itemId - VANILLA_ITEM_TM01)
         if (CfruMoves.known) return DexDetails.machineLabel(i, CFRU_TMS)
         return if (i < 50) "TM${(i + 1).pad(2)}" else "HM${(i - 49).pad(2)}"

@@ -195,7 +195,7 @@ the UI to start from. UI: the summary's LEARN button (`CanLearnSection`, moves l
 the ITEMS bar's `TmLearnersRow` (`ItemsScreen(itemExtra = ...)`); verdicts follow BATTLE HINTS, facts don't.
 An expansion hack gets it with `machineItems` in its `[pokedex]` (gTMHMItemMoveIds; Wishes 1.3.2 is the only one so far): `ExpansionAdvice`
 names each effect number by a vote of the original games' moves, and a move it can't name gets no verdict. Read its whole list
-(`WishesLearnTest` writes `build/wishes_learn.txt`) before turning on another game: that's how recoil read from the shared argument
+(`WishesLearnTest` writes `app/build/wishes_learn.txt`) before turning on another game: that's how recoil read from the shared argument
 byte was caught. The type numbers there aren't the old games' (9 is Steel, not ???). Other hacks need their
 own move stats (their generators read gBattleMoves already) and TM item -> move mapping; phase 3 (the game's "forget a move?"
 prompt) needs per-game addresses.

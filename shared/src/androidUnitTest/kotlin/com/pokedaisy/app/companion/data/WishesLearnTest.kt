@@ -64,6 +64,21 @@ class WishesLearnTest {
         // Somewhere else in the ROM, and a game without the table: nothing.
         assertNull(ExpansionMachines.read(dex.copy(machineItems = dex.machineItems + 2), rom::readCoreMemory))
         assertNull(ExpansionMachines.read(NATIVE_WISHES.pokedex!!, rom::readCoreMemory))
+        assertNull(ExpansionMachines.read(NATIVE_WISHES_V1_3_0.pokedex!!, rom::readCoreMemory))
+        // A rising pair and a 0 is no table.
+        assertNull(ExpansionMachines.read(dex) { _, n -> ByteArray(n).also { it[0] = 5; it[2] = 1 } })
+    }
+
+    /** A 3DS, DS or PC game started after it sets its kind without the Poller: nothing of this one's may show there. */
+    @Test fun `another game doesn't inherit it`() {
+        start()
+        for (kind in listOf(GameKind.POKEMON_X, GameKind.PLATINUM, GameKind.ESSENTIALS, GameKind.EMERALD)) {
+            activeGame = kind
+            assertNull(kind.name, ExpansionAdvice.current)
+            assertTrue(kind.name, ExpansionMachines.moves.isEmpty() && ExpansionMachines.moveName(595) == null)
+        }
+        activeGame = GameKind.WISHES
+        assertNotNull(ExpansionAdvice.current)
     }
 
     @Test fun `every move named by the advice is one of the game's`() {

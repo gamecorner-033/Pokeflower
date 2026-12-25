@@ -66,6 +66,7 @@ class QuietPatchesTest {
             "Pokemon Light and Shadow (v2.0.4).gba" to "080798C4",
             "Pokemon Wild Indigo (v1.0.2).gba" to "0807B006",
             "Pokemon Dreamstone Mysteries.gba" to "0806DBB8",
+            "Pokemon Too Many Types 2 (v1.5.2).gba" to "08073D3A",
         )) {
             val rom = File(RETAIL_ROM_DIR + name).takeIf { it.isFile } ?: continue
             assertEquals(name, at, hex(QuietPatches.find(rom.toOkioPath())!!.beep!!.writes.single().addr))
