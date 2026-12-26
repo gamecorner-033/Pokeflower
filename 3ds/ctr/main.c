@@ -43,6 +43,8 @@
 #include "../host/pd_ffaudio.h"
 #include "../host/pd_mixer.h"
 #include "../host/pd_writer.h"
+#include "../host/pd_support_file.h"
+#include "../core/pd_library_internal.h" // lib_ds_active
 #include "../emu/pd_armgba.h"
 #include "../emu/pd_gpsp.h"
 #include "host.h"
@@ -1246,6 +1248,7 @@ static bool run_game_now(const char* file) {
     while ((appRunning = aptMainLoop())) {
         u64 loopBegin = svcGetSystemTick();
         pd_writer_poll();
+        pd_support_file_play((int64_t) osGetTime());
         int catchUp = 0;
         enum pd_draw_plan drawPlan = PD_DRAW_NOW;
         if (paced) {
@@ -1642,6 +1645,7 @@ static bool run_game_now(const char* file) {
     gpu_wide_join();
     write_card(file, &session.game, &session.snap);
     pd_session_end(&session); // what it keeps of this game goes to the writer, drained below
+    pd_support_file_stop();
     // armGBA writes the save if the game changed it, and its warm list; mGBA's VFile flushes on unmap.
     core->deinit(core);
     pd_writer_drain(); // the saves and states handed over so far are on the card before another game opens
@@ -1978,18 +1982,34 @@ static bool pick_rom(char* out, size_t outLen) {
             for (int i = 0; i < library.count; i++)
                 if (!strcmp(library.games[i].file, wanted)) library.picked = i;
         }
-        pd_library_keys(&library, library_keys(down));
+        // The support window: over the plain list only (a DS game's page, a pick-list or a notice first).
+        if (library.page == PD_PAGE_GAMES && library.pickRow < 0 && !library.notice[0] && !lib_ds_active(&library) && pd_support_list_due())
+            library.dirty = true;
+        const bool asking = pd_support_list_open();
+        if (asking && pd_support_list_keys(!!(down & KEY_RIGHT) - !!(down & KEY_LEFT), !!(down & KEY_DOWN) - !!(down & KEY_UP),
+                                           down & KEY_A, down & (KEY_B | KEY_START)))
+            library.dirty = true;
+        if (!asking) pd_library_keys(&library, library_keys(down));
         if (library.quit) {
             running = false;
             break;
         }
         int touchX, touchY;
+        static bool askTouch; // a touch the window took: the list never sees it, nor its end
         if (read_touch(held, &touchX, &touchY)) {
-            pd_library_touch(&library, touchX, touchY, true);
-            touching = true;
-        } else if (touching) {
-            touching = false;
-            pd_library_touch(&library, 0, 0, false);
+            if (asking && !touching && !askTouch) {
+                askTouch = true;
+                library.dirty |= pd_support_list_touch(touchX, touchY);
+            } else if (!askTouch) {
+                pd_library_touch(&library, touchX, touchY, true);
+                touching = true;
+            }
+        } else {
+            askTouch = false;
+            if (touching) {
+                touching = false;
+                pd_library_touch(&library, 0, 0, false);
+            }
         }
         if (library.picked >= 0 && library.games[library.picked].console == PD_CONSOLE_DS) {
             char dsPath[512];
@@ -2043,6 +2063,7 @@ static bool pick_rom(char* out, size_t outLen) {
 #endif
         if (library.dirty) {
             pd_library_draw(&library, &bottom);
+            pd_support_list_draw(&bottom);
             gpu_set_bottom(bottomPx);
             pd_library_draw_top(&library, &top);
             gpu_set_top(topPx);
@@ -2163,6 +2184,7 @@ int main(void) {
     ptmuInit(); // the battery's charge state (a bolt by the battery)
     devlink_start();
     twl_restore();
+    pd_support_file_open("sdmc:" BASE_DIR "/support.txt");
     char file[256];
     while (pick_rom(file, sizeof(file))) {
         if (!run_game(file)) break;

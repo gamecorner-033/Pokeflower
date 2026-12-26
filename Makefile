@@ -92,6 +92,7 @@ gen-check: ## The generators' --check, all but gen_gamedata.py (fast; test-quick
 	python3 scripts/gen_nunito_medium.py --check
 	python3 3ds/tools/gen_area_maps.py --check
 	python3 3ds/tools/gen_tr.py --check
+	python3 3ds/tools/gen_support_qr.py --check
 	python3 3ds/tools/gen_stats.py --check
 	python3 3ds/tools/gen_experience.py --check
 	python3 3ds/tools/gen_save_tables.py --check

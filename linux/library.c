@@ -62,6 +62,7 @@
 #include "bug_report.h"
 #include "settings_file.h"
 #include "steam.h"
+#include "support_ask.h"
 #include "rom_zip.h"
 #include "texture_pack.h"
 #ifdef PD_RETROACHIEVEMENTS
@@ -70,6 +71,7 @@
 #include "pd_save_gb.h"
 #include "pd_sha1.h"
 #include "pd_style.h"
+#include "pd_support.h"
 #include "pd_tr.h"
 #include "pd_vault.h"
 
@@ -144,6 +146,8 @@ static int importGame;
 /* SEND A BUG REPORT's question (bug_report.h): asked from SETTINGS, or by itself after a crash ([bugAskCrash]). */
 enum { ASK_NONE, ASK_BUG, ASK_CRASH, ASK_SS }; // ... or SCREENSCRAPER's choices for a signed-in account
 static int bugAsk;
+/* The support window (pd_support.h), over the list once enough was played (support_ask.h). */
+static struct pd_support_window supportWin;
 #define bugAskCrash (bugAsk == ASK_CRASH)
 static int bugTyping; // the report's words being typed in RENAME's field (bug_note_open): 1, 2 for a crash's
 /* CRASH REPORTS: asked after a crash, sent without asking, or never mentioned. */
@@ -4047,6 +4051,7 @@ void library_close(void) {
   bugTyping = 0;
   ds_close_saves();
   dsStage = DS_OFF;
+  supportWin.open = false;
   menuOpen = closeAsk = importAsk = seasonalAsk = cheatsOpen = cheatFormOpen = renameOpen = restoreOpen = packOpen = false;
   sfStage = SF_OFF;
   page = P_GAMES;
@@ -4075,8 +4080,21 @@ void library_pause(bool paused) {
   gamePlaying = paused; // a game is open: its core owns the save, so the tools write none
 }
 
+/* What the support window was told. A site: its page in the browser, or its code where there's none (a handheld, the Switch). */
+static void support_chosen(int what) {
+  if (what == PD_SUPPORT_NOTHING)
+    return;
+  support_answer(what == PD_SUPPORT_CHOSE_NO ? PD_SUPPORT_NO_THANKS : what == PD_SUPPORT_CHOSE_SUPPORTER ? PD_SUPPORT_SUPPORTER : PD_SUPPORT_LATER);
+  const int site = what - PD_SUPPORT_CHOSE_SITE;
+  if (site >= 0 && !(host && host->openUrl && host->openUrl(pd_support_sites[site].url)))
+    pd_support_show_code(&supportWin, site);
+}
+
 void library_tick(void) {
   field_tick();
+  // Over the plain list only, never over another window, the first-time setup or something being typed.
+  if (!supportWin.open && page == P_GAMES && toolNow == TOOL_NONE && !setupOpen && !searchOpen && !library_dimmed() && support_due())
+    pd_support_open(&supportWin);
   char code[16], text[160];
   switch (pd_bug_take(code, sizeof code)) {
   case PD_BUG_SENT:
@@ -7163,6 +7181,14 @@ void library_keys(unsigned down) {
     focus = F_GAMES;
     return;
   }
+  if (supportWin.open) {
+    pd_support_move(&supportWin, !!(down & LIB_RIGHT) - !!(down & LIB_LEFT), !!(down & LIB_DOWN) - !!(down & LIB_UP));
+    if (down & LIB_A)
+      support_chosen(pd_support_press(&supportWin));
+    else if (down & (LIB_B | LIB_START | LIB_MENU))
+      support_chosen(pd_support_back(&supportWin));
+    return;
+  }
   if (seasonalAsk) {
     if (down & (LIB_LEFT | LIB_RIGHT | LIB_UP | LIB_DOWN))
       menuCursor ^= 1;
@@ -8870,7 +8896,7 @@ void library_draw_busy(struct pd_canvas *c, uint32_t clear, const char *text, in
       pd_fill(c, bx + from + 1, by + 1, to - from - 2, bh - 2, PD_VALUE);
   }
 }
-bool library_dimmed(void) { return licensesOpen || pickOpen || menuOpen || closeAsk || bugAsk || sfStage || (setupOpen && suLanguages) || sortOpen || infoOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || ra_typing() || choiceKind; }
+bool library_dimmed(void) { return licensesOpen || pickOpen || menuOpen || closeAsk || bugAsk || sfStage || (setupOpen && suLanguages) || sortOpen || infoOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || ra_typing() || choiceKind || supportWin.open; }
 
 /* The shared editor says its keys as one line ("A: PICK   L R: BOXES"): the same line as the list's round buttons and
  * key caps. What doesn't fit is left out, the last one (the way back) never. */
@@ -9363,6 +9389,7 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
     for (int i = 0; i < 2; i++)
       hit_add(x + f + 2, y + f + 4 + 24 + i * 24, w - 2 * f - 4, 22, LIB_HIT_CLOSE, i);
   }
+  pd_support_draw(&supportWin, c);
   if (seasonalAsk) {
     char title[80];
     const struct pd_theme *t = NULL;
@@ -9572,7 +9599,7 @@ void library_search_key(int key) {
 }
 
 bool library_search_shortcut(int sym) {
-  if (sym != '/' || searchOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || (page != P_GAMES && page != P_SETTINGS) || toolNow != TOOL_NONE || menuOpen || closeAsk || importAsk || bugAsk || sfStage || setupOpen ||
+  if (sym != '/' || supportWin.open || searchOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || (page != P_GAMES && page != P_SETTINGS) || toolNow != TOOL_NONE || menuOpen || closeAsk || importAsk || bugAsk || sfStage || setupOpen ||
       sortOpen || infoOpen || seasonalAsk || cheatsOpen)
     return false;
   searchOpen = true;
@@ -9581,7 +9608,7 @@ bool library_search_shortcut(int sym) {
 }
 
 void library_menu_at(int x, int y) {
-  if (menuOpen || closeAsk || sortOpen || infoOpen || bugAsk || sfStage || setupOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen ||
+  if (supportWin.open || menuOpen || closeAsk || sortOpen || infoOpen || bugAsk || sfStage || setupOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen ||
       renameOpen || restoreOpen || packOpen || page != P_GAMES)
     return;
   int under = hit_under(x, y);
@@ -9679,6 +9706,11 @@ void library_pointer(int x, int y, bool click, int wheel) {
       cursor_wheel(&line, wheel, cheats_rows() + 1);
       cheatCursor = line - 1;
     }
+    return;
+  }
+  if (supportWin.open) {
+    if (click)
+      support_chosen(pd_support_tap(&supportWin, x, y));
     return;
   }
   if (seasonalAsk) {

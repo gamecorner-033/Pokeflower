@@ -47,6 +47,14 @@ $(BUILD)/pd_card_scale_test: core/pd_card_scale.c core/pd_card_scale.h test/card
 	$(CC) $(CFLAGS) -Icore -o $@ core/pd_card_scale.c test/card_scale_test.c
 
 # make test-card-scale: the party cards' enlargement, pixel for pixel against the divide-per-pixel version it replaced.
+# The support window's schedule and play time (pd_support.c), against the app's.
+$(BUILD)/pd_support_test: core/pd_support.c core/pd_support.h test/support_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -Icore -o $@ core/pd_support.c test/support_test.c
+
+test-support: $(BUILD)/pd_support_test
+	$(BUILD)/pd_support_test
+
 test-card-scale: $(BUILD)/pd_card_scale_test
 	$(BUILD)/pd_card_scale_test
 
@@ -413,6 +421,7 @@ tables:
 	python3 tools/gen_font.py
 	python3 tools/gen_font_cjk.py
 	python3 tools/gen_tr.py
+	python3 tools/gen_support_qr.py
 	python3 tools/gen_icon.py
 	python3 tools/gen_icons.py
 	python3 tools/gen_save_tables.py

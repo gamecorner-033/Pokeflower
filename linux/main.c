@@ -110,6 +110,7 @@ static bool open_url(const char *url) {
 #include "pd_ff.h"
 #include "save_writer.h"
 #include "side_bars.h"
+#include "support_ask.h"
 #include "pd_version.h"
 
 #include "battery.h"
@@ -7087,6 +7088,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
         pd_menu_move(page, -menuWheel);
     }
     const bool menuFrame = menuOpen || quickFrame; // the frame that closes either menu is still the menu's
+    support_tick(!menuFrame);
     if (menuOpen && capturing >= 0) {
       // The next assignable button is the hotkey (taken from any other action that had it); B cancels, SELECT = OFF.
       if (down(B))
@@ -7859,6 +7861,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     perf_frame(frameStart, hz);
   }
   pacing_end();
+  support_stop();
   sram_write(sav, &sramCopy, true);
   state_undo_clear(ss);
   const bool resumeSaved = hostSet.resume && !maxFrames && frames > 0 && state_file(resumeState, true);
@@ -8601,7 +8604,7 @@ static struct lib_host libraryHost = {.settings = HR_CONTROLLER + 1, .label = li
                                       .pickSave = pick_save_file, .version = PD_DESKTOP_VERSION, .pickCover = pick_cover_file,
                                       .pickSaveFolder = host_pick_game_save_folder, .settingsImported = lib_settings_imported,
                                       .pickPack = pick_pack_file, .pickAny = pick_any, .dirAt = lib_dir_at, .dirAdd = lib_dir_add, .dirRemove = lib_dir_remove,
-                                      .rescan = lib_rescan, .run = busy_run, .progress = busy_progress};
+                                      .rescan = lib_rescan, .run = busy_run, .progress = busy_progress, .openUrl = open_url};
 
 /* The game list's source: the ROM folder (or LocalState's roms), then POCKET_ROM_DIRS. */
 static int cmp(const void *a, const void *b);
@@ -9537,6 +9540,7 @@ int main(int argc, char **argv) {
 #endif
   set_paths();
   library_set_exe(selfExe, root); // ADD TO DESKTOP's and ADD TO STEAM's shortcuts
+  support_open(root);
   library_data_dir(root, savesDir); // MY LOOK's pictures, for a game started on its own too
   pd_mkdir(romsDir);
   pd_mkdir(savesDir);
