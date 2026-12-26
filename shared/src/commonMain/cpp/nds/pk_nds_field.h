@@ -209,8 +209,9 @@ int pk_nds_boundless_black2(const uint8_t* rom, uint32_t romLen);
 int pk_nds_battle_command(const PkNdsFieldGame* game, uint32_t (*read32)(uint32_t addr));
 
 /**
- * EXP SHARE on the DS (the Gen 4 / Gen 5 carts with a table), after every frame: [mode] 0 off / 1 SPLIT / 2 FULL EXP, [mask] the
- * party slots that aren't eggs, [patched] legacy flag (FULL's recognized patch signature is restored whenever [mode] != 2,
+ * EXP SHARE on the DS (the Gen 4 / Gen 5 carts with a table), after every frame: [mode] 0 off / 1 SPLIT / 2 FULL EXP /
+ * 3 MODERN (Gen 4; where its code isn't found it runs as FULL EXP), [mask] the
+ * party slots that aren't eggs, [patched] legacy flag (FULL's recognized patch signature is restored whenever [mode] is neither 2 nor 3,
  * including on a fresh core after loading a state saved with FULL EXP). Writes the battle's masks and puts FULL's patch
  * in or back ([write16] must also drop any compiled copy of the code). Returns whether the patch is in.
  */
@@ -267,7 +268,7 @@ bool pk_nds_task_queue_tick(uint32_t (*read32)(uint32_t), void (*write16)(uint32
 
 /** What the code-patch helpers above are set to, and what they hold now, for one running game: every DS core keeps one. */
 typedef struct PkNdsHelpers {
-    int expShare;            /* EXP SHARE: 0 off, 1 SPLIT, 2 FULL EXP */
+    int expShare;            /* EXP SHARE: 0 off, 1 SPLIT, 2 FULL EXP, 3 MODERN */
     uint32_t expMask;        /* the party slots that aren't eggs */
     bool expPatched;         /* FULL EXP's patch is ours (pk_nds_exp_share_tick's answer) */
     int levelCap;            /* LEVEL CAP: 1..99, 0 = none */

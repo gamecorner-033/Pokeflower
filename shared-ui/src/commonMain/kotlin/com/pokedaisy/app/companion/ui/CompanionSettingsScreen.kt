@@ -2199,7 +2199,7 @@ private const val SHINY_ODDS_CHECKER_NOTE = "Save checkers may flag these shinie
 /** EXP SHARE's pick-list: what the two ways do. */
 private const val EXP_SHARE_NOTE = "SPLIT shares a win's EXP across the party. FULL EXP gives each one all of it. Achievements pause."
 private const val EXP_SHARE_NOTE_GAME = "ON counts your whole party as having fought. This game then shares a win's EXP its own way. Achievements pause."
-private const val EXP_SHARE_NOTE_MODERN = "SPLIT shares a win's EXP across the party. FULL EXP gives each one all of it. MODERN: all of it to those that fought, half to the rest, in one line. Achievements pause."
+private const val EXP_SHARE_NOTE_MODERN = "SPLIT shares a win's EXP across the party. FULL EXP gives each one all of it. MODERN: all of it to those that fought, half to the rest. Achievements pause."
 
 /** A QoL row's grey line: why it's N/A when the running DS game has it on other DS cores ([CompanionSettings.dsCoreLacks]),
  * else [normal]. */

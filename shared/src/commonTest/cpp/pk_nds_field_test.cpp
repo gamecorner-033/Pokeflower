@@ -154,6 +154,98 @@ void testGen4FullExpOnTheOtherCarts() {
     }
 }
 
+// MODERN (mode 3) on the Gen 4 carts: FULL EXP's sites, plus GetExp's: which party slots it pays (all but eggs) and how much
+// (the ones that fought the whole, the rest half). It needs the game's own who-fought masks, so it never marks them.
+// [calc]: BtlCmd_CalcExpGain; [getExp]: from there to GetExp's first place; [dp]: Diamond / Pearl's stack slots and item effect.
+void checkGen4ModernExp(const char* code, int revision, uint32_t calc, uint32_t getExp, bool dp = false) {
+    const PkNdsFieldGame* g = pk_nds_field_game(code, revision);
+    CHECK(g != nullptr, "%s: expected a field game", code);
+    if (!g) return;
+    clearMem();
+    const uint32_t full[3] = {calc + 0x102, calc + 0x104, calc + 0x142};
+    const uint16_t fullOrig[3] = {0x9901, 0x1C20, 0x9901}, fullOurs[3] = {0x2101, 0x1C00, 0x2101};
+    const uint32_t first = calc + getExp;
+    const uint32_t select[4] = {first, first + 0xA, first + 0xC, first + 0xE};
+    const uint16_t selectOrig[4] = {0x2106, 0x0400, 0x0C00, 0x2101}, selectOurs[4] = {0x214C, 0x2800, 0xD017, 0xE00F};
+    const uint32_t pay = first + 0x16C;
+    const uint16_t payOrig4[16] = {0x4208, 0xD003, 0x9809, 0x309C, 0x6800, 0x900E, 0x9806, 0x2833,
+                                   0xD106, 0x9809, 0x30A0, 0x9009, 0x6801, 0x980E, 0x1840, 0x900E};
+    const uint16_t payOurs4[16] = {0x9A09, 0x329C, 0x6812, 0x4208, 0xD102, 0x0852, 0xD100, 0x2201,
+                                   0x9806, 0x2833, 0xD103, 0x9909, 0x31A0, 0x6809, 0x1852, 0x920E};
+    const uint16_t payOrigDp[16] = {0x4208, 0xD003, 0x9808, 0x309C, 0x6800, 0x900D, 0x9806, 0x2832,
+                                    0xD106, 0x9808, 0x30A0, 0x9008, 0x6801, 0x980D, 0x1840, 0x900D};
+    const uint16_t payOursDp[16] = {0x9A08, 0x329C, 0x6812, 0x4208, 0xD102, 0x0852, 0xD100, 0x2201,
+                                    0x9806, 0x2832, 0xD103, 0x9908, 0x31A0, 0x6809, 0x1852, 0x920D};
+    const uint16_t* payOrig = dp ? payOrigDp : payOrig4;
+    const uint16_t* payOurs = dp ? payOursDp : payOurs4;
+    auto plant = [&]() {
+        // BtlCmd_CalcExpGain's own start and the halving before its first division: what a cart without an address is found by.
+        const uint16_t start[4] = {0xB5F8, 0xB082, 0x1C0D, 0x1C07};
+        for (int i = 0; i < 4; i++) write16(calc + i * 2, start[i]);
+        write16(calc + 0x100, 0x0844);
+        for (int i = 0; i < 3; i++) write16(full[i], fullOrig[i]);
+        for (int i = 0; i < 4; i++) write16(select[i], selectOrig[i]);
+        for (int i = 0; i < 16; i++) write16(pay + i * 2, payOrig[i]);
+    };
+    auto has = [&](const uint16_t* f, const uint16_t* s, const uint16_t* p) {
+        for (int i = 0; i < 3; i++) if (read16(full[i]) != f[i]) return false;
+        for (int i = 0; i < 4; i++) if (read16(select[i]) != s[i]) return false;
+        for (int i = 0; i < 16; i++) if (read16(pay + i * 2) != p[i]) return false;
+        return true;
+    };
+    auto tick = [&](int mode, int frames) {
+        bool in = false;
+        for (int i = 0; i < frames; i++) in = pk_nds_exp_share_tick(g, mode, 0x1Fu, false, read32, write32, write16);
+        return in;
+    };
+    plant();
+    CHECK(!tick(3, 1) && has(fullOrig, selectOrig, payOrig), "%s: MODERN went in before the code had settled", code);
+    CHECK(tick(3, 5) && has(fullOurs, selectOurs, payOurs), "%s: MODERN not in", code);
+    CHECK(tick(2, 1) && has(fullOurs, selectOrig, payOrig), "%s: MODERN to FULL EXP: only GetExp's code goes back", code);
+    CHECK(tick(3, 5) && has(fullOurs, selectOurs, payOurs), "%s: FULL EXP to MODERN", code);
+    CHECK(!tick(1, 1) && has(fullOrig, selectOrig, payOrig), "%s: MODERN to SPLIT", code);
+    tick(3, 5);
+    CHECK(!tick(0, 1) && has(fullOrig, selectOrig, payOrig), "%s: MODERN to OFF (also after a state saved with it)", code);
+
+    // A GetExp that isn't the cart's: nothing of it is touched, FULL EXP's part runs.
+    plant();
+    write16(pay + 6, 0x1234);
+    CHECK(tick(3, 6), "%s: FULL EXP should stand in", code);
+    CHECK(read16(select[0]) == selectOrig[0] && read16(pay) == payOrig[0] && read16(full[0]) == fullOurs[0], "%s: an unknown GetExp was changed", code);
+    tick(0, 1);
+}
+
+void testGen4ModernExp() {
+    // Read on the carts (HeartGold) and in pret's disassemblies (Platinum rev 1, Diamond rev 5).
+    checkGen4ModernExp("IPKE", 0, 0x0223E6A0u, 0x723C);
+    checkGen4ModernExp("IPKE", 10, 0x0223E6A0u, 0x723C);
+    checkGen4ModernExp("IPKD", 0, 0x0223E680u, 0x723C);
+    checkGen4ModernExp("CPUE", 1, 0x02241D34u, 0x7184);
+    checkGen4ModernExp("ADAE", 5, 0x022338FCu, 0x6EE4, true);
+    checkGen4ModernExp("APAE", 5, 0x022338FCu, 0x6EE4, true);
+    // The same code at the other carts' own addresses.
+    checkGen4ModernExp("CPUE", 0, 0x02241D34u, 0x7184);
+    checkGen4ModernExp("CPUF", 0, 0x0224201Cu, 0x7184);
+    checkGen4ModernExp("CPUS", 0, 0x0224203Cu, 0x7184);
+    checkGen4ModernExp("IPKF", 0, 0x0223E6C0u, 0x723C);
+    checkGen4ModernExp("IPGS", 0, 0x0223E6E0u, 0x723C);
+    checkGen4ModernExp("IPKI", 0, 0x0223E640u, 0x723C);
+    checkGen4ModernExp("IPGK", 0, 0x0223F0A4u, 0x723C);
+    checkGen4ModernExp("IPKJ", 0, 0x0223DBE8u, 0x723C);
+    // GetExp a little off its usual distance (Platinum Kaizo's is 0x1C further).
+    checkGen4ModernExp("CPUE", 1, 0x02241D34u, 0x7184 + 0x1C);
+    checkGen4ModernExp("IPKJ", 0, 0x0223DBE8u, 0x723C - 0x40);
+    // German Platinum's worked-out address, and Diamond / Pearl's other languages.
+    checkGen4ModernExp("CPUD", 0, 0x02241FDCu, 0x7184);
+    checkGen4ModernExp("CPUI", 0, 0x02241EB0u, 0x7184);
+    checkGen4ModernExp("ADAE", 13, 0x022338FCu, 0x6EE4, true);
+    checkGen4ModernExp("ADAI", 5, 0x02233A70u, 0x6EE4, true);
+    checkGen4ModernExp("APAF", 5, 0x02233BFCu, 0x6EE4, true);
+    checkGen4ModernExp("ADAS", 5, 0x02233C1Cu, 0x6EE4, true);
+    checkGen4ModernExp("APAD", 5, 0x02233AD0u, 0x6EE4, true);
+    checkGen4ModernExp("ADAK", 0, 0x02233A70u, 0x6EE4, true);
+}
+
 void testGen5FullExpRestoredOnFreshCoreWhenOff() {
     const PkNdsFieldGame* black = pk_nds_field_game("IRBO", 0);
     CHECK(black != nullptr, "expected Black field game");
@@ -1169,6 +1261,7 @@ int main() {
     testBoundlessBuildsByArm9Size();
     testGen4FullExpOnTheOtherCarts();
     testGen4FullExpRestoredOnFreshCoreWhenOffOrSplit();
+    testGen4ModernExp();
     testGen5FullExpRestoredOnFreshCoreWhenOff();
     testGen4WildRatesRestoredAfterStateLoadResetOnSameMap();
     testGen4WildPinHealedAfterStateLoadWithNoPin();

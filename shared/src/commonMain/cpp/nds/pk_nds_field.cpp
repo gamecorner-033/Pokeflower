@@ -1786,20 +1786,55 @@ static int usSet(const PkNdsFieldGame* g)
 // masks, Gen 5 every foe's list (the player's ids are their party places, the mask's bits). The patch: all of a game's
 // sites or none, only over the bytes expected (the battle's overlay is loaded only in a battle), put back when FULL goes,
 // so with the item held everyone gets the whole EXP and a holder its half on top.
+// MODERN (Gen 4; Gen 6's way: the ones that fought the whole, the rest half): FULL's patch, the game's own masks left alone,
+// and two places of Task_GetExp (pret's pokeheartgold, pokeplatinum and pokediamond: one routine, Diamond / Pearl's with its
+// stack a word lower and the Exp. Share's effect 0x32), each rewritten in its own room. The search for the next slot to pay stops at a holder or a masked one: its item read becomes
+// MON_DATA_IS_EGG, and anything but an egg is paid (the fainted and Lv 100 ones are skipped further on, as ever). The
+// amount, `if (mask & slot) exp = gainedExp; if (holds an Exp. Share) exp += sharedExp`, becomes `exp = gainedExp; if
+// (!(mask & slot)) exp = max(exp / 2, 1)`, the holder's half on top as before. Each one keeps its own message box. The
+// German cart's code run in an emulator (600 EXP: 600 / 300, an egg passed over).
+// Task_GetExp is looked for around its usual distance from BtlCmd_CalcExpGain (EXP_GETEXP_REACH: a hack's calls move it, and
+// not every language's was read); every word of it has to match, or MODERN runs as FULL EXP.
 namespace {
 struct ExpSite { uint32_t addr; uint16_t orig, patched; };
-struct ExpGame { int callSet; ExpSite sites[3]; int n; };
+struct ExpWord { uint16_t off, orig, patched; };
+struct ExpGame { int callSet; ExpSite sites[3]; int n; uint32_t getExp; const ExpWord* modern; };   // getExp: MODERN's places count from here, 0 = none
+// From BtlCmd_CalcExpGain to MODERN's first place, and how far around it that is looked for.
+constexpr uint32_t EXP_GETEXP_HGSS = 0x723C, EXP_GETEXP_PLATINUM = 0x7184, EXP_GETEXP_DP = 0x6EE4;
+constexpr uint32_t EXP_GETEXP_REACH = 0x100;
+constexpr int EXP_MODERN_WORDS = 20;
+const ExpWord EXP_MODERN[EXP_MODERN_WORDS] = {   // Platinum, HeartGold / SoulSilver
+    // The next slot to pay: `movs r1, #6` (the item) -> IS_EGG; then `cmp r0, #0; beq <pay it>; b <the next slot>`.
+    {0x000, 0x2106, 0x214C}, {0x00A, 0x0400, 0x2800}, {0x00C, 0x0C00, 0xD017}, {0x00E, 0x2101, 0xE00F},
+    // How much: r2 = gainedExp (ctx +0x9C), halved (at least 1) unless the slot's bit is in the mask ...
+    {0x16C, 0x4208, 0x9A09}, {0x16E, 0xD003, 0x329C}, {0x170, 0x9809, 0x6812}, {0x172, 0x309C, 0x4208},
+    {0x174, 0x6800, 0xD102}, {0x176, 0x900E, 0x0852}, {0x178, 0x9806, 0xD100}, {0x17A, 0x2833, 0x2201},
+    // ... and sharedExp (+0xA0) on top for a holder (HOLD_EFFECT_EXP_SHARE, 0x33).
+    {0x17C, 0xD106, 0x9806}, {0x17E, 0x9809, 0x2833}, {0x180, 0x30A0, 0xD103}, {0x182, 0x9009, 0x9909},
+    {0x184, 0x6801, 0x31A0}, {0x186, 0x980E, 0x6809}, {0x188, 0x1840, 0x1852}, {0x18A, 0x900E, 0x920E},
+};
+const ExpWord EXP_MODERN_DP[EXP_MODERN_WORDS] = {   // Diamond / Pearl
+    {0x000, 0x2106, 0x214C}, {0x00A, 0x0400, 0x2800}, {0x00C, 0x0C00, 0xD017}, {0x00E, 0x2101, 0xE00F},
+    {0x16C, 0x4208, 0x9A08}, {0x16E, 0xD003, 0x329C}, {0x170, 0x9808, 0x6812}, {0x172, 0x309C, 0x4208},
+    {0x174, 0x6800, 0xD102}, {0x176, 0x900D, 0x0852}, {0x178, 0x9806, 0xD100}, {0x17A, 0x2832, 0x2201},
+    {0x17C, 0xD106, 0x9806}, {0x17E, 0x9808, 0x2832}, {0x180, 0x30A0, 0xD103}, {0x182, 0x9008, 0x9908},
+    {0x184, 0x6801, 0x31A0}, {0x186, 0x980D, 0x6809}, {0x188, 0x1840, 0x1852}, {0x18A, 0x900D, 0x920D},
+};
+constexpr uint32_t EXP_MODERN_LEN = 0x18C;
 constexpr uint16_t THUMB_NOP = 0x46C0;   // mov r8, r8
 const ExpGame EXP_GAMES[] = {
-    {1, {{0x02241D34 + 0x102, 0x9901, 0x2101}, {0x02241D34 + 0x104, 0x1C20, 0x1C00}, {0x02241D34 + 0x142, 0x9901, 0x2101}}, 3},
-    {2, {{0x0223E6A0 + 0x102, 0x9901, 0x2101}, {0x0223E6A0 + 0x104, 0x1C20, 0x1C00}, {0x0223E6A0 + 0x142, 0x9901, 0x2101}}, 3},
-    {3, {{0x021CB368, 0x1A09, THUMB_NOP}, {0x021CB3EE, 0x1C31, 0x2101}}, 2},   // Black (overlay 93)
-    {4, {{0x021CB388, 0x1A09, THUMB_NOP}, {0x021CB40E, 0x1C31, 0x2101}}, 2},   // White
-    {5, {{0x021AEEB0, 0x1A09, THUMB_NOP}, {0x021AEF36, 0x1C31, 0x2101}}, 2},   // Black 2 (overlay 167)
-    {6, {{0x021AEEF0, 0x1A09, THUMB_NOP}, {0x021AEF76, 0x1C31, 0x2101}}, 2},   // White 2
+    {1, {{0x02241D34 + 0x102, 0x9901, 0x2101}, {0x02241D34 + 0x104, 0x1C20, 0x1C00}, {0x02241D34 + 0x142, 0x9901, 0x2101}}, 3,
+        0x02241D34 + EXP_GETEXP_PLATINUM, EXP_MODERN},
+    {2, {{0x0223E6A0 + 0x102, 0x9901, 0x2101}, {0x0223E6A0 + 0x104, 0x1C20, 0x1C00}, {0x0223E6A0 + 0x142, 0x9901, 0x2101}}, 3,
+        0x0223E6A0 + EXP_GETEXP_HGSS, EXP_MODERN},
+    {3, {{0x021CB368, 0x1A09, THUMB_NOP}, {0x021CB3EE, 0x1C31, 0x2101}}, 2, 0, nullptr},   // Black (overlay 93)
+    {4, {{0x021CB388, 0x1A09, THUMB_NOP}, {0x021CB40E, 0x1C31, 0x2101}}, 2, 0, nullptr},   // White
+    {5, {{0x021AEEB0, 0x1A09, THUMB_NOP}, {0x021AEF36, 0x1C31, 0x2101}}, 2, 0, nullptr},   // Black 2 (overlay 167)
+    {6, {{0x021AEEF0, 0x1A09, THUMB_NOP}, {0x021AEF76, 0x1C31, 0x2101}}, 2, 0, nullptr},   // White 2
     // Diamond / Pearl (overlay 11; pokediamond's CalcExperienceGain): Platinum's routine but for two constants, the
     // BattleContext words and the three sites at the same offsets.
-    {11, {{0x022338FC + 0x102, 0x9901, 0x2101}, {0x022338FC + 0x104, 0x1C20, 0x1C00}, {0x022338FC + 0x142, 0x9901, 0x2101}}, 3},
+    {11, {{0x022338FC + 0x102, 0x9901, 0x2101}, {0x022338FC + 0x104, 0x1C20, 0x1C00}, {0x022338FC + 0x142, 0x9901, 0x2101}}, 3,
+        0x022338FC + EXP_GETEXP_DP, EXP_MODERN_DP},
 };
 
 // The other Gen 4 carts (2026-11-24): BtlCmd_CalcExpGain is the US carts' code byte for byte in each one's battle overlay
@@ -1852,8 +1887,33 @@ ExpGame gen4CartExp(const PkNdsFieldGame* g)
         e.sites[1] = {c.calcExpGain + 0x104, 0x1C20, 0x1C00};
         e.sites[2] = {c.calcExpGain + 0x142, 0x9901, 0x2101};
         e.n = 3;
+        // MODERN's places, by the family (Japanese Diamond / Pearl's, another compiler's code, has none).
+        const bool platinum = !strncmp(c.name, "Platinum", 8), dp = !strncmp(c.name, "Diamond", 7) || !strncmp(c.name, "Pearl", 5);
+        e.getExp = c.calcExpGain + (platinum ? EXP_GETEXP_PLATINUM : dp ? EXP_GETEXP_DP : EXP_GETEXP_HGSS);
+        e.modern = dp ? EXP_MODERN_DP : EXP_MODERN;
     }
     return e;
+}
+
+// Where MODERN's places start: [e]'s usual place, else the nearest one around it whose words are all the game's or all ours; 0
+// = the code isn't there.
+template <typename Read16>
+uint32_t modernAt(const ExpGame& e, Read16 r16, bool& orig, bool& ours)
+{
+    auto stands = [&](uint32_t at) {
+        orig = ours = true;
+        for (int i = 0; i < EXP_MODERN_WORDS && (orig || ours); i++) {
+            const uint16_t now = r16(at + e.modern[i].off);
+            orig &= now == e.modern[i].orig;
+            ours &= now == e.modern[i].patched;
+        }
+        return orig || ours;
+    };
+    for (uint32_t d = 0; d <= EXP_GETEXP_REACH; d += 2) {
+        if (stands(e.getExp + d)) return e.getExp + d;
+        if (d && stands(e.getExp - d)) return e.getExp - d;
+    }
+    return 0;
 }
 
 // Gen 5: every foe-side BTL_POKEPARAM's who-fought-it list set to the mask's ids. The main module holds two BTL_POKECONs,
@@ -1892,12 +1952,12 @@ bool pk_nds_exp_share_tick(const PkNdsFieldGame* g, int mode, uint32_t mask, boo
                            void (*write32)(uint32_t, uint32_t), void (*write16)(uint32_t, uint16_t))
 {
     if (!g) return false;
+    auto r16 = [&](uint32_t a) { return (uint16_t) (read32(a & ~3u) >> ((a & 2) * 8)); };
     const ExpGame* e = nullptr;
     const ExpGame cart = gen4CartExp(g);
     if (cart.n) e = &cart;
     else for (const ExpGame& x : EXP_GAMES) if (x.callSet == usSet(g)) e = &x;
     if (!e) return false;
-    auto r16 = [&](uint32_t a) { return (uint16_t) (read32(a & ~3u) >> ((a & 2) * 8)); };
     // FULL EXP's patch: all of the game's sites the game's (or ours) before anything changes.
     bool orig = true, ours = true;
     for (int k = 0; k < e->n; k++) {
@@ -1906,17 +1966,32 @@ bool pk_nds_exp_share_tick(const PkNdsFieldGame* g, int mode, uint32_t mask, boo
         ours &= now == e->sites[k].patched;
     }
     (void) patched;
+    const bool loaded = orig || ours;   // the battle's code is there
     const uint32_t first = e->sites[0].addr, length = e->sites[e->n - 1].addr + 2 - first;
-    if (mode != 2 || !orig) pk_nds_settle::forget(first);
-    if (mode == 2 && orig && pk_nds_settle::settled(first, length, read32)) {
+    const bool whole = mode == 2 || mode == 3;
+    if (!whole || !orig) pk_nds_settle::forget(first);
+    if (whole && orig && pk_nds_settle::settled(first, length, read32)) {
         for (int k = 0; k < e->n; k++) write16(e->sites[k].addr, e->sites[k].patched);
         ours = true;
-    } else if (mode != 2 && ours) {
+    } else if (!whole && ours) {
         for (int k = 0; k < e->n; k++) write16(e->sites[k].addr, e->sites[k].orig);
         ours = false;
     }
-    // SPLIT / FULL: who fought, in a battle.
-    if (mode != 0 && mask) {
+    // MODERN's part of GetExp, the same way.
+    bool modernOrig = false, modernOurs = false;
+    if (e->getExp) {
+        const uint32_t at = loaded ? modernAt(*e, r16, modernOrig, modernOurs) : 0;
+        if (mode != 3 || !modernOrig) pk_nds_settle::forget(at ? at : e->getExp);
+        if (mode == 3 && modernOrig && pk_nds_settle::settled(at, EXP_MODERN_LEN, read32)) {
+            for (int i = 0; i < EXP_MODERN_WORDS; i++) write16(at + e->modern[i].off, e->modern[i].patched);
+        } else if (mode != 3 && modernOurs) {
+            for (int i = 0; i < EXP_MODERN_WORDS; i++) write16(at + e->modern[i].off, e->modern[i].orig);
+        }
+    }
+    // SPLIT / FULL: who fought, in a battle. MODERN reads the game's own marks; only where GetExp isn't the cart's (a hack,
+    // known once FULL's part is in) does it run as FULL EXP.
+    const bool marks = mode == 1 || mode == 2 || (mode == 3 && ours && !modernOrig && !modernOurs);
+    if (marks && mask) {
         if (g->gen == 5) {
             gen5MarkFought(g, mask, read32, write32);
         } else if (const uint32_t ctx = pk_nds_battle_context(g, read32)) {
@@ -1924,7 +1999,7 @@ bool pk_nds_exp_share_tick(const PkNdsFieldGame* g, int mode, uint32_t mask, boo
                 if (read32(ctx + 0xA4 + side * 4) != mask) write32(ctx + 0xA4 + side * 4, mask);
         }
     }
-    return mode == 2 && ours;
+    return whole && ours;
 }
 
 // LEVEL CAP on the DS: the battle's own "level 100" checks made the cap's.

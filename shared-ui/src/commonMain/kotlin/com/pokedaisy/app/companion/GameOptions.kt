@@ -356,7 +356,7 @@ class GameOptions internal constructor(
     fun markExp(read: (Long, Int) -> ByteArray, write: (Long, ByteArray) -> Boolean) {
         if (!expShareActive || partyMask.value == 0) return
         // A DS game's are marked by its native side ([dsExpShareMode]).
-        expMetadata.value?.takeIf { !it.ds }?.let { metadata -> runCatching { ExpShare.mark(metadata, partyMask.value, read, write, gbBattle.value) } }
+        expMetadata.value?.takeIf { !it.ds && it.marks(expMode.value) }?.let { metadata -> runCatching { ExpShare.mark(metadata, partyMask.value, read, write, gbBattle.value) } }
     }
 
     /** The running game's wild gate at [addr] (0 = none): its patch goes in while WILD ENCOUNTERS is OFF. */

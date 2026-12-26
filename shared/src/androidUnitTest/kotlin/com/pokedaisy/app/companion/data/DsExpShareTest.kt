@@ -63,6 +63,21 @@ class DsExpShareTest {
     }
 
     @Test
+    fun `MODERN on every Gen 4 cart EXP SHARE knows, not on Gen 5's`() {
+        for ((code, rev) in listOf("CPUE" to 0, "CPUE" to 1, "CPUE" to 10, "CPUF" to 0, "CPUS" to 0, "CPUD" to 0, "ADAE" to 5, "APAE" to 5,
+            "IPKE" to 0, "IPGE" to 0, "IPKE" to 10, "IPGE" to 10, "IPKD" to 0, "IPGD" to 0, "IPKF" to 0, "IPGS" to 0, "IPKI" to 0, "IPGK" to 0, "IPKJ" to 0))
+            assertTrue("$code rev $rev", ExpShare.dsFind(code, rev, hack = false)?.modern != null)
+        for ((code, rev) in listOf("IRBO" to 0, "IRAO" to 0, "IREO" to 0, "IRDO" to 0))
+            assertNull("$code rev $rev", ExpShare.dsFind(code, rev, hack = false)?.modern)
+        for ((code, rev) in listOf("ADAF" to 5, "APAK" to 0, "ADAE" to 13, "CPUI" to 0)) assertTrue(code, ExpShare.dsFind(code, rev, hack = false)?.modern != null)
+        for ((code, rev) in listOf("ADAJ" to 0, "ADAJ" to 5, "APAJ" to 1, "APAJ" to 6)) {
+            val found = ExpShare.dsFind(code, rev, hack = false)
+            assertTrue("$code rev $rev", found != null && found.modern == null)
+        }
+        assertNull("a hack that isn't proven", ExpShare.dsFind("ADAE", 5, hack = true))
+    }
+
+    @Test
     fun `Boundless Black 2 - its own routine shares, so OFF or ON, on the builds tried`() {
         for (b in BoundlessBlack2.BUILDS) {
             val f = ExpShare.dsFind(BoundlessBlack2.CODE, 0, hack = true, boundless = b)

@@ -71,6 +71,22 @@ class GameOptionsTest {
         } finally { options.close() }
     }
 
+    @Test fun modernOnTheGbaNeverMarksTheParty() {
+        val core = Core()
+        val options = GameOptions(core, { true })
+        val modern = listOf(InstantText.Write(0x08000100L, byteArrayOf(0), byteArrayOf(1)))
+        val exp = ExpShare.Found(0x020243FEL, full = listOf(InstantText.Write(0x08000200L, byteArrayOf(0), byteArrayOf(1))), modern = modern)
+        try {
+            options.observe(SnapshotView(connected = true, party = List(5) { MonView(1, "test", 5, 10, 10, "", emptyList(), null) }))
+            for ((mode, marked) in listOf(ExpShare.Mode.MODERN to 0, ExpShare.Mode.FULL to 1, ExpShare.Mode.SPLIT to 1, ExpShare.Mode.OFF to 0)) {
+                var writes = 0
+                options.setExpShare(exp, mode)
+                options.markExp({ _, n -> ByteArray(n) }, { _, _ -> writes++; true })
+                assertEquals(marked, writes, mode.name)
+            }
+        } finally { options.close() }
+    }
+
     @Test fun settingsUpdatePreservesTheHostsIndoorsSupportAndEncounterRates() {
         val prefs = Prefs(PrefsCompanionSettingsTest.Store()).apply {
             autoRun = true
@@ -228,6 +244,10 @@ class GameOptionsTest {
             assertEquals(ExpShare.Mode.FULL.id, options.dsExpShareMode); assertEquals(5, options.expSharePartyMask)
             options.markExp(read) { _, _ -> fail("a DS game's party is marked natively") }
             assertEquals(0, reads)
+            // MODERN goes to the native side where the cart has it, else as FULL EXP.
+            options.setExpShare(ds, ExpShare.Mode.MODERN); assertEquals(ExpShare.Mode.FULL.id, options.dsExpShareMode)
+            options.setExpShare(ExpShare.Found(0, emptyList(), ds = true, modern = emptyList()), ExpShare.Mode.MODERN)
+            assertEquals(ExpShare.Mode.MODERN.id, options.dsExpShareMode)
             options.setExpShare(ds, ExpShare.Mode.OFF); assertEquals(0, options.dsExpShareMode)
             // A GBA game's (or none) never reaches the native DS call.
             options.setExpShare(ExpShare.Found(0x02001000, emptyList()), ExpShare.Mode.SPLIT); assertEquals(0, options.dsExpShareMode)
