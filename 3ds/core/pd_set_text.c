@@ -113,7 +113,7 @@ static const char* english(const char* own, const char* name, char* out, size_t 
 }
 
 static const char* species_text(const struct pd_set_mon* m, char* out, size_t len) {
-    const char* n = m->species > 0 && m->species <= 649 ? pd_ds_save_species_name(m->species) : NULL;
+    const char* n = m->species > 0 && m->species <= (m->gen == 8 ? 493 : 649) ? pd_ds_save_species_name(m->species) : NULL;
     const char* sign = n ? strstr(n, "\xE2\x99") : NULL;
     if (sign) snprintf(out, len, "%.*s%s", (int) (sign - n), n, (unsigned char) sign[2] == 0x80 ? "-F" : "-M");
     else english(m->speciesOwn, n && n[0] ? n : NULL, out, len);
@@ -122,7 +122,7 @@ static const char* species_text(const struct pd_set_mon* m, char* out, size_t le
 
 static const char* form_text(const struct pd_set_mon* m) {
     for (size_t i = 0; m->gen >= 4 && i < sizeof FORMS / sizeof *FORMS; i++)
-        if (FORMS[i].species == m->species && m->form > 0 && m->form < 6) return FORMS[i].names[m->form] ? FORMS[i].names[m->form] : "";
+        if (FORMS[i].species == m->species && !(m->gen == 8 && m->species > 493) && m->form > 0 && m->form < 6) return FORMS[i].names[m->form] ? FORMS[i].names[m->form] : "";
     return "";
 }
 
@@ -203,7 +203,9 @@ size_t pd_set_write(const struct pd_set_mon* m, char* out, size_t len) {
     if (has_item(m) && both_genders(m)) PUT("%s", m->gender == 1 ? " (F)" : " (M)");
     if (has_item(m) && m->item && m->itemOwn[0]) PUT(" @ %s", item_text(m->gen, m->item, m->itemOwn, m->mail, b, sizeof b));
     PUT("\n");
-    if (has_nature(m) && ability_text(m->gen, m->ability)[0]) PUT("Ability: %s\n", ability_text(m->gen, m->ability));
+    const char* ability = has_nature(m) ? ability_text(m->gen, m->ability) : "";
+    if (m->gen == 8 && !ability[0] && m->abilityOwn[0] != '#') ability = m->abilityOwn; // the later games' (pd_gen8_save.c)
+    if (ability[0]) PUT("Ability: %s\n", ability);
     PUT("Level: %d\n", m->level);
     if (has_item(m) && m->shiny) PUT("Shiny: Yes\n");
     if (has_item(m)) PUT("Happiness: %d\n", m->friendship);

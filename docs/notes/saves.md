@@ -215,6 +215,8 @@ player picks goes into the save as the game would have received it. **No card is
 ## LOOK AT A SAVE (Brilliant Diamond / Shining Pearl)
 
 `Gen8Save` / `Gen8Names` (shared), `SaveViewActivity` (Android), `IosSaveView`; the pages are the SAVE EDITOR's own with `MonSaveEditor.readOnly`.
+The computers and the Switch have a C copy: `3ds/core/pd_gen8_save.c` (the reader; names from `gen_gen8_names.py`) and `pd_library_view.c`, a page
+of its own beside the Vault's rather than a mode of `pd_library_saves.c`, so nothing it reaches can write a save.
 
 - **Read only on purpose.** There's no writer and no path for one. A new control on the editor's pages has to hide itself when `readOnly`.
 - **Never tried on a real save** (none here, 2026-12-24): the layout comes from its public description and the tests from made-up saves
@@ -224,6 +226,10 @@ player picks goes into the save as the game would have received it. **No card is
 - The app has no cart to read here, so the names are ours (English) and there are no base stats or full PP: 0 there means "not known", shown as "-".
 - Its item numbers aren't the DS or 3DS games': never pass one to another editor. Species are National numbers, so a DS cart's icons fit.
 - The manual says where the feature is, never how to get a save off a console.
+- **A field read differently changes in both copies**, then compare them: `GEN8_DUMP=<folder>` on `Gen8SaveDumpTest` writes made-up saves and all
+  the app reads out of each, `make -C 3ds test-gen8-save GEN8=<folder>` reads them again. `test-view-page` drives the C page (`VIEW_PAGES`).
+- The host gives the C page its files (`pick_save`, `find_saves`, `found_save`): a host without them has no such page. The library lists every DS game
+  for it, saves or not (`tools_list`), since it only wants one for the sprites, and takes the first cart that has icons to give.
 
 ## Sets as text and CHECK
 

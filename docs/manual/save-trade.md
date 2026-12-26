@@ -276,15 +276,15 @@ Tap a Pokémon for what you can do with it:
 
 ## Look at a save
 
-*Android, iPhone and iPad.* PokeDaisy doesn't play Brilliant Diamond or Shining Pearl, but it can show you what's in one of their saves. You need the save as a file, which is named `SaveData.bin`.
+*Everywhere except the 3DS and PS Vita.* PokeDaisy doesn't play Brilliant Diamond or Shining Pearl, but it can show you what's in one of their saves. You need the save as a file, which is named `SaveData.bin`.
 
 1. Open `LOOK AT A SAVE` in the library's `TOOLS`.
-2. Tap `OPEN A FILE` and pick the save. On Android, `LOOK IN A FOLDER` finds the saves in a folder and in the folders inside it. If there are several, you pick one from a list.
+2. Pick `OPEN A FILE`, then the save. `LOOK IN A FOLDER` (not on iPhone and iPad) finds the saves in a folder and in the folders inside it. If there are several, you pick one from a list.
 
-You get the save editor's pages, without the parts that change anything: `POKéMON` with the party and all 40 boxes, `BAG`, and `TRAINER` with the money, the play time and the Pokédex. `SEE` opens a Pokémon's page, with its IVs, EVs and moves, and its `MORE` tab copies it as text. If a mint was used on a Pokémon, `STATS' NATURE` is the nature its stats follow.
+You get the save editor's pages, without the parts that change anything: `POKéMON` with the party and all 40 boxes, `BAG`, and `TRAINER` with the money, the play time and the Pokédex. `SEE` opens a Pokémon's page, with its IVs, EVs and moves, and its `MORE` tab copies it as text. On computers and the Switch, pick a Pokémon to open its page. On computers, `COPY AS TEXT` is at the end of it. If a mint was used on a Pokémon, `STATS' NATURE` is the nature its stats follow.
 
 - The file is only read, so the save stays exactly as it was. That also means you can't trade from it, and it isn't in `COLLECTION`.
-- Names of Pokémon, moves and items are in English. The sprites come from a DS game in your library. Without one you see the names alone.
+- Names of Pokémon, moves and items are in English. The sprites come from a DS game in your library. Without one you see the names alone, or a ball for each Pokémon on computers and the Switch.
 - PokeDaisy doesn't have these games' base stats, so a Pokémon in a box shows a dash for its stats. In the party you see them as the game saved them.
 - If a line says the save is damaged or was changed outside the game, some of what you see may be wrong.
 

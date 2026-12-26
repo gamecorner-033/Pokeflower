@@ -127,6 +127,12 @@ struct pd_library_host {
     // SAVE EDITOR's ADD A CARD: a Wonder Card file (.pcd, .pgt, .pgf) the player picks, read into [buf]: its length (no more than
     // [max] of it), 0 = it couldn't be read, -1 = none picked. NULL = no way to pick a file here, and ADD A CARD isn't offered.
     long (*pick_card)(void* ctx, uint8_t* buf, long max);
+    // LOOK AT A SAVE: a save file the player picks, as pick_card answers. NULL = no way to pick one here, and no such page.
+    long (*pick_save)(void* ctx, uint8_t* buf, long max);
+    // ... the files [wanted] by their size in a folder the player picks and the ones in it: their places there (each up to 199
+    // bytes, by name), how many; -1 = no folder picked. Then the [i]th of them read, as pick_card answers. NULL = files only.
+    int (*find_saves)(void* ctx, bool (*wanted)(long size), char (*places)[200], int max);
+    long (*found_save)(void* ctx, int i, uint8_t* buf, long max);
 };
 
 enum pd_library_page { PD_PAGE_GAMES, PD_PAGE_EDITOR, PD_PAGE_TRADE, PD_PAGE_SETTINGS, PD_PAGE_COUNT };

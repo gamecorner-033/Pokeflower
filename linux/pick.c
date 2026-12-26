@@ -28,6 +28,7 @@ static const struct kind KINDS[] = {
     [LIB_PICK_SETTINGS] = {"Settings files", {"txt"}},       [LIB_PICK_KIT] = {"Game kits", {"pdkit"}},
     [LIB_PICK_GAME] = {"Games", {"gba", "gb", "gbc", "nds", "zip", "3ds", "cci", "cxi", "iso", "gcm", "ciso", "rvz", "gcz", "wbfs", "wia", "tgc"}},
     [LIB_PICK_CARD] = {"Wonder Cards", {"pcd", "pgt", "pgf"}},
+    [LIB_PICK_BIN] = {"Save files", {"bin"}},
 };
 
 bool pd_pick_takes(int kind, const char *name) {
