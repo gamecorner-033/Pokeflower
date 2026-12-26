@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="https://pokedaisy.com/og.png" alt="PokeDaisy: Game Boy, Game Boy Color, GBA and DS player with a live companion, on two screens or one, for Pokemon games and ROM hacks, free and open source" width="100%">
+<img src="https://pokedaisy.com/og.png" alt="PokeDaisy: Game Boy, Game Boy Color, GBA, DS and 3DS player with a live companion, on two screens or one, for Pokemon games and ROM hacks, free and open source" width="100%">
 
-<h3>Pokémon, played better. Game Boy to DS, with a live companion, a widescreen overworld, a HUD and quick menu, and every chore one button away.</h3>
+<h3>Pokémon, played better. Game Boy to 3DS, with a live companion, a widescreen overworld, a HUD and quick menu, and every chore one button away.</h3>
 
 <p>
   <a href="https://pokedaisy.com/#download"><img src="https://img.shields.io/badge/download-pokedaisy.com-2f81f7?style=for-the-badge" alt="Download PokeDaisy"></a>
@@ -20,9 +20,9 @@
 
 </div>
 
-PokeDaisy plays Game Boy, Game Boy Color, GBA and Nintendo DS games on Android handhelds (and iPhone, iPad, Linux,
-Windows, Mac, the 3DS, the Switch and the PS Vita), made for the Pokemon games
-from Red to Black 2 and White 2 and dozens of ROM hacks. Next to the game runs a live companion that reads it as you
+PokeDaisy plays Game Boy, Game Boy Color, GBA, Nintendo DS and 3DS games on Android handhelds (and iPhone, iPad, Linux,
+Windows, Mac, the 3DS, the Switch and the PS Vita; the 3DS games on Android and computers), made for the Pokemon games
+of every generation from Red and Blue to Ultra Sun and Ultra Moon and dozens of ROM hacks. Next to the game runs a live companion that reads it as you
 play: your party, bag, map, battle matchups, Pokedex and a spoiler-free guide, drawn in the game's own menu style. On
 a dual-screen handheld it gets the bottom screen; on one screen it opens over the game.
 
