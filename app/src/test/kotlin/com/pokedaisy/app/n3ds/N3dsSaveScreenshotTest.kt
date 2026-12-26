@@ -82,7 +82,8 @@ class N3dsSaveScreenshotTest {
         val forms = moon().second as FormIconLoader
         // The parties, then three species as their first form and their second (regional forms, a letter).
         val rows = listOf(x(), moon()).map { (save, icons) -> save.data.partyMons.map { icons.load(it.mon) } } +
-            listOf(listOf(26, 105, 201).flatMap { s -> listOf(0, 1).map { forms.icon(s, false, it, false) } })
+            listOf(listOf(26, 105, 201).flatMap { s -> listOf(0, 1).map { forms.icon(s, false, it, false) } },
+                (0..6).map { (or().second as FormIconLoader).icon(25, false, it, true) })   // the contest costumes
         paparazzi.snapshot {
             Column(Modifier.background(Color.White)) {
                 rows.forEach { row -> Row { row.forEach { icon -> icon?.let { Image(it, null, Modifier.size(100.dp, 100.dp), filterQuality = FilterQuality.None) } } } }
