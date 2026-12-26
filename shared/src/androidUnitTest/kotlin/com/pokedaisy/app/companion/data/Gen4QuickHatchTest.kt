@@ -151,7 +151,9 @@ class Gen4QuickHatchTest {
         assertNull(GEN4_QUICK_HATCH_CARTS["ADAE" to 0])
         assertEquals(0x1654, GEN4_QUICK_HATCH_CARTS.getValue("CPUI" to 0).daycareOff)
         for (code in listOf("ADAI", "APAI", "ADAF", "APAF", "ADAS", "APAS", "ADAD", "APAD")) assertEquals(0x141C, GEN4_QUICK_HATCH_CARTS.getValue(code to 5).daycareOff)
-        for (code in listOf("ADAK", "APAK")) assertEquals(0x141C, GEN4_QUICK_HATCH_CARTS.getValue(code to 0).daycareOff)
+        for (code in listOf("ADAK", "APAK", "ADAJ", "APAJ")) assertEquals(0x141C, GEN4_QUICK_HATCH_CARTS.getValue(code to 0).daycareOff)
+        for (rev in listOf(1, 5, 6)) assertEquals(0x141C, GEN4_QUICK_HATCH_CARTS.getValue("APAJ" to rev).daycareOff)
+        assertNull(GEN4_QUICK_HATCH_CARTS["ADAJ" to 1])
     }
 
     private companion object {

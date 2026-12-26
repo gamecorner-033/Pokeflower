@@ -61,7 +61,7 @@ written here by hand.
 | Platinum (DS) | USA rev 1 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | ✅ ³⁶ | ✅ ⁶³ |
 | Platinum (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | — |
 | Platinum (DS) | Spain, Germany, Italy rev 0, USA rev 0, Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ³¹ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | ◐ ³¹ |
-| Diamond / Pearl (DS) | USA, FR/ES/DE/IT rev 5, Europe rev 13, KO ⁶⁷ | ✅ ⁶⁷ | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | ✅ ⁶⁷ | — | n/a | — | — | — | ✅ ³⁶ | — |
+| Diamond / Pearl (DS) | USA, FR/ES/DE/IT rev 5, Europe rev 13, KO, JP ⁶⁷ | ✅ ⁶⁷ | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | ✅ ⁶⁷ | — | n/a | — | — | — | ✅ ³⁶ | — |
 | HeartGold (DS) | USA | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | ✅ ³⁶ | ✅ ⁶³ |
 | HeartGold (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | — |
 | HeartGold (DS) | Spain, Italy, Japan, Korea rev 0; Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ◐ ⁵⁴ | — | — | ✅ ³⁶ | ◐ ³¹ |
@@ -1734,7 +1734,10 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     the USA save: the X menu, the bag, the options, PC anywhere, FLY, a wild battle with FULL EXP, an Egg hatched.
     Korean Diamond / Pearl (`ADAK` / `APAK` rev 0, 2026-12-27): the same way, on the USA save with its footer's magic word changed
     (0x20070903, as for Korean HeartGold); their text banks are numbered their own way (`NdsArt`'s `NAMES_DIAMOND_KO`).
-    Diamond / Pearl's other revisions and languages: nothing native.
+    Japanese Diamond (`ADAJ` rev 0, 5) / Pearl (`APAJ` rev 0, 1, 5, 6), 2026-12-27: another compiler's build, checked the same way on the
+    USA save (Diamond rev 5, Pearl rev 5 and 1; the others are one of those three byte for byte in code). No `CATCH` line: their ball
+    throw's code isn't compared with the other carts' yet. Japanese Diamond rev 1 and 6 aren't here to map.
+    Diamond / Pearl's other revisions: nothing native.
 
 
 68. Crystal Advance Redux (its 22-11-25 build, 2026-11-25): FireRed 1.0 edited in place, its species grown to 753 ids and its

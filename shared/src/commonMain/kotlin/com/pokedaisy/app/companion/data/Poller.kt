@@ -1231,6 +1231,7 @@ class TelemetrySampler {
         val rev = runCatching { reader0x1E() }.getOrDefault(-1)
         dsRevision = rev
         dsOrigin = code == OriginHeartGold.CODE && OriginHeartGold.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
+        DsPorts.running = DsPorts.of(code, rev)
         dsDiamondPearl = DsPorts.isDiamondPearl(code)
         dsRenegade = code == RenegadePlatinum.CODE && RenegadePlatinum.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
         dsFairy = dsRenegade && RenegadePlatinum.fairyType { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }

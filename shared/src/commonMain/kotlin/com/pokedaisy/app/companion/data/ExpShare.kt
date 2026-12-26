@@ -92,7 +92,8 @@ object ExpShare {
         "CPUF" to 0, "CPUS" to 0, "CPUD" to 0, "IPKD" to 0, "IPGD" to 0, "IPKF" to 0, "IPGF" to 0, "IPKE" to 10, "IPGE" to 10,
         "IPKS" to 0, "IPGS" to 0, "IPKI" to 0, "IPGI" to 0, "CPUI" to 0, "ADAI" to 5, "APAI" to 5,
         "ADAF" to 5, "APAF" to 5, "ADAS" to 5, "APAS" to 5, "ADAD" to 5, "APAD" to 5,
-        "ADAK" to 0, "APAK" to 0, "IPKK" to 0, "IPGK" to 0, "IPKJ" to 0, "IPGJ" to 0,
+        "ADAK" to 0, "APAK" to 0,
+        "ADAJ" to 0, "ADAJ" to 5, "APAJ" to 0, "APAJ" to 1, "APAJ" to 5, "APAJ" to 6, "IPKK" to 0, "IPGK" to 0, "IPKJ" to 0, "IPGJ" to 0,
     )
 
     private const val ROM_BASE = 0x08000000L

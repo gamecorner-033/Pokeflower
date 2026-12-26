@@ -76,6 +76,8 @@ class NdsArtDiamondTest {
             Triple(diamond, "Pokemon - Diamant-Edition (Germany) (Rev 5).nds", "Notdünger"),
             Triple(diamond, "Pocket Monsters DP - Dialga (Korea).nds", "심록"),
             Triple(pearl, "Pocket Monsters DP - Palkia (Korea).nds", "심록"),
+            Triple(diamond, "Pocket Monsters - Diamond (Japan) (Rev 5).nds", "しんりょく"),
+            Triple(pearl, "Pocket Monsters - Pearl (Japan) (Rev 1).nds", "しんりょく"),
         )) {
             val page = if (us == diamond) NdsArt.DIAMOND_DEX else NdsArt.PEARL_DEX
             val english = extract(us)

@@ -65,9 +65,14 @@ object DsPorts {
     fun of(code: String?, revision: Int?): NdsPort? = NDS_PORTS.firstOrNull { it.code == code && it.revision == revision }
         ?: kit?.takeIf { it.code == code && it.revision == revision }
 
-    /** The first port with this code, or null: a game code's revisions share their globals (Europe rev 10 HeartGold is the
-     * US cart's code), so a reader that only knows the code takes any. */
-    fun byCode(code: String?): NdsPort? = NDS_PORTS.firstOrNull { it.code == code } ?: kit?.takeIf { it.code == code }
+    /** The port of the cart that's running (the poller's detection), null for any other game: a reader that only knows the
+     * code gets its revision's globals from it. */
+    @kotlin.concurrent.Volatile var running: NdsPort? = null
+
+    /** The port with this code, or null: the [running] cart's when it's its code, else the first. Most codes' revisions share
+     * their globals (Europe rev 10 HeartGold is the US cart's code); Japanese Pearl's rev 1 and 6 don't share rev 0 and 5's. */
+    fun byCode(code: String?): NdsPort? = running?.takeIf { it.code == code } ?: NDS_PORTS.firstOrNull { it.code == code }
+        ?: kit?.takeIf { it.code == code }
 
     /** Diamond or Pearl by header code: the English carts and the ports built on them. */
     fun isDiamondPearl(code: String?): Boolean = code == "ADAE" || code == "APAE" || byCode(code)?.diamondPearl == true

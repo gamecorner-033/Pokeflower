@@ -928,6 +928,44 @@ void testKoreanDiamondPearl() {
     CHECK(in && read16(0x0201B730u) == 0xB510u, "the task queue's fix isn't in");
 }
 
+// Japanese Diamond / Pearl: three builds, their own compiler's InsertTask and EXP routine.
+void testJapaneseDiamondPearl() {
+    struct { const char* code; int rev; uint32_t system; } carts[] = {
+        {"ADAJ", 0, 0x021C7270u}, {"ADAJ", 5, 0x021C7270u}, {"APAJ", 0, 0x021C7270u}, {"APAJ", 5, 0x021C7270u},
+        {"APAJ", 1, 0x021C73B0u}, {"APAJ", 6, 0x021C73B0u},
+    };
+    for (const auto& c : carts) {
+        const PkNdsFieldGame* g = pk_nds_field_game(c.code, c.rev);
+        CHECK(g != nullptr, "%s rev %d isn't mapped", c.code, c.rev);
+        if (!g) continue;
+        CHECK(g->fieldSystemPtr == c.system, "%s rev %d: the globals", c.code, c.rev);
+        // FULL EXP: the three places, in and out again.
+        const uint32_t exp = c.system == 0x021C73B0u ? 0x0223E660u : 0x0223E520u;
+        clearMem();
+        write16(exp + 0x10A, 0x1C20); write16(exp + 0x10C, 0x9901); write16(exp + 0x14A, 0x9901);
+        bool in = false;
+        for (int i = 0; i < 8; i++) in = pk_nds_exp_share_tick(g, 2, 1, in, read32, write32, write16);
+        CHECK(in && read16(exp + 0x10A) == 0x1C00 && read16(exp + 0x10C) == 0x2101 && read16(exp + 0x14A) == 0x2101, "%s rev %d: FULL EXP", c.code, c.rev);
+        in = pk_nds_exp_share_tick(g, 0, 0, in, read32, write32, write16);
+        CHECK(!in && read16(exp + 0x10A) == 0x1C20 && read16(exp + 0x10C) == 0x9901 && read16(exp + 0x14A) == 0x9901, "%s rev %d: FULL EXP out", c.code, c.rev);
+    }
+    CHECK(pk_nds_field_game("ADAJ", 1) == nullptr && pk_nds_field_game("ADAJ", 6) == nullptr, "Diamond rev 1 / 6 aren't mapped");
+    const uint16_t theirs[11] = {0xB530, 0xB081, 0x1C04, 0x2501, 0x62A5, 0xF7FF, 0xFFB5, 0x2100, 0x62A1, 0xB001, 0xBD30};
+    const uint16_t ours[11] = {0xB510, 0x4C03, 0x60A4, 0xF7FF, 0xFFB7, 0x2101, 0x60A1, 0xBD10, 0x0200, 0x0400, 0xBD30};
+    for (uint32_t insert : {0x0201C26Cu, 0x0201C290u}) {
+        clearMem();
+        for (int i = 0; i < 11; i++) write16(insert + i * 2, theirs[i]);
+        write32(0x0200D178u, 0x021C6118u);
+        bool in = false;
+        for (int i = 0; i < 8 && !in; i++) in = pk_nds_task_queue_tick(read32, write16);
+        CHECK(in, "the task queue's fix isn't in");
+        for (int i = 0; i < 11; i++) CHECK(read16(insert + i * 2) == ours[i], "the task queue's fix, halfword %d", i);
+        // Both calls reach the same place, 0x88 before the function.
+        auto target = [&](uint32_t at, uint16_t lo) { return at + 4 - 0x1000 + (uint32_t) ((lo & 0x7FF) << 1); };
+        CHECK(target(insert + 10, theirs[6]) == target(insert + 6, ours[4]), "the call's target moved");
+    }
+}
+
 // Europe's English Diamond / Pearl (rev 13): the US carts' code whole, so every global and offset of theirs.
 void testEuropeanDiamondPearl() {
     for (const char* code : {"ADAE", "APAE"}) {
@@ -1119,6 +1157,7 @@ int main() {
     testDiamondPearlFieldReads();
     testEuropeanLanguagesDiamondPearl();
     testKoreanDiamondPearl();
+    testJapaneseDiamondPearl();
     testEuropeanDiamondPearl();
     testConquestPlaysTheLowerScreen();
     testOriginLearnPrompts();

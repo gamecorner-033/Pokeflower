@@ -33,7 +33,8 @@ PLATINUM = ["Pokemon - Platinum Version (USA).nds", "Pokemon - Platinum Version 
             "Pokemon - Edicion Platino (Spain).nds", "Pokemon - Platin Edition (Germany).nds",
             "Pokemon - Versione Platino (Italy).nds"]
 # Diamond / Pearl's is Platinum's routine compiled again, in overlay 11 (the same arithmetic, tables and context offsets,
-# compared instruction by instruction with the US Platinum's): the same family.
+# compared instruction by instruction with the US Platinum's): the same family. The Japanese Diamond / Pearl's comes from
+# another compiler and hasn't been compared that way, so they aren't here and get no line.
 DIAMOND = ["Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Pearl Version (USA) (Rev 5).nds",
            "Pokemon - Diamond Version (Europe) (Rev 5).nds", "Pokemon - Pearl Version (Europe) (Rev 5).nds",
            "Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds",

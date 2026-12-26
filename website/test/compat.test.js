@@ -370,6 +370,10 @@ test('DS: the language ports, each at its own revision', () => {
   assert.deepEqual(ds('APAS', 5), { status: 'supported', title: 'Pokémon Edición Perla', family: 'Nintendo DS' });
   assert.deepEqual(ds('ADAK', 0), { status: 'supported', title: '포켓몬스터DP 디아루가', family: 'Nintendo DS' });
   assert.equal(ds('ADAK', 5).reason, 'revision');
+  // Japanese: every revision there is a ROM of here; Diamond's rev 1 and 6 aren't mapped.
+  for (const rev of [0, 5]) assert.deepEqual(ds('ADAJ', rev), { status: 'supported', title: 'ポケットモンスター ダイヤモンド', family: 'Nintendo DS' });
+  for (const rev of [0, 1, 5, 6]) assert.equal(ds('APAJ', rev).status, 'supported');
+  assert.equal(ds('ADAJ', 6).reason, 'revision');
   assert.deepEqual(ds('ADAD', 5), { status: 'supported', title: 'Pokémon Diamant-Edition', family: 'Nintendo DS' });
   assert.deepEqual(ds('IRBI', 0), { status: 'supported', title: 'Pokémon Versione Nera', family: 'Nintendo DS' });
   assert.deepEqual(ds('IRDD', 0), { status: 'supported', title: 'Pokémon Weiße Edition 2', family: 'Nintendo DS' });

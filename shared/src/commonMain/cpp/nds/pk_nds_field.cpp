@@ -1800,10 +1800,26 @@ const ExpGen4Cart EXP_GEN4_CARTS[] = {
     {"HeartGold (Japan)", 0x0223DBE8}, {"SoulSilver (Japan)", 0x0223DBE8},
 };
 
+// Japanese Diamond / Pearl's (2026-12-27): the same routine from another compiler, the three places a few bytes later and the
+// halved EXP loaded before the count.
+const ExpGen4Cart EXP_GEN4_JA[] = {
+    {"Diamond (Japan)", 0x0223E520}, {"Diamond (Japan, rev 5)", 0x0223E520},
+    {"Pearl (Japan)", 0x0223E520}, {"Pearl (Japan, rev 5)", 0x0223E520},
+    {"Pearl (Japan, rev 1)", 0x0223E660}, {"Pearl (Japan, rev 6)", 0x0223E660},
+};
+
 ExpGame gen4CartExp(const PkNdsFieldGame* g)
 {
     ExpGame e = {};
     if (!g || !g->name || g->gen == 5) return e;
+    for (const ExpGen4Cart& c : EXP_GEN4_JA) {
+        if (strcmp(c.name, g->name) != 0) continue;
+        e.callSet = g->callSet;
+        e.sites[0] = {c.calcExpGain + 0x10A, 0x1C20, 0x1C00};
+        e.sites[1] = {c.calcExpGain + 0x10C, 0x9901, 0x2101};
+        e.sites[2] = {c.calcExpGain + 0x14A, 0x9901, 0x2101};
+        e.n = 3;
+    }
     for (const ExpGen4Cart& c : EXP_GEN4_CARTS) {
         if (strcmp(c.name, g->name) != 0) continue;
         e.callSet = g->callSet;
@@ -2168,6 +2184,13 @@ const TaskQueueGame TASK_QUEUE_GAMES[] = {
     {0x0201B658, 0x0200CAA8},   // Diamond / Pearl (French, Spanish, German, Italian)
     {0x0201B730, 0x0200CB84},   // Diamond / Pearl (Korea)
 };
+// Japanese Diamond / Pearl's own compiler: InsertTask is 22 bytes and its core comes 0x88 bytes before it.
+const TaskQueueGame TASK_QUEUE_GAMES_JA[] = {
+    {0x0201C26C, 0x0200D178},   // Diamond (rev 0, 5), Pearl (rev 0, 5)
+    {0x0201C290, 0x0200D178},   // Pearl (rev 1, 6)
+};
+const uint16_t INSERT_TASK_JA[11] = {0xB530, 0xB081, 0x1C04, 0x2501, 0x62A5, 0xF7FF, 0xFFB5, 0x2100, 0x62A1, 0xB001, 0xBD30};
+const uint16_t INSERT_TASK_JA_OURS[11] = {0xB510, 0x4C03, 0x60A4, 0xF7FF, 0xFFB7, 0x2101, 0x60A1, 0xBD10, 0x0200, 0x0400, 0xBD30};
 const uint16_t INSERT_TASK[10] = {0xB538, 0x1C04, 0x2501, 0x62A5, 0xF000, 0xF804, 0x2100, 0x62A1, 0xBD38, 0x0000};
 const uint16_t INSERT_TASK_OURS[10] = {0xB510, 0x4C03, 0x60A4, 0xF000, 0xF805, 0x2101, 0x60A1, 0xBD10, 0x0200, 0x0400};
 }
@@ -2175,25 +2198,30 @@ const uint16_t INSERT_TASK_OURS[10] = {0xB510, 0x4C03, 0x60A4, 0xF000, 0xF805, 0
 bool pk_nds_task_queue_tick(uint32_t (*read32)(uint32_t), void (*write16)(uint32_t, uint16_t))
 {
     auto r16 = [&](uint32_t a) { return (uint16_t) (read32(a & ~3u) >> ((a & 2) * 8)); };
-    auto holds = [&](uint32_t at, const uint16_t* code) {
-        for (int i = 0; i < 10; i++) if (r16(at + i * 2) != code[i]) return false;
-        return r16(at + 20) == 0xB5F8;   // SysTaskQueue_InsertTaskCore's push, which the bl reaches
+    auto holds = [&](uint32_t at, const uint16_t* code, int n) {
+        for (int i = 0; i < n; i++) if (r16(at + i * 2) != code[i]) return false;
+        return n > 10 || r16(at + 20) == 0xB5F8;   // SysTaskQueue_InsertTaskCore's push, which the bl reaches
     };
-    for (const TaskQueueGame& g : TASK_QUEUE_GAMES) {
+    // 1: ours is in, 0: this cart's, not yet, -1: another cart's code there.
+    auto patch = [&](const TaskQueueGame& g, const uint16_t* theirs, const uint16_t* ours, int n) {
         const uint16_t first = r16(g.insert);
-        if (first == INSERT_TASK_OURS[0] && holds(g.insert, INSERT_TASK_OURS)) return true;
-        if (first != INSERT_TASK[0] || !holds(g.insert, INSERT_TASK)) continue;
-        if (!pk_nds_settle::settled(g.insert, 20, read32)) return false;
+        if (first == ours[0] && holds(g.insert, ours, n)) return 1;
+        if (first != theirs[0] || !holds(g.insert, theirs, n)) return -1;
+        if (!pk_nds_settle::settled(g.insert, 20, read32)) return 0;
         // Not while one of the four queues (gSystem +0x18 .. +0x24) is inside the function: its flag would stay up.
         const uint32_t sys = read32(g.system);
-        if (!inMainRam(sys)) return false;
+        if (!inMainRam(sys)) return 0;
         for (uint32_t off = 0x18; off <= 0x24; off += 4) {
             const uint32_t queue = read32(sys + off);
-            if (inMainRam(queue) && read32(queue + 0x28)) return false;
+            if (inMainRam(queue) && read32(queue + 0x28)) return 0;
         }
-        for (int i = 0; i < 10; i++) write16(g.insert + i * 2, INSERT_TASK_OURS[i]);
-        return true;
-    }
+        for (int i = 0; i < n; i++) write16(g.insert + i * 2, ours[i]);
+        return 1;
+    };
+    for (const TaskQueueGame& g : TASK_QUEUE_GAMES)
+        if (const int in = patch(g, INSERT_TASK, INSERT_TASK_OURS, 10); in >= 0) return in == 1;
+    for (const TaskQueueGame& g : TASK_QUEUE_GAMES_JA)
+        if (const int in = patch(g, INSERT_TASK_JA, INSERT_TASK_JA_OURS, 11); in >= 0) return in == 1;
     return false;
 }
 

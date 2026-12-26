@@ -20,6 +20,8 @@ import okio.Path.Companion.toOkioPath
  * through the US fixtures with those globals moved; names and art are the player's carts', so they skip without the ROMs.
  */
 class DsPortsTest {
+    @org.junit.After fun notRunning() { DsPorts.running = null }
+
     private fun supported(code: String, rev: Int): Boolean {
         val f = File.createTempFile("nds-header-", ".nds")
         try {
@@ -57,6 +59,8 @@ class DsPortsTest {
     @Test
     fun `a port's config is its game's US one with its own globals`() {
         for (p in NDS_PORTS) {
+            // The cart that's running picks its revision's globals: Japanese Pearl's rev 1 and 6 have their own.
+            DsPorts.running = p
             if (p.diamondPearl) {
                 val cfg = gen4ConfigFor(p.kind, p.code)!!
                 val us = if (DsPorts.isPearl(p.code)) GEN4_PEARL_US else GEN4_DIAMOND_US
@@ -95,8 +99,21 @@ class DsPortsTest {
     }
 
     @Test
+    fun `a code with two builds goes by the cart that's running`() {
+        val first = gen4ConfigFor(GameKind.PLATINUM, "APAJ")!!
+        DsPorts.running = DsPorts.of("APAJ", 1)
+        val second = gen4ConfigFor(GameKind.PLATINUM, "APAJ")!!
+        assertEquals(DsPorts.of("APAJ", 0)!!.saveData, first.saveDataPtr)
+        assertEquals(DsPorts.of("APAJ", 1)!!.saveData, second.saveDataPtr)
+        assertTrue(first.saveDataPtr != second.saveDataPtr)
+        // Another game's code isn't the running cart's.
+        assertEquals("ADAJ", DsPorts.byCode("ADAJ")!!.code)
+    }
+
+    @Test
     fun `the saves read through each port's globals`() {
         for (p in NDS_PORTS) withGame(p.kind, p.code) {
+            DsPorts.running = p
             val pearl = DsPorts.isPearl(p.code)
             diamondPearl = p.diamondPearl
             val fixture = if (p.diamondPearl) (if (pearl) "pearl" else "diamond") else p.kind.name.lowercase()
@@ -171,7 +188,7 @@ class DsPortsTest {
         assertArrayEquals(DsWildRates.retailRatesForCode("ADAE"), DsWildRates.retailRatesForCode("ADAI"))
         assertArrayEquals(DsWildRates.retailRatesForCode("APAE"), DsWildRates.retailRatesForCode("APAI"))
         assertArrayEquals(DsWildRates.retailRatesForCode("CPUE"), DsWildRates.retailRatesForCode("CPUI"))
-        for (code in listOf("CPUI:0", "ADAI:5", "APAI:5", "ADAF:5", "APAF:5", "ADAS:5", "APAS:5", "ADAD:5", "APAD:5", "ADAK:0", "APAK:0")) {
+        for (code in listOf("CPUI:0", "ADAI:5", "APAI:5", "ADAF:5", "APAF:5", "ADAS:5", "APAS:5", "ADAD:5", "APAD:5", "ADAK:0", "APAK:0", "ADAJ:0", "ADAJ:5", "APAJ:0", "APAJ:1", "APAJ:5", "APAJ:6")) {
             val rom = File(nds, carts.getValue(code)).takeIf { it.isFile } ?: continue
             val g = NdsArt.readSaveTables(rom.toOkioPath())!!
             // The first species' and Overgrow's names, in the cart's own language.
@@ -180,6 +197,7 @@ class DsPortsTest {
                 'S' -> "BULBASAUR" to "Espesura"
                 'D' -> "BISASAM" to "Notdünger"
                 'K' -> "이상해씨" to "심록"
+                'J' -> "フシギダネ" to "しんりょく"
                 else -> "BULBASAUR" to "Erbaiuto"
             }
             assertEquals(code, species, g.speciesName(1))

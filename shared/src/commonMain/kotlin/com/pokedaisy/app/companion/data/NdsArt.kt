@@ -1923,8 +1923,10 @@ object NdsArt {
     // The Korean Diamond / Pearl's: the English carts' banks but the capital-letter copies of the species, items and abilities, so
     // twelve fewer (found by their line counts and text, read off the carts).
     private val NAMES_DIAMOND_KO = NameBanks("/msgdata/msg.narc", 357, 577, 342, 376, 557, 546)
+    // The Japanese ones': fourteen fewer.
+    private val NAMES_DIAMOND_JA = NameBanks("/msgdata/msg.narc", 356, 575, 341, 374, 555, 544)
     private const val NATURES = 25
-    private fun diamondNames(code: String) = when (code[3]) { 'K' -> NAMES_DIAMOND_KO; else -> NAMES_DIAMOND }
+    private fun diamondNames(code: String) = when (code[3]) { 'K' -> NAMES_DIAMOND_KO; 'J' -> NAMES_DIAMOND_JA; else -> NAMES_DIAMOND }
     /** Diamond / Pearl's items: ids 0..464. */
     private const val DP_ITEMS = 465
     private const val GRISEOUS_ORB = 112
@@ -2016,7 +2018,7 @@ object NdsArt {
         // The cart's move records (power at +3): a hack's own powers, retail's own on retail.
         val wazaPath = when (banks) {
             NAMES_PLATINUM -> "/poketool/waza/pl_waza_tbl.narc"
-            NAMES_DIAMOND, NAMES_DIAMOND_KO -> "/poketool/waza/waza_tbl.narc"
+            NAMES_DIAMOND, NAMES_DIAMOND_KO, NAMES_DIAMOND_JA -> "/poketool/waza/waza_tbl.narc"
             NAMES_ORIGIN -> null
             else -> "/a/0/1/1"
         }
@@ -2460,12 +2462,15 @@ object NdsArt {
         "/poketool/pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
         "/poketool/pokegra/pokegra.narc", PEARL_DEX, DIAMOND_FRONT, "/poketool/pokegra/otherpoke.narc", scannedBack = true)
 
-    /** Diamond's or Pearl's files, their text banks as [code]'s language numbers them ([NAMES_DIAMOND_KO]). */
+    /** Diamond's or Pearl's files, their text banks as [code]'s language numbers them ([NAMES_DIAMOND_KO], [NAMES_DIAMOND_JA]). */
     private fun diamondDex(code: String): DexFiles {
         val pearl = DsPorts.isPearl(code)
         val d = if (pearl) DEX_PEARL else DEX_DIAMOND
-        // The Korean carts': 603 Diamond's descriptions, 604 Pearl's, 609 categories.
-        return if (code[3] == 'K') d.withText(if (pearl) 604 else 603, 609, NAMES_DIAMOND_KO.abilities) else d
+        return when (code[3]) {
+            'K' -> d.withText(if (pearl) 604 else 603, 609, NAMES_DIAMOND_KO.abilities)
+            'J' -> d.withText(if (pearl) 602 else 601, 607, NAMES_DIAMOND_JA.abilities)
+            else -> d
+        }
     }
 
     /** Renegade Platinum's: Platinum's files, its own pages and pictures under rom-art. */

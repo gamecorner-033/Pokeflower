@@ -4916,7 +4916,12 @@ can't build on it. The USA saves load in all three. The features proven on rev 1
 so their rows repeat the USA words and `usSet` gives them the USA cart's helpers. **French, Spanish and German Diamond / Pearl** (rev 5,
 the same day): one set of function addresses for the three, their globals and field overlays 0x180, 0x1A0 and 0x140 above the USA carts'.
 **Korean Diamond / Pearl** (rev 0): the USA carts' functions at their own addresses; `scripts/port_nds_fns.py` finds all but the sequence
-players (read live). **Japanese and Korean carts**: the US saves load in all of them but Korean HeartGold /
+players (read live). **Japanese Diamond / Pearl** (three builds: Diamond rev 0 = 5, Pearl rev 0 = 5, Pearl rev 1 = 6): built by another
+compiler, which puts each source file's functions in the opposite order and picks other registers, so that tool finds nothing against the
+USA carts. Mapped by each function's shape (its opcodes with registers and calls masked), then by its calls and callers; between two
+Japanese builds the tool works as usual. The structures, the save and every data file but the text are the USA carts'. Pearl's two builds
+share a game code, so a reader that knows only the code takes the running cart's (`DsPorts.running`). Two patches have a form of their
+own: FULL EXP's three places and the task queue's `InsertTask` (`EXP_GEN4_JA`, `TASK_QUEUE_GAMES_JA`). **Japanese and Korean carts**: the US saves load in all of them but Korean HeartGold /
 SoulSilver, whose save footer's magic is 0x20070903 (the US / Japanese carts' 0x20060623, outside the checksums: change the word
 and the US save loads). Japanese HeartGold / SoulSilver's X menu, options and Pokédex differ in code (the tool leaves them
 UNRESOLVED): read off the running game (the X menu's field task +4, each page's child init). Their text banks are numbered their own

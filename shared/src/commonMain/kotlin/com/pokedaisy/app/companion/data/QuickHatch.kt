@@ -213,6 +213,13 @@ val GEN4_QUICK_HATCH_CARTS: Map<Pair<String, Int>, Gen4Hatch> = mapOf(
     // Korean (2026-12-27).
     ("ADAK" to 0) to DIAMOND_PEARL_HATCH,
     ("APAK" to 0) to DIAMOND_PEARL_HATCH,
+    // Japanese (2026-12-27): every revision here.
+    ("ADAJ" to 0) to DIAMOND_PEARL_HATCH,
+    ("ADAJ" to 5) to DIAMOND_PEARL_HATCH,
+    ("APAJ" to 0) to DIAMOND_PEARL_HATCH,
+    ("APAJ" to 1) to DIAMOND_PEARL_HATCH,
+    ("APAJ" to 5) to DIAMOND_PEARL_HATCH,
+    ("APAJ" to 6) to DIAMOND_PEARL_HATCH,
 )
 
 /**
