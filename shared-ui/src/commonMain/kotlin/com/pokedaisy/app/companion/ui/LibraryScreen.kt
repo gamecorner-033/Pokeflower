@@ -685,8 +685,16 @@ fun <T> LibraryCollection(
     val margin = libraryMargin
     // [LibraryFocus.games] on game [index] while it's the [target]; the one focused is remembered.
     val card: @Composable (Int, Int, T, @Composable () -> Unit) -> Unit = { index, target, game, content ->
+        val k = key(game)
         Box(Modifier.then(if (index == target) Modifier.focusRequester(focus.games) else Modifier)
-            .onFocusChanged { if (it.hasFocus) focus.lastGame = key(game) }, propagateMinConstraints = true) { content() }
+            .onFocusChanged {
+                if (it.hasFocus) {
+                    focus.lastGame = k
+                    focus.focusedGame = k
+                } else if (focus.focusedGame == k) {
+                    focus.focusedGame = null
+                }
+            }, propagateMinConstraints = true) { content() }
     }
     fun targetOf(visible: List<Pair<Int, Any>>): Int =
         (visible.firstOrNull { it.second == focus.lastGame } ?: visible.firstOrNull())?.first ?: 0
@@ -783,7 +791,11 @@ class LibraryFocus(val header: FocusRequester = FocusRequester(), val views: Foc
     var gamesAttached = false
         internal set
     /** The last game focused in the list / grid, by its key. */
-    internal var lastGame by mutableStateOf<String?>(null)
+    var lastGame by mutableStateOf<String?>(null)
+        internal set
+    /** The game currently holding D-pad/controller focus (null when focus is outside the games). */
+    var focusedGame by mutableStateOf<String?>(null)
+        internal set
     internal var top = false
     internal var asked by androidx.compose.runtime.mutableIntStateOf(0)
 

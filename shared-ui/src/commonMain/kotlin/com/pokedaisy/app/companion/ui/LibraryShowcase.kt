@@ -136,6 +136,8 @@ fun <T> LibraryShowcaseView(
     nav.front = focus.games
     nav.last = games.lastIndex
     nav.headerUp = headerUp
+    nav.focus = focus
+    androidx.compose.runtime.SideEffect { focus.lastGame = key(games[selected]) }
     GamesFocus(focus, layout) { top -> if (top) { nav.touched = false; select(0); list.scrollToItem(0) } }
     // A tap or the D-pad's focus on a card; a drag picks through [FollowDrag].
     val pick = { i: Int -> nav.touched = false; select(i) }
@@ -163,6 +165,7 @@ private class ShowcaseNav {
     var front = FocusRequester()
     /** The row was last moved by a finger: what's in the middle is in front, rather than the other way round. */
     var touched = false
+    var focus: LibraryFocus? = null
 }
 
 /** How far (px) item [index]'s middle is right of the row's; null off screen. */
@@ -207,7 +210,7 @@ private fun CenterOn(list: LazyListState, selected: Int, nav: ShowcaseNav) {
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun <T> Modifier.showcaseCard(
-    index: Int, selected: Boolean, game: T, showcase: LibraryShowcase<T>, select: (Int) -> Unit, openMenu: () -> Unit,
+    index: Int, selected: Boolean, game: T, gameKey: String, showcase: LibraryShowcase<T>, select: (Int) -> Unit, openMenu: () -> Unit,
     nav: ShowcaseNav, play: () -> Unit = { showcase.play(game) },
 ): Modifier {
     val source = remember { MutableInteractionSource() }
@@ -236,7 +239,15 @@ private fun <T> Modifier.showcaseCard(
                 else -> false
             }
         }
-        .onFocusChanged { if (it.isFocused && !selected) select(index) }
+        .onFocusChanged {
+            if (it.isFocused) {
+                nav.focus?.lastGame = gameKey
+                nav.focus?.focusedGame = gameKey
+                if (!selected) select(index)
+            } else if (nav.focus?.focusedGame == gameKey) {
+                nav.focus?.focusedGame = null
+            }
+        }
         .combinedClickable(source, indication = null, onLongClick = openMenu) { if (selected) play() else select(index) }
 }
 
@@ -305,7 +316,7 @@ private fun <T> CartridgeRack(
                         val slot = with(d) { cart.width.toDp() } + gutter * 2
                         Box(
                             Modifier.width(slot).height(rackH)
-                                .showcaseCard(i, front, g, showcase, select, { menu = true }, nav, play = {
+                                .showcaseCard(i, front, g, key(g), showcase, select, { menu = true }, nav, play = {
                                     inserting = true
                                     scope.launch { kotlinx.coroutines.delay(200); inserting = false; showcase.play(g) }
                                 }),
@@ -521,7 +532,7 @@ private fun <T> CoverCarousel(
                                 alpha = 1f - ad * 0.18f
                                 cameraDistance = 14f * density
                             }
-                            .showcaseCard(i, i == selected, g, showcase, select, { menu = true }, nav),
+                            .showcaseCard(i, i == selected, g, key(g), showcase, select, { menu = true }, nav),
                         contentAlignment = Alignment.Center,
                     ) {
                         ShowcaseCover(cover, showcase.kind(g), Modifier.fillMaxSize(), shadow = true)
@@ -601,7 +612,7 @@ private fun <T> Spotlight(
                                 translationY = -lift * size.height * 0.05f
                                 alpha = 0.7f + 0.3f * lift
                             }
-                            .showcaseCard(i, on, g, showcase, select, { menu = true }, nav),
+                            .showcaseCard(i, on, g, key(g), showcase, select, { menu = true }, nav),
                     ) {
                         ShowcaseCover(cover, showcase.kind(g), Modifier.fillMaxSize())
                         showcase.menu(g, menu) { menu = false }

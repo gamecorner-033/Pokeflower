@@ -872,6 +872,10 @@ class LibraryActivity : ComponentActivity() {
     /** The pills as the library last drew them, and the open one: what L / R step through. */
     private var shownViews: List<LibraryView> = emptyList()
     private var openView = LibraryView.ALL
+    /** The games shown in the current single-screen library view (used by SELECT to open the focused game's options). */
+    private var currentViewRoms: List<File> = emptyList()
+    /** Controller-friendly options menu for a game in the single-screen library (opened with SELECT while hovering over a game). */
+    private var romOptionsMenuFor by mutableStateOf<File?>(null)
 
     /** L / R: the pill before / after the open one, stopping at the ends; the D-pad goes to its first game (the one it
      * was on may not be in this view). */
@@ -911,7 +915,7 @@ class LibraryActivity : ComponentActivity() {
         val views = remember(revision, library, libraryPreferences.viewOrder) { quickViewsOf(library) }
         val view = views.open(quickView)
         val roms = views.games(view)
-        androidx.compose.runtime.SideEffect { shownViews = views.shown; openView = view }
+        androidx.compose.runtime.SideEffect { shownViews = views.shown; openView = view; currentViewRoms = roms }
 
         val density = androidx.compose.ui.platform.LocalDensity.current
         val tools = remember(revision) { libraryTools() }
@@ -1085,6 +1089,36 @@ class LibraryActivity : ComponentActivity() {
                     tr("SAVE TOOLS"), tools, tools.first(), { tr(it.label) }, m,
                     onPick = { saveToolsFor = null; openSaveTool(rom, it) },
                     onDismiss = { saveToolsFor = null },
+                )
+            }
+            romOptionsMenuFor?.let { rom ->
+                LaunchedEffect(rom) { checkSaveTools(rom) }
+                val items = romMenuItems(rom, onRename = { renaming = rom }, onDelete = { deleting = rom })
+                OptionSelector<RomMenuItem?>(
+                    title = romLabel(rom),
+                    options = items,
+                    selected = null,
+                    label = { it?.label.orEmpty() },
+                    m = m,
+                    onPick = { item ->
+                        romOptionsMenuFor = null
+                        item?.onClick?.invoke()
+                        libraryFocus.toGames()
+                    },
+                    onDismiss = {
+                        romOptionsMenuFor = null
+                        libraryFocus.toGames()
+                    },
+                    badge = { it?.badge },
+                    labelIcon = { item ->
+                        if (item == null) null
+                        else @Composable {
+                            val tint = if (item.danger) OptionColors.value else OptionColors.label
+                            val px = item.pixel
+                            if (px != null) com.pokedaisy.app.companion.ui.PixelIcon(px, tint, Modifier.fillMaxSize())
+                            else Icon(item.icon, null, Modifier.fillMaxSize(), tint = tint)
+                        }
+                    },
                 )
             }
             com.pokedaisy.app.companion.ui.LibraryNavigationDialogs(library, m, small)
@@ -2433,7 +2467,7 @@ class LibraryActivity : ComponentActivity() {
         get() = searching || library.dialog != null || suspectKit != null || kitBlockNotice != null || addMenu || renaming != null || deleting != null || resettingCover != null || gameInfo != null || coverPickerFor != null ||
             pendingImport != null || patcher.flow.step != null || randomizer.step != null || texturePack != null || wiiKeysFor != null || encryptedDs != null || cutShortDs != null || encrypted3ds != null || packView != null || saveImports.pending != null || saveImports.importing != null || backupPick != null || updates.release != null || crashAsk ||
             (expandIntro && !crashAsk) || customizeIntroShown || battleStyleIntroShown || ssIntroShown || whatsNewShown || supportShown || seasonalShown ||
-            raProxyAskShown || saveToolsFor != null
+            raProxyAskShown || saveToolsFor != null || romOptionsMenuFor != null
 
     /** BACK for the library's windows (OptionOverlay & co.): the newest open one closes. */
     private val libraryBack = com.pokedaisy.app.companion.ui.CompanionBack()
@@ -2487,6 +2521,31 @@ class LibraryActivity : ComponentActivity() {
             !launcherOn && setup == null && !libraryDialogOpen && !toolsOpen) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) stepQuickView(if (event.keyCode == KeyEvent.KEYCODE_BUTTON_L1) -1 else 1)
             return true
+        }
+        // SELECT (or MENU) while hovering over a game in single-screen library opens its options menu (Load Save, etc.).
+        if ((event.keyCode == KeyEvent.KEYCODE_BUTTON_SELECT || event.keyCode == KeyEvent.KEYCODE_MENU) &&
+            !launcherOn && setup == null && !toolsOpen) {
+            if (romOptionsMenuFor != null) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    romOptionsMenuFor = null
+                    libraryFocus.toGames()
+                }
+                return true
+            }
+            if (!libraryDialogOpen) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    val target = libraryFocus.focusedGame?.let { key -> currentViewRoms.firstOrNull { it.absolutePath == key } }
+                        ?: if (!libraryFocus.inside) {
+                            libraryFocus.lastGame?.let { key -> currentViewRoms.firstOrNull { it.absolutePath == key } }
+                                ?: currentViewRoms.firstOrNull()
+                        } else null
+                    if (target != null) {
+                        leaveTouchMode(this)
+                        romOptionsMenuFor = target
+                    }
+                }
+                return true
+            }
         }
         // B (or BACK) with a window open closes that window, back to what opened it: the launcher's menu comes back
         // ([MenuReturnWatch]) - it used to drop to the games, or leave the library.
