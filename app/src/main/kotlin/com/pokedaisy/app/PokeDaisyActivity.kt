@@ -3529,7 +3529,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                     Hotkeys.Action.SAVE_STATE -> if (ok) tr("Saved slot {0}", slot) else tr("Slot {0}: save failed", slot)
                     // BOSS RETRY's state (slot -1): the battle's start.
                     Hotkeys.Action.LOAD_STATE -> if (slot < 0) { if (ok) tr("Back to the battle's start") else tr("Can't go back to that battle") }
-                        else if (ok) tr("Loaded slot {0}", slot) else if (playback.loadHeldForShiny()) tr("A shiny is out: LOAD STATE waits a moment") else if (CoopGuards.statesBlockedBy(CoopGuards.StateBlock.LOCK)) tr("Not while you play together only") else tr("Slot {0}: nothing to load", slot)
+                        else if (ok) tr("Loaded slot {0}", slot) else if (playback.loadHeldForShiny()) tr("A shiny is out: LOAD STATE waits a moment") else if (CoopGuards.statesBlockedBy(CoopGuards.StateBlock.LOCK)) tr("Not while you play together only") else dsLoadFailedText(slot)
                     Hotkeys.Action.UNDO_SAVE -> if (ok) tr("Undid save (slot {0})", slot) else tr("Nothing to undo")
                     Hotkeys.Action.UNDO_LOAD -> if (ok) tr("Undid load") else if (CoopGuards.statesBlockedBy(CoopGuards.StateBlock.LOCK)) tr("Not while you play together only") else tr("Nothing to undo")
                     else -> ""
@@ -6027,6 +6027,13 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     /** Beside a 3DS game's state: the 3DS CORE that made it (N3dsCore's name). */
     private fun n3dsCoreMark(state: File) = File(state.path + ".core")
 
+    /** Why slot [slot] didn't load, naming the DS core that made its state when that's another one than the game's. */
+    private fun dsLoadFailedText(slot: Int): String {
+        val state = states?.stateFile(slot)?.takeIf { it.isFile && it.length() > 0 }
+        val madeOn = state?.takeIf { romIsNds }?.let(SaveStates::stateCore)?.takeIf { it != dsCoreId }
+        return com.pokedaisy.app.companion.stateLoadFailedText(slot, state != null, madeOn?.let(DsCore::labelOf))
+    }
+
     private fun n3dsLoadSlot(slot: Int) {
         val session = n3ds ?: return
         val st = states ?: return
@@ -6050,7 +6057,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             showHud(when {
                 ok -> tr("Loaded slot {0}", slot)
                 madeOn != null && madeOn != session.core.name -> tr("Slot {0} was saved on the other 3DS core", slot)
-                else -> tr("Slot {0}: nothing to load", slot)
+                else -> com.pokedaisy.app.companion.stateLoadFailedText(slot, st.stateFile(slot).isFile)
             })
         }
     }

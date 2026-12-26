@@ -1066,6 +1066,7 @@ internal fun kitBuildPartyMonLayout(t: KitNode, base: PartyMonLayout?): PartyMon
         shinyBitsMask = t.int("shinyBitsMask", b.shinyBitsMask, null),
         monomythKey = t.bool("monomythKey", b.monomythKey, null),
         packedAttacks = t.bool("packedAttacks", b.packedAttacks, null),
+        pokerusByte = t.bool("pokerusByte", b.pokerusByte, null),
     )
 }
 
@@ -1081,6 +1082,7 @@ internal fun kitBasePartyMonLayout(name: String): PartyMonLayout = when (name) {
     "SOULGOLD_PARTY_MON" -> SOULGOLD_PARTY_MON
     "SOULGOLD_V1_2_1_PARTY_MON" -> SOULGOLD_V1_2_1_PARTY_MON
     "TEAM_ROCKET_PARTY_MON" -> TEAM_ROCKET_PARTY_MON
+    "TEAM_ROCKET_V3_PARTY_MON" -> TEAM_ROCKET_V3_PARTY_MON
     "VANILLA_PARTY_MON" -> VANILLA_PARTY_MON
     else -> kitUnknown("base", name)
 }
@@ -1643,6 +1645,7 @@ private fun kitRefNativeConfigPartyMonLayout(name: String): PartyMonLayout = whe
     "SOULGOLD_PARTY_MON" -> SOULGOLD_PARTY_MON
     "SOULGOLD_V1_2_1_PARTY_MON" -> SOULGOLD_V1_2_1_PARTY_MON
     "TEAM_ROCKET_PARTY_MON" -> TEAM_ROCKET_PARTY_MON
+    "TEAM_ROCKET_V3_PARTY_MON" -> TEAM_ROCKET_V3_PARTY_MON
     "VANILLA_PARTY_MON" -> VANILLA_PARTY_MON
     "VANILLA_PARTY_MON.copy(plainExp = true)" -> VANILLA_PARTY_MON.copy(plainExp = true)
     else -> kitUnknown("partyMonLayout", name)
