@@ -160,7 +160,7 @@ player picks goes into the save as the game would have received it. **No card is
 - A gift's link to its card counts from 0 in Platinum / HG / SS (3: none) and from 1 in Diamond / Pearl (0: none).
 - Card numbers index the received flags. The last one (0x7FF) is the menu's own switch, so a card can't have it.
 - It needs the Pokédex (`pokedexObtained`, the byte before the National one). Platinum's National byte is at 0x31B of its Pokédex, not 0x319:
-  `recordedLanguages` is 496 long. `Gen4Layout.PLATINUM` had it wrong until this; the C save tools (`pd_ds_save.c`, `pd_save_ds.c`) still do.
+  `recordedLanguages` is 496 long. `Gen4Layout.PLATINUM` had it wrong until this, and the C save tools (`pd_ds_save.c`, `pd_save_ds.c`) a little longer.
 - Gen 5's block is encrypted with a seed the save keeps; a card copied out of a save says "picked up", which ADD A CARD clears.
 - Refused: kinds that aren't a gift to pick up (battle rules, photos, Pass Powers), another game's card, one already had, a full album.
   Nothing is thrown away to make room: that's the game's menu.
