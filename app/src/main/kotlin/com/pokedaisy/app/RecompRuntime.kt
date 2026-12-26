@@ -177,7 +177,7 @@ object RecompRuntime {
 
     // ---- Mod scanning & options.lua persistence -----------------------------
 
-    /** Scans `<storageRoot>/mods/*/manifest.json` one level deep. */
+    /** Scans `<storageRoot>/mods/<mod>/manifest.json` one level deep. */
     fun scanMods(ctx: Context): List<RecompModManifest> = synchronized(ioLock) {
         val dir = File(storageRoot(ctx), MODS_SUBDIR)
         val children = dir.listFiles { f -> f.isDirectory && !f.name.startsWith(".") } ?: return emptyList()
