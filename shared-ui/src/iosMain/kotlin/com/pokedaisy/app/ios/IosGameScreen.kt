@@ -593,7 +593,10 @@ internal class IosGameScreen(
     private fun dsClearAcross(left: Float, right: Float): Pair<Int, Int> {
         val f = frames ?: return 0 to 0
         val dx = f.game.left - f.controls.left
-        return touch.clearAcross(left + dx, right + dx)
+        val (top, bottom) = touch.clearAcross(left + dx, right + dx)
+        // From the game's own edges, which run past the controls' on an iPhone sideways.
+        return (if (top > 0) top + (f.controls.top - f.game.top).roundToInt().coerceAtLeast(0) else 0) to
+            (if (bottom > 0) bottom + (f.game.bottom - f.controls.bottom).roundToInt().coerceAtLeast(0) else 0)
     }
 
     @Composable
@@ -696,7 +699,9 @@ internal class IosGameScreen(
             val notched = maxOf(pastStage.left, pastStage.top, pastStage.right) >= with(here) { NOTCH_MIN.toPx() }
             val edges = if (under || foldLayout.controlsBelowGame || customizeWizard != null || nds && dsEffectiveLayout != DsLayout.ONE_SCREEN ||
                 skinViewport(constraints.maxWidth, constraints.maxHeight, under) != null) ScreenBleed.NONE
-            else if (avoidNotch) pastStage.copy(left = 0, right = 0) else pastStage
+            else pastStage.copy(left = if (avoidNotch) 0 else pastStage.left,
+                // The picture ends at a docked side panel.
+                right = if (avoidNotch || state.side.sideShown && state.side.isDocked) 0 else pastStage.right)
 
             SideEffect {
                 bleed = edges

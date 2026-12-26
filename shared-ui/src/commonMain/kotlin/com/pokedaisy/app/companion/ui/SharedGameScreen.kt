@@ -22,6 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
@@ -89,7 +91,13 @@ fun GameScreen(
                     Size(size.width + bleed.right, size.height + bleed.top + bleed.bottom))
             }.clipToBounds()
         }
-        Box(past.alpha(if (!portrait.enabled && side.isWindow) reveal else 1f), propagateMinConstraints = true) {
+        val shownBy = if (!portrait.enabled && side.isWindow) reveal else 1f
+        // Modifier.alpha clips to its bounds while it fades, and cut the dim off at the stage's edge.
+        val fading = if (bleed == ScreenBleed.NONE) Modifier.alpha(shownBy) else Modifier.graphicsLayer {
+            alpha = shownBy
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
+        Box(past.then(fading), propagateMinConstraints = true) {
             if (side.enabled || portrait.enabled) {
                 CompositionLocalProvider(LocalCompanionVisible provides companionVisible) {
                     companion()
