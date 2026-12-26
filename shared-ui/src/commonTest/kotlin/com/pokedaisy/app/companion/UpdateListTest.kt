@@ -12,7 +12,7 @@ class UpdateListTest {
     """.trimIndent()
 
     @Test
-    fun `the newest one of the platform, betas only when wanted`() {
+    fun `the newest one of the platform with betas only when wanted`() {
         assertEquals("1.7.2", UpdateList.newest(list, "ios", "1.7.1", betas = false))
         assertEquals("1.7.3-beta.2", UpdateList.newest(list, "ios", "1.7.1", betas = true))
         assertEquals("1.7.3-beta.2", UpdateList.newest(list, "ios", "1.7.3-beta.1", betas = true))
