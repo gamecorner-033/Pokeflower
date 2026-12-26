@@ -97,11 +97,18 @@ The game's own rules hold. A card made for another game isn't taken, nor one thi
 
 - `BOSSES`: the Gym Leaders, the League and the other big battles, and which ones you've beaten. Not in Diamond, Pearl and the 3DS games.
 - `MET ONCE`: the Pokémon you can only meet once, in Emerald, FireRed, LeafGreen, HeartGold and SoulSilver. `CAUGHT` is one you caught. `MET` is one you fought where the game doesn't note how it ended.
+- `ITEMS`: how many of the items lying around the region you've picked up, in Ruby, Sapphire, Emerald, FireRed, LeafGreen, Platinum, HeartGold and SoulSilver. Tap it for the list: `TAKEN` and `STILL THERE`, each item with its place, the hidden ones too. It's a quick way to see what you missed.
 - `DAY CARE`: the Pokémon you left there, the level each had when you left it and the level it would have now. In the Game Boy, GBA and Gen 4 games it also says when an egg is waiting.
 - `ROAMING`: the ones moving around the region now, with their level and the HP they have left. Not in Red, Blue, Yellow, Diamond, Pearl, Black, White, their sequels and the 3DS games.
 - `HALL OF FAME`: the teams you won the League with, the newest first. The DS and 3DS games keep the date too. Tap a Pokémon to see its name.
 
-You can change one thing here. In Emerald, FireRed, LeafGreen, HeartGold and SoulSilver, a Pokémon you knocked out or ran from is there again after your next win at the League. `BRING BACK` does that now, without the win. It's only offered where the game would do it: you've won the League at least once, and you never caught that Pokémon. As always, nothing is written until you tap `SAVE`.
+You can change two things here, and as always nothing is written until you tap `SAVE`.
+
+**`BRING BACK`.** In Emerald, FireRed, LeafGreen, HeartGold and SoulSilver, a Pokémon you knocked out or ran from is there again after your next win at the League. `BRING BACK` does that now, without the win. It's only offered where the game would do it: you've won the League at least once, and you never caught that Pokémon.
+
+Some Pokémon never come back in the game itself, even after a win at the League. In Emerald, FireRed and LeafGreen, `BRING BACK` works for most of those too, as long as your Pokédex says you never caught that kind. A few are left out because the story depends on them.
+
+**`PUT BACK`.** In the `ITEMS` list, tap an item you took and it lies in its place again, ready to pick up. The game itself only does this for a few hidden items. The one you already have stays in your bag. Key items and HMs aren't in the list, because the story asks about them. In a randomized game the list shows the original game's items, so what you find there can be something else.
 
 Sun, Moon, Ultra Sun, Ultra Moon and GBA ROM hacks that moved their save around don't have this page.
 

@@ -169,11 +169,16 @@ player picks goes into the save as the game would have received it. **No card is
 
 `SaveJourney` reads it all from `MonSaveEditor.snapshot()` and writes its one edit back with `restore()`, so the editors know nothing of it.
 
-- **View only but for BRING BACK**, which clears exactly the flag the game's own Hall of Fame script clears (`OneTime`: pokeemerald, pokefirered,
-  HeartGold's scr_seq_T10R0701), only after a win at the League and only for one never caught. No free flag editing, no adding to the Day Care,
-  no new roamer: none of those is something the game does on its own.
+- **BRING BACK** clears exactly the flag the game's own Hall of Fame script clears (`OneTime`: pokeemerald, pokefirered, HeartGold's
+  scr_seq_T10R0701), only after a win at the League and only for one never caught. No adding to the Day Care, no new roamer.
+- **A short safe list goes past "what the game does itself"** (the user's pick, 2026-12-26, over free flag editing and over nothing): one-time
+  Pokémon the game never brings back (`Flags.again`: only where the map's script shows it whenever that one flag is clear, and only while the
+  Pokédex hasn't it caught), and items lying around (`pickups`, PUT BACK). Never a list of every flag: most run the story.
+- An item is in the list only if no script reads its flag: checked against each game's decomp for Emerald, Ruby / Sapphire, FireRed / LeafGreen,
+  HeartGold / SoulSilver and Platinum. Key items and HMs are out by pocket, two more by `ASKED_ABOUT`. A new game needs the same check first
+  (Game Boy, Diamond / Pearl and Gen 5 aren't checked, so they have no list).
 - Emerald and FireRed have a flag for "it got away". **HeartGold hides them with the same flag before the story gets there**, so GONE needs
-  the League won and, for three of them, more (`needs`). Kyogre and Groudon are left out: both versions' script tests Kyogre's flag. Platinum brings none back.
+  the League won and, for three of them, more (`needs`). Kyogre and Groudon are left out (of the fought ones too: weather and story): both versions' script tests Kyogre's flag. Platinum brings none back.
 - The Hall of Fame is outside the slots in Gen 3 to 5 and has its own checksum: checked before it's read, since some hacks keep other
   data in Gen 3's two sectors.
 - A Day Care's level now = the record's experience + its steps. In Gen 1 and 2 the experience is added to the record itself, and the level byte stays the old one.

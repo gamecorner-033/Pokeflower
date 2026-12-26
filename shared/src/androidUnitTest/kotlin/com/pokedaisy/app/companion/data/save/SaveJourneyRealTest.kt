@@ -118,6 +118,26 @@ class SaveJourneyRealTest {
             println("  $name: ${met.name} brought back")
             e.restore(before)
         }
+        putsBack(name, e)
+    }
+
+    /** PUT BACK on every item [e]'s save has taken: its one flag alone, and one still lying there is refused. */
+    private fun putsBack(name: String, e: MonSaveEditor) {
+        val items = SaveJourney.pickups(e) ?: return
+        assertTrue(name, items.size > 200 && items.none { it.place == "?" } && items.map { it.flag }.toSet().size == items.size)
+        val before = e.snapshot()
+        for (p in items) {
+            if (!p.taken) {
+                assertTrue("$name ${p.name}", runCatching { SaveJourney.putBack(e, p.flag) }.exceptionOrNull() is SaveEditRefused)
+                assertEquals("$name ${p.name}", 0, bitsChanged(before, e.snapshot()))
+                continue
+            }
+            SaveJourney.putBack(e, p.flag)
+            assertEquals("$name ${p.name}", 1, bitsChanged(before, e.snapshot()))
+            assertFalse(SaveJourney.pickups(e)!!.first { it.flag == p.flag }.taken)
+            e.restore(before)
+        }
+        println("  $name: ${items.count { it.taken }}/${items.size} items taken")
     }
 
     /**

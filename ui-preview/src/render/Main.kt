@@ -4735,8 +4735,14 @@ fun main(args: Array<String>) {
             onNodeWithText("JOURNEY").performClick(); onNodeWithText("HALL OF FAME").performScrollTo()
             onNodeWithText("WIN 1").performScrollTo()
         },
+        Shot("pc-boxes-journey-items", tw, th, td, pcBoxes(journey = true, icons = true) { page = com.pokedaisy.app.companion.ui.PcBoxesState.Page.JOURNEY; pickups = true }),
+        Shot("pc-boxes-journey-items-rgds", 640, 480, 1.5f, pcBoxes(journey = true, icons = true) { page = com.pokedaisy.app.companion.ui.PcBoxesState.Page.JOURNEY; pickups = true; pickupsTaken = false }),
+        Shot("pc-boxes-journey-items-ask", tw, th, td, pcBoxes(journey = true, icons = true) {
+            page = com.pokedaisy.app.companion.ui.PcBoxesState.Page.JOURNEY; pickups = true
+            editing = com.pokedaisy.app.companion.ui.PcBoxesState.Editing.PutBack(com.pokedaisy.app.companion.data.save.SaveJourney.pickups(editor)!!.first { it.taken })
+        }),
         Shot("pc-boxes-journey-back", tw, th, td, pcBoxes(journey = true, icons = true)) {
-            onNodeWithText("JOURNEY").performClick(); onNodeWithText("BRING BACK").performClick()
+            onNodeWithText("JOURNEY").performClick(); onAllNodesWithText("BRING BACK")[1].performScrollTo().performClick()
         },
         // Black 2's MEMORY LINK: linked once, then its question for another trainer's save.
         // LOOK AT A SAVE: before a save, then a save's pages with nothing to change.

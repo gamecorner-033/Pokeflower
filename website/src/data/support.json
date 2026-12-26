@@ -12481,7 +12481,7 @@
    "id": "journey",
    "group": "saves",
    "label": "JOURNEY",
-   "says": "Bosses beaten, Day Care, roaming Pokémon and Hall of Fame in a save.",
+   "says": "Bosses beaten, items picked up, Day Care, roaming Pokémon and Hall of Fame in a save.",
    "systems": [
     "gb",
     "gba",

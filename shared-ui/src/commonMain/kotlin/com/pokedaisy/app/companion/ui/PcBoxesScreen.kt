@@ -116,6 +116,7 @@ class PcBoxesState(editor: MonSaveEditor) {
         when {
             editing != null -> editing = null
             missing != null -> missing = null
+            pickups -> pickups = false
             confirmSave -> confirmSave = false
             confirmDiscard -> confirmDiscard = false
             detail != null -> detail = null
@@ -160,6 +161,8 @@ class PcBoxesState(editor: MonSaveEditor) {
         data class Set(val at: MonRef, val plan: com.pokedaisy.app.companion.data.save.SetPlan) : Editing()
         /** JOURNEY's BRING BACK on a Pokémon that got away. */
         data class BringBack(val met: com.pokedaisy.app.companion.data.save.SaveJourney.MetOnce) : Editing()
+        /** JOURNEY's PUT BACK on an item already picked up. */
+        class PutBack(val item: com.pokedaisy.app.companion.data.save.SaveJourney.Pickup) : Editing()
         /** JOURNEY's LINK A SAVE: the pick-list, then the question. */
         class LinkPick(val sources: List<LinkSource>) : Editing()
         class Link(val name: String, val from: com.pokedaisy.app.companion.data.save.SaveMemoryLink.Source, val plan: com.pokedaisy.app.companion.data.save.SaveMemoryLink.Plan) : Editing()
@@ -170,6 +173,9 @@ class PcBoxesState(editor: MonSaveEditor) {
     /** The TRAINER page's MISSING list, while it's open. */
     var missing by mutableStateOf<MissingView?>(null)
     var missingFilter by mutableStateOf(MissingFilter.ALL)
+    /** JOURNEY's ITEMS list ([PickupsPage]), while it's open, and which of them it lists. */
+    var pickups by mutableStateOf(false)
+    var pickupsTaken by mutableStateOf(true)
 
     /**
      * Runs an edit on the save. One the game wouldn't make changes nothing and says why in [notice] (a check the screens
@@ -225,6 +231,7 @@ class PcBoxesState(editor: MonSaveEditor) {
         moving = null
         editing = null
         detail = null
+        pickups = false
         notice = null
         revision++
     }
@@ -272,7 +279,9 @@ fun PcBoxesScreen(
         // A Pokémon's page takes the screen; the boxes come back as they were.
         state.detail?.let { at -> MonPage(state, at, m, small, icons, sprites, onClose = { state.detail = null }) }
         state.missing?.let { v -> if (state.detail == null) MissingPage(state, v, m, small, onGet = { onGet?.invoke(it) }, onClose = { state.missing = null }) }
-        if (state.detail == null && state.missing == null) Column(Modifier.fillMaxSize().padding(16.dp)) {
+        val pickups = state.pickups && state.detail == null && state.missing == null
+        if (pickups) PickupsPage(state, m, small, onClose = { state.pickups = false })
+        if (state.detail == null && state.missing == null && !pickups) Column(Modifier.fillMaxSize().padding(16.dp)) {
             ToolHeader(if (state.editor.readOnly) tk("LOOK AT A SAVE") else tk("SAVE EDITOR"), if (state.editor.readOnly) "VIEW" else "EDIT", m, trailing = gameName, onBack = { if (!saving) state.back(onBack) })
             Spacer(Modifier.height(m.u * 4))
             Row(horizontalArrangement = Arrangement.spacedBy(m.u * 4), verticalAlignment = Alignment.CenterVertically) {

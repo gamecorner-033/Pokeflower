@@ -2155,12 +2155,12 @@ ds-dsperate = "no"
 id = "journey"
 group = "saves"
 label = "JOURNEY"
-says = "Bosses beaten, Day Care, roaming Pokémon and Hall of Fame in a save."
+says = "Bosses beaten, items picked up, Day Care, roaming Pokémon and Hall of Fame in a save."
 systems = ["gb", "gba", "ds", "3ds"]
 manual = "save-trade.md#journey"
 games = ["gen1", "gen2", "gba", "Diamond / Pearl", "gen4", "gen5", "3ds"]
 others = "no"
-new = ["SAVE_JOURNEY"]
+new = ["SAVE_JOURNEY", "SAVE_PICKUPS"]
 [feature.on]
 android = [
     { since = "1.7.3", systems = ["gb", "gba", "ds"] },
