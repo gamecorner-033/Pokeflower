@@ -435,6 +435,7 @@ tables:
 	python3 tools/gen_icons.py
 	python3 tools/gen_save_tables.py
 	python3 tools/gen_ds_items.py
+	python3 tools/gen_set_names.py
 	python3 tools/gen_area_maps.py
 
 # The repo is mounted whole: the build needs third_party/mgba next to 3ds/.
@@ -625,6 +626,47 @@ $(BUILD)/pd_ds_tools_test: $(CORE_SRC) $(wildcard core/*.h) test/ds_tools_test.c
 test-ds-tools: $(BUILD)/pd_ds_tools_test
 	python3 tools/gen_ds_items.py --check
 	$(BUILD)/pd_ds_tools_test
+
+# SETS AS TEXT AND CHECK (pd_set_text.c). SET_TEXTS: the folder the app's SetTextRealTest wrote (SET_TEXT_OUT), to compare with.
+SET_TEXTS ?=
+$(BUILD)/pd_set_text_test: $(CORE_SRC) $(wildcard core/*.h) test/set_text_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/set_text_test.c -lm
+
+.PHONY: test-set-text
+test-set-text: $(BUILD)/pd_set_text_test
+	python3 tools/gen_set_names.py --check
+	$(BUILD)/pd_set_text_test $(if $(SET_TEXTS),"$(SET_TEXTS)"/*.txt)
+
+# JOURNEY (pd_journey.c). JOURNEYS: the folder the app's SaveJourneyRealTest wrote (JOURNEY_DUMP), to compare with. Its lists,
+# pd_journey_gen.c, are shared's JourneyTablesTest's to write and check.
+JOURNEYS ?=
+$(BUILD)/pd_journey_test: $(CORE_SRC) $(wildcard core/*.h) test/journey_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/journey_test.c -lm
+
+.PHONY: test-journey
+test-journey: $(BUILD)/pd_journey_test
+	$(BUILD)/pd_journey_test $(if $(JOURNEYS),"$(JOURNEYS)"/*.txt)
+
+# Its page, by its keys: JOURNEY_PAGES="CODE=save=rom ..." (SET_SHOTS: a folder for its pictures).
+$(BUILD)/pd_journey_page_test: $(CORE_SRC) $(wildcard core/*.h) test/journey_page_test.c desktop/pd_png.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/journey_page_test.c desktop/pd_png.c -lm
+
+.PHONY: test-journey-page
+test-journey-page: $(BUILD)/pd_journey_page_test
+	$(BUILD)/pd_journey_page_test $(SET_SHOTS) $(JOURNEY_PAGES)
+
+# The page they're on, by its keys: SET_PAGES="CODE=save=rom ..." (SET_SHOTS: a folder for its pictures).
+SET_SHOTS ?= -
+$(BUILD)/pd_set_text_page_test: $(CORE_SRC) $(wildcard core/*.h) test/set_text_page_test.c desktop/pd_png.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/set_text_page_test.c desktop/pd_png.c -lm
+
+.PHONY: test-set-text-page
+test-set-text-page: $(BUILD)/pd_set_text_page_test
+	$(BUILD)/pd_set_text_page_test $(SET_SHOTS) $(SET_PAGES)
 
 # THE VAULT (pd_vault.c, pd_vault_moves.c): the app's file read and written back byte for byte; with real saves, every Pokémon
 # they hold put in and taken home, and the page driven by its keys (VAULT_SAVES="CODE=save=rom ...").

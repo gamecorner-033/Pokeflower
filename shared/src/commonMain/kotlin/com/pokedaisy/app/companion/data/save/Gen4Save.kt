@@ -1433,9 +1433,9 @@ class Gen4SaveEditor(val file: Gen4SaveFile, val game: Gen4GameData) : MonSaveEd
         private const val FIELD_TMHMS = 3
         private const val FIELD_BERRIES = 4
         private const val FIELD_MAIL = 5
-        private const val FIELD_KEY_ITEMS = 7
+        internal const val FIELD_KEY_ITEMS = 7
         /** HM01 .. HM08: never held. */
-        private val HMS = 420..427
+        internal val HMS = 420..427
         /** PartyPokemon's Mail (0x9C - 0x88) and its size. */
         private const val MAIL = 0x14
         private const val MAIL_SIZE = 0x38

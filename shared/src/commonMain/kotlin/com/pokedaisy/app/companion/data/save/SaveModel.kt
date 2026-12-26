@@ -122,6 +122,8 @@ interface MonSaveEditor {
     fun setFriendship(at: MonRef, value: Int)
     fun reroll(at: MonRef, nature: Int? = null, shiny: Boolean? = null, gender: Gen3Gender? = null, abilityNum: Int? = null)
     fun learnable(at: MonRef): Set<Int>
+    /** The moves it can have hatched with; null = this game's aren't read ([MonCheck] says so in its words). */
+    fun eggMoves(at: MonRef): Set<Int>? = null
     fun setMoves(at: MonRef, moves: List<Int>)
     /** Held items can be changed ([holdable], [setHeldItem]). */
     val canEditItems: Boolean

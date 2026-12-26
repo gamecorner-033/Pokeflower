@@ -700,7 +700,7 @@ class Gen5SaveEditor(val file: Gen5SaveFile, val game: Gen5GameData) : MonSaveEd
         require(nature == null || nature in 0..24) { "nature $nature" }
         val abilities = game.abilities(mon.species)
         require(abilityNum == null || abilityNum in abilities.indices) { "ability $abilityNum" }
-        refuseIf(abilityNum != null && mon.hiddenAbility && abilities.getOrNull(abilityNum) != mon.ability) { tr("No Pokémon like that can exist") }
+        refuseIf(abilityNum != null && (mon.hiddenAbility || abilities.size < 2) && abilities.getOrNull(abilityNum) != mon.ability) { tr("No Pokémon like that can exist") }
         if (shiny == null && gender == null && abilityNum == null) {
             nature?.let { put(at, mon.withChanges(nature = it)) }
             return
@@ -725,7 +725,8 @@ class Gen5SaveEditor(val file: Gen5SaveFile, val game: Gen5GameData) : MonSaveEd
         val wantGender = gender ?: mon.gender
         if (wantGender != genderOf(species, mon.personality) && !game.hasBothGenders(species)) return null
         val twoAbilities = !mon.hiddenAbility && game.abilities(species).size == 2
-        val wantBit = abilityNum ?: ((mon.personality shr 16) and 1L).toInt()
+        // The ability it has, which one from an older game can have without its personality's bit.
+        val wantBit = abilityNum ?: game.abilities(species).indexOf(mon.ability).takeIf { it >= 0 } ?: ((mon.personality shr 16) and 1L).toInt()
         val otId = mon.otId
         fun parity(p: Long) = ((p ushr 31) xor p xor otId xor (otId shr 16)) and 1L
         val keepParity = parity(mon.personality)

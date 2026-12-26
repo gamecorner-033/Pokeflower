@@ -1828,6 +1828,24 @@ static void tool_typed(bool keep) {
   toolTyped = false;
 }
 
+#ifndef PD_SWITCH
+static bool tool_copy_text(void *ctx, const char *text) {
+  (void)ctx;
+  return SDL_SetClipboardText(text) == 0;
+}
+#ifndef PD_UWP // Xbox's answers later, when the page has nothing to ask it any more
+static bool tool_paste_text(void *ctx, char *out, size_t len) {
+  (void)ctx;
+  char *text = SDL_GetClipboardText();
+  if (!text)
+    return false;
+  snprintf(out, len, "%s", text);
+  SDL_free(text);
+  return true;
+}
+#endif
+#endif
+
 static const struct pd_library_host toolHost = {
     .read_rom = tool_read_rom,
     .read_save = tool_read_save,
@@ -1842,6 +1860,12 @@ static const struct pd_library_host toolHost = {
     .has_save = tool_has_save,
     .vault_read = tool_vault_read,
     .vault_write = tool_vault_write,
+#ifndef PD_SWITCH
+    .copy_text = tool_copy_text,
+#ifndef PD_UWP
+    .paste_text = tool_paste_text,
+#endif
+#endif
 };
 
 static void tool_fill_game(struct pd_library_game *out, const struct game *g) {
