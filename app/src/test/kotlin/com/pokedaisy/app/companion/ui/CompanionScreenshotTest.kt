@@ -829,7 +829,11 @@ open class CompanionScreenshotTest {
             val tables = cfg.pokedex!!
             val ctx = LearnContext(tables, cfg.guideTables, bag, showHints = com.pokedaisy.app.companion.data.MoveLearning.advises)
             com.pokedaisy.app.companion.data.MoveLearning.options(tables, cfg.guideTables, v.party[4], bag)
-            snapshot { AppTheme { MonDetailScreen(v.party, 4, {}, {}, learn = ctx, initialShowStats = !learn, initialLearnPick = if (learn) 0 else null) } }
+            // STATS on one with its species' second ability, its page read already (a snapshot is the first frame).
+            val at = if (learn) 4 else 1
+            val source = com.pokedaisy.app.companion.data.PokedexSource
+            v.party[at].species.let { source.entry(tables, source.nationalOf(tables, it), it) }
+            snapshot { AppTheme { MonDetailScreen(v.party, at, {}, {}, dexTables = tables, learn = ctx, initialShowStats = !learn, initialLearnPick = if (learn) 0 else null) } }
         } finally {
             com.pokedaisy.app.companion.data.PokedexSource.reader = savedReader
             com.pokedaisy.app.companion.data.activeNativeConfig = savedConfig

@@ -1069,6 +1069,8 @@ internal fun kitBuildPartyMonLayout(t: KitNode, base: PartyMonLayout?): PartyMon
         monomythKey = t.bool("monomythKey", b.monomythKey, null),
         packedAttacks = t.bool("packedAttacks", b.packedAttacks, null),
         pokerusByte = t.bool("pokerusByte", b.pokerusByte, null),
+        abilitySlotAt = t.int("abilitySlotAt", b.abilitySlotAt, null),
+        abilitySlotBit = t.int("abilitySlotBit", b.abilitySlotBit, null),
         plainIvs = t.int("plainIvs", b.plainIvs, null),
     )
 }

@@ -28,6 +28,7 @@ no key of that kind, and the run says why:
       count gets no itemBallScript, the run says "item count unknown"). Exactly one qualifying script is written. None writes nothing. Several write nothing too, unless one
       has at least 5 times the objects of each other (Monomyth has a second, 27-object script for a few fixed items beside its
       302-object one); the run logs the ones left out.
+  hiddenPacked: the hidden item's word is bit fields, by name (HIDDEN_PACKED): SoulGold's.
   hiddenFlagBase / hiddenIdWide: a hidden item's flag is base + its id (bg event kind 7, id at +10). By engine family:
       FireRed's 1000 with a u8 id; Emerald's 500 with a u16 id (gen_randomized_retail.py FLAG_HIDDEN_ITEMS_START_*). Ruby /
       Sapphire, a ROM EXPAND has no row for (its engine family is unknown: a guess from the game code isn't evidence), a ROM
@@ -63,7 +64,7 @@ GAME_CODES = ('BPR', 'BPG', 'BPE', 'AXV', 'AXP', 'PUV', 'MON')
 MAPSEC_WIDE = ('SoulGold',)
 
 # Marker keys, in the order a row writes them.
-MARKER_KEYS = ('itemBallScript', 'hiddenFlagBase', 'hiddenIdWide', 'groundBalls')
+MARKER_KEYS = ('itemBallScript', 'hiddenFlagBase', 'hiddenIdWide', 'hiddenPacked', 'groundBalls')
 # Games that paint some item balls into the map, picked up through a sign's script (name substrings), each looked at: SoulGold's
 # scripts read the same but stand on vases and a pedestal.
 GROUND_BALLS = ('Wishes of Tomorrow (v1.3.2)',)
@@ -71,6 +72,9 @@ GROUND_BALLS = ('Wishes of Tomorrow (v1.3.2)',)
 # Yellow moved them (1000 + n reads set for islands its save never reached): docs/DEVELOPMENT.md (its section) and
 # gen_guide_areas_rom.py's --no-hidden-flags, which gen_recharged_yellow_tables.py passes.
 NO_HIDDEN_FLAGS = ('Recharged Yellow',)
+# Games whose hidden item is packed in its event's word (name substrings): the item in 11 bits, its id in the next 13, then the
+# quantity. Read off SoulGold v1.2.1's pickup code (0x0814F520: `(word << 8 >> 19) + 500`, `word & 0x7FF`).
+HIDDEN_PACKED = ('SoulGold',)
 # A hidden item's flag has to fit the save's flag array: flagBytes * 8 of the ROM's guide-tables record (found by its
 # gMapGroups), GuideTables' default 0x120 bytes when no record names it.
 DEFAULT_FLAG_COUNT = 0x120 * 8
@@ -504,6 +508,7 @@ def marker_numbers(r, headers, fam, code, name, has_alt, count=DEFAULT_FLAG_COUN
     """The marker keys of one ROM: ({key: value}, [why a key is missing]). See the docstring's rules."""
     fields, why = {}, []
     objs, bgs = [], []
+    packed = any(k in name for k in HIDDEN_PACKED)
     for olist, n, blist, nb in map_events(r, headers):
         if n and r.ok(olist):
             for i in range(n):
@@ -514,7 +519,11 @@ def marker_numbers(r, headers, fam, code, name, has_alt, count=DEFAULT_FLAG_COUN
             for i in range(nb):
                 o = blist + 12 * i
                 if not r.ok(o + 12): break
-                if r.u8(o + 5) == 7: bgs.append((u16(r, o + 8), r.u8(o + 10), u16(r, o + 10)))
+                if r.u8(o + 5) != 7: continue
+                if packed:
+                    word = r.u32(o + 8)
+                    bgs.append((word & 0x7FF, word >> 11 & 0xFF, word >> 11 & 0x1FFF))
+                else: bgs.append((u16(r, o + 8), r.u8(o + 10), u16(r, o + 10)))
     objs = [(s, w, f) for s, w, f in objs if r.ok(s)]
     script, reason = pick_ball_script(objs, lambda s: is_classic_ball(r.rd(s, 12)), item_count)
     if script:
@@ -529,6 +538,7 @@ def marker_numbers(r, headers, fam, code, name, has_alt, count=DEFAULT_FLAG_COUN
     elif nums is None: why.append("no hiddenFlagBase (no evidence for the %s engine's numbers)" % fam.replace('PK_WIDE_FAMILY_', ''))
     else:
         got, reason = hidden_fields(bgs, nums, count)
+        if got and packed: got = dict(hiddenFlagBase=got['hiddenFlagBase'], hiddenPacked=True)
         fields.update(got)
         if reason: why.append(reason)
     if any(k in name for k in GROUND_BALLS): fields['groundBalls'] = True
@@ -547,7 +557,8 @@ def marker_lines(fields):
     if fields.get('itemBallScript'): lines.append('itemBallScript = 0x%08X' % fields['itemBallScript'])
     if 'hiddenFlagBase' in fields:
         lines.append('hiddenFlagBase = %d' % fields['hiddenFlagBase'])
-        lines.append('hiddenIdWide = %s' % ('true' if fields.get('hiddenIdWide') else 'false'))
+        if fields.get('hiddenPacked'): lines.append('hiddenPacked = true')
+        else: lines.append('hiddenIdWide = %s' % ('true' if fields.get('hiddenIdWide') else 'false'))
     if fields.get('groundBalls'): lines.append('groundBalls = true')
     return lines
 
@@ -723,6 +734,7 @@ def write_toml(out, skipped):
              '# classic balls.',
              '# hiddenFlagBase: a hidden item\'s flag is this base + its id; absent = unknown, the items show but never grey.',
              '# hiddenIdWide: that id is a u16 at +10 of the hidden item\'s event (true), else a u8.',
+             '# hiddenPacked: the item is the word\'s low 11 bits and that id the 13 above them (SoulGold), instead of hiddenIdWide.',
              '# groundBalls: some balls are painted into the map, picked up through a sign\'s script (GROUND_BALLS in the script).',
              '# Written by --scan or --markers <folder> (the rules are in the script\'s docstring), never typed.', '']
     for crc, name, groups, xor, sizes, t, fam, copied in sorted(out, key=lambda o: o[1]):
@@ -770,6 +782,7 @@ def kotlin(data=None):
         if v.get('itemBallScript'): extra += ', itemBallScript = 0x%08XL' % v['itemBallScript']
         if 'hiddenFlagBase' in v: extra += ', hiddenFlagBase = %d' % v['hiddenFlagBase']
         if v.get('hiddenIdWide'): extra += ', hiddenIdWide = true'
+        if v.get('hiddenPacked'): extra += ', hiddenPacked = true'
         if v.get('groundBalls'): extra += ', groundBalls = true'
         lines.append('    0x%sL to AreaMapTables(0x%08XL, 0x%XL, listOf(%s), %d, %d, %d, %d, %d, 0x%X%s),' % (
             crc, v['mapGroups'], v.get('mapGroupsXor', 0), ', '.join(map(str, v['mapGroupSizes'])),

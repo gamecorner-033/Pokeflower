@@ -128,6 +128,28 @@ class SoulGoldHelpersTest {
         assertTrue(u32le(g.read(base + SOULGOLD_DAYCARE_STEP_COUNTER, 4), 0) >= 127)
     }
 
+    /** Every ball and hidden item of every map: an item the game has, each with a flag of its own in the save's array. */
+    @Test fun `AREA map - the item balls and hidden items`() {
+        val rom = rom()
+        val t = AREA_MAP_TABLES[java.util.zip.CRC32().apply { update(java.io.File(path!!).readBytes()) }.value]!!
+        val read = { a: Long, n: Int -> rom.readCoreMemory(a, n) }
+        val all = t.mapGroupSizes.flatMapIndexed { g, n -> (0 until n).flatMap { AreaMarkers.read(t, AreaMap.MapId(g, it), read) } }
+        val (hidden, balls) = all.partition { it.kind == AreaMarkers.Kind.HIDDEN }
+        assertEquals(56, hidden.size)
+        assertTrue("${balls.size} balls", balls.size >= 300)
+        for (m in all) assertTrue("$m", m.item in itemNamesSoulGold && m.flag in 1 until cfg.guideTables!!.flagBytes * 8)
+        assertEquals(hidden.size, hidden.map { it.flag }.toSet().size)
+        assertTrue(hidden.none { h -> balls.any { it.flag == h.flag } })
+        // Two of them by name, off the first routes.
+        assertEquals("Stardust", itemNamesSoulGold[hidden.first { it.flag == 502 }.item])
+        assertEquals("Rare Candy", itemNamesSoulGold[hidden.first { it.flag == 508 }.item])
+        // The pickup code itself: ldr word; lsls #8; lsrs #19; + 500, and the item its low 11 bits.
+        val code = rom.readCoreMemory(0x0814F520L, 0x18)
+        assertEquals(listOf(0x6890, 0x0200, 0x0CC0), (0..2).map { half(code, it) })
+        assertEquals(500, (half(code, 4) and 0xFF) + (half(code, 5) and 0xFF))
+        assertEquals(listOf(0x0552, 0x0D52), listOf(half(code, 10), half(code, 11)))
+    }
+
     @Test fun `WILD PIN - a Route 29 species goes in every time of day's table`() {
         rom()
         val t = cfg.guideTables!!

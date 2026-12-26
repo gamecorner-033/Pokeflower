@@ -236,7 +236,10 @@ party fields. Checked on every fixture by recomputing the stored stats from the 
 1 below where EVs came after the last level-up); SoulGold's 96-byte struct
 "didn't add up" until 2026-12-25 because the IV word and the Mint byte were read at vanilla's places: v1.2.1's IV word is 8 bytes sooner
 (`plainIvs`) and the nature modifier is by the language byte (+0x14). Every capture of its builds matches now (`SoulGoldSummaryTest`), its EXP bar
-on the ROM's growth rates. The ability slot isn't in its IV word (v1.1.4: move 4's bits 12-13), so no ABILITY row.
+on the ROM's growth rates. The ability slot isn't in its IV word but above move 4
+(`abilitySlotAt` / `abilitySlotBit`: v1.2.1's +0x33 bits 5-6, read off GetBoxMonData's field 56; the older builds' bits 4-5, off v1.1.4's trained
+party, whose slots are 0 and 1: a 2 there is unseen). 2 = the hidden ability; the species' three come from its own FORM's page (`DexEntry.abilityIn`).
+`abilitySlotReadable` stays false for every other expansion game until its slot is read too.
 The C hosts still read none (`pd_party_layout_soulgold`, `hasStats` false): they need the same two offsets.
 The DS games (2026-11-14) read theirs in `decodeGen4PartyMon` (every Gen 4 / 5 game): block B +0x10's IV word (Gen 3's order),
 block A +0x10's EVs, the party fields' stats; nature = personality % 25 in Gen 4, Gen 5's own byte at block B +0x19 (it can

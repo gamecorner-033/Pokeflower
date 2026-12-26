@@ -69,7 +69,7 @@ import com.pokedaisy.app.companion.data.isN3ds
 import com.pokedaisy.app.companion.data.GENDER_SYMBOL_FEMALE
 import com.pokedaisy.app.companion.data.GENDER_SYMBOL_MALE
 import com.pokedaisy.app.companion.data.MonStats
-import com.pokedaisy.app.companion.data.abilitySlotIndex
+import com.pokedaisy.app.companion.data.abilityIn
 import com.pokedaisy.app.companion.data.abilitySlotReadable
 import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.MoveView
@@ -663,8 +663,8 @@ internal fun NavButton(
     ) { PixelIcon(icon, buttonContent, Modifier.size(size * 26 / 60)) }
 }
 
-/** [mon]'s own ability, its name as drawn and its id: Gen 3's aptitude bit picks one of its species' two, read from the
- * dex tables off the UI thread. */
+/** [mon]'s own ability, its name as drawn and its id: Gen 3's aptitude bit picks one of its species' two (SoulGold's slot
+ * one of three), read from the dex tables off the UI thread. */
 @Composable
 private fun individualAbility(mon: MonView, stats: MonStats, tables: PokedexTables?): Pair<String, Int>? {
     if (tables == null || mon.isEgg) return null
@@ -672,14 +672,16 @@ private fun individualAbility(mon: MonView, stats: MonStats, tables: PokedexTabl
     // slot elsewhere: say nothing rather than guess.
     val slot = stats.abilityNum ?: return null
     if (!abilitySlotReadable(tables)) return null
+    // Its own form's page: a regional form has other abilities than its number's.
+    fun of(entry: com.pokedaisy.app.companion.data.DexEntry?) =
+        entry?.takeIf { tables.expansion == null || it.species == mon.species }?.abilityIn(slot)
     return rememberLoaded(
         // The language too: a Chinese screen's name for it (DexEntry.abilitiesShown).
         tables, mon.species, slot, com.pokedaisy.app.companion.i18n.L10n.language,
-        cached = { null },
+        cached = { PokedexSource.nationalNow(tables, mon.species)?.let { of(PokedexSource.cachedEntry(tables, it, mon.species)) } },
         load = {
             val national = PokedexSource.nationalOf(tables, mon.species)
-            val entry = if (national > 0) PokedexSource.entry(tables, national) else null
-            entry?.let { e -> abilitySlotIndex(e.abilities, slot)?.let { e.abilitiesShown()[it] to e.abilityIds.getOrElse(it) { 0 } } }
+            if (national > 0) of(PokedexSource.entry(tables, national, mon.species)) else null
         },
     )
 }

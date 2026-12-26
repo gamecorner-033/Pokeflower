@@ -97,6 +97,63 @@ class SoulGoldSummaryTest {
         assertEquals(19, checked)
     }
 
+    /** Each battler's own ability is the one its record's slot picks from the species' three, on every build's captures. */
+    @Test fun `the ability slot picks the battler's own ability`() {
+        rom()
+        activeNativeConfig = NATIVE_SOULGOLD_V1_2_1
+        assertTrue(abilitySlotReadable(dex, GameKind.SOULGOLD))
+        val slots = ArrayList<Int>()
+        for ((fixture, cfg) in listOf(
+            "soulgold_battle" to NATIVE_SOULGOLD, "soulgold_v12_battle" to NATIVE_SOULGOLD_V1_2, "soulgold_v12b_battle" to NATIVE_SOULGOLD_V1_2B,
+            "soulgold_v12c_battle" to NATIVE_SOULGOLD_V1_2C, "soulgold_v121_battle" to NATIVE_SOULGOLD_V1_2_1,
+        )) {
+            val ram = FixtureMemoryReader.load(fixture)
+            for ((side, at) in listOf(0 to cfg.playerParty, 1 to cfg.enemyParty)) {
+                val battler = decodeBattleMon(ram.readCoreMemory(cfg.battleMons + 0x98L * side, 0x98), 0, SOULGOLD_BATTLE_MON)!!
+                val mon = decodePartyMon(ram.readCoreMemory(at, 96), 0, cfg.partyMonLayout)!!
+                val slot = mon.stats!!.abilityNum!!
+                val entry = PokedexSource.entry(dex, PokedexSource.nationalOf(dex, mon.species and 0x7FF))!!
+                assertEquals("$fixture side $side", battler.ability, entry.abilityIn(slot)!!.second)
+                slots += slot
+            }
+        }
+        assertEquals(10, slots.size)
+        // All three slots on one species, and an empty one falls to the first.
+        val e = PokedexSource.entry(dex, 16)!!
+        assertEquals(3, (0..2).map { e.abilityIn(it)!!.second }.toSet().size)
+        assertEquals(e.hiddenAbilityId, e.abilityIn(2)!!.second)
+        assertEquals(e.abilityIds[0], e.copy(abilities = e.abilities.take(1), abilityIds = e.abilityIds.take(1)).abilityIn(1)!!.second)
+        assertEquals(e.abilityIds[0], e.copy(hiddenAbility = null, hiddenAbilityId = 0).abilityIn(2)!!.second)
+    }
+
+    /** Slots other than 0, off v1.1.4's trained party: a caught Pokémon's is its personality's low bit where its species has a
+     * second ability, else 0 (CreateBoxMon). Move 4, under those bits, still reads as a move. */
+    @Test fun `a trained party's slots follow their personalities`() {
+        rom()
+        activeNativeConfig = NATIVE_SOULGOLD_V1_2_1
+        val party = decodeNative("soulgold_party", NATIVE_SOULGOLD).party.filter { !it.isEgg }
+        val slots = party.map { mon ->
+            val e = PokedexSource.entry(dex, PokedexSource.nationalOf(dex, mon.species), mon.species)!!
+            assertFalse(PokedexSource.abilityDescription(dex, e.abilityIn(mon.stats!!.abilityNum!!)!!.second).isNullOrBlank())
+            assertEquals(mon.species, e.species) // a regional form's own page, not its number's
+            val two = e.abilities.size > 1
+            assertEquals(speciesName(mon.species), if (two) (mon.personality and 1).toInt() else 0, mon.stats!!.abilityNum)
+            mon.stats!!.abilityNum
+        }
+        assertEquals(listOf(0, 1, 1, 0, 0), slots)
+        for (mon in party) for (m in mon.moves) assertTrue("$m", m in 0..934)
+    }
+
+    /** The two bits by themselves, next to move 4's: v1.2.1's sit one higher. */
+    @Test fun `the ability slot's bits`() {
+        val raw = ByteArray(96)
+        raw[0x20] = 25
+        for ((layout, bit) in listOf(SOULGOLD_PARTY_MON to 4, SOULGOLD_V1_2_1_PARTY_MON to 5)) for (slot in 0..2) {
+            raw[0x33] = (0x80 or (slot shl bit)).toByte()
+            assertEquals(slot, decodePartyMon(raw, 0, layout)!!.stats!!.abilityNum)
+        }
+    }
+
     @Test fun `a mint's nature sits by the language, past the longer nickname`() {
         val raw = ByteArray(96)
         raw[0] = 3 // personality 3: Adamant
