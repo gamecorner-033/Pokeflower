@@ -386,7 +386,7 @@ object Gen3RomScan {
     }
 
     /** Every place [pattern] starts. */
-    private fun all(rom: ByteArray, pattern: ByteArray): Sequence<Int> = generateSequence(find(rom, pattern)) { find(rom, pattern, it + 1).takeIf { n -> n >= 0 } }
+    internal fun all(rom: ByteArray, pattern: ByteArray): Sequence<Int> = generateSequence(find(rom, pattern)) { find(rom, pattern, it + 1).takeIf { n -> n >= 0 } }
         .takeWhile { it >= 0 }
 
     private fun named(rom: ByteArray, first: String, second: String, stride: Int): Long? {
@@ -457,7 +457,7 @@ fun gen3RomTables(
  * loads each of its tables from: the Game Freak header's word (0x08000100 on) first, then literal-pool words. A hack
  * edited in place keeps that code, so the words there point at its tables wherever it moved them (Rocket Edition's
  * moves, Elysium Part B's species): [follow]. (Found in the retail ROMs by their words equal to each table's address;
- * sTMHMMoves has no such word and stays where it is.)
+ * sTMHMMoves has no such word: retail's own list is looked for whole.)
  */
 enum class InPlaceBase(val speciesNames: Long, val moveNames: Long, val battleMoves: Long, val items: Long, val pools: Map<String, IntArray>) {
     EMERALD(0x083185C8, 0x0831977C, 0x0831C898, 0x085839A0, mapOf(
@@ -523,6 +523,14 @@ enum class InPlaceBase(val speciesNames: Long, val moveNames: Long, val battleMo
             speciesNames = at("speciesNames", t.speciesNames) ?: return null,
             moveNames = at("moveNames", t.moveNames) ?: return null,
             battleMoves = at("battleMoves", t.battleMoves) ?: return null,
+            tmhmMoves = tmhmMoves(rom) ?: t.tmhmMoves,
         )
+    }
+
+    /** Where a rebuild moved sTMHMMoves, which no word names: retail's own list, found whole. Null for a cart whose TMs are its own. */
+    private fun tmhmMoves(rom: ByteArray): Long? {
+        val list = tmHmMoves
+        val bytes = ByteArray(list.size * 2) { (list[it / 2] shr (it % 2 * 8)).toByte() }
+        return Gen3RomScan.all(rom, bytes).firstOrNull { it % 4 == 0 }?.let { 0x08000000L + it }
     }
 }

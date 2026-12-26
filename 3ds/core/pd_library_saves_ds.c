@@ -308,7 +308,7 @@ bool lib_dsed_page(int at, struct lib_ds_page* out) {
     out->shiny = pd_save_is_shiny(m.pid, m.otId);
     out->ability = m.ability;
     out->otherAbility = 0;
-    bool hidden = ed.save.l.gen5 && (m.logical[32 + 0x18] & 1);
+    bool hidden = ed.save.l.gen5 && pd_ds_hidden_ability(&m);
     if (ed.cart && pd_ds_cart_abilities(ed.cart, m.species, abilities) && abilities[1] && !hidden)
         out->otherAbility = m.ability == abilities[0] ? abilities[1] : m.ability == abilities[1] ? abilities[0] : 0;
     memcpy(out->ivs, m.ivs, sizeof out->ivs);
@@ -871,7 +871,7 @@ static int arrival(struct ds_side* to, const struct pd_ds_mon* m, int partner, b
         int now[2] = { 0, 0 }, was[2] = { 0, 0 };
         pd_ds_cart_abilities(to->cart, into, now);
         pd_ds_cart_abilities(to->cart, m->species, was);
-        bool hidden = to->save.l.gen5 && (m->logical[32 + 0x18] & 1);
+        bool hidden = to->save.l.gen5 && pd_ds_hidden_ability(m);
         if (hidden) out->ability = pd_ds_cart_hidden_ability(to->cart, into);
         else if (now[1]) out->ability = now[to->save.l.gen5 ? (m->pid >> 16) & 1 : m->pid & 1];
         else out->ability = now[0];

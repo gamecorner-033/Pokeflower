@@ -118,6 +118,7 @@ const char* pd_ds_set_ivs(struct pd_ds_save* s, int box, int slot, const int ivs
 const char* pd_ds_set_evs(struct pd_ds_save* s, int box, int slot, const int evs[6], const struct pd_ds_species_data* data);
 // GENDER / SHINY / ABILITY (and Gen 4's nature): a new personality with what's asked (-1 keeps it; [gender] 0 male, 1 female;
 // [abilityNum] the slot of [abilities], the species' two from the cart), keeping the rest (Gen4Save / Gen5Save.reroll).
+bool pd_ds_hidden_ability(const struct pd_ds_mon* m); // a Gen 5 Pokémon's
 const char* pd_ds_reroll(struct pd_ds_save* s, int box, int slot, int nature, int shiny, int gender, int abilityNum, int genderRatio,
                          const int abilities[2], const struct pd_ds_species_data* data);
 // Its nature: Gen 5's own byte; in Gen 4 a new personality with that nature, the same gender (by [genderRatio], the

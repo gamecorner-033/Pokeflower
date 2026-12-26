@@ -221,6 +221,8 @@ MORE on a Pokemon's page (`SaveMonMore`): COPY AS TEXT / COPY THE PARTY (`SetTex
 - **What the text leaves out stays**, unlike the battle sites, where no level is 100 and no IVs are 31. So the copy writes every line, zeros
   included, and pasting it back changes nothing (`SetTextRealTest` does it for every Pokemon in the saves here).
 - **English names go by number only in the retail games** (`SetNames.retail`). A hack's numbers may be other moves, so its own names are used.
+- **Gen 5's hidden ability mark is block B + 0x1A bit 0**; + 0x18 bit 0 is the fateful encounter's (the C editor read that one until 2026-12-26).
+  A new personality keeps the ability in the record, which one brought from an older game can have against its number.
 - Game Boy: DVs are written twice their size, stat experience as the EVs that raise a stat as much.
 - **CHECK says `?` for whatever an honest Pokemon can have** (events, moves from older games, and egg moves where the game's aren't read: the DS and 3DS games) and `!` only for what the game
   never makes. The nature / IV roll (Gen 3, and Gen 4 up to SoulSilver) is a `?`: eggs and every change made in our own editor break it. Where it was met

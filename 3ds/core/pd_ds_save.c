@@ -1107,6 +1107,9 @@ static int gender4(uint32_t p, int ratio) {
 
 static uint32_t unown_of(uint32_t p) { return ((p & 3) | (p >> 6 & 0xC) | (p >> 12 & 0x30) | (p >> 18 & 0xC0)) % 28; }
 
+// Gen 5's own mark for it, beside N's (the bit under the gender's is the fateful encounter's).
+bool pd_ds_hidden_ability(const struct pd_ds_mon* m) { return m->logical[32 + 0x1A] & 1; }
+
 const char* pd_ds_reroll(struct pd_ds_save* s, int box, int slot, int nature, int shiny, int gender, int abilityNum, int genderRatio,
                          const int abilities[2], const struct pd_ds_species_data* data) {
     struct pd_ds_mon m;
@@ -1116,10 +1119,10 @@ const char* pd_ds_reroll(struct pd_ds_save* s, int box, int slot, int nature, in
     const bool gen5 = s->l.gen5;
     uint8_t logical[128];
     memcpy(logical, m.logical, 128);
-    const bool hidden = gen5 && (logical[32 + 0x18] & 1);
+    const bool hidden = gen5 && pd_ds_hidden_ability(&m);
     const bool two = abilities && abilities[1] && abilities[1] != abilities[0] && !hidden &&
                      (m.ability == abilities[0] || m.ability == abilities[1]);
-    if (abilityNum > 1 || (abilityNum == 1 && !two && !(abilities && abilities[1] == m.ability))) return "No Pokémon like that can exist";
+    if (abilityNum > 1 || (abilityNum >= 0 && !two && !(abilities && abilities[abilityNum] == m.ability))) return "No Pokémon like that can exist";
     if (gen5) {
         if (nature >= 0) logical[32 + 0x19] = (uint8_t) nature; // its own byte (it can differ from the personality's)
         if (shiny < 0 && gender < 0 && abilityNum < 0) return page_write(s, box, slot, logical, data);
@@ -1134,7 +1137,8 @@ const char* pd_ds_reroll(struct pd_ds_save* s, int box, int slot, int nature, in
     const int wantGender = gender >= 0 ? gender : gender4(p0, genderRatio);
     if (wantGender != gender4(p0, genderRatio) && (genderRatio == 0 || genderRatio >= 254)) return "No Pokémon like that can exist";
     const int bitAt = gen5 ? 16 : 0;
-    const uint32_t wantBit = abilityNum >= 0 ? (uint32_t) abilityNum : (p0 >> bitAt) & 1;
+    // The ability it has, which one from an older game can have without its personality's bit.
+    const uint32_t wantBit = abilityNum >= 0 ? (uint32_t) abilityNum : two ? m.ability == abilities[1] : (p0 >> bitAt) & 1;
 #define PARITY(p) ((((p) >> 31) ^ (p) ^ ot ^ (ot >> 16)) & 1)
     natureRng ^= p0 ^ (uint32_t) (box * 31 + slot);
     if (!natureRng) natureRng = 1;
