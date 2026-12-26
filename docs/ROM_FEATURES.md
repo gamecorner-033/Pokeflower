@@ -61,7 +61,7 @@ written here by hand.
 | Platinum (DS) | USA rev 1 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | ✅ ³⁶ | ✅ ⁶³ |
 | Platinum (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | — |
 | Platinum (DS) | Spain, Germany, Italy rev 0, USA rev 0, Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ³¹ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | ◐ ³¹ |
-| Diamond / Pearl (DS) | USA, Italy rev 5 ⁶⁷ | ✅ ⁶⁷ | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | ✅ ⁶⁷ | — | n/a | — | — | — | ✅ ³⁶ | — |
+| Diamond / Pearl (DS) | USA, Italy rev 5, Europe rev 13 ⁶⁷ | ✅ ⁶⁷ | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | ✅ ⁶⁷ | — | n/a | — | — | — | ✅ ³⁶ | — |
 | HeartGold (DS) | USA | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | ✅ ³⁶ | ✅ ⁶³ |
 | HeartGold (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | — |
 | HeartGold (DS) | Spain, Italy, Japan, Korea rev 0; Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ◐ ⁵⁴ | — | — | ✅ ³⁶ | ◐ ³¹ |
@@ -1724,6 +1724,9 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
       cart (`NdsArt.DEX_DIAMOND` / `DEX_PEARL`); the pictures are scrambled from their last word back, Platinum's from the first.
       The Town Map's drawing is Platinum's to the pixel, but for the player's heads.
     - The Linux handhelds' own DS companion (C, `linux/dsperate`) doesn't know these two carts.
+    Europe's English Diamond / Pearl (`ADAE` / `APAE` rev 13, 2026-12-27): the USA carts' ARM9, ARM7 and every overlay byte for
+    byte (only the title's `op_demo.narc` and a few bytes of `msg.narc` differ), so rows of the same words, and the USA carts'
+    helpers (`usSet`); run beside them on the USA save: the same answers and the same pictures.
     Italian Diamond / Pearl (Versione Diamante and Versione Perla, `ADAI` / `APAI` rev 5, 2026-12-25): rows of `gamedata/nds/ports.toml` (base `diamond`, callSet
     400 + n), Pearl's words the same as Diamond's; run beside the USA carts on the USA save with the list Italian Platinum had
     (note 31; no NO HMS NEEDED, which Diamond / Pearl don't have). The save editor and the DEX read their text off the cart.

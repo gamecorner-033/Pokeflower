@@ -45,7 +45,7 @@ Any GBA, Game Boy or DS game plays in PokeDaisy. "Supported" is about the compan
 <!-- games ds: scripts/gen_support.py writes this from support/games/, don't edit -->
 
 - Pokémon Platinum: the USA releases (revisions 0 and 1), the European English one (revision 10), and the French, Spanish, German and Italian ones (revision 0).
-- Pokémon Diamond and Pearl: the USA releases and the Italian ones, Versione Diamante and Versione Perla (revision 5). The companion has their party, bag, Town Map, Pokédex, guide and battles, with the pictures and pages read from your cart, and each version with its own wild Pokémon. `EXPAND`, the battle buttons, `CATCH`, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH`, `EXP SHARE`, `UNDO TURN` and `DS LAYOUT`'s floating touch screen work in them.
+- Pokémon Diamond and Pearl: the USA releases (revision 5), the English ones sold in Europe (revision 13), and the Italian ones, Versione Diamante and Versione Perla (revision 5). The companion has their party, bag, Town Map, Pokédex, guide and battles, with the pictures and pages read from your cart, and each version with its own wild Pokémon. `EXPAND`, the battle buttons, `CATCH`, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH`, `EXP SHARE`, `UNDO TURN` and `DS LAYOUT`'s floating touch screen work in them.
 - Pokémon HeartGold: the USA, German, French, Spanish, Italian, Japanese and Korean releases (revision 0), and the English one sold in Europe (revision 10).
 - Pokémon SoulSilver: the USA, German, French, Spanish, Italian, Japanese and Korean releases (revision 0), and the English one sold in Europe (revision 10).
 - Pokémon Black: the USA / Europe, French, German, Spanish, Italian, Japanese and Korean releases.

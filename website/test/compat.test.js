@@ -362,6 +362,10 @@ test('DS: the language ports, each at its own revision', () => {
   // USA Platinum rev 0 and Europe's rev 10 share the US rev 1 cart's code.
   assert.deepEqual(ds('CPUE', 0), { status: 'supported', title: 'Pokémon Platinum', family: 'Nintendo DS' });
   assert.deepEqual(ds('CPUE', 10), { status: 'supported', title: 'Pokémon Platinum', family: 'Nintendo DS' });
+  // Europe's Diamond / Pearl: the US carts' codes at the header's revision 13.
+  assert.deepEqual(ds('ADAE', 13), { status: 'supported', title: 'Pokémon Diamond', family: 'Nintendo DS' });
+  assert.deepEqual(ds('APAE', 13), { status: 'supported', title: 'Pokémon Pearl', family: 'Nintendo DS' });
+  assert.equal(ds('ADAE', 0).reason, 'revision');
   assert.deepEqual(ds('IRBI', 0), { status: 'supported', title: 'Pokémon Versione Nera', family: 'Nintendo DS' });
   assert.deepEqual(ds('IRDD', 0), { status: 'supported', title: 'Pokémon Weiße Edition 2', family: 'Nintendo DS' });
   assert.deepEqual(ds('IREF', 1), { status: 'unsupported', reason: 'revision', base: 'Pokémon Version Noire 2' });

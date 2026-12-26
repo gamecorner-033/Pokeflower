@@ -35,6 +35,7 @@ PLATINUM = ["Pokemon - Platinum Version (USA).nds", "Pokemon - Platinum Version 
 # Diamond / Pearl's is Platinum's routine compiled again, in overlay 11 (the same arithmetic, tables and context offsets,
 # compared instruction by instruction with the US Platinum's): the same family.
 DIAMOND = ["Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Pearl Version (USA) (Rev 5).nds",
+           "Pokemon - Diamond Version (Europe) (Rev 5).nds", "Pokemon - Pearl Version (Europe) (Rev 5).nds",
            "Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds"]
 HEARTGOLD = [
     "Pokemon - HeartGold Version (USA).nds", "Pokemon - SoulSilver Version (USA).nds",

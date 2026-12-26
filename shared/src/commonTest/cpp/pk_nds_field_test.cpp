@@ -135,6 +135,7 @@ void testGen4FullExpOnTheOtherCarts() {
     struct { const char* code; int rev; uint32_t at; } carts[] = {
         {"ADAE", 5, 0x022338FCu}, {"APAE", 5, 0x022338FCu}, {"CPUF", 0, 0x0224201Cu}, {"CPUD", 0, 0x02241FDCu},
         {"CPUI", 0, 0x02241EB0u}, {"ADAI", 5, 0x02233A70u}, {"APAI", 5, 0x02233A70u},
+        {"ADAE", 13, 0x022338FCu}, {"APAE", 13, 0x022338FCu},
     };
     for (const auto& c : carts) {
         const PkNdsFieldGame* g = pk_nds_field_game(c.code, c.rev);
@@ -906,6 +907,22 @@ void testItalianDiamondPearl() {
     CHECK(in && read16(0x0201B658u) == 0xB510u, "the task queue's fix isn't in");
 }
 
+// Europe's English Diamond / Pearl (rev 13): the US carts' code whole, so every global and offset of theirs.
+void testEuropeanDiamondPearl() {
+    for (const char* code : {"ADAE", "APAE"}) {
+        const PkNdsFieldGame* us = pk_nds_field_game(code, 5);
+        const PkNdsFieldGame* g = pk_nds_field_game(code, 13);
+        CHECK(g != nullptr, "%s rev 13 isn't mapped", code);
+        CHECK(pk_nds_field_game(code, 6) == nullptr, "%s rev 6 isn't mapped", code);
+        if (!g || !us) continue;
+        PkNdsFieldGame same = *g;
+        same.name = us->name;
+        same.callSet = us->callSet;
+        CHECK(memcmp(&same, us, sizeof same) == 0, "%s rev 13: not the US cart's table", code);
+        CHECK(g->callSet >= 400 && g->callSet < 500, "%s rev 13: callSet %d", code, g->callSet);
+    }
+}
+
 // Diamond / Pearl (USA rev 5): both codes find the one table, other revisions none; a battle's command panel up (step 1,
 // BattleInput's panel pointer at +0x4CC, not Platinum's +0x4D0) is BATTLE BUTTONS' own, the party a top-screen page; and
 // EXPAND's foreign props (Platinum's map structs) never write into D/P's FieldSystem.
@@ -1080,6 +1097,7 @@ int main() {
     testHgssFieldTouchScreens();
     testDiamondPearlFieldReads();
     testItalianDiamondPearl();
+    testEuropeanDiamondPearl();
     testConquestPlaysTheLowerScreen();
     testOriginLearnPrompts();
     if (failures) {

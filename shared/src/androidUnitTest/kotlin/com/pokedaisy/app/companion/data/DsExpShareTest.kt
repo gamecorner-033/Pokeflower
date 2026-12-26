@@ -33,7 +33,7 @@ class DsExpShareTest {
 
     @Test
     fun `Diamond and Pearl, their USA revision 5`() {
-        for (code in listOf("ADAE", "APAE")) assertTrue(code, ExpShare.dsFind(code, 5, hack = false)?.ds == true)
+        for (code in listOf("ADAE", "APAE")) for (rev in listOf(5, 13)) assertTrue("$code $rev", ExpShare.dsFind(code, rev, hack = false)?.ds == true)
     }
 
     @Test

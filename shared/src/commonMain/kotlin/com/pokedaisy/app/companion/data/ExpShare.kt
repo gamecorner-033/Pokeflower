@@ -76,8 +76,9 @@ object ExpShare {
         code == BoundlessBlack2.CODE -> if (BoundlessBlack2.gen5QolProven(boundless)) Found(0, emptyList(), ds = true, gameDivides = true) else null
         hack -> null
         code == "CPUE" && rev == 1 || rev == 0 && code in setOf("IPKE", "IPGE", "IRBO", "IRAO", "IREO", "IRDO") -> Found(0, emptyList(), ds = true)
-        // Diamond / Pearl (USA rev 5): Platinum's routine in their battle overlay (pokediamond's CalcExperienceGain).
-        code in setOf("ADAE", "APAE") && rev == 5 -> Found(0, emptyList(), ds = true)
+        // Diamond / Pearl (USA rev 5, and Europe's rev 13, the same code): Platinum's routine in their battle overlay
+        // (pokediamond's CalcExperienceGain).
+        code in setOf("ADAE", "APAE") && rev in setOf(5, 13) -> Found(0, emptyList(), ds = true)
         (code to rev) in GEN4_OTHER_CARTS -> Found(0, emptyList(), ds = true)
         else -> null
     }

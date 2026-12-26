@@ -1078,6 +1078,74 @@ FieldSystem_CreateTask = 0x02051D4D
 Journal_CreateEventUsedMove = 0x0202CC51
 Journal_SaveData = 0x0202C5A9
 
+# The English Diamond / Pearl sold in Europe (rev 13, No-Intro's "Rev 5"): the USA carts' game codes, ARM9, ARM7 and every
+# overlay byte for byte, so the USA words. Two data files differ (the title's op_demo.narc and a line or so of msg.narc).
+[[port]]
+code = "ADAE"
+rev = 13
+kind = "PLATINUM"
+base = "diamond"
+name = "Diamond (Europe, rev 13)"
+title = "Pokémon Diamond"
+sha1 = "66d2fbfb0dbc1f86a3d726971196989b950092bc"
+cart = "Pokemon - Diamond Version (Europe) (Rev 5).nds"
+sFieldSystem = 0x021C5A08
+BattleTemplate = 0x020F2D94
+sSeqPlayer = 0x021D1E14
+sSaveDataPtr = 0x021C59C8
+FieldMap_Main = 0x021D767D
+PartyMenu_Init = 0x0206F3FD
+OptionsMenu_Init = 0x021D74E1
+ScriptJump = 0x02038C11
+MessageFormat_New_Custom = 0x0200AA91
+String_New = 0x020219F5
+FieldMove_InitCheckData = 0x02063965
+FieldMove_CheckFly = 0x02063B41
+CheckFlyFlag = 0x02034FC1
+SaveArray_Party_Get = 0x0206BB1D
+Party_GetMonByIndex = 0x0206B9B1
+FlyContext_New = 0x02063889
+Task_Fly = 0x020638BD
+FieldSystem_CreateTask = 0x020463CD
+Journal_CreateFlewTo = 0x0202914D
+Journal_Save = 0x02028AD5
+CreateFieldContext = 0x02038E21
+CreateScriptContext = 0x02038EB1
+Task_RunScripts = 0x02038D49
+
+[[port]]
+code = "APAE"
+rev = 13
+kind = "PLATINUM"
+base = "diamond"
+name = "Pearl (Europe, rev 13)"
+title = "Pokémon Pearl"
+sha1 = "b5652db288c75417de159d93d297689c885dbbd1"
+cart = "Pokemon - Pearl Version (Europe) (Rev 5).nds"
+sFieldSystem = 0x021C5A08
+BattleTemplate = 0x020F2D94
+sSeqPlayer = 0x021D1E14
+sSaveDataPtr = 0x021C59C8
+FieldMap_Main = 0x021D767D
+PartyMenu_Init = 0x0206F3FD
+OptionsMenu_Init = 0x021D74E1
+ScriptJump = 0x02038C11
+MessageFormat_New_Custom = 0x0200AA91
+String_New = 0x020219F5
+FieldMove_InitCheckData = 0x02063965
+FieldMove_CheckFly = 0x02063B41
+CheckFlyFlag = 0x02034FC1
+SaveArray_Party_Get = 0x0206BB1D
+Party_GetMonByIndex = 0x0206B9B1
+FlyContext_New = 0x02063889
+Task_Fly = 0x020638BD
+FieldSystem_CreateTask = 0x020463CD
+Journal_CreateFlewTo = 0x0202914D
+Journal_Save = 0x02028AD5
+CreateFieldContext = 0x02038E21
+CreateScriptContext = 0x02038EB1
+Task_RunScripts = 0x02038D49
+
 # Italian Diamond / Pearl (rev 5, as the USA carts): their code rebuilt with the globals and field overlays 0xE0 higher, the
 # ARM9's functions 0 to 0x70 higher and the battle template 0x4C lower; Pearl's words are Diamond's, as in the USA carts.
 [[port]]

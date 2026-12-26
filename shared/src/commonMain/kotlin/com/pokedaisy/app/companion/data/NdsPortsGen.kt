@@ -54,6 +54,8 @@ val NDS_PORTS: List<NdsPort> = listOf(
     NdsPort("IPKJ", 0, GameKind.HEARTGOLD, "ポケットモンスター ハートゴールド", "82451ee0ca9c3b768ba21367b92d8aa0e8defda7", saveData = 0x021D1768, system = 0x021D3698, battleTemplate = 0x020F9C34, followed = true),
     NdsPort("IPGJ", 0, GameKind.SOULSILVER, "ポケットモンスター ソウルシルバー", "facb67d1b6eece6e2b9d5c614427ac6f99b653d3", saveData = 0x021D1768, system = 0x021D3698, battleTemplate = 0x020F9C34, followed = true),
     NdsPort("CPUZ", 1, GameKind.PLATINUM, "Pokémon Platinum Reforged", "8d58f7245a2664a129673cc5d4a0d86e19dd7c62", saveData = 0x021C4760, system = 0x021C47B4, battleTemplate = 0x020ED710, followed = true),
+    NdsPort("ADAE", 13, GameKind.PLATINUM, "Pokémon Diamond", "66d2fbfb0dbc1f86a3d726971196989b950092bc", saveData = 0x021C59C8, system = 0x021C5A08, battleTemplate = 0x020F2D94, followed = true, diamondPearl = true),
+    NdsPort("APAE", 13, GameKind.PLATINUM, "Pokémon Pearl", "b5652db288c75417de159d93d297689c885dbbd1", saveData = 0x021C59C8, system = 0x021C5A08, battleTemplate = 0x020F2D94, followed = true, diamondPearl = true),
     NdsPort("ADAI", 5, GameKind.PLATINUM, "Pokémon Versione Diamante", "cd7bcb4de080f3548ca3fb14d946d5ddc717b03b", saveData = 0x021C5AA8, system = 0x021C5AE8, battleTemplate = 0x020F2D48, followed = true, diamondPearl = true),
     NdsPort("APAI", 5, GameKind.PLATINUM, "Pokémon Versione Perla", "23c5695662e906d9d57ff6e0b3e7842b9e7a1b84", saveData = 0x021C5AA8, system = 0x021C5AE8, battleTemplate = 0x020F2D48, followed = true, diamondPearl = true),
 )

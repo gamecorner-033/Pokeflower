@@ -69,7 +69,8 @@ class DsCatchCodeTest {
         for (name in listOf("Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Pearl Version (USA) (Rev 5).nds")) {
             assertTrue(name, DsCatchCode.proven(reader(name, CatchFamily.PLATINUM, overlay = 11), CatchFamily.PLATINUM))
         }
-        for (name in listOf("Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds")) if (File(dir, name).isFile) {
+        for (name in listOf("Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds",
+            "Pokemon - Diamond Version (Europe) (Rev 5).nds", "Pokemon - Pearl Version (Europe) (Rev 5).nds")) if (File(dir, name).isFile) {
             assertTrue(name, DsCatchCode.proven(reader(name, CatchFamily.PLATINUM, overlay = 11), CatchFamily.PLATINUM))
         }
     }

@@ -39,16 +39,16 @@ name = "Diamond / Pearl"
 system = "DS"
 official = true
 manual = [
-  "Pokémon Diamond and Pearl: the USA releases and the Italian ones, Versione Diamante and Versione Perla (revision 5). The companion has their party, bag, Town Map, Pokédex, guide and battles, with the pictures and pages read from your cart, and each version with its own wild Pokémon. `EXPAND`, the battle buttons, `CATCH`, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH`, `EXP SHARE`, `UNDO TURN` and `DS LAYOUT`'s floating touch screen work in them.",
+  "Pokémon Diamond and Pearl: the USA releases (revision 5), the English ones sold in Europe (revision 13), and the Italian ones, Versione Diamante and Versione Perla (revision 5). The companion has their party, bag, Town Map, Pokédex, guide and battles, with the pictures and pages read from your cart, and each version with its own wild Pokémon. `EXPAND`, the battle buttons, `CATCH`, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH`, `EXP SHARE`, `UNDO TURN` and `DS LAYOUT`'s floating touch screen work in them.",
 ]
 
   [[game.tabs]]
-  versions = "USA, Italy rev 5"
+  versions = "USA, Italy rev 5, Europe rev 13"
   yes = ["Party", "Bag", "Map", "Dex", "Guide"]
   part = ["Battle"]
 
   [[game.features]]
-  versions = "USA, Italy rev 5"
+  versions = "USA, Italy rev 5, Europe rev 13"
   notes = [67]
   yes = ["EXPAND 67", "Battle buttons 67", "POKéMON switch 67", "FLY 67", "Field reads 67", "Wild encounters 67", "PC anywhere 67", "Area map 36"]
   no = ["One-press picks", "Field items", "Trainer card", "Bike / surf", "Reusable TMs", "Shiny odds", "TMs from the bag", "FLASH", "Wild pin"]

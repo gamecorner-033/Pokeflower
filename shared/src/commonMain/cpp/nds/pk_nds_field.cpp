@@ -1722,8 +1722,8 @@ int pk_nds_bgm_settle(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t))
     return -1;
 }
 
-// The US cart's call set (1 Platinum's, 2 HeartGold / SoulSilver's) for the builds that are its code whole (DsBag.kt's
-// SAME_CODE_BUILDS: the English carts sold in Europe, rev 10, and US Platinum rev 0): the helpers' tables below are theirs
+// The US cart's call set (1 Platinum's, 2 HeartGold / SoulSilver's, 11 Diamond / Pearl's) for the builds that are its code whole (DsBag.kt's
+// SAME_CODE_BUILDS: the English carts sold in Europe, rev 10, and US Platinum rev 0; Europe's Diamond / Pearl, rev 13): the helpers' tables below are theirs
 // too. Any other cart its own.
 static int usSet(const PkNdsFieldGame* g)
 {
@@ -1735,6 +1735,10 @@ static int usSet(const PkNdsFieldGame* g)
     if (set >= 100 && set < 100 + PK_NDS_PORTS4_COUNT) {
         const PkNdsPort4& p = PK_NDS_PORTS4[set - 100];
         if ((!strcmp(p.code, "IPKE") || !strcmp(p.code, "IPGE")) && p.revision == 10) return 2;
+    }
+    if (set >= 400 && set < 400 + PK_NDS_PORTS4D_COUNT) {
+        const PkNdsPort4D& p = PK_NDS_PORTS4D[set - 400];
+        if ((!strcmp(p.code, "ADAE") || !strcmp(p.code, "APAE")) && p.revision == 13) return 11;
     }
     return set;
 }
