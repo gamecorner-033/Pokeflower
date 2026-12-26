@@ -117,6 +117,7 @@ Tap `STATS` to swap the moves for the numbers behind them, including the ones th
 - Each stat's current value, its **IV** (0 to 31, as a bar coloured like an HP bar: green over half, yellow under, red at a fifth or less, and a full blue bar with a blue star at a perfect 31) and its **EV**, with totals underneath.
 - `NATURE`, with the stat it raises marked in red and the one it lowers in blue. In HeartGold the name is the cart's own, so a German game shows its German nature. Monomyth names its own natures, which raise and lower nothing, so none is marked there.
 - `ABILITY`: the ability this individual has, in FireRed, LeafGreen, Ruby, Sapphire, Emerald and SoulGold, with what it does in the game's own words under the table. In SoulGold that can be its hidden ability. Other games with hidden abilities leave the row out.
+- `INNATE`: SoulGold 1.2.1's extra abilities, which work together with the one above. Each comes with a level (75, 85 and 95), and until then it's greyed with that level beside it. The game's own switches count too: with every innate turned on they all show as working, and with them turned off they say `OFF`. What each one does is under the table. Between the battles of some battle facilities the companion can still show the levels, though the game turns them all on there.
 - `HIDDEN POWER`: the type that move would have for this Pokémon, and its power in the original games, from FireRed and Emerald to the DS games.
 
 Tap `MOVES` to go back to the moves.

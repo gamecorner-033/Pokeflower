@@ -144,6 +144,75 @@ class SoulGoldSummaryTest {
         for (mon in party) for (m in mon.moves) assertTrue("$m", m in 0..934)
     }
 
+    /** The ROM's own numbers and code behind [InnateRules], and three species' innates. */
+    @Test fun `innates are the ROM's`() {
+        val rom = rom()
+        activeNativeConfig = NATIVE_SOULGOLD_V1_2_1
+        val rules = dex.expansion!!.innates!!
+        assertEquals(rules.levels, rom.readCoreMemory(0x087DD8FC, 3).map { it.toInt() and 0xFF })
+        fun word(at: Long) = Gfx.u32(rom.readCoreMemory(at, 4), 0)
+        assertEquals(rules.offFlag.toLong(), word(0x0822AE5C))
+        assertEquals(rules.allFlag.toLong(), word(0x081F9630))
+        assertEquals(rules.facilityOffFlag.toLong(), word(0x08172204))
+        assertEquals(rules.facilityByte, word(0x080C56EC) + 7)
+        fun of(species: Int) = PokedexSource.entry(dex, PokedexSource.nationalOf(dex, species), species)!!.innates.map { it.name to it.level }
+        assertEquals(listOf("Filter" to 75, "Berserk" to 85, "Magic Bounce" to 95), of(150))
+        assertEquals(listOf("Plus" to 75, "Battery" to 85), of(25))
+        // Every species' are abilities with a name and words of their own.
+        var three = 0
+        for (s in 1 until dex.speciesCount) {
+            val info = rom.readCoreMemory(dex.speciesInfo + s * 0x120L + 0x18, 14)
+            fun half(o: Int) = (info[o].toInt() and 0xFF) or ((info[o + 1].toInt() and 0xFF) shl 8)
+            if (half(0) == 0) continue
+            val ids = (0..2).map { half(8 + it * 2) }.filter { it != 0 }
+            if (ids.size == 3) three++
+            for (id in ids) assertFalse("$s $id", PokedexSource.abilityDescription(dex, id).isNullOrBlank())
+        }
+        assertEquals(667, three)
+    }
+
+    /** The two Artifacts and the facilities' own switch, as 0x081F95E4 and 0x0822AE3C combine them. */
+    @Test fun `when an innate works`() {
+        val r = dex.expansion!!.innates!!
+        fun mode(facility: Boolean, vararg set: Int) = Innates.modeOf(r, facility) { it in set }
+        assertEquals(InnateMode.LEVELS, mode(false))
+        assertEquals(InnateMode.ALL, mode(false, r.allFlag))
+        assertEquals(InnateMode.OFF, mode(false, r.offFlag))
+        assertEquals(InnateMode.OFF, mode(false, r.offFlag, r.allFlag)) // off wins
+        assertEquals(InnateMode.ALL, mode(true))
+        assertEquals(InnateMode.ALL, mode(true, r.offFlag)) // Order doesn't reach a facility
+        assertEquals(InnateMode.OFF, mode(true, r.facilityOffFlag, r.allFlag))
+        assertEquals(InnateMode.LEVELS, mode(false, r.facilityOffFlag))
+        val i = Innate(1, "x", 75)
+        assertEquals(listOf(false, true), listOf(74, 75).map { i.works(it, InnateMode.LEVELS) })
+        assertEquals(listOf(true, false), listOf(i.works(1, InnateMode.ALL), i.works(100, InnateMode.OFF)))
+        // A new game's save, in the field and in a wild battle: by level. The older builds aren't read.
+        for (f in listOf("soulgold_v121", "soulgold_v121_battle")) assertEquals(f, InnateMode.LEVELS, decodeNative(f, NATIVE_SOULGOLD_V1_2_1).innates)
+        assertNull(decodeNative("soulgold_v12_battle", NATIVE_SOULGOLD_V1_2).innates)
+    }
+
+    /** What SoulGold's own struct and tables turned on is SoulGold's alone: every other config keeps the old reading. */
+    @Test fun `no other game gets any of it`() {
+        var others = 0
+        // Every generated config, by its val's name.
+        val configs = Class.forName("com.pokedaisy.app.companion.data.NativeConfigsGenKt").methods
+            .filter { it.parameterCount == 0 && it.returnType == NativeConfig::class.java }
+        for (m in configs) {
+            val name = m.name.removePrefix("get")
+            val cfg = m.invoke(null) as NativeConfig
+            if (name.startsWith("NATIVE_SOULGOLD")) continue
+            others++
+            assertNull(name, cfg.pokedex?.expansion?.innates)
+            assertEquals(name, -1, cfg.partyMonLayout.abilitySlotAt)
+        }
+        assertTrue("$others", others > 130)
+        for ((crc, t) in AREA_MAP_TABLES) if (t.hiddenPacked) assertTrue(crc.toString(16), crc in setOf(
+            0xBA7394A6, 0x6ABC86CF, 0x98D5CA7E, 0x283238A6, 0x5578EBEA, 0x601664C3))
+        // The ABILITY row: the originals and SoulGold, as before but for SoulGold.
+        val vanilla = POKEDEX_EMERALD
+        assertEquals(setOf(GameKind.FIRERED, GameKind.EMERALD, GameKind.SOULGOLD), GameKind.entries.filter { abilitySlotReadable(vanilla, it) }.toSet())
+    }
+
     /** The two bits by themselves, next to move 4's: v1.2.1's sit one higher. */
     @Test fun `the ability slot's bits`() {
         val raw = ByteArray(96)

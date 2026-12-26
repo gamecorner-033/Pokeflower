@@ -808,7 +808,12 @@ open class CompanionScreenshotTest {
     @Test fun partyDetailStatsSoulGold() = soulGoldSummary(learn = false)
     @Test fun partyDetailLearnSoulGold() = soulGoldSummary(learn = true)
 
-    private fun soulGoldSummary(learn: Boolean) {
+    /** SoulGold's innates on a Lv90 Mewtwo: two of its three work by then. The summary, its DEX page, and as the foe in INFO. */
+    @Test fun innatesStatsSoulGold() = soulGoldSummary(learn = false, innates = "STATS")
+    @Test fun innatesDexSoulGold() = soulGoldSummary(learn = false, innates = "DEX")
+    @Test fun innatesInfoSoulGold() = soulGoldSummary(learn = false, innates = "INFO")
+
+    private fun soulGoldSummary(learn: Boolean, innates: String? = null) {
         val rom = listOf("Pokemon SoulGold (v1.2.1).gba", "Pokemon SoulGold (v1.2.1) (Alt 1).gba")
             .firstNotNullOfOrNull { com.pokedaisy.app.companion.data.RomFileReader.load(RETAIL_ROM_DIR + it) } ?: return
         val cfg = com.pokedaisy.app.companion.data.NATIVE_SOULGOLD_V1_2_1
@@ -833,6 +838,26 @@ open class CompanionScreenshotTest {
             val at = if (learn) 4 else 1
             val source = com.pokedaisy.app.companion.data.PokedexSource
             v.party[at].species.let { source.entry(tables, source.nationalOf(tables, it), it) }
+            if (innates != null) {
+                source.entry(tables, 150, 150)
+                val mewtwo = v.party[1].copy(species = 150, name = "Mewtwo", level = 90, types = listOf("Psychic"), abilityId = 46, heldItem = "")
+                val state = com.pokedaisy.app.companion.data.PokedexState(tables, setOf(150), setOf(150), national = true)
+                // Both pages scroll to their INNATE rows: drawn small, so all of it is in the picture.
+                val d = androidx.compose.ui.unit.Density(0.8f)
+                snapshot { AppTheme { androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalDensity provides if (innates == "INFO") androidx.compose.ui.platform.LocalDensity.current else d,
+                ) {
+                    when (innates) {
+                        "STATS" -> MonDetailScreen(listOf(mewtwo), 0, {}, {}, dexTables = tables, initialShowStats = true)
+                        "DEX" -> PokedexEntryScreen(state, DexUiState(androidx.compose.foundation.lazy.rememberLazyListState()).also { it.open = 150 }, 150)
+                        else -> BattleInfoScreen(
+                            listOf(v.party[4].withMovesVs(mewtwo)), listOf(mewtwo.copy(battleStats = listOf(200, 150, 220, 240, 150), statStages = List(7) { 0 })),
+                            isDouble = false, showHints = true, onBack = {}, onShowSuggestions = {}, dexTables = tables, foeDetails = true, onToggleFoeDetails = {},
+                        )
+                    }
+                } } }
+                return
+            }
             snapshot { AppTheme { MonDetailScreen(v.party, at, {}, {}, dexTables = tables, learn = ctx, initialShowStats = !learn, initialLearnPick = if (learn) 0 else null) } }
         } finally {
             com.pokedaisy.app.companion.data.PokedexSource.reader = savedReader

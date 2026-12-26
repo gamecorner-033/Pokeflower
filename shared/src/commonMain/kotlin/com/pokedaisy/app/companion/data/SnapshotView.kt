@@ -612,6 +612,8 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
     // HeartGold / SoulSilver's Pokégear map follows the save's state (PokegearMap).
     t.pokegearState?.let { PokegearMap.state = it to (t.townsVisited ?: 0L) }
 
+    Innates.mode = t.innates
+
     val party = (0 until t.partyCount.coerceAtMost(PARTY_SIZE)).map { i -> partyMonView(t.party[i]) }
     val pcBoxes = t.pcBoxes?.let(::boxesView)
 

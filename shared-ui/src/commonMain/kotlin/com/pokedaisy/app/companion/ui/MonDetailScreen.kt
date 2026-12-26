@@ -329,8 +329,8 @@ fun MonDetailScreen(
                             if (showStats && stats != null) {
                                 if (cells != null) HeadedBlock(tr("STATS"), small, side, minBody = u * SUMMARY_STATS_MIN) { headed ->
                                     MonStatsSection(stats, m, Modifier.fillMaxWidth().weight(1f).headedBody(headed, u), ability = individualAbility(mon, stats, dexTables)
-                                        .let { a -> a?.let { it.first to rememberAbilityDescription(it.second, dexTables) } })
-                                } else MonStatsSection(stats, m, side, ability = individualAbility(mon, stats, dexTables).let { a -> a?.let { it.first to rememberAbilityDescription(it.second, dexTables) } })
+                                        .let { a -> a?.let { it.first to rememberAbilityDescription(it.second, dexTables) } }, innates = rememberInnates(mon, dexTables))
+                                } else MonStatsSection(stats, m, side, ability = individualAbility(mon, stats, dexTables).let { a -> a?.let { it.first to rememberAbilityDescription(it.second, dexTables) } }, innates = rememberInnates(mon, dexTables))
                             } else MovesSection(
                                 mon, m, small, side, onMoveClick = { openMove = it },
                                 // Not an egg's: the game's summary doesn't move those either.
@@ -684,6 +684,29 @@ private fun individualAbility(mon: MonView, stats: MonStats, tables: PokedexTabl
             if (national > 0) of(PokedexSource.entry(tables, national, mon.species)) else null
         },
     )
+}
+
+/** [mon]'s innates with what each does, as its level and the game's switches have them ([com.pokedaisy.app.companion.data.Innates]);
+ * empty (and nothing read) in a game that has none. */
+@Composable
+internal fun rememberInnates(mon: MonView, tables: PokedexTables?): List<InnateLine> {
+    if (tables?.expansion?.innates == null || mon.isEgg) return emptyList()
+    val found = rememberLoaded(
+        "innates", tables, mon.species,
+        cached = {
+            PokedexSource.nationalNow(tables, mon.species)?.let { PokedexSource.cachedEntry(tables, it, mon.species) }
+                ?.takeIf { it.species == mon.species }?.innates
+        },
+        load = {
+            val national = PokedexSource.nationalOf(tables, mon.species)
+            (if (national > 0) PokedexSource.entry(tables, national, mon.species) else null)?.takeIf { it.species == mon.species }?.innates
+        },
+    ).orEmpty()
+    val texts = rememberLoaded(
+        "innate texts", tables, found, cached = { null }, load = { found.map { PokedexSource.abilityDescription(tables, it.id) } },
+    )
+    val mode = com.pokedaisy.app.companion.data.Innates.mode
+    return found.mapIndexed { i, it -> innateLine(it, mon.level, mode).copy(about = texts?.getOrNull(i)) }
 }
 
 /** [mon]'s Pokédex number as the DEX tab counts it ("147"); null for an egg, or where the game's dex isn't known. */

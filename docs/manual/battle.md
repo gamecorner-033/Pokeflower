@@ -151,7 +151,7 @@ In a single battle all of that fits without scrolling. In a double battle the pa
 
 Scroll down the foe's column for more:
 
-- `ABILITY`, `NATURE` and `HELD ITEM`, and its `EV YIELD`: the effort values it gives the Pokémon that beat it (`1 ATTACK, 1 SPEED`). The yield shows in the games where `CATCH` (below) works. Tap `ABILITY` to see what it does, in the games where the [Pokédex](dex.md#an-entry) can show that too.
+- `ABILITY`, `NATURE` and `HELD ITEM`, and its `EV YIELD`: the effort values it gives the Pokémon that beat it (`1 ATTACK, 1 SPEED`). The yield shows in the games where `CATCH` (below) works. Tap `ABILITY` to see what it does, in the games where the [Pokédex](dex.md#an-entry) can show that too. In SoulGold 1.2.1 `INNATE` lists its extra abilities as well: one that isn't working yet has its level beside it. The `BATTLE HINTS` verdicts don't count them, like any other ability.
 - Its stats as they stand in this battle. Any stat that's been raised or lowered gets a small pill (+2 in green, -1 in red), and accuracy and evasion show up once they've changed.
 - Its moves, each with a verdict on what it does to *your* Pokémon. A `SUPER` here is a warning.
 
