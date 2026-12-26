@@ -65,6 +65,8 @@ struct lib_ds_view {
     char name[24];
 };
 bool lib_dsed_mon(int at, struct lib_ds_view* out);
+// A species' own icon, [scale] times 32 x 32.
+void lib_dsed_draw_species(struct pd_canvas* c, int species, bool egg, int x, int y, int scale);
 void lib_dsed_draw_mon(struct pd_canvas* c, int at, int x, int y, bool faded);
 // The Pokémon at [from] put at [to], the PC's way: NULL = done, else why not.
 const char* lib_dsed_move(int from, int to);
@@ -140,6 +142,11 @@ void lib_dsed_mark_all(bool caught);
 int lib_dsed_register_owned(void);
 
 bool lib_dsed_changed(void);
+// JOURNEY (pd_library_saves_journey.h): what the save remembers of the way; false = none open. After a flag of it was cleared: the
+// save counts as changed.
+struct pd_journey;
+bool lib_dsed_journey(struct pd_journey* out);
+void lib_dsed_touched(void);
 // Back to the save as it was read (or last written).
 void lib_dsed_revert(void);
 // The whole file with the edits in it, the game's way (allocated: free it).

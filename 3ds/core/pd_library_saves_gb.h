@@ -65,6 +65,8 @@ void lib_gbed_dex(int* seen, int* caught, int* total);
 void lib_gbed_mark_all(bool caught);
 int lib_gbed_register_owned(void);
 bool lib_gbed_changed(void);
+struct pd_journey;
+bool lib_gbed_journey(struct pd_journey* out);
 void lib_gbed_revert(void);
 const char* lib_gbed_build(uint8_t** out, size_t* len);
 void lib_gbed_written(const uint8_t* bytes, size_t len);

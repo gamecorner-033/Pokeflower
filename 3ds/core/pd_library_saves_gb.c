@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "pd_icon.h"
+#include "pd_journey.h"
 #include "pd_library_internal.h"
 #include "pd_save.h"
 #include "pd_save_gb.h"
@@ -595,4 +596,9 @@ bool lib_gbed_missing_add(struct pd_library* l, int game, struct pd_missing* lis
     lib_gbed_close();
     lib_dsed_use(was);
     return ok;
+}
+
+bool lib_gbed_journey(struct pd_journey* out) {
+    pd_journey_gb(out, &gs->save);
+    return true;
 }

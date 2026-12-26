@@ -2174,3 +2174,11 @@ const char* pd_ds_trade(struct pd_ds_save* a, int boxA, int slotA, struct pd_ds_
     }
     return NULL;
 }
+
+void pd_ds_record(const uint8_t raw[136], bool gen5, struct pd_ds_mon* out) { read_record(raw, false, NULL, gen5, out); }
+void pd_ds_text(const uint8_t* b, int chars, bool gen5, char* out, size_t len) {
+    if (gen5) decode_name5(b, 0, chars, out, len);
+    else decode_name4(b, 0, chars, out, len);
+}
+uint16_t pd_ds_crc(const uint8_t* b, int len) { return crc16(b, len); }
+bool pd_ds_magic(uint32_t magic) { return magic == 0x20060623 || magic == 0x20070903; }

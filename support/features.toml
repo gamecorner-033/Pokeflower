@@ -2167,12 +2167,12 @@ android = [
     { since = "1.7.3", state = "part", systems = ["3ds"], note = "Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire." },
 ]
 ios = { since = "1.7.3", systems = ["gb", "gba", "ds"] }
-desktop = "no"
-homebrew = "no"
+desktop = { since = "1.7.3", systems = ["gb", "gba"] }
+ds-melonds = "1.7.3"
+ds-dsperate = "1.7.3"
+homebrew = { since = "1.7.3", systems = ["gb", "gba"] }
+vita = { since = "1.7.3", systems = ["gb", "gba"] }
 desktop-3ds = "no"
-ds-melonds = "no"
-ds-dsperate = "no"
-vita = "no"
 
 [[feature]]
 id = "memory-link"

@@ -1555,3 +1555,25 @@ int pd_gbs_receive(struct pd_gbs* s, int box, const struct pd_gbm* m, bool caugh
     if (caught) register_caught(s, m);
     return PD_AT_BOX(box, slot);
 }
+
+void pd_gbs_places(const struct pd_gbs* s, struct pd_gbs_places* out) {
+    const struct pd_gbs_layout* l = s->cart->l;
+    *out = (struct pd_gbs_places) { l->events, l->badges, l->firstUnown };
+}
+void pd_gbs_text(const struct pd_gbs_cart* c, const uint8_t* src, int max, char* out, size_t len) { decode(c, src, max, out, len); }
+int pd_gbs_dex_of(int internal) { return dex_of(internal); }
+bool pd_gbs_left(const struct pd_gbs_cart* c, const uint8_t* at, int* species, int* level, int* now, char* name, size_t len) {
+    struct pd_gbm m;
+    memset(&m, 0, sizeof m);
+    memcpy(m.nick, at, PD_GBS_NAME);
+    memcpy(m.ot, at + PD_GBS_NAME, PD_GBS_NAME);
+    memcpy(m.rec, at + 2 * PD_GBS_NAME, (size_t) box_size(c));
+    *level = m.rec[c->gen == 1 ? 3 : 31];
+    if (c->gen == 1) m.rec[33] = m.rec[3];
+    m.listed = m.rec[0];
+    if (!m.listed || pd_gbm_bad(c, &m)) return false;
+    *species = pd_gbm_species(c, &m);
+    *now = pd_gbm_level(c, &m);
+    decode(c, m.nick, PD_GBS_NAME, name, len);
+    return true;
+}

@@ -109,7 +109,7 @@ class SaveJourney(
  */
 enum class OneTime(
     /** The species as Gen 3 numbers it; [other]: the second one it may be. */
-    private val gen3: Int, private val national: Int, private val other: Int, private val flags: Map<String, Flags>,
+    internal val gen3: Int, private val national: Int, internal val other: Int, private val flags: Map<String, Flags>,
 ) {
     MEWTWO(150, 150, 0, mapOf(FRLG to Flags(fought = 0x2BC, again = true), JOHTO to Flags(0x16B, 0x305))),
     MEW(151, 151, 0, mapOf(EMERALD to Flags(0x1CA, 0x1C7))),
@@ -154,16 +154,16 @@ enum class OneTime(
 }
 
 /** Where the GUIDE's lists put the first League, Gen 1's second (its rematch has a name of its own). */
-private val LEAGUE = setOf("POKéMON LEAGUE", "INDIGO PLATEAU")
+internal val LEAGUE = setOf("POKéMON LEAGUE", "INDIGO PLATEAU")
 /** Items whose flag somebody asks about: the man on Route 116 his glasses, the Trick House its Nugget. */
-private val ASKED_ABOUT = mapOf(GuideId.EMERALD to setOf(501, 596), GuideId.RUBY to setOf(601, 696))
-private val HG_PLACES: Map<Int, String> by lazy { placesById(hgHeaderPlaces, mapPlacesHeartGold) }
-private val PT_PLACES: Map<Int, String> by lazy { placesById(mapPlaceIdsPlatinum, mapPlacesPlatinum) }
+internal val ASKED_ABOUT = mapOf(GuideId.EMERALD to setOf(501, 596), GuideId.RUBY to setOf(601, 696))
+internal val HG_PLACES: Map<Int, String> by lazy { placesById(hgHeaderPlaces, mapPlacesHeartGold) }
+internal val PT_PLACES: Map<Int, String> by lazy { placesById(mapPlaceIdsPlatinum, mapPlacesPlatinum) }
 private fun placesById(ids: Map<Int, Int>, names: Map<Int, String>) =
     ids.entries.mapNotNull { (header, place) -> names[header]?.let { place to it } }.toMap()
-private const val EMERALD = "emerald"
-private const val FRLG = "frlg"
-private const val JOHTO = "johto"
+internal const val EMERALD = "emerald"
+internal const val FRLG = "frlg"
+internal const val JOHTO = "johto"
 
 private fun u8(b: ByteArray, o: Int): Int = b[o].toInt() and 0xFF
 

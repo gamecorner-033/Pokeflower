@@ -12551,13 +12551,16 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
       "state": "no"
@@ -12565,24 +12568,30 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "windows": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
       "state": "no"
@@ -12590,13 +12599,16 @@
     },
     "mac": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
       "state": "no"
@@ -12604,29 +12616,36 @@
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     }
    }

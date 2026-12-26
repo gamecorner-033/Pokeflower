@@ -223,6 +223,12 @@ const char* pd_ds_transfer_blocker(const struct pd_ds_mon* m, bool johto);
 // The Gen 4 record's fields as the tools show them.
 void pd_ds_read_record(const uint8_t raw[136], bool party, const uint8_t* partyBytes, struct pd_ds_mon* out);
 bool pd_ds_shiny(const struct pd_ds_mon* m);
+// For JOURNEY (pd_journey.c), which reads places of its own: a box record of either generation, a name of up to [chars]
+// characters as UTF-8, the save blocks' CRC, and whether [magic] is a Gen 4 footer's.
+void pd_ds_record(const uint8_t raw[136], bool gen5, struct pd_ds_mon* out);
+void pd_ds_text(const uint8_t* b, int chars, bool gen5, char* out, size_t len);
+uint16_t pd_ds_crc(const uint8_t* b, int len);
+bool pd_ds_magic(uint32_t magic);
 
 // Puts a held item back into a Gen 4 save's bag (POKé TRANSFER). False when no pocket has room.
 bool pd_ds_return_item(struct pd_ds_save* s, int item);

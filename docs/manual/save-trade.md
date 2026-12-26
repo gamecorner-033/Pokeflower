@@ -14,7 +14,7 @@ Everything the editor offers is something the game itself could have: a nature, 
 
 On iPhone and iPad, `SAVE EDITOR` works with supported GBA saves (FireRed, LeafGreen, Emerald, Ruby and Sapphire), Gen 4 DS saves (Diamond, Pearl, Platinum, HeartGold and SoulSilver) Gen 5 DS saves (Black, White, Black 2 and White 2) and Game Boy saves (see [On the Game Boy](#on-the-game-boy)), including the DS and Game Boy carts' icons. Open it from `TOOLS` or the game's menu. Saving keeps a copy of the previous battery save under `PokeDaisy/saves/pokedaisy-backups` and makes the game start from the edited save on its next launch.
 
-Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game's menu in the library (long-press it) and pick `SAVE EDITOR` there. The editor has three pages: `POKéMON`, `BAG` and `TRAINER`, and on Android, iPhone and iPad a fourth, [`JOURNEY`](#journey). Nothing is written until you tap `SAVE`, and `UNDO ALL` drops every change.
+Tap `TOOLS` in the library, then `SAVE EDITOR`, and pick a game. Or open a game's menu in the library (long-press it) and pick `SAVE EDITOR` there. The editor has four pages: `POKéMON`, `BAG`, `TRAINER` and [`JOURNEY`](#journey). Nothing is written until you tap `SAVE`, and `UNDO ALL` drops every change.
 
 With a controller or a keyboard, the D-pad moves an orange cursor (the first press puts it on the Pokémon you picked, or on the open page's button), A presses what it's on and B goes back.
 
@@ -93,7 +93,7 @@ The game's own rules hold. A card made for another game isn't taken, nor one thi
 
 ### Journey
 
-*Android, iPhone and iPad.* `JOURNEY` shows what the save remembers of your way so far. What's on it depends on the game, and it only shows what that game's save keeps.
+`JOURNEY` shows what the save remembers of your way so far. What's on it depends on the game, and it only shows what that game's save keeps.
 
 - `BOSSES`: the Gym Leaders, the League and the other big battles, and which ones you've beaten. Not in Diamond, Pearl and the 3DS games.
 - `MET ONCE`: the Pokémon you can only meet once, in Emerald, FireRed, LeafGreen, HeartGold and SoulSilver. `CAUGHT` is one you caught. `MET` is one you fought where the game doesn't note how it ended.
@@ -101,6 +101,8 @@ The game's own rules hold. A card made for another game isn't taken, nor one thi
 - `DAY CARE`: the Pokémon you left there, the level each had when you left it and the level it would have now. In the Game Boy, GBA and Gen 4 games it also says when an egg is waiting.
 - `ROAMING`: the ones moving around the region now, with their level and the HP they have left. Not in Red, Blue, Yellow, Diamond, Pearl, Black, White, their sequels and the 3DS games.
 - `HALL OF FAME`: the teams you won the League with, the newest first. The DS and 3DS games keep the date too. Tap a Pokémon to see its name.
+
+On Linux, Windows, Mac, Switch, 3DS and PS Vita it's one list. The row you're on is shown in full beside it (on the 3DS, on the top screen): a win shows its team, and a boss or an item its place.
 
 You can change two things here, and as always nothing is written until you tap `SAVE`.
 

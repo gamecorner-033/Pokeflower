@@ -185,6 +185,11 @@ player picks goes into the save as the game would have received it. **No card is
 - Places found on real saves here, not in any source: Gen 5's Day Care and Hall of Fame, Gen 6's. **Gen 2's come from the carts' code only**
   (no save here has any of them filled). Not read: Gen 5's and 6's eggs waiting and roaming, Diamond / Pearl's bosses and roaming, all of Gen 7.
 - Only retail layouts in Gen 3 (`format.retail`); a cart with other rules keeps the Day Care and Hall of Fame but no bosses or MET ONCE.
+- **The computers and consoles have a C copy**, `3ds/core/pd_journey.c` (its glue `pd_library_saves_journey.c`, its tab in `pd_library_saves.c` and the
+  Vita's copy). Its lists, `pd_journey_gen.c`, are written from `SaveJourney`'s by shared's `JourneyTablesTest` (`UPDATE_JOURNEY=1`), which fails when
+  they're stale: change a list in Kotlin only. A change to how something is read goes in both, then compare them: `SaveJourneyRealTest` with
+  `JOURNEY_DUMP=<folder>` writes what the app reads in the saves here and in copies with everything planted, `make -C 3ds test-journey JOURNEYS=<folder>`
+  reads the same files. The folder holds saves: never in the repo. Place names stay English there, as in the C GUIDE. `test-journey-page` drives the tab.
 
 ## Memory Link in the save editor
 

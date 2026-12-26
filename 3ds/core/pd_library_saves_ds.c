@@ -8,6 +8,7 @@
 
 #include "pd_ds_cart.h"
 #include "pd_ds_save.h"
+#include "pd_journey.h"
 #include "pd_icon.h"
 #include "pd_library_internal.h"
 #include "pd_library_saves_gb.h"
@@ -214,6 +215,16 @@ void lib_dsed_draw_mon(struct pd_canvas* c, int at, int x, int y, bool faded) {
     GB_DO(draw_mon(c, at, x, y, faded));
     struct pd_ds_mon m;
     if (mon_at(at, &m)) draw_icon(c, &m, x, y, 1, faded);
+}
+
+void lib_dsed_draw_species(struct pd_canvas* c, int species, bool egg, int x, int y, int scale) {
+    if (lib_gbed_open()) {
+        lib_gbed_draw_icon(c, lib_gbed_icon(species, egg), x, y, scale, false);
+        return;
+    }
+    const uint32_t* px = icon_of(species, egg);
+    if (px) blit(c, px, x, y, scale, false);
+    else pd_draw_party_ball(c, x + (32 * scale - 20) / 2, y + (32 * scale - 20) / 2);
 }
 
 // --- edits ---
@@ -1152,4 +1163,17 @@ bool lib_dsed_missing_add(struct pd_library* l, int game, struct pd_missing* lis
     lib_dsed_close();
     lib_dsed_use(was);
     return true;
+}
+
+// --- JOURNEY (pd_library_saves_journey.c) ---
+
+bool lib_dsed_journey(struct pd_journey* out) {
+    GB(journey(out));
+    if (!ed.open || !ed.cart) return false;
+    pd_journey_ds(out, &ed.save, ed.cart);
+    return true;
+}
+
+void lib_dsed_touched(void) {
+    if (!lib_gbed_open()) ed.save.dirty = true; // a Game Boy save is compared with the one read
 }

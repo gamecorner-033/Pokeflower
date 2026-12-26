@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "pd_game.h"
 #include "pd_tr.h"
@@ -26,6 +27,7 @@
 #include "pd_one_screen.h" // the Vita's changes (this is its copy of 3ds/core's)
 #include "pd_library_saves_ds.h"
 #include "pd_library_saves_gb.h"
+#include "pd_library_saves_journey.h"
 #include "pd_library_saves_text.h"
 #include "pd_save.h"
 #include "pd_stats.h"
@@ -33,9 +35,9 @@
 #include "pd_ui.h"
 
 enum stage { PICK_A, PICK_B, LOADING, OPEN, COLLECTION };
-enum tab { TAB_MONS, TAB_BAG, TAB_TRAINER, TABS };
+enum tab { TAB_MONS, TAB_BAG, TAB_TRAINER, TAB_JOURNEY, TABS };
 enum dialog { NONE, CONFIRM, MESSAGE, NUMBER, PICK };
-enum confirm_of { C_WRITE, C_EVOLVE, C_LEAVE, C_RELEASE, C_REGISTER, C_SEEN, C_CAUGHT, C_EVENT, C_QUIT, C_TRADE_BACK };
+enum confirm_of { C_WRITE, C_EVOLVE, C_LEAVE, C_RELEASE, C_REGISTER, C_SEEN, C_CAUGHT, C_EVENT, C_QUIT, C_TRADE_BACK, C_BRING_BACK, C_PUT_BACK };
 enum number_of { N_MONEY, N_COINS, N_LEVEL, N_FRIENDSHIP, N_IV, N_EV, N_QUANTITY, N_ADD };
 enum pick_of { P_NATURE, P_ITEM, P_MOVE, P_ADD_ITEM, P_BOX_MENU };
 #define BOX_SLOTS PD_SAVE_BOX_SLOTS
@@ -56,6 +58,10 @@ enum row {
 // TRAINER's rows.
 enum trainer_row { T_MONEY, T_COINS, TG_DEX, T_REGISTER, T_SEEN, T_CAUGHT, T_MISSING, TG_EVENTS, T_EVENT };
 #define MISSING_MAX 650 // a Gen 5 National Pokédex: 649
+// JOURNEY's rows: the Pokémon met once, three a Day Care (the last its egg), the ones roaming, the wins, the bosses, a window's
+// note where it has none, the titles.
+enum journey_row { J_ITEMS, J_ONCE, J_CARE = J_ONCE + PD_JOURNEY_ONCE, J_ROAM = J_CARE + 6, J_FAME = J_ROAM + 6, J_BOSS = J_FAME + PD_JOURNEY_TEAMS,
+                   JN_CARE = J_BOSS + PD_JOURNEY_BOSSES, JN_ROAM, JN_FAME, JG_ITEMS, JG_ONCE, JG_CARE, JG_ROAM, JG_FAME, JG_BOSSES, J_ROWS };
 
 struct side {
     int game;
@@ -67,6 +73,9 @@ struct side {
 };
 
 static void step_box(struct pd_library_saves* s, int step);
+static void leave(struct pd_library* l);
+static void ask_write(struct pd_library_saves* s);
+static int dy_of(unsigned down);
 // COLLECTION (below).
 static void col_open(struct pd_library* l);
 static void col_back(struct pd_library* l);
@@ -95,6 +104,9 @@ struct pd_library_saves {
     bool missingOpen;
     int missingCount, missingRow, missingScroll, missingSources;
     int missingGames[PD_LIBRARY_MAX];
+    // JOURNEY (read into [journey] as the tab opens): the row, the scroll. Its ITEMS: open, those picked up or those still there.
+    int journeyRow, journeyScroll, itemRow, itemScroll;
+    bool itemsOpen, itemsLeft;
     // COLLECTION: read yet, how many in all and shown, the row, its scroll, the order, SHINY ONLY, a row the list must show,
     // and whether the editor open now was opened from it (BACK goes back there).
     bool colLoaded, colShiny, colFollow, fromCollection;
@@ -123,13 +135,13 @@ static struct pd_save missingSave; // each other save in turn, read for MISSING
 static struct pd_set_lines setLines;
 static char pasteText[PD_SET_MAX_TEXT];
 
-// Which of the save tools' screens shows (a host animating between them): its stage, tab, side, a Pokémon's page, MISSING,
+// Which of the save tools' screens shows (a host animating between them): its stage, tab, side, a Pokémon's page, MISSING, JOURNEY's ITEMS,
 // a dialog, a pick-list or a number.
 uint32_t lib_saves_screen(const struct pd_library* l) {
     const struct pd_library_saves* t = l->saves;
     if (!t) return 0;
     return (uint32_t) t->stage | (uint32_t) (t->tab & 15) << 4 | (uint32_t) (t->active & 1) << 8 | (uint32_t) t->monPage << 9 |
-           (uint32_t) t->missingOpen << 10 | (uint32_t) (t->monPage && t->textPage) << 27 | (uint32_t) (t->dialog & 15) << 11 | (uint32_t) (t->pickOf & 63) << 15 |
+           (uint32_t) t->missingOpen << 10 | (uint32_t) (t->monPage && t->textPage) << 27 | (uint32_t) t->itemsOpen << 28 | (uint32_t) (t->dialog & 15) << 11 | (uint32_t) (t->pickOf & 63) << 15 |
            (uint32_t) (t->numberOf & 63) << 21;
 }
 
@@ -224,6 +236,7 @@ int* lib_saves_scroll(struct pd_library* l) {
     if (s->monPage) return s->textPage ? &s->textScroll : &s->rowScroll;
     if (s->tab == TAB_BAG) return &s->bagScroll;
     if (s->tab == TAB_TRAINER) return &s->trainerScroll;
+    if (s->tab == TAB_JOURNEY) return s->itemsOpen ? &s->itemScroll : &s->journeyScroll;
     return NULL;
 }
 
@@ -377,6 +390,7 @@ static void picked(struct pd_library* l, int game) {
     s->held = PD_AT_NONE;
     s->monPage = false;
     s->missingOpen = false;
+    s->itemsOpen = false;
     s->pocket = PD_BAG_ITEMS;
     s->bagRow = s->bagScroll = s->trainerScroll = 0;
     s->trainerRow = T_MONEY;
@@ -1445,6 +1459,173 @@ static void trainer_move(struct pd_library_saves* s, int dy) {
     s->trainerRow = ids[at];
 }
 
+// --- JOURNEY (the app's page of it: pd_journey.h) ---
+
+static struct pd_journey journey;
+static struct pd_save* journey_gba(struct pd_library_saves* s) { return s->sides[0].ds ? NULL : &s->sides[0].save; }
+
+static int journey_rows(int* ids) {
+    int n = 0;
+    if (journey.items) ids[n++] = JG_ITEMS, ids[n++] = J_ITEMS;
+    if (journey.t && journey.t->onceCount) {
+        ids[n++] = JG_ONCE;
+        for (int i = 0; i < journey.t->onceCount; i++) ids[n++] = J_ONCE + i;
+    }
+    if (journey.dayCares) {
+        ids[n++] = JG_CARE;
+        const int first = n;
+        for (int d = 0; d < journey.dayCares; d++) {
+            for (int i = 0; i < journey.dayCare[d].count; i++) ids[n++] = J_CARE + d * 3 + i;
+            if (journey.dayCare[d].egg) ids[n++] = J_CARE + d * 3 + 2;
+        }
+        if (n == first) ids[n++] = JN_CARE;
+    }
+    if (journey.roamers >= 0) {
+        ids[n++] = JG_ROAM;
+        for (int i = 0; i < journey.roamers; i++) ids[n++] = J_ROAM + i;
+        if (!journey.roamers) ids[n++] = JN_ROAM;
+    }
+    if (journey.t && journey.t->bossCount) {
+        ids[n++] = JG_BOSSES;
+        for (int i = 0; i < journey.t->bossCount; i++) ids[n++] = J_BOSS + i;
+    }
+    // Last: up to fifty of them.
+    ids[n++] = JG_FAME;
+    for (int i = 0; i < journey.teams; i++) ids[n++] = J_FAME + i;
+    if (!journey.teams) ids[n++] = JN_FAME;
+    return n;
+}
+
+// ITEMS' rows: indexes into journey.item.
+static int item_rows(const struct pd_library_saves* s, int* ids) {
+    int n = 0;
+    for (int i = 0; i < journey.items; i++)
+        if (journey.taken[i] != s->itemsLeft) ids[n++] = i;
+    return n;
+}
+
+// The row [by] on from [row] ([wrap]: over the ends), or the first where that one's gone.
+static int item_step(const int* ids, int n, int row, int by, bool wrap) {
+    int at = -1;
+    for (int i = 0; i < n; i++)
+        if (ids[i] == row) at = i;
+    if (!n) return row;
+    if (at < 0) at = 0;
+    else if (wrap) at = (at + by + n) % n;
+    else at = at + by < 0 ? 0 : at + by >= n ? n - 1 : at + by;
+    return ids[at];
+}
+// The same past the titles.
+static int journey_step(const int* ids, int n, int row, int by, bool wrap) {
+    row = item_step(ids, n, row, by, wrap);
+    for (int k = 0; k < n && row >= JG_ITEMS; k++) row = item_step(ids, n, row, by < 0 && row != ids[0] ? -1 : 1, true);
+    return row;
+}
+
+static void journey_read(struct pd_library_saves* s) {
+    ds_use(&s->sides[0]);
+    if (!lib_journey_read(journey_gba(s), &journey)) memset(&journey, 0, sizeof journey), journey.roamers = -1;
+}
+
+static void open_tab(struct pd_library_saves* s, int tab) {
+    s->tab = tab;
+    s->monPage = s->missingOpen = s->itemsOpen = false;
+    s->held = PD_AT_NONE;
+    if (tab != TAB_JOURNEY) return;
+    journey_read(s);
+    int ids[J_ROWS];
+    s->journeyRow = journey_step(ids, journey_rows(ids), -1, 0, false);
+    s->journeyScroll = 0;
+}
+
+static const char* once_text(struct pd_library_saves* s, int i, char* buf, size_t len) {
+    ds_use(&s->sides[0]);
+    return lib_journey_once(journey_gba(s), &s->names, &journey, i, buf, len);
+}
+static const char* journey_item_text(struct pd_library_saves* s, int i, char* buf, size_t len) {
+    ds_use(&s->sides[0]);
+    return lib_journey_item(journey_gba(s), &s->names, journey.t->items[journey.item[i]].item, buf, len);
+}
+
+static void journey_act(struct pd_library_saves* s) {
+    char line[120], name[64];
+    if (s->itemsOpen) {
+        const int i = s->itemRow;
+        if (i < 0 || i >= journey.items || !journey.taken[i] || s->itemsLeft) return;
+        snprintf(line, sizeof line, "%s · %s", journey_item_text(s, i, name, sizeof name), journey.t->items[journey.item[i]].place);
+        confirm(s, C_PUT_BACK, i, "PUT BACK?", line, "The one you have stays in your bag.");
+        return;
+    }
+    const int r = s->journeyRow;
+    if (r == J_ITEMS) {
+        int ids[PD_JOURNEY_ITEMS];
+        s->itemsOpen = true;
+        s->itemsLeft = false;
+        s->itemScroll = 0;
+        s->itemRow = item_rows(s, ids) ? ids[0] : -1;
+    } else if (r >= J_ONCE && r < J_CARE && journey.canReturn[r - J_ONCE]) {
+        PD_TRF1(line, "{0} will be where you first met it.", once_text(s, r - J_ONCE, name, sizeof name));
+        confirm(s, C_BRING_BACK, r - J_ONCE, "BRING BACK?", line,
+                journey.met[r - J_ONCE] == PD_MET_FOUGHT ? "The game itself never does this." : "The game does so after a League win.");
+    }
+}
+
+// PUT BACK / BRING BACK said yes to.
+static void journey_answer(struct pd_library_saves* s, int of, int i) {
+    char name[64], line[120];
+    ds_use(&s->sides[0]);
+    if (of == C_PUT_BACK) {
+        int ids[PD_JOURNEY_ITEMS], n = item_rows(s, ids), at = 0;
+        while (at < n && ids[at] != i) at++;
+        journey_item_text(s, i, name, sizeof name);
+        if (!done_or_why(s, lib_journey_put_back(journey_gba(s), &journey, i))) return;
+        n = item_rows(s, ids); // it left the list: the next one has its place
+        s->itemRow = n ? ids[at < n ? at : n - 1] : -1;
+    } else {
+        once_text(s, i, name, sizeof name);
+        if (!done_or_why(s, lib_journey_bring_back(journey_gba(s), &journey, i))) return;
+    }
+    PD_TRF1(line, "{0} is back", name);
+    message(s, "JOURNEY", line, "SAVE writes it into the save.");
+}
+
+static void items_show(struct pd_library_saves* s, bool left) {
+    int ids[PD_JOURNEY_ITEMS];
+    if (s->itemsLeft == left) return;
+    s->itemsLeft = left;
+    s->itemScroll = 0;
+    s->itemRow = item_rows(s, ids) ? ids[0] : -1;
+}
+
+static void journey_keys(struct pd_library* l, unsigned down) {
+    struct pd_library_saves* s = S(l);
+    static int ids[PD_JOURNEY_ITEMS];
+    const int dy = dy_of(down), n = s->itemsOpen ? item_rows(s, ids) : journey_rows(ids);
+    int* row = s->itemsOpen ? &s->itemRow : &s->journeyRow;
+    if (dy) *row = s->itemsOpen ? item_step(ids, n, *row, dy, true) : journey_step(ids, n, *row, dy, true);
+    if (down & (PD_LIB_L | PD_LIB_R)) {
+        const int by = down & PD_LIB_L ? -8 : 8;
+        *row = s->itemsOpen ? item_step(ids, n, *row, by, false) : journey_step(ids, n, *row, by, false);
+    }
+    if (down & PD_LIB_A) journey_act(s);
+    if (s->itemsOpen && down & PD_LIB_Y) items_show(s, !s->itemsLeft);
+    if (down & PD_LIB_B) {
+        if (s->itemsOpen) s->itemsOpen = false;
+        else leave(l);
+    }
+}
+
+static void journey_tap(struct pd_library_saves* s, int hit) {
+    if (hit >= HIT_EDIT_ROW && hit < HIT_EDIT_ROW + PD_JOURNEY_ITEMS) {
+        int* row = s->itemsOpen ? &s->itemRow : &s->journeyRow;
+        const int r = hit - HIT_EDIT_ROW, was = *row;
+        *row = r;
+        if (r == was) journey_act(s);
+    } else if (hit == HIT_WRITE) ask_write(s);
+    else if (hit == HIT_DONE) s->itemsOpen = false;
+    else if (hit == HIT_BUTTON || hit == HIT_BUTTON + 1) items_show(s, hit != HIT_BUTTON);
+}
+
 // --- the trade ---
 
 // The app's TRADE: each trade is made in both saves' working copies at once (a trade evolution asks first, like the game's
@@ -1837,6 +2018,8 @@ static void answer(struct pd_library* l, bool yes) {
     } else if (d == C_EVENT) {
         if (done_or_why(s, pd_save_give_event(sv, (enum pd_save_event) s->confirmArg)))
             message(s, "GIVEN", "It's in the key items pocket.", pd_save_event_note(sv));
+    } else if (d == C_BRING_BACK || d == C_PUT_BACK) {
+        journey_answer(s, d, s->confirmArg);
     }
 }
 
@@ -1935,9 +2118,11 @@ void lib_saves_keys(struct pd_library* l, unsigned down) {
             return;
         }
         if (down & PD_LIB_SELECT) {
-            s->tab = (s->tab + 1) % TABS;
-            s->held = PD_AT_NONE;
-            s->missingOpen = false;
+            open_tab(s, (s->tab + 1) % TABS);
+            return;
+        }
+        if (s->tab == TAB_JOURNEY) {
+            journey_keys(l, down);
             return;
         }
         if (s->tab == TAB_BAG) {
@@ -2029,10 +2214,7 @@ void lib_saves_tap(struct pd_library* l, int hit) {
     if (s->stage != OPEN) return;
     if (s->page == PD_PAGE_EDITOR) {
         if (hit >= HIT_TAB && hit < HIT_TAB + TABS) {
-            s->tab = hit - HIT_TAB;
-            s->monPage = false;
-            s->held = PD_AT_NONE;
-            s->missingOpen = false;
+            open_tab(s, hit - HIT_TAB);
             return;
         }
         if (s->monPage && s->textPage) {
@@ -2055,6 +2237,10 @@ void lib_saves_tap(struct pd_library* l, int hit) {
             else if (hit == HIT_BOX_NEXT) step_mon(s, 1);
             else if (hit == HIT_DONE) s->monPage = false;
             else if (hit == HIT_WRITE) ask_write(s);
+            return;
+        }
+        if (s->tab == TAB_JOURNEY) {
+            journey_tap(s, hit);
             return;
         }
         if (s->tab == TAB_BAG) {
@@ -2271,17 +2457,30 @@ static const char* tool_title(const struct pd_library_saves* s) {
 // SAVE EDITOR's tabs along the title row, the battery in a window of its own at its right.
 static void editor_tabs(struct pd_library* l, struct pd_canvas* c) {
     struct pd_library_saves* s = S(l);
-    static const char* const NAMES[TABS] = { "POKéMON", "BAG", "TRAINER" };
-    static const int tabs[TABS] = { TAB_MONS, TAB_BAG, TAB_TRAINER };
+    static const char* const NAMES[TABS] = { "POKéMON", "BAG", "TRAINER", "JOURNEY" };
+    static const int tabs[TABS] = { TAB_MONS, TAB_BAG, TAB_TRAINER, TAB_JOURNEY };
     int n = TABS;
     int y = TITLE_Y, gap = 4, bw = lib_battery_width() ? lib_battery_width() + 14 : 0;
     int w = (PAGE_W - gap * (n - 1) - (bw ? bw + gap : 0)) / n;
     if (bw) lib_battery_box(c, PAGE_X + PAGE_W - bw, y, bw, TITLE_H);
+    // As wide as each other, or where a language's word doesn't fit that, as wide as their words.
+    int words = 0, longest = 0;
     for (int k = 0; k < n; k++) {
-        int i = tabs[k], x = PAGE_X + k * (w + gap), tw = pd_text_width(pd_tr(NAMES[i]));
+        const int tw = pd_text_width(pd_tr(NAMES[k]));
+        words += tw;
+        if (tw > longest) longest = tw;
+    }
+    const int spare = n * w - words;
+    const bool byWord = longest > w - 8 && spare >= n * 4;
+    int x = PAGE_X - gap;
+    for (int k = 0, before = 0; k < n; k++) {
+        int i = tabs[k], tw = pd_text_width(pd_tr(NAMES[i]));
+        x += before + gap;
+        if (byWord) w = tw + spare / n;
+        before = w;
         bool on = s->tab == i;
         pd_chip_face(c, x, y, w, TITLE_H, on);
-        pd_text_fit(c, x + (w - tw > 8 ? (w - tw) / 2 : 4), pd_text_y(y, TITLE_H), w - 8, pd_tr(NAMES[i]), pd_chip_text(on),
+        pd_text_fit(c, x + (byWord || w - tw > 8 ? (w - tw) / 2 : 4), pd_text_y(y, TITLE_H), byWord ? tw : w - 8, pd_tr(NAMES[i]), pd_chip_text(on),
                     pd_chip_shadow(on));
         if (on && !pd_style) pd_fill(c, x + 6, y + TITLE_H - 5, w - 12, 2, PD_VALUE);
         lib_hit(x, y, w, TITLE_H, HIT_TAB + i);
@@ -2696,20 +2895,24 @@ static const char* missing_game(struct pd_library* l, const struct pd_missing* e
     return !strncmp(t, "Pokémon ", strlen("Pokémon ")) ? t + strlen("Pokémon ") : t;
 }
 
+// The long lists' rows (MISSING, JOURNEY: one at a time).
+static struct row_draw longRows[MISSING_MAX];
+static int longIds[MISSING_MAX];
+static char longLabels[MISSING_MAX][40];
+
 static void missing_tab(struct pd_library* l, struct pd_canvas* c) {
     struct pd_library_saves* s = S(l);
     int y = TITLE_Y + TITLE_H + LIB_M;
-    static struct row_draw rows[MISSING_MAX];
-    static int ids[MISSING_MAX];
+    struct row_draw* rows = longRows;
+    int* ids = longIds;
     char name[24];
     for (int i = 0; i < s->missingCount; i++) {
         const struct pd_missing* e = &missing[i];
         struct row_draw* r = &rows[i];
         memset(r, 0, sizeof *r);
         ids[i] = i;
-        static char labels[MISSING_MAX][32];
-        snprintf(labels[i], sizeof labels[i], "No.%03d %s", e->number, missing_species(s, e->species, name, sizeof name));
-        r->label = labels[i];
+        snprintf(longLabels[i], sizeof longLabels[i], "No.%03d %s", e->number, missing_species(s, e->species, name, sizeof name));
+        r->label = longLabels[i];
         const char* game = missing_game(l, e);
         if (!game) snprintf(r->value, sizeof r->value, "NONE");
         else snprintf(r->value, sizeof r->value, "%s", game);
@@ -2796,6 +2999,125 @@ static void trainer_tab(struct pd_library* l, struct pd_canvas* c) {
     static int lastRow = -1;
     row_list(l, c, y, LIB_H - y - BUTTON_H - 2 * LIB_M, rows, ids, n, s->trainerRow, &s->trainerScroll, 104, lastRow != s->trainerRow);
     lastRow = s->trainerRow;
+    static const char* const LABELS[1] = { "SAVE" };
+    static const int HITS[1] = { HIT_WRITE };
+    bottom_buttons(l, c, 1, LABELS, HITS);
+}
+
+static const char* once_state(int i) {
+    const int met = journey.met[i];
+    return journey.canReturn[i] ? "BRING BACK" : met == PD_MET_CAUGHT ? "CAUGHT" : met == PD_MET_FOUGHT ? "MET" : met == PD_MET_GONE ? "GOT AWAY" : "-";
+}
+
+static const char* journey_species(struct pd_library_saves* s, int species, char* buf, size_t len) {
+    ds_use(&s->sides[0]);
+    return lib_journey_species(journey_gba(s), &s->names, species, buf, len);
+}
+
+static const char* win_text(const struct pd_journey_team* t, char* buf, size_t len) {
+    char number[12];
+    snprintf(number, sizeof number, "%d", t->number);
+    if (t->number) pd_trf(buf, len, "WIN {0}", number, NULL, NULL, NULL);
+    else snprintf(buf, len, "%s", pd_tr("WIN"));
+    return buf;
+}
+
+static void journey_items_tab(struct pd_library* l, struct pd_canvas* c) {
+    struct pd_library_saves* s = S(l);
+    const int y = TITLE_Y + TITLE_H + LIB_M, n = item_rows(s, longIds);
+    char name[40];
+    for (int i = 0; i < n; i++) {
+        const struct pd_journey_item* t = &journey.t->items[journey.item[longIds[i]]];
+        struct row_draw* r = &longRows[i];
+        memset(r, 0, sizeof *r);
+        journey_item_text(s, longIds[i], name, sizeof name);
+        if (t->quantity > 1) snprintf(longLabels[i], sizeof longLabels[i], "%.30s x%d", name, t->quantity);
+        else snprintf(longLabels[i], sizeof longLabels[i], "%s", name);
+        r->label = longLabels[i];
+        snprintf(r->value, sizeof r->value, "%s", t->place);
+        r->muted = true;
+    }
+    static int lastRow = -1;
+    const int h = LIB_H - y - BUTTON_H - 2 * LIB_M;
+    if (n) row_list(l, c, y, h, longRows, longIds, n, s->itemRow, &s->itemScroll, 136, lastRow != s->itemRow);
+    else {
+        const int f = pd_list_box(c, PAGE_X, y, PAGE_W, 60);
+        pd_text_wrap(c, PAGE_X + f + 8, y + f + 8, PAGE_W - 2 * f - 16, 16, 2, pd_tr(s->itemsLeft ? "You've picked up every item." : "Nothing picked up yet."), PD_LABEL,
+                     PD_LABEL_SHADOW);
+    }
+    lastRow = s->itemRow;
+    static const char* const LABELS[3] = { "TAKEN", "STILL THERE", "BACK" };
+    static const int HITS[3] = { HIT_BUTTON, HIT_BUTTON + 1, HIT_DONE };
+    const int by = LIB_H - LIB_M - BUTTON_H, gap = 4, w = (PAGE_W - 2 * gap) / 3;
+    for (int i = 0; i < 3; i++)
+        lib_button(c, PAGE_X + i * (w + gap), by, w, BUTTON_H, LABELS[i], l->pressedHit == HITS[i] || i == (s->itemsLeft ? 1 : 0), HITS[i]);
+}
+
+static void journey_tab(struct pd_library* l, struct pd_canvas* c) {
+    struct pd_library_saves* s = S(l);
+    if (s->itemsOpen) {
+        journey_items_tab(l, c);
+        return;
+    }
+    const int y = TITLE_Y + TITLE_H + LIB_M, n = journey_rows(longIds);
+    char name[64];
+    for (int i = 0; i < n; i++) {
+        const int id = longIds[i];
+        struct row_draw* r = &longRows[i];
+        memset(r, 0, sizeof *r);
+        r->label = longLabels[i];
+        longLabels[i][0] = 0;
+        if (id >= JG_ITEMS) {
+            static const char* const TITLES[] = { "ITEMS", "MET ONCE", "DAY CARE", "ROAMING", "HALL OF FAME", "BOSSES" };
+            r->label = TITLES[id - JG_ITEMS];
+            r->group = true;
+            if (id == JG_BOSSES) snprintf(r->value, sizeof r->value, "%d/%d", journey.bossesDone, journey.t->bossCount);
+        } else if (id >= JN_CARE) {
+            r->label = id == JN_CARE ? "No Pokémon there." : id == JN_ROAM ? "No Pokémon is roaming now." : "No wins at the League in this save.";
+            r->wide = true;
+        } else if (id >= J_BOSS) {
+            r->label = journey.t->bosses[id - J_BOSS].title;
+            snprintf(r->value, sizeof r->value, "%s", journey.bossDone[id - J_BOSS] ? "BEATEN" : "-");
+            r->muted = !journey.bossDone[id - J_BOSS];
+        } else if (id >= J_FAME) {
+            const struct pd_journey_team* t = &journey.team[id - J_FAME];
+            win_text(t, longLabels[i], sizeof longLabels[i]);
+            if (t->year) snprintf(r->value, sizeof r->value, "%d-%02d-%02d", t->year, t->month, t->day);
+            else // no date in this game: who won it
+                for (int m = 0; m < t->count; m++) {
+                    const struct pd_journey_fame_mon* f = &t->mons[m];
+                    const size_t len = strlen(r->value);
+                    if (len + 26 > sizeof r->value) break; // a whole name or none
+                    snprintf(r->value + len, sizeof r->value - len, "%s%s", len ? ", " : "", f->egg ? pd_tr("EGG") : f->name[0] ? f->name : journey_species(s, f->species, name, sizeof name));
+                }
+        } else if (id >= J_ROAM) {
+            const struct pd_journey_roaming* m = &journey.roaming[id - J_ROAM];
+            snprintf(longLabels[i], sizeof longLabels[i], "%s", journey_species(s, m->species, name, sizeof name));
+            if (m->maxHp) snprintf(r->value, sizeof r->value, "Lv%d · %d/%d", m->level, m->hp, m->maxHp);
+            else snprintf(r->value, sizeof r->value, "Lv%d", m->level);
+        } else if (id >= J_CARE) {
+            const struct pd_journey_day_care* d = &journey.dayCare[(id - J_CARE) / 3];
+            if ((id - J_CARE) % 3 == 2) {
+                r->label = "An egg is waiting";
+                r->wide = true;
+                continue;
+            }
+            const struct pd_journey_left* m = &d->mons[(id - J_CARE) % 3];
+            snprintf(longLabels[i], sizeof longLabels[i], "%s", m->name[0] ? m->name : journey_species(s, m->species, name, sizeof name));
+            if (m->levelNow > m->level) snprintf(r->value, sizeof r->value, "Lv%d > Lv%d", m->level, m->levelNow);
+            else snprintf(r->value, sizeof r->value, "Lv%d", m->level);
+        } else if (id >= J_ONCE) {
+            snprintf(longLabels[i], sizeof longLabels[i], "%s", once_text(s, id - J_ONCE, name, sizeof name));
+            snprintf(r->value, sizeof r->value, "%s", once_state(id - J_ONCE));
+            r->muted = !journey.canReturn[id - J_ONCE];
+        } else {
+            r->label = "PICKED UP ON THE WAY";
+            snprintf(r->value, sizeof r->value, "%d/%d", journey.itemsTaken, journey.items);
+        }
+    }
+    static int lastRow = -1;
+    row_list(l, c, y, LIB_H - y - BUTTON_H - 2 * LIB_M, longRows, longIds, n, s->journeyRow, &s->journeyScroll, 160, lastRow != s->journeyRow);
+    lastRow = s->journeyRow;
     static const char* const LABELS[1] = { "SAVE" };
     static const int HITS[1] = { HIT_WRITE };
     bottom_buttons(l, c, 1, LABELS, HITS);
@@ -3125,6 +3447,7 @@ void lib_saves_draw(struct pd_library* l, struct pd_canvas* c) {
         if (s->monPage) mon_page(l, c);
         else if (s->tab == TAB_BAG) bag_tab(l, c);
         else if (s->tab == TAB_TRAINER) trainer_tab(l, c);
+        else if (s->tab == TAB_JOURNEY) journey_tab(l, c);
         else {
             int top = TITLE_Y + TITLE_H + LIB_M;
             box_view(l, c, &s->sides[0], top, LIB_H - top - BUTTON_H - 2 * LIB_M);
@@ -3421,6 +3744,129 @@ static int trade_arrows(struct pd_canvas* c) {
     return b.y + b.h + 6;
 }
 
+static void journey_icon(struct pd_library_saves* s, struct pd_canvas* c, int species, bool egg, bool shiny, int x, int y, int scale) {
+    if (s->sides[0].ds) {
+        ds_use(&s->sides[0]);
+        lib_dsed_draw_species(c, species, egg, x, y, scale);
+    } else if (!s->icons || !pd_draw_mon_icon_shiny(c, &s->names, egg ? PD_SPECIES_EGG : species, shiny, x, y, scale, false))
+        pd_draw_party_ball(c, x + (32 * scale - 20) / 2, y + (32 * scale - 20) / 2);
+}
+
+// JOURNEY's row in full: who with its icon, a win's six, a boss's or an item's place.
+static void journey_top(struct pd_library_saves* s, struct pd_canvas* c) {
+    const int x = TOP_M, w = TOP_W - 2 * TOP_M, h = TOP_BODY_END - TOP_M;
+    const int f = pd_title_box(c, x, TOP_M, w, h, PD_TITLE_FILL);
+    const int lx = x + f + 8, ty = TOP_M + f + 6, cw = w - 2 * f - 16;
+    char name[64], text[240], second[64];
+    if (s->itemsOpen) {
+        snprintf(text, sizeof text, "%s  %d/%d", pd_tr("ITEMS"), journey.itemsTaken, journey.items);
+        pd_text(c, lx, ty, text, PD_MUTED, PD_MUTED_SHADOW);
+        if (s->itemRow < 0 || s->itemRow >= journey.items) return;
+        const struct pd_journey_item* t = &journey.t->items[journey.item[s->itemRow]];
+        journey_item_text(s, s->itemRow, name, sizeof name);
+        if (t->quantity > 1) snprintf(text, sizeof text, "%s x%d", name, t->quantity);
+        else snprintf(text, sizeof text, "%s", name);
+        pd_text_fit(c, lx, ty + 24, cw, text, PD_VALUE, PD_VALUE_SHADOW);
+        snprintf(text, sizeof text, "%s%s%s", t->place, t->where[0] ? " · " : "", t->where);
+        pd_text_fit(c, lx, ty + 42, cw, text, PD_LABEL, PD_LABEL_SHADOW);
+        if (t->hidden) pd_text_fit(c, lx, ty + 60, cw, pd_tr("hidden item"), PD_LABEL, PD_LABEL_SHADOW);
+        if (!journey.taken[s->itemRow]) return;
+        pd_text_fit(c, lx, ty + 84, cw, pd_tr("PUT BACK"), PD_VALUE, PD_VALUE_SHADOW);
+        PD_TRF2(text, "{0} will be at {1} to pick up again. The one you have stays in your bag.", name, t->place);
+        pd_text_wrap(c, lx, ty + 102, cw, 16, 5, text, PD_MUTED, PD_MUTED_SHADOW);
+        return;
+    }
+    const int r = s->journeyRow;
+    const char* title = r >= JN_CARE ? NULL : r >= J_BOSS ? "BOSSES" : r >= J_FAME ? NULL : r >= J_ROAM ? "ROAMING" : r >= J_CARE ? "DAY CARE" : r >= J_ONCE ? "MET ONCE" : "ITEMS";
+    if (title) pd_text(c, lx, ty, pd_tr(title), PD_MUTED, PD_MUTED_SHADOW);
+    if (r >= JN_CARE) return;
+    if (r >= J_BOSS) {
+        const struct pd_journey_boss* b = &journey.t->bosses[r - J_BOSS];
+        pd_text_fit(c, lx, ty + 24, cw, b->title, PD_VALUE, PD_VALUE_SHADOW);
+        pd_text_fit(c, lx, ty + 42, cw, b->where, PD_LABEL, PD_LABEL_SHADOW);
+        if (journey.bossDone[r - J_BOSS]) pd_text_fit(c, lx, ty + 60, cw, pd_tr("BEATEN"), PD_LABEL, PD_LABEL_SHADOW);
+        return;
+    }
+    if (r >= J_FAME) {
+        const struct pd_journey_team* t = &journey.team[r - J_FAME];
+        pd_text(c, lx, ty, win_text(t, text, sizeof text), PD_VALUE, PD_VALUE_SHADOW);
+        if (t->year) {
+            snprintf(text, sizeof text, "%d-%02d-%02d", t->year, t->month, t->day);
+            pd_text_right(c, lx + cw, ty, text, PD_LABEL, PD_LABEL_SHADOW);
+        }
+        const int gap = 6, cellW = (cw - gap) / 2, room = (TOP_M + h - f - 4 - (ty + 20)) / 3, cellH = room > 44 ? 44 : room;
+        for (int i = 0; i < t->count; i++) {
+            const struct pd_journey_fame_mon* m = &t->mons[i];
+            const int cx = lx + (i % 2) * (cellW + gap), cy = ty + 20 + (i / 2) * cellH + (cellH - 36) / 2;
+            pd_round_rect(c, cx, cy, cellW, 36, 4, PD_LIST_FILL);
+            journey_icon(s, c, m->species, m->egg, m->shiny, cx + 2, cy + 2, 1);
+            const int tx = cx + 38, tw = cellW - 42;
+            pd_text_fit(c, tx, cy + 3, tw, m->egg ? pd_tr("EGG") : m->name[0] ? m->name : journey_species(s, m->species, name, sizeof name), PD_LABEL, PD_LABEL_SHADOW);
+            if (m->egg) continue;
+            snprintf(text, sizeof text, "Lv%d%s%s", m->level, m->shiny ? "  " : "", m->shiny ? pd_tr("SHINY") : "");
+            pd_text_fit(c, tx, cy + 18, tw, text, PD_VALUE, PD_VALUE_SHADOW);
+        }
+        return;
+    }
+    if (r == J_ITEMS) {
+        pd_text_fit(c, lx, ty + 24, cw, pd_tr("PICKED UP ON THE WAY"), PD_LABEL, PD_LABEL_SHADOW);
+        snprintf(text, sizeof text, "%d/%d", journey.itemsTaken, journey.items);
+        pd_text(c, lx, ty + 42, text, PD_VALUE, PD_VALUE_SHADOW);
+        return;
+    }
+    // A Pokémon: its icon at twice its size on a well, then who and how it is.
+    int species = 0;
+    bool egg = false, shiny = false;
+    const char *who = name, *note = NULL;
+    second[0] = text[0] = 0;
+    if (r >= J_ROAM) {
+        const struct pd_journey_roaming* m = &journey.roaming[r - J_ROAM];
+        species = m->species;
+        shiny = m->shiny;
+        journey_species(s, species, name, sizeof name);
+        if (m->maxHp) snprintf(text, sizeof text, "Lv%d · %d/%d", m->level, m->hp, m->maxHp);
+        else snprintf(text, sizeof text, "Lv%d", m->level);
+        if (shiny) snprintf(second, sizeof second, "%s", pd_tr("SHINY"));
+    } else if (r >= J_CARE) {
+        const struct pd_journey_day_care* d = &journey.dayCare[(r - J_CARE) / 3];
+        const int k = (r - J_CARE) % 3;
+        if (d->name) snprintf(second, sizeof second, "%s", d->name);
+        if (k == 2) {
+            egg = true;
+            who = pd_tr("An egg is waiting");
+        } else {
+            const struct pd_journey_left* m = &d->mons[k];
+            species = m->species;
+            journey_species(s, species, name, sizeof name);
+            if (m->name[0]) who = m->name;
+            const bool named = m->name[0] && strcasecmp(m->name, name);
+            if (m->levelNow > m->level) snprintf(text, sizeof text, "%s%sLv%d > Lv%d", named ? name : "", named ? "  " : "", m->level, m->levelNow);
+            else snprintf(text, sizeof text, "%s%sLv%d", named ? name : "", named ? "  " : "", m->level);
+        }
+    } else {
+        const int i = r - J_ONCE;
+        species = journey.nationalIds ? journey.t->once[i].national : journey.t->once[i].gen3;
+        once_text(s, i, name, sizeof name);
+        const int met = journey.met[i];
+        snprintf(text, sizeof text, "%s", pd_tr(met == PD_MET_CAUGHT ? "CAUGHT" : met == PD_MET_FOUGHT ? "MET" : met == PD_MET_GONE ? "GOT AWAY" : "-"));
+        if (journey.canReturn[i])
+            note = met == PD_MET_FOUGHT ? "{0} will be where you first met it. The game itself never brings this one back."
+                                        : "{0} will be where you first met it, the way the game puts it back after a win at the League.";
+    }
+    const int top = ty + 22, well = 70;
+    pd_round_rect(c, lx, top, well, well, 4, PD_LIST_FILL);
+    journey_icon(s, c, species, egg, shiny, lx + 3, top + 1, 2);
+    const int tx = lx + well + 8, tw = cw - well - 8;
+    pd_text_fit(c, tx, top + 4, tw, who, PD_LABEL, PD_LABEL_SHADOW);
+    pd_text_fit(c, tx, top + 22, tw, text, PD_VALUE, PD_VALUE_SHADOW);
+    pd_text_fit(c, tx, top + 40, tw, second, PD_LABEL, PD_LABEL_SHADOW);
+    if (note) {
+        pd_text_fit(c, lx, top + well + 6, cw, pd_tr("BRING BACK"), PD_VALUE, PD_VALUE_SHADOW);
+        PD_TRF1(text, note, name);
+        pd_text_wrap(c, lx, top + well + 24, cw, 16, 5, text, PD_MUTED, PD_MUTED_SHADOW);
+    }
+}
+
 static const char* page_hint(const struct pd_library_saves* s) {
     return pd_tr(s->textPage == CHECK_TEXT ? "UP DOWN: SCROLL   L R: NEXT   B: BACK" : s->textPage == PASTE_TEXT ? "UP DOWN: SCROLL   A: PASTE   B: CANCEL"
                                            : "LEFT RIGHT: CHANGE   A: PICK   L R: NEXT   X: SAVE   B: BACK");
@@ -3439,6 +3885,14 @@ void lib_saves_draw_top(struct pd_library* l, struct pd_canvas* c) {
         tool_help(l, s, c);
         lib_hint_bar(c, s->stage == LOADING ? pd_tr("Loading...") : s->stage == PICK_B ? pd_tr("A: OPEN THE SECOND SAVE   B: BACK")
                         : s->page == PD_PAGE_EDITOR ? pd_tr("A: OPEN ITS SAVE   Y: COLLECTION   B: GAMES") : pd_tr("A: OPEN ITS SAVE   B: GAMES"));
+        return;
+    }
+    if (s->page == PD_PAGE_EDITOR && s->tab == TAB_JOURNEY) {
+        journey_top(s, c);
+        const bool back = s->journeyRow >= J_ONCE && s->journeyRow < J_CARE && journey.canReturn[s->journeyRow - J_ONCE];
+        lib_hint_bar(c, pd_tr(s->itemsOpen ? (s->itemsLeft ? "Y: TAKEN   L R: PAGE   B: BACK" : "A: PUT BACK   Y: STILL THERE   L R: PAGE   B: BACK")
+                              : s->journeyRow == J_ITEMS ? "A: OPEN   X: SAVE   SELECT: TABS   B: CLOSE"
+                              : back ? "A: BRING BACK   X: SAVE   SELECT: TABS   B: CLOSE" : "L R: PAGE   X: SAVE   SELECT: TABS   B: CLOSE"));
         return;
     }
     if (s->page == PD_PAGE_EDITOR && s->sides[0].ds && s->tab == TAB_BAG) {

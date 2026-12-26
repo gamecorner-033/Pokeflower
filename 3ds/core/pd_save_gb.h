@@ -156,6 +156,14 @@ long pd_gbs_money(const struct pd_gbs* s);
 const char* pd_gbs_set_money(struct pd_gbs* s, long money);
 
 bool pd_gbs_dex(const struct pd_gbs* s, int species, bool caught);
+
+// For JOURNEY (pd_journey.c): where its flags are, a name's text, a Gen 1 index's National number, and a Day Care's Pokémon
+// at [at] (its name, its trainer's, its box record): the level it was left at and the one its experience makes; false = none.
+struct pd_gbs_places { int events, badges, firstUnown; };
+void pd_gbs_places(const struct pd_gbs* s, struct pd_gbs_places* out);
+void pd_gbs_text(const struct pd_gbs_cart* c, const uint8_t* src, int max, char* out, size_t len);
+int pd_gbs_dex_of(int internal);
+bool pd_gbs_left(const struct pd_gbs_cart* c, const uint8_t* at, int* species, int* level, int* now, char* name, size_t len);
 int pd_gbs_register_owned(struct pd_gbs* s); // how many it marked
 void pd_gbs_mark_all(struct pd_gbs* s, bool caught);
 
