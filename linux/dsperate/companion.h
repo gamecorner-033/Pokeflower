@@ -90,6 +90,10 @@ bool ds_read_boxes(const uint8_t* ram, size_t size, DsGame game, DsCompanion& ou
 // (Mail held, the last POKéMON that can fight). A withdraw / swap needs [art] (the cart's base stats and growth rates)
 // to give the Pokemon its real level and stats; without it the move is refused. The host checks the field is free first.
 struct DsDexArt;
+// Every party record whole and encrypted. The game decrypts them in place whenever it looks at one, and on the field every
+// second frame ends in the middle of that: a move then would put a broken record in the box, or have the game encrypt
+// whatever took its place. ds_box_move refuses until it's settled; the hosts run the game on to the next such frame first.
+bool ds_party_settled(const uint8_t* ram, size_t size, DsGame game);
 bool ds_box_move(const uint8_t* ram, size_t size, DsGame game, int action, int partySlot, int box, int slot, std::string& error,
                  const DsDexArt* art=nullptr);
 bool ds_box_move_to(const uint8_t* ram, size_t size, DsGame game, int fromBox, int fromSlot, int toBox, int toSlot,
