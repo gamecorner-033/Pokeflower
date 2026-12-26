@@ -128,7 +128,7 @@ open class DsFieldActions(
     fun tradeEvoActive(): Boolean = canTradeEvo() && tradeEvoEnabled()
 
     /** Whether live PC Box read/write is available for Online GTS & Trading (Gen 4 HgReloaded + Gen 5 Boundless Black 2). */
-    fun canOnlinePc(): Boolean = session() != null && (dsConfig()?.let { it.kantoBadgesOff >= 0 } == true || gen5Config() != null)
+    fun canOnlinePc(): Boolean = session() != null && (dsConfig()?.let { it.badges.kanto >= 0 } == true || gen5Config() != null)
 
     fun readOnlinePc(done: (List<com.pokedaisy.app.companion.data.Gen4PcSlot>) -> Unit) {
         val cfg4 = dsConfig()
@@ -247,7 +247,7 @@ open class DsFieldActions(
     }
 
     /** PokeFlower-native Online Battles: works on all DS cores (DSperate, BananaDS, melonDS). */
-    fun canOnlineBattle(): Boolean = session() != null && dsConfig()?.let { it.kantoBadgesOff >= 0 } == true
+    fun canOnlineBattle(): Boolean = session() != null && dsConfig()?.let { it.badges.kanto >= 0 } == true
 
     fun readOnlineParty(done: (List<ByteArray>) -> Unit) {
         val cfg = dsConfig() ?: return deliver { done(emptyList()) }
