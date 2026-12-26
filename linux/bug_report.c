@@ -1144,6 +1144,13 @@ static void sdl_info(void) {
   struct text t = {0};
   const char *driver = SDL_GetCurrentVideoDriver();
   add(&t, "video driver  %s\n", driver ? driver : "(none)");
+  const char *sound = SDL_GetCurrentAudioDriver();
+  int outputs = sound ? SDL_GetNumAudioDevices(0) : 0;
+  add(&t, "audio driver  %s, %d outputs\n", sound ? sound : "(none)", outputs);
+  for (int i = 0; i < outputs && i < 6; i++) {
+    const char *name = SDL_GetAudioDeviceName(i, 0);
+    add(&t, "output %d      %s\n", i, name ? name : "?");
+  }
   int displays = SDL_GetNumVideoDisplays();
   for (int i = 0; i < displays && i < 4; i++) {
     SDL_DisplayMode m;

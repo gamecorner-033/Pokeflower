@@ -47,6 +47,23 @@ $(BUILD)/pd_card_scale_test: core/pd_card_scale.c core/pd_card_scale.h test/card
 	$(CC) $(CFLAGS) -Icore -o $@ core/pd_card_scale.c test/card_scale_test.c
 
 # make test-card-scale: the party cards' enlargement, pixel for pixel against the divide-per-pixel version it replaced.
+# The support window's schedule and play time (pd_support.c), against the app's.
+$(BUILD)/pd_support_test: core/pd_support.c core/pd_support.h test/support_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -Icore -o $@ core/pd_support.c test/support_test.c
+
+test-support: $(BUILD)/pd_support_test
+	$(BUILD)/pd_support_test
+
+# The updater's shared parts (pd_update.c): versions, the site's list, the signed list of a release's files.
+UPDATE_SRC = core/pd_update.c core/pd_update_sign.c core/pd_update.h
+$(BUILD)/pd_update_test: $(UPDATE_SRC) test/update_test.c test/update_test_keys.h
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -Icore -DPD_UPDATE_TEST_KEYS='"../test/update_test_keys.h"' -o $@ $(filter %.c,$^)
+
+test-update: $(BUILD)/pd_update_test
+	$(BUILD)/pd_update_test
+
 test-card-scale: $(BUILD)/pd_card_scale_test
 	$(BUILD)/pd_card_scale_test
 
@@ -413,6 +430,7 @@ tables:
 	python3 tools/gen_font.py
 	python3 tools/gen_font_cjk.py
 	python3 tools/gen_tr.py
+	python3 tools/gen_support_qr.py
 	python3 tools/gen_icon.py
 	python3 tools/gen_icons.py
 	python3 tools/gen_save_tables.py
