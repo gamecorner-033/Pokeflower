@@ -9541,6 +9541,11 @@ int main(int argc, char **argv) {
   pd_mkdir(path);
   // The session's log (DATA/logs/), the crash note, SEND A BUG REPORT (bug_report.h); nothing is sent by itself.
   pd_bug_init(root, savesDir, POCKET_VERSION, POCKET_BUILD);
+  if (getenv("POCKET_TEST_CRASH") && !strcmp(getenv("POCKET_TEST_CRASH"), "2")) { // the same, through a null pointer's call
+    fprintf(stderr, "POCKET_TEST_CRASH: calling nothing on purpose\n");
+    void (*volatile nothing)(void) = NULL;
+    nothing();
+  }
   if (getenv("POCKET_TEST_CRASH") && !strcmp(getenv("POCKET_TEST_CRASH"), "1")) { // linux/test_bug_report.py
     fprintf(stderr, "POCKET_TEST_CRASH: crashing on purpose\n");
     volatile int *nowhere = NULL;
