@@ -70,8 +70,9 @@ but for two constants, so its masked checksum differs.
 Windows are one routine each, by RAM address (the Redux battle overlay loads lower and keeps its code in place). `DsRetailCodeTest`; docs/DEVELOPMENT.md's "DS hacks proven by their code".
 
 **Diamond / Pearl in the computers' companion** (2026-12-27; `linux/dsperate/companion.cpp`'s `Sinnoh`, `ds-diamond-test`): Platinum's reader
-with their own offsets, all 20 carts told apart by SHA-1, since one game code can have two builds. Names are English until they come off the cart; `MAP`, `DEX`, `GUIDE`, `FLY` and the battle strip are off in `tabs_of`, `DsAreaCart::open`
-and `ds_map_art` until they're theirs. What Android leaves off (Repel, INSTANT TEXT, REUSABLE TMS) is off here too. To compare with the
+with their own offsets, all 20 carts told apart by SHA-1, since one game code can have two builds. Names are English until they come off the cart, and the Korean and Japanese DEX text is blank (`dex_text`'s character table is the
+Western one); `GUIDE` and the battle strip are off until they're theirs. The Town Map (grid, marks, places) is Platinum's, asserted in `gen_data.py`; only the heads differ, and their front pictures are scrambled
+from the last word back. `FLY` offers the towns the game's own check answers for, as Platinum's. A frame can end halfway through a party record, which reads as no party: `read_party()` looks again a frame later. What Android leaves off (Repel, INSTANT TEXT, REUSABLE TMS) is off here too. To compare with the
 app: `DiamondCaptureTest` writes its answers for a folder of captures (`DIAMOND_RAM`), and the test takes that folder as its third argument.
 **A live box move has two traps**, both in `ds_box_move`; the details are in `saves.md`.
 

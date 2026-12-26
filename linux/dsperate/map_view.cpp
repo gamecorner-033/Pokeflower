@@ -31,7 +31,7 @@ MapHead head(const DsCompanion& s,const DsMapArt& art){
 const char* map_label(const DsCompanion& s,int x,int y){
   if(const auto* x3=ds_external_for(s.game))return x3->map_label(x,y);
   using namespace pd_ds_data;
-  if(s.game==DsGame::Platinum)return ds_map_name(ds_map_section(x,y));
+  if(ds_sinnoh(s.game))return ds_map_name(ds_map_section(x,y));
   if(s.game==DsGame::Johto&&x>=0&&x<47&&y>=0&&y<20){
     const unsigned id=pgGrid[y*47+x];
     return id<std::size(pgPlaces)?pgPlaces[id]:"";
@@ -61,7 +61,7 @@ const std::vector<uint32_t>* ds_map_head(const DsCompanion& s,const DsMapArt& ar
 
 int ds_map_place(DsGame game,int x,int y){
   if(x<0 || y<0)return -1;
-  if(game==DsGame::Platinum)return ds_map_section(x,y);
+  if(ds_sinnoh(game))return ds_map_section(x,y);
   if(ds_unova(game)){
     const auto points=ds_map_points(game);
     for(size_t i=0;i<points.count;++i)if(const int* p=points.row(i);p[2]/8==x && p[3]/8==y)return p[1];
@@ -96,7 +96,7 @@ DsMapPosition ds_map_position(const DsCompanion& s){
   if(const auto* x3=ds_external_for(s.game))return x3->map_position(s);
   using namespace pd_ds_data;
   if(s.mapX<0||s.mapY<0)return {};
-  if(s.game==DsGame::Platinum)return {int(mapOriginX)+s.mapX*int(mapTile)+3,int(mapOriginY)+s.mapY*int(mapTile)+3};
+  if(ds_sinnoh(s.game))return {int(mapOriginX)+s.mapX*int(mapTile)+3,int(mapOriginY)+s.mapY*int(mapTile)+3};
   if(ds_unova(s.game)){
     const int* p=ds_map_points(s.game).of_zone(s.map);
     return p?DsMapPosition{p[2],p[3]}:DsMapPosition{};
@@ -126,7 +126,7 @@ static void map_actions(pd_canvas* c,pd_map_viewport view,int selected,std::vect
 DsMapPosition ds_map_cell_at(DsGame game,const DsMapArt& art,DsMapViewport view,int x,int y){
   if(view.w<=0||view.h<=0||art.width<=0||art.height<=0)return {};
   int tile=8,originX=0,originY=0;
-  if(game==DsGame::Platinum){tile=int(pd_ds_data::mapTile);originX=int(pd_ds_data::mapOriginX);originY=int(pd_ds_data::mapOriginY);}
+  if(ds_sinnoh(game)){tile=int(pd_ds_data::mapTile);originX=int(pd_ds_data::mapOriginX);originY=int(pd_ds_data::mapOriginY);}
   const int px=view.left+(x-view.x)*(view.width?view.width:art.width)/view.w, py=(y-view.y)*art.height/view.h;
   const auto bounds=ds_map_cursor_max(game);
   DsMapPosition cell;
@@ -145,10 +145,10 @@ DsMapViewport ds_map_view(pd_canvas* c,const DsCompanion& s,const DsMapArt& art,
   if(player.x>=0&&player.y>=0)map_head(&page,s,art,player.x,player.y);
   const char* label=map_label(s,mapX,mapY);
   if(!*label&&mapX==s.mapX&&mapY==s.mapY)label=ds_place(s.map,s.game);
-  const bool platinum=s.game==DsGame::Platinum;
-  const int tile=platinum?pd_ds_data::mapTile:8;
-  const int x=mapX<0?-1:mapX*tile+(platinum?int(pd_ds_data::mapOriginX):0);
-  const int y=mapY<0?-1:mapY*tile+(platinum?int(pd_ds_data::mapOriginY):0);
+  const bool sinnoh=ds_sinnoh(s.game);
+  const int tile=sinnoh?pd_ds_data::mapTile:8;
+  const int x=mapX<0?-1:mapX*tile+(sinnoh?int(pd_ds_data::mapOriginX):0);
+  const int y=mapY<0?-1:mapY*tile+(sinnoh?int(pd_ds_data::mapOriginY):0);
   if(ds_external_look(s.game)>=0&&x>=0&&y>=0){ // a 3DS game's: the companion's own, four white corners round the cell
     const bool me=mapX==s.mapX&&mapY==s.mapY&&player.x>=0;
     const int cx=me?player.x:x+tile/2,cy=me?player.y:y+tile/2,half=me?13:8;

@@ -97,6 +97,7 @@ DsWildRates ds_wild_rates(DsGame game,int month,bool soulSilver){
 const std::vector<DsFlySpot>& ds_fly_spots(DsGame game){
   using namespace ds_guide_data;
   static const std::vector<DsFlySpot> platinum(std::begin(platinumFly),std::end(platinumFly));
+  static const std::vector<DsFlySpot> diamond(std::begin(diamondFly),std::end(diamondFly)); // Pearl's too
   static const std::vector<DsFlySpot> johto(std::begin(heartgoldFly),std::end(heartgoldFly));
   static const std::vector<DsFlySpot> black(std::begin(blackFly),std::end(blackFly));
   static const std::vector<DsFlySpot> white(std::begin(whiteFly),std::end(whiteFly));
@@ -104,6 +105,7 @@ const std::vector<DsFlySpot>& ds_fly_spots(DsGame game){
   static const std::vector<DsFlySpot> empty;
   switch(game){
     case DsGame::Platinum:return platinum;
+    case DsGame::Diamond:case DsGame::Pearl:return diamond;
     case DsGame::Johto:return johto;
     case DsGame::Black:return black;
     case DsGame::White:return white;
@@ -126,6 +128,8 @@ std::vector<DsGuideSpot> ds_guide_spots(DsGame game,int species,bool soulSilver)
   using namespace ds_guide_data;
   switch(game){
     case DsGame::Platinum:return spots(ptLocations,ptEncounters,game,species);
+    case DsGame::Diamond:return spots(diamondLocations,diamondEncounters,game,species);
+    case DsGame::Pearl:return spots(pearlLocations,pearlEncounters,game,species);
     case DsGame::Johto:return soulSilver?spots(ssLocations,ssEncounters,game,species):spots(hgLocations,hgEncounters,game,species);
     case DsGame::Black:return spots(blackLocations,blackEncounters,game,species);
     case DsGame::White:return spots(whiteLocations,whiteEncounters,game,species);
@@ -389,6 +393,7 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
 std::vector<pd_area_ds_item> ds_guide_area_items(DsGame game){
   switch(game){
     case DsGame::Platinum:return area_items(ptItems);
+    case DsGame::Diamond:case DsGame::Pearl:return area_items(dpItems);
     case DsGame::Johto:return area_items(hgItems);
     case DsGame::Black:return area_items(blackItems);
     case DsGame::White:return area_items(whiteItems);

@@ -17419,6 +17419,9 @@
     "since": "1.7.3",
     "has": [
      "party",
+     "dex",
+     "map",
+     "area-map",
      "bag",
      "boxes",
      "box-moves",
@@ -17431,6 +17434,8 @@
      "auto-run",
      "wild-encounters",
      "pc",
+     "fly",
+     "flight-area",
      "shiny-alert",
      "game-clock",
      "low-hp-beep",

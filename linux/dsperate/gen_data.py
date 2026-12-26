@@ -104,7 +104,8 @@ charmap = (data / 'Gen4Charmap.kt').read_text()
 def literal(name):
     return json.loads('"'+re.search(name+r'\s*=\s*"((?:\\.|[^"\\])*)"', charmap)[1]+'"')
 codes, values = literal('GEN4_CHAR_CODES'), literal('GEN4_CHAR_VALUES').split('\0')
-chars = {ord(c): v for c, v in zip(codes, values) if v and v.isascii() and v.isprintable()}
+# ASCII and the European carts' letters (Latin-1, and French's oe): what the companion's font draws.
+chars = {ord(c): v for c, v in zip(codes, values) if v and v.isprintable() and (v.isascii() or all('\u00a1' <= x <= '\u00ff' or x in 'Œœ' for x in v))}
 identity = (root / 'shared/src/commonMain/kotlin/com/pokedaisy/app/GameTitleCatalog.kt').read_text()
 sha = re.search(r'"([a-f0-9]{40})" to "Pokémon Platinum"', identity)[1]
 unova = (data / 'Gen5TablesBlack.kt').read_text()
@@ -113,6 +114,12 @@ unova_items = (data / 'Gen5ItemsBlack.kt').read_text()
 sequels = (data / 'Gen5TablesBlack2.kt').read_text()
 diamond_tables = (data / 'Gen4TablesDiamond.kt').read_text()
 diamond_town_map = (data / 'Gen4TownMapDiamond.kt').read_text()
+# The Town Map is drawn from Platinum's grid, marks and overworld headers in all three: theirs are the same, and so are the
+# names of the places on it.
+assert bytes.fromhex(''.join(re.findall(r'"([A-F0-9]+)"', diamond_town_map.split('const val TOWN_MAP_GRID_DIAMOND =')[1].split('/**')[0]))) == map_grid
+assert re.findall(r'TownMapMark\((\d+), (\d+), (\d+), (\d+), (\d+), (true|false)\)', diamond_town_map) == marks
+diamond_names = string_map('placeNamesDiamond', source=diamond_town_map)
+assert all(diamond_names[n] == maps['mapSections'][n] for n in set(memoryview(map_grid).cast('H')) - {0xffff})
 maps['diamondPlaces'] = string_map('mapPlacesDiamond', source=diamond_tables)
 maps['unovaSpecies'] = string_map('speciesNamesBlack', source=unova)
 maps['unovaMoves'] = string_map('moveDataBlack', True, unova)

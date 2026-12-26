@@ -91,7 +91,6 @@ static void draw_wide_map(DsMapArt& art,const Bytes& narc){
 }
 DsMapArt ds_map_art(const std::vector<uint8_t>& rom,DsGame game){
  using namespace pd_ds_data;
- if(ds_diamond_pearl(game))return {}; // theirs comes with their MAP tab
  try{
   if(ds_unova(game)){
     const auto narc=file(rom,ds_unova_sequel(game)?"/a/0/8/4":"/a/0/8/5");
@@ -132,6 +131,7 @@ DsMapArt ds_map_art(const std::vector<uint8_t>& rom,DsGame game){
     for(int i=2;i<=3;++i)art.heads.push_back(cell(cells,headTiles,headPal,i,-1));
     return art;
   }
+  // Diamond / Pearl's archive has Platinum's members and draws its map to the pixel, but for the two heads.
   auto narc=file(rom,mapPath);auto pal=palette(member(narc,mapAssets[0])),sprPal=palette(member(narc,mapAssets[1]));auto tile=tiles(member(narc,mapAssets[2]));
   std::vector<uint32_t> full(256*192,pal.at(0));
   for(int id:mapScreens){auto screen=member(narc,id);size_t o=block(screen,"NRCS");int cols=u16(screen,o+8)/8,rows=u16(screen,o+10)/8;
@@ -158,7 +158,7 @@ void ds_map_update(DsMapArt& art,const DsCompanion& s){
       if((v>>24)&&dx>=0&&dx<art.width&&dy>=0&&dy<art.height)art.background[dy*art.width+dx]=v;
     }
   };
-  if(s.game==DsGame::Platinum&&s.valid&&!art.base.empty()&&(art.skin<0||art.arrivals!=s.arrivals)){
+  if(ds_sinnoh(s.game)&&s.valid&&!art.base.empty()&&(art.skin<0||art.arrivals!=s.arrivals)){
     art.skin=0;art.arrivals=s.arrivals;
     art.background=art.base;
     for(const auto& mark:pd_ds_data::mapMarks){
@@ -301,8 +301,8 @@ std::vector<std::string> dex_text(const Bytes& bank,bool unova,int speciesCount)
         if(!out.empty() && out.back()!=' ')out+=' ';
       }else if(unova){
         if(code>=32 && code<127)out+=char(code);
+        else if(code>=0xa1 && code<=0xff){out+=char(0xc0|code>>6);out+=char(0x80|(code&0x3f));}
         else if(code==0x2019)out+='\'';
-        else if(code==0x00e9)out+="é";
         else if(code==0x246d || code==0x246e)out+=code==0x246d?"♂":"♀";
       }else{
         if(code==0x188){out+="é";continue;}
@@ -368,7 +368,10 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
     // Boundless Black 2's Unova Dex is Black 2's: none of its added species is in it (999).
     read_regional(art,numbers,unova,std::min(count,unova?649:493));
   }catch(const std::exception&){}
-  if(!art.details.empty()){
+  // Diamond / Pearl's Korean and Japanese carts keep their pages in other banks (NdsArt.diamondDex), in letters dex_text has
+  // no table for: their pages go without words rather than with another bank's.
+  const bool unread=dp && rom.size()>0x0f && (rom[0x0f]=='K' || rom[0x0f]=='J');
+  if(!art.details.empty() && !unread){
     try{
       const auto messages=file(rom,text_archive(game));
       const bool soulSilver=johto && rom.size()>0x0e && rom[0x0d]=='P' && rom[0x0e]=='G';
@@ -504,8 +507,11 @@ DsDexPage ds_dex_page(const DsDexArt& art,DsGame game,int species){
           if(color)page.sprite[(b[1]+ty+y)*side+b[0]+tx+x]=pal[color];
         }
     }else{
-      uint32_t seed=u16(chars,0);
-      for(int i=0;i<6400;i+=2){
+      // From the first word on, Diamond / Pearl's from the last one back (pokepic.c's UnscanPokepic_PtHGSS and _DP).
+      const bool back=ds_diamond_pearl(game);
+      uint32_t seed=u16(chars,back?6398:0);
+      for(int n=0;n<6400;n+=2){
+        const int i=back?6398-n:n;
         const auto v=u16(chars,i)^uint16_t(seed);
         chars[i]=v;chars[i+1]=v>>8;
         seed=seed*1103515245u+24691u;

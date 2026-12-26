@@ -36,9 +36,9 @@ static_assert(HIT_OPTION>HIT_ACH_FILTER && HIT_OPTION+DsCompanionUi::Rows+DsComp
 namespace {
 constexpr int dsTabs=(1<<PD_TAB_PARTY)|(1<<PD_TAB_BAG)|(1<<PD_TAB_MAP)|(1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|
                       (1<<PD_TAB_BOXES)|(1<<PD_TAB_NUZLOCKE)|(1<<PD_TAB_ACHIEVEMENTS)|(1<<PD_TAB_HUNT);
-// Boundless Black 2 has no GUIDE anywhere, and its boxes aren't read. Diamond / Pearl: no MAP, DEX or GUIDE yet.
+// Boundless Black 2 has no GUIDE anywhere, and its boxes aren't read. Diamond / Pearl: no GUIDE yet.
 int tabs_of(DsGame game){
-  if(ds_diamond_pearl(game))return dsTabs&~((1<<PD_TAB_MAP)|(1<<PD_TAB_DEX)|(1<<PD_TAB_GUIDE));
+  if(ds_diamond_pearl(game))return dsTabs&~(1<<PD_TAB_GUIDE);
   return game==DsGame::Boundless?dsTabs&~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_BOXES)):dsTabs;
 }
 using Companion=DsCompanionUi;

@@ -394,6 +394,19 @@ void settle_party()
     }
 }
 
+// What the companion reads now, for FLY: a frame can end with the game halfway through a party record, which reads as no
+// party at all, so it looks again a frame later instead of refusing.
+DsCompanion read_party()
+{
+    DsCompanion now = ds_read_companion(ram, ramSize, companionGame);
+    for (int i = 0; i < 8 && !now.valid; ++i) {
+        pk_ndsm_set_keys(0);
+        pk_ndsm_run_frame();
+        now = ds_read_companion(ram, ramSize, companionGame);
+    }
+    return now;
+}
+
 const char* box_move_refused(int action, int partySlot, int box, int slot)
 {
     if (!field_free()) return "Move POKéMON on the field, out of battles and menus.";
@@ -979,11 +992,11 @@ void update_pc()
 // FLY: the party menu's own check first (may this place fly, which towns are unlocked), then the flight itself.
 void open_fly()
 {
+    const DsCompanion current = read_party(); // before the field check: it can run a frame
     if (!field_free()) {
         say("Fly is available in the overworld.");
         return;
     }
-    const DsCompanion current = ds_read_companion(ram, ramSize, companionGame);
     if (!current.valid) {
         say("Party data is unavailable.");
         return;
@@ -1044,7 +1057,7 @@ void update_fly()
         const auto& spots = ds_fly_spots(companionGame);
         for (size_t i = 0; i < spots.size(); ++i) {
             const auto& spot = spots[i];
-            const bool open = shell.flightAnywhere || (companionGame == DsGame::Platinum
+            const bool open = shell.flightAnywhere || (ds_sinnoh(companionGame) // the game's own answer for each
                                   ? i + 2 < PK_NDS_MAX_RESULTS && results[i + 2] != 0
                                   : ds_fly_unlocked(current, spot));
             if (open) flyDestinations.push_back({spot.x, spot.z, spot.header, ds_place(spot.nameMap, companionGame)});
@@ -1061,11 +1074,11 @@ void update_fly()
 
 void confirm_fly()
 {
+    const DsCompanion current = read_party(); // before the field check: it can run a frame
     if (!field_free()) {
         say("Fly is unavailable here.");
         return;
     }
-    const DsCompanion current = ds_read_companion(ram, ramSize, companionGame);
     if (flySlot < 0 || size_t(flySlot) >= current.party.size()) {
         say("Party data is unavailable.");
         return;

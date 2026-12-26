@@ -3,10 +3,12 @@
 //   ds-diamond-test <fixtures folder> <ROM folder> [folder with DiamondCaptureTest's DIAMOND_RAM captures and answers]
 #include "companion_ui.h"
 #include "data_gen.h"
+#include "area_cart.h"
 #include "battle_moves.h"
 #include "battle_strip.h"
 #include "guide_view.h"
 #include "map_art.h"
+#include "map_view.h"
 #include "pk_nds_field.h"
 #include <algorithm>
 #include <cassert>
@@ -231,17 +233,61 @@ std::map<std::string,DsDexArt> check_roms(const std::string& folder){
     auto art=ds_dex_art(rom,game);
     assert(art.details.size()==494 && (art.details[1].stats==std::array<uint8_t,6>{45,49,49,45,65,65}) && art.details[1].growth==3);
     assert(!art.regional.empty() && !art.learnsets.empty() && !art.evolutions.empty());
+    // The DEX's pages: a picture (noise if it's unscrambled from the wrong end: most of it would be drawn), its moves and
+    // machines; words where this side can read the cart's.
+    const bool words=cart->code[3]!='K' && cart->code[3]!='J';
+    assert(art.regional.size()==152);
+    for(int id=1;id<=493;++id){
+      const auto page=ds_dex_page(art,game,id);
+      assert(page.side==80 && !page.moves.empty());
+      const auto drawn=std::count_if(page.sprite.begin(),page.sprite.end(),[](uint32_t p){return p>>24;});
+      assert(drawn>200 && drawn<5000);
+      assert(words ? art.details[id].description.size()>20 && !art.details[id].category.empty()
+                   : art.details[id].description.empty() && art.details[id].category.empty());
+    }
+    // The accents stay in ("zerstört hat."): they were dropped once, for want of the letters in the character table.
+    if(cart->code[3]=='D')
+      assert(std::any_of(art.details.begin(),art.details.end(),[](const auto& d){return d.description.find("ö")!=std::string::npos;}));
+    // The Town Map, and the places' own maps where the app has them (not in the Japanese carts).
+    const auto map=ds_map_art(rom,game);
+    assert(map.width==216 && map.height==168 && map.blocks.size()==21 && map.heads.size()==2);
+    const auto areas=DsAreaCart::open(path.string().c_str(),game);
+    assert(bool(areas)==(cart->code[3]!='J'));
     const auto pp=ds_move_base_pp(rom,game);
     assert(pp.size()>467 && ds_move_records(rom,game).size()==pp.size());
     arts.emplace(std::string(cart->code)+"-"+std::to_string(cart->revision),std::move(art));
   }
-  std::printf("PASS %zu carts' icons, items, records and moves\n",arts.size());
+  std::printf("PASS %zu carts' icons, items, records, moves, DEX pages and maps\n",arts.size());
   return arts;
+}
+// What MAP, FLY and the DEX's AREA page read: Platinum's Town Map under their own names, one list of towns, wild lists apart.
+void check_places(){
+  for(const G game:{G::Diamond,G::Pearl}){
+    DsCompanion s;s.game=game;s.valid=true;s.mapX=8;s.mapY=23;
+    const auto at=ds_map_position(s);
+    assert(at.x>=0 && at.y>=0);
+    const auto places=ds_map_places(s);
+    assert(places.size()>50);
+    for(const auto& p:places)assert(ds_map_place(game,p.position.x,p.position.y)==ds_map_section(p.position.x,p.position.y));
+    const auto& fly=ds_fly_spots(game);
+    assert(fly.size()==20 && fly.front().header==411 && fly.front().x==116 && fly.front().z==886);
+    assert(ds_fly_spots(G::Platinum).size()==20);
+    assert(ds_guide_area_items(game).size()>100);
+    int listed=0;
+    for(int id=1;id<=493;++id)listed+=!ds_guide_spots(game,id).empty();
+    assert(listed>100);
+  }
+  // Each version's own: 198 is Diamond's, 200 Pearl's.
+  assert(!ds_guide_spots(G::Diamond,198).empty() && ds_guide_spots(G::Pearl,198).empty());
+  assert(ds_guide_spots(G::Diamond,200).empty() && !ds_guide_spots(G::Pearl,200).empty());
+  std::puts("PASS the Town Map's places, the towns to fly to and each version's wild lists");
 }
 void check_ui(){
   DsCompanionUi ui;
   for(const G game:{G::Diamond,G::Pearl,G::Platinum}){
     ui.set_game(game);
+    for(const int tab:{PD_TAB_MAP,PD_TAB_DEX})assert(ui.frame.availableTabs>>tab&1);
+    assert((ui.frame.availableTabs>>PD_TAB_GUIDE&1)==(game==G::Platinum));
     assert(ui.gen4_patches()==(game==G::Platinum));
   }
   std::puts("PASS the two Platinum patches stay off");
@@ -254,6 +300,7 @@ int main(int argc,char** argv){
   check_moves(argv[1]);
   check_battle(argv[1]);
   check_rates();
+  check_places();
   check_ui();
   const auto arts=check_roms(argv[2]);
   return argc>3 && check_captures(argv[3],arts)?1:0;

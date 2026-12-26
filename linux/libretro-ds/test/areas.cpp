@@ -42,6 +42,8 @@ struct Screen {
 struct Row {const char* fixture; const char* cart; G game; bool soulSilver;};
 constexpr Row ROWS[]={
   {"platinum","Pokemon - Platinum Version (USA)",G::Platinum,false},
+  {"diamond_town","Pokemon - Diamond Version (USA)",G::Diamond,false},
+  {"pearl","Pokemon - Pearl Version (USA)",G::Pearl,false},
   {"heartgold","Pokemon - HeartGold Version (USA)",G::Johto,false},
   {"soulsilver","Pokemon - SoulSilver Version (USA)",G::Johto,true},
   {"black","Pokemon - Black Version (USA, Europe) (NDSi Enhanced)",G::Black,false},
@@ -66,7 +68,7 @@ void check_items(const Row& row,const std::string& cart){
 bool check(const Row& row,const std::string& fixtures,const std::string& roms){
   const auto ram=load(fixtures+"/"+row.fixture+"/mainram.bin");
   std::string cart;
-  for(const char* tail:{""," (Rev 1)"," [b]"})if(cart.empty() && std::filesystem::exists(roms+"/"+row.cart+tail+".nds"))cart=std::string(row.cart)+tail;
+  for(const char* tail:{""," (Rev 1)"," (Rev 5)"," [b]"})if(cart.empty() && std::filesystem::exists(roms+"/"+row.cart+tail+".nds"))cart=std::string(row.cart)+tail;
   if(ram.empty() || cart.empty()){printf("%s: no %s, left out\n",row.fixture,ram.empty()?"capture":"cart");return false;}
   const std::string path=roms+"/"+cart+".nds";
   auto s=ds_read_companion(ram.data(),ram.size(),row.game);

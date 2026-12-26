@@ -8,8 +8,7 @@ extern "C" {
 }
 
 std::shared_ptr<DsAreaCart> DsAreaCart::open(const char* path,DsGame game){
-  // Diamond / Pearl: with their MAP tab.
-  if(!path || game==DsGame::Unsupported || game==DsGame::N3ds || ds_diamond_pearl(game))return nullptr;
+  if(!path || game==DsGame::Unsupported || game==DsGame::N3ds)return nullptr;
   std::shared_ptr<DsAreaCart> cart(new DsAreaCart);
   cart->file=std::fopen(path,"rb");
   if(!cart->file)return nullptr;

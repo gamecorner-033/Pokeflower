@@ -123,9 +123,10 @@ tap the button beside `ME` for the other one, or press B, pick it with Left and 
 its `PC` and `FLY` aren't either.
 The other DS hacks (Origin HeartGold and the rest the Android app reads) play without the companion here for now.
 
-Diamond and Pearl have `HOME`, `PARTY`, `BAG`, `BOXES`, `BATTLE`, `HUNT`, `NUZLOCKE` and the `HUD` here, in every language and
-revision on the list of [supported games](supported-games.md). The names of Pokémon, moves, items and places are in English for now, whatever
-your game's language. `MAP`, `DEX` and `GUIDE` aren't here for them yet, and neither are `FLY` in the quick menu and the battle buttons.
+Diamond and Pearl have `HOME`, `PARTY`, `DEX`, `MAP`, `BAG`, `BOXES`, `BATTLE`, `HUNT`, `NUZLOCKE`, the `HUD` and `FLY` in the quick menu here,
+in every language and revision on the list of [supported games](supported-games.md). The names of Pokémon, moves, items and places are in English
+for now, whatever your game's language. A `DEX` entry's description is your game's own, and stays empty in the Japanese and Korean games for now.
+The Japanese games have no AREA map. `GUIDE` and the battle buttons aren't here for them yet.
 Most of these hacks do get the battle buttons below and the menus over the game on one screen, with their own move names.
 Origin HeartGold has no battle buttons: its touch screen comes up over the game instead.
 

@@ -201,9 +201,9 @@ part = [
 [ds-companion.reads."Diamond / Pearl"]
 since = "1.7.3"
 has = [
-    "party", "bag", "boxes", "box-moves", "battle-info", "battle-focus", "nuzlocke", "hunt", "hud", "status-bar", "auto-run",
-    "wild-encounters", "pc", "shiny-alert", "game-clock", "low-hp-beep", "exp-share", "undo-turn", "sound-mix", "scene-speeds",
-    "expand", "zoom", "look-around",
+    "party", "dex", "map", "area-map", "bag", "boxes", "box-moves", "battle-info", "battle-focus", "nuzlocke", "hunt", "hud",
+    "status-bar", "auto-run", "wild-encounters", "pc", "fly", "flight-area", "shiny-alert", "game-clock", "low-hp-beep",
+    "exp-share", "undo-turn", "sound-mix", "scene-speeds", "expand", "zoom", "look-around",
 ]
 # The hacks they do read (linux/dsperate/boundless.cpp): [has] is every feature that asks the companion and works in one there,
 # [later] what a newer release added, [without] what a build lacks of those. Anything else that needs the companion isn't there yet.
