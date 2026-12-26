@@ -60,7 +60,7 @@ Nothing is written until you tap `SAVE`.
 
 ### Check a Pokémon
 
-`CHECK`, in the same place, works on every device. It looks at whether the game could have made this Pokémon: its level and experience, IVs and EVs, nature, gender, ability, held item, and its moves with their PP. In the GBA games and Gold, Silver and Crystal it knows the egg moves too. In the GBA games and Diamond to SoulSilver it also checks that the nature and IVs come from the same roll, the way a wild Pokémon's do.
+`CHECK`, in the same place, works on every device. It looks at whether the game could have made this Pokémon: its level and experience, IVs and EVs, nature, gender, ability, held item, and its moves with their PP. It knows the egg moves too, except in the 3DS games. In the GBA games and Diamond to SoulSilver it also checks that the nature and IVs come from the same roll, the way a wild Pokémon's do.
 
 - A line marked `!` is something the game never makes.
 - A line marked `?` is something to look at. An egg move, an event Pokémon or a change you made here can give one, so it doesn't mean the Pokémon is fake.

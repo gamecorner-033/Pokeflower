@@ -179,8 +179,12 @@ Glazed / Odyssey say level-up only. Then MOVE TUTORS (the original FireRed / Lea
 the games' code that point at each table, tried in turn and taken only when the whole table is well formed. A CFRU hack's vanilla table is
 still in its ROM, dead: go by the pointer, never by searching for the table. pokeemerald-expansion has a list per species right after
 `teachableOff`; Gold / Silver / Crystal's is found by shape in bank 8. A new GBA game with a table of its own only needs its pointer added
-(`EggMovesTest` prints every ROM with `EGG_MOVES_OUT`). The DS games' aren't read: their pages come from `NdsArt`'s dex file, which has no
-column for them. Celia has no evolutions or learnsets located; Rogue no learnsets (its baked profiles).
+(`EggMovesTest` prints every ROM with `EGG_MOVES_OUT`). The DS games' are `DsMoves` (C: `3ds/core/pd_ds_moves.c`, change
+both; `DsMovesTest` with `DS_MOVES_OUT` writes what `make -C 3ds test-ds-moves DS_MOVES=<folder>` compares): two columns of `NdsArt`'s dex file
+("-" none, empty not read) and CHECK's lists. Found by shape in every language and hack. Traps: go by the personal records' path for which game it is
+(Platinum Reforged also has files under HeartGold's paths, Pearl only has `personal_pearl`); a tutor table's rows skip the egg and the Bad Egg, so
+forms come two sooner; the starters' three and the dragons' move are in no table (a Gen 4 script, a Gen 5 bit). Tutors aren't read in Boundless
+Black 2, Heartfelt Gold and Origin HeartGold (their tables are longer than the one we know), so no MOVE TUTORS list shows there. Celia has no evolutions or learnsets located; Rogue no learnsets (its baked profiles).
 
 **AREA > ALL MY GAMES** (`ui/DexAllGames.kt`, `CatchGames`, 1.7.3): which library games have the Pokémon. Each game's wild places are one
 small text file (`data/CatchIndex.kt`, `CatchFiles`: named by path, size, time and versionCode, so an update reads them all again; "nothing"

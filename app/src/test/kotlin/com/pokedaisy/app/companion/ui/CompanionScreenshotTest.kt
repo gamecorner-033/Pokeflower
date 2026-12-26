@@ -697,6 +697,40 @@ open class CompanionScreenshotTest {
         }
     }
 
+    /** A DS game's DEX > MOVES from the cart (No.1's in Black 2), its MOVE TUTORS and EGG MOVES read with it. */
+    @Test
+    fun black2DexMoves() {
+        activeGame = GameKind.BLACK2
+        romLanguage = 'E'
+        romGameCode = ""
+        val rom = java.io.File(java.io.File(java.io.File(RETAIL_ROM_DIR).parentFile, "nds"), "Pokemon - Black Version 2 (USA, Europe) (NDSi Enhanced) [b].nds")
+        val dir = kotlin.io.path.createTempDirectory("nds-art").toFile()
+        try {
+            if (!rom.isFile || !com.pokedaisy.app.companion.data.NdsArt.extractTo(rom.toOkioPath(), dir.toOkioPath())) return
+            com.pokedaisy.app.companion.data.NdsArt.dir = dir.toOkioPath()
+            val t = com.pokedaisy.app.companion.data.readGen5Telemetry(FixtureMemoryReader.load("black2"), com.pokedaisy.app.companion.data.GEN5_BLACK2)
+            val v = buildSnapshotView(t).copy(game = GameKind.BLACK2)
+            val dex = v.pokedex ?: return
+            // Read in the background in the app: here before the frame.
+            PokedexSource.entry(dex.tables, 1); PokedexSource.frontSprite(dex.tables, 1)
+            com.pokedaisy.app.companion.data.DexDetails.levelUp(dex.tables, v.guideTables, 1)
+            com.pokedaisy.app.companion.data.DexDetails.teachable(dex.tables, v.guideTables, 1)
+            val other = com.pokedaisy.app.companion.data.DexDetails.otherMoves(dex.tables, v.guideTables, 1)
+            org.junit.Assert.assertTrue(other.eggs!!.isNotEmpty() && other.tutors!!.isNotEmpty())
+            snapshot {
+                AppTheme {
+                    val ui = DexUiState(androidx.compose.foundation.lazy.rememberLazyListState())
+                    ui.open = 1
+                    ui.section = DexSection.MOVES
+                    PokedexEntryScreen(dex, ui, 1, guide = v.guideTables)
+                }
+            }
+        } finally {
+            com.pokedaisy.app.companion.data.NdsArt.dir = null
+            dir.deleteRecursively()
+        }
+    }
+
     /** The bag's TM row in Black 2: who can learn the TM, from the cart's machines and move records. */
     @Test
     fun black2TmRow() {

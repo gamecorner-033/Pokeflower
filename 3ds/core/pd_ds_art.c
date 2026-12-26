@@ -1,4 +1,5 @@
 #include "pd_ds_art.h"
+#include "pd_ds_moves.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -208,6 +209,10 @@ struct pd_ds_cart {
     bool abilitiesLoaded;
     struct pd_msg memories; // the MEMORY LIST's, read on the first ask
     bool memoriesLoaded;
+    struct pd_ds_moves taught; // egg and tutor moves, read on the first ask
+    bool taughtLoaded;
+    uint16_t before[PD_DS_MOVES_SPECIES]; // what each species evolved from (0: nothing), read on the first ask
+    bool beforeLoaded;
 };
 
 struct pd_ds_cart* pd_ds_cart_open(pd_nds_read_fn read, void* ctx, const char* code4) {
@@ -227,6 +232,7 @@ void pd_ds_cart_close(struct pd_ds_cart* c) {
     pd_ds_art_close(&c->art);
     pd_msg_free(&c->abilities);
     pd_msg_free(&c->memories);
+    pd_ds_moves_close(&c->taught);
     free(c);
 }
 
@@ -399,8 +405,37 @@ static void add_move(uint16_t* out, int* n, int max, int move) {
     if (*n < max) out[(*n)++] = (uint16_t) move;
 }
 
-// Gen4GameData.learnable / Gen5GameData.learnable: its level-up moves to [level] and its machines, then the same for what
-// it evolved from (up to four steps back); every move with PP but STRUGGLE for SMEARGLE.
+// What [species] evolved from: the first whose evolution names it (seven (method, param, target) u16 triples), 0 none.
+static int evolved_from(struct pd_ds_cart* c, int species) {
+    const struct pd_nds* n = &c->art.nds;
+    if (!c->beforeLoaded) {
+        c->beforeLoaded = true;
+        const int last = c->art.gen5 ? 649 : 493;
+        for (int from = 1; from <= last; from++) {
+            uint32_t off, len;
+            uint8_t e[42];
+            if (!pd_narc_member(&c->evolutions, (uint32_t) from, &off, &len)) continue;
+            const uint32_t want = len < sizeof e ? len : sizeof e;
+            if (n->read(n->ctx, off, e, want) != want) continue;
+            for (uint32_t i = 0; i + 6 <= want; i += 6) {
+                const int to = e[i + 4] | e[i + 5] << 8;
+                if ((e[i] | e[i + 1] << 8) != 0 && to >= 1 && to <= last && !c->before[to]) c->before[to] = (uint16_t) from;
+            }
+        }
+    }
+    return species >= 1 && species < PD_DS_MOVES_SPECIES ? c->before[species] : 0;
+}
+
+static struct pd_ds_moves* taught(struct pd_ds_cart* c) {
+    if (!c->taughtLoaded) {
+        c->taughtLoaded = true;
+        pd_ds_moves_open(&c->taught, &c->art.nds, &c->art.personal, c->art.gen5);
+    }
+    return &c->taught;
+}
+
+// Gen4GameData.learnable / Gen5GameData.learnable: its level-up moves to [level], its machines and the tutors' moves, then the
+// same for what it evolved from (up to four steps back); every move with PP but STRUGGLE for SMEARGLE.
 int pd_ds_cart_learnable(struct pd_ds_cart* c, int species, int level, uint16_t* out, int max) {
     if (!c || !moves_open(c) || !c->art.personalOk) return 0;
     struct pd_ds_art* a = &c->art;
@@ -442,20 +477,21 @@ int pd_ds_cart_learnable(struct pd_ds_cart* c, int species, int level, uint16_t*
             a->nds.read(a->nds.ctx, off + (uint32_t) bitsAt, bits, 13) == 13)
             for (int bit = 0; bit < machineCount; bit++)
                 if (bits[bit / 8] >> (bit % 8) & 1) add_move(out, &n, max, machines[bit]);
-        // What it evolved from: the first species whose evolution names it (seven (method, param, target) u16 triples).
-        int pre = 0;
-        for (int from = 1; from <= last && !pre; from++) {
-            uint8_t e[42];
-            if (!pd_narc_member(&c->evolutions, (uint32_t) from, &off, &len)) continue;
-            uint32_t want = len < sizeof e ? len : sizeof e;
-            if (a->nds.read(a->nds.ctx, off, e, want) != want) continue;
-            for (uint32_t i = 0; i + 6 <= want; i += 6)
-                if ((e[i] | e[i + 1] << 8) != 0 && (e[i + 4] | e[i + 5] << 8) == s) {
-                    pre = from;
-                    break;
-                }
-        }
-        s = pre;
+        uint16_t tutors[PD_DS_MOVES_TUTORS];
+        const int taughtCount = pd_ds_moves_tutors(taught(c), &a->personal, s, tutors);
+        for (int i = 0; i < taughtCount; i++) add_move(out, &n, max, tutors[i]);
+        s = evolved_from(c, s);
+    }
+    return n;
+}
+
+int pd_ds_cart_egg_moves(struct pd_ds_cart* c, int species, uint16_t* out, int max) {
+    if (!c || !c->art.personalOk || !moves_open(c)) return -1;
+    int n = 0;
+    for (int s = species, guard = 0; s > 0 && guard < 4; guard++, s = evolved_from(c, s)) {
+        const uint16_t* own = pd_ds_moves_eggs(taught(c), s);
+        if (!own) return -1;
+        while (*own) add_move(out, &n, max, *own++);
     }
     return n;
 }

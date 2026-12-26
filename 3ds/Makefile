@@ -614,9 +614,9 @@ $(BUILD)/pd_ds_save_test: core/pd_save_ds.c core/pd_save_ds.h test/ds_save_test.
 test-ds-save: $(BUILD)/pd_ds_save_test
 	$(BUILD)/pd_ds_save_test
 
-$(BUILD)/pd_ds_art_test: core/pd_ds_art.c core/pd_ds_art.h core/pd_ds_art_tables.h core/pd_nds.c core/pd_nds.h core/pd_save_ds.c core/pd_save_ds.h core/pd_experience.c core/pd_experience_gen.c core/pd_experience.h core/pd_ds_items_gen.c core/pd_ds_items_gen.h desktop/pd_png.c test/ds_art_test.c
+$(BUILD)/pd_ds_art_test: core/pd_ds_art.c core/pd_ds_art.h core/pd_ds_moves.c core/pd_ds_moves.h core/pd_ds_art_tables.h core/pd_nds.c core/pd_nds.h core/pd_save_ds.c core/pd_save_ds.h core/pd_experience.c core/pd_experience_gen.c core/pd_experience.h core/pd_ds_items_gen.c core/pd_ds_items_gen.h desktop/pd_png.c test/ds_art_test.c
 	@mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -o $@ core/pd_ds_art.c core/pd_nds.c core/pd_save_ds.c core/pd_experience.c core/pd_experience_gen.c core/pd_ds_items_gen.c desktop/pd_png.c test/ds_art_test.c
+	$(CC) $(CFLAGS) -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -o $@ core/pd_ds_art.c core/pd_ds_moves.c core/pd_nds.c core/pd_save_ds.c core/pd_experience.c core/pd_experience_gen.c core/pd_ds_items_gen.c desktop/pd_png.c test/ds_art_test.c
 
 .PHONY: test-ds-art
 test-ds-art: $(BUILD)/pd_ds_art_test
@@ -635,6 +635,16 @@ test-bps: $(BUILD)/pd_bps_test
 $(BUILD)/pd_ds_tools_test: $(CORE_SRC) $(wildcard core/*.h) test/ds_tools_test.c
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/ds_tools_test.c -lm
+
+# The DS carts' egg and tutor moves (pd_ds_moves.c). DS_MOVES: the folder the app's DsMovesTest wrote (DS_MOVES_OUT), to compare with.
+DS_MOVES ?=
+$(BUILD)/pd_ds_moves_test: $(CORE_SRC) $(wildcard core/*.h) test/ds_moves_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/ds_moves_test.c -lm
+
+.PHONY: test-ds-moves
+test-ds-moves: $(BUILD)/pd_ds_moves_test
+	$(if $(DS_MOVES),$(BUILD)/pd_ds_moves_test $(DS_MOVES)/*.txt,@echo "DS_MOVES=<folder> not given: nothing compared")
 
 .PHONY: test-ds-tools
 test-ds-tools: $(BUILD)/pd_ds_tools_test

@@ -104,7 +104,7 @@ object NdsArt {
     /** The Town Map's player marker and cursor frames for a Gen 5 [game] (Black's, or the sequels'). */
     fun gen5Player(game: GameKind?) = if (game.isBw2) BLACK2_PLAYER else BLACK_PLAYER
     fun gen5Cursor(game: GameKind?, frame: Int) = if (game.isBw2) black2Cursor(frame) else blackCursor(frame)
-    private const val VERSION = 13   // 12: each retail cart's move stats (DsMoveStats); 13: their effects
+    private const val VERSION = 14   // 12: each retail cart's move stats (DsMoveStats); 13: their effects; 14: the DEX pages' egg and tutor moves
     /** The Town Map's art under rom-art/regionmap: the map, each fly location's block sprite and the player's head. */
     const val PLATINUM_MAP = "platinum_sinnoh"
     fun platinumBlock(shape: Int, variant: Int) = "pt_block_${shape}_$variant"
@@ -663,6 +663,7 @@ object NdsArt {
         val weights = msg.member(812)?.let { Gen4Text.lines(it) } ?: emptyList()
         val heights = msg.member(814)?.let { Gen4Text.lines(it) } ?: emptyList()
         val personal = Narc(file(f, header, "/a/0/0/2") ?: return)
+        val taught = readMoves(f, header, personal, gen5 = false)
         val johto = Narc(file(f, header, "/a/1/3/8") ?: return).member(0) ?: return
         val learnsetFiles = Narc(file(f, header, "/a/0/3/3") ?: return)
         val learnsets = learnsetFiles.member(0) ?: return
@@ -708,7 +709,7 @@ object NdsArt {
                 inches?.toString() ?: "",
                 lbs10?.toString() ?: "",
             )
-            sb.append(cells.joinToString("\t") { it.replace("\t", " ") }).append('\n')
+            sb.append(dexRow(cells, taught, sp, line, sp))
         }
         write(dir, cart.dex, sb.toString().encodeToByteArray())
         val pics = Narc(file(f, header, "/a/0/0/4") ?: return)
@@ -929,6 +930,7 @@ object NdsArt {
         val heights = zukan.member(0) ?: return
         val weights = zukan.member(1) ?: return
         val personal = Narc(file(f, header, "/a/0/0/2") ?: return)
+        val taught = readMoves(f, header, personal, gen5 = false)
         val learnsets = Narc(file(f, header, "/a/0/3/3") ?: return)
         val evolutions = Narc(file(f, header, "/a/0/3/4") ?: return)
         val tutor = Narc(file(f, header, "/data/tutor_moves.narc") ?: return)
@@ -970,7 +972,7 @@ object NdsArt {
                 bits.hex(),
                 ability(0x1A),
             )
-            sb.append(cells.joinToString("\t") { it.replace("\t", " ") }).append('\n')
+            sb.append(dexRow(cells, taught, species, species, species))
         }
         write(dir, ORIGIN_DEX, sb.toString().encodeToByteArray())
         val pics = Narc(file(f, header, "/data/pokepic_m.narc") ?: return)
@@ -1186,6 +1188,32 @@ object NdsArt {
         }
         return Black2Redux.Data(types, moves, categories, chart, machines, iconPalettes, itemIcons, seasons.map { it.toIntArray() })
     }
+
+    /** A DEX row: [cells], filled up to 26, then its egg moves and its tutors' ("-" none, empty where the cart's aren't read). A form
+     * with no egg moves of its own ([id]) has its species' ([species]); its tutors are its personal [record]'s. */
+    private fun dexRow(cells: List<String>, moves: DsMoves?, id: Int, species: Int, record: Int): String {
+        fun cell(list: List<Int>?) = list?.joinToString(",")?.ifEmpty { "-" } ?: ""
+        val eggs = moves?.eggs(id)?.ifEmpty { moves.eggs(species).orEmpty() }
+        return (cells + List(26 - cells.size) { "" } + cell(eggs) + cell(moves?.tutors(record))).joinToString("\t") { it.replace("\t", " ") } + "\n"
+    }
+
+    /** The cart's egg and tutor moves ([DsMoves]); null when its files aren't there. */
+    private fun readMoves(f: FileHandle, header: ByteArray, personal: Narc, gen5: Boolean): DsMoves? = runCatching {
+        fun members(path: String) = file(f, header, path)?.let { Narc(it) }?.let { n -> List(n.size) { n.member(it) } }
+        if (gen5) {
+            val sequel = personal.member(1)?.size == 0x4C
+            return@runCatching members(if (sequel) "/a/1/2/4" else "/a/1/2/3")
+                ?.let { DsMoves.gen5(it, if (sequel) overlay(f, header, 36) else null, sequel, personal::member, personal.size) }
+        }
+        // By their own personal records first: Platinum Reforged has files under HeartGold's paths too.
+        val platinum = file(f, header, "/poketool/personal/pl_personal.narc") != null
+        if (platinum || listOf("personal", "personal_pearl").any { file(f, header, "/poketool/$it/personal.narc") != null }) {
+            return@runCatching overlay(f, header, 5)?.let { DsMoves.diamondPlatinum(it, personal::member, personal.size, platinum) }
+        }
+        members("/a/2/2/9")?.let {
+            DsMoves.heartGold(it, overlay(f, header, 1), file(f, header, "/fielddata/wazaoshie/waza_oshie.bin"), personal::member, personal.size)
+        }
+    }.onFailure { Logs.w("the cart's egg moves failed", it) }.getOrNull()
 
     /** ARM9 overlay [id] of the cart, unpacked (the overlay table at the header's 0x50; its file in the FAT). */
     private fun overlay(f: FileHandle, header: ByteArray, id: Int): ByteArray? {
@@ -1621,6 +1649,7 @@ object NdsArt {
         val category = msg.member(files.category)?.let { Gen5Text.lines(it, russian) } ?: return
         val abilities = msg.member(files.abilities)?.let { Gen5Text.lines(it, russian) } ?: emptyList()
         val personal = Narc(file(f, header, "/a/0/1/6") ?: return)
+        val taught = readMoves(f, header, personal, gen5 = true)
         val unova = personal.member(files.regional)?.takeIf { it.size >= 650 * 2 } ?: return
         val learnsets = Narc(file(f, header, "/a/0/1/8") ?: return)
         val evolutions = Narc(file(f, header, "/a/0/1/9") ?: return)
@@ -1668,7 +1697,7 @@ object NdsArt {
                 (0x28 until 0x38).joinToString("") { b(it).hex(2) },
                 ability(0x1A),
             )
-            sb.append(cells.joinToString("\t") { it.replace("\t", " ") }).append('\n')
+            sb.append(dexRow(cells, taught, record, line, record))
         }
         write(dir, files.dex, sb.toString().encodeToByteArray())
         val pics = Narc(file(f, header, "/a/0/0/4") ?: return)
@@ -2046,6 +2075,7 @@ object NdsArt {
             val regional = personal.member(layout.regionalMember)?.takeIf { it.size >= (last + 1) * 2 }
                 ?.let { r -> IntArray(last + 1) { s -> u16(r, s * 2).let { v -> if (v == 999) -1 else v } } } ?: IntArray(0)
             com.pokedaisy.app.companion.data.save.Gen5GameData(
+                others = readMoves(f, header, personal, gen5 = true),
                 species = names.species, moveNames = names.moves, items = names.items, abilityNames = abilities,
                 personal = (if (boundless != null) 0 until personal.size else 0..last).map { personal.member(it) },
                 gameLanguage = when (code[3]) { 'J' -> 1; 'F' -> 3; 'I' -> 4; 'D' -> 5; 'S' -> 7; 'K' -> 8; else -> 2 },
@@ -2166,6 +2196,7 @@ object NdsArt {
             }
             com.pokedaisy.app.companion.data.save.Gen4GameData(
                 species = names.species, moveNames = names.moves, items = names.items, abilityNames = abilities,
+                others = readMoves(f, header, personal, gen5 = false),
                 personal = (0..last).map { personal.member(it) },
                 levelUp = (0..last).map { s ->
                     learnsets.member(s)?.let { l ->
@@ -2236,6 +2267,7 @@ object NdsArt {
         evos.forEachIndexed { from, list -> list.forEach { (_, _, to) -> if (pre[to] == 0) pre[to] = from } }
         return com.pokedaisy.app.companion.data.save.Gen4GameData(
             species = names.species, moveNames = names.moves, items = names.items, abilityNames = abilities,
+            others = readMoves(f, header, personal, gen5 = false),
             personal = (0..last).map { personal.member(it) },
             levelUp = (0..last).map { sp ->
                 val o = sp * HEARTFELT_LEARNSET * 4
@@ -2301,6 +2333,7 @@ object NdsArt {
         }
         return com.pokedaisy.app.companion.data.save.Gen4GameData(
             species = names.species, moveNames = names.moves, items = names.items, abilityNames = abilities,
+            others = readMoves(f, header, personal, gen5 = false),
             personal = (0..last).map { personal.member(it) },
             levelUp = levelUp,
             preEvolution = pre,
@@ -2421,6 +2454,7 @@ object NdsArt {
         val heights = zukan.member(0) ?: return
         val weights = zukan.member(1) ?: return
         val personal = Narc(file(f, header, d.personal) ?: return)
+        val taught = readMoves(f, header, personal, gen5 = false)
         val johto = Narc(file(f, header, d.regional) ?: return).member(0) ?: return
         val learnsets = Narc(file(f, header, d.learnsets) ?: return)
         val evolutions = Narc(file(f, header, d.evolutions) ?: return)
@@ -2458,7 +2492,7 @@ object NdsArt {
                 } ?: "",
                 if (p.size >= 0x2C) (0x1C until 0x2C).joinToString("") { b(it).hex(2) } else "",
             )
-            sb.append(cells.joinToString("\t") { it.replace("\t", " ") }).append('\n')
+            sb.append(dexRow(cells, taught, id, species, record))
         }
         write(dir, d.pages, sb.toString().encodeToByteArray())
         val pics = Narc(file(f, header, d.pics) ?: return)

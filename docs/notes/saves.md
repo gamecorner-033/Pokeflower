@@ -269,7 +269,7 @@ Xbox can't paste (its clipboard answers later). The names shown differ in letter
 - **Gen 5's hidden ability mark is block B + 0x1A bit 0**; + 0x18 bit 0 is the fateful encounter's (the C editor read that one until 2026-12-26).
   A new personality keeps the ability in the record, which one brought from an older game can have against its number.
 - Game Boy: DVs are written twice their size, stat experience as the EVs that raise a stat as much.
-- **CHECK says `?` for whatever an honest Pokemon can have** (events, moves from older games, and egg moves where the game's aren't read: the DS and 3DS games) and `!` only for what the game
+- **CHECK says `?` for whatever an honest Pokemon can have** (events, moves from older games, and egg moves where the game's aren't read: the 3DS games) and `!` only for what the game
   never makes. The nature / IV roll (Gen 3, and Gen 4 up to SoulSilver) is a `?`: eggs and every change made in our own editor break it. Where it was met
   isn't checked, and the page must go on saying so.
 

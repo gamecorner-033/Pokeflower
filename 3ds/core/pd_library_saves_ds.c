@@ -522,6 +522,9 @@ bool lib_dsed_set_mon(int at, struct pd_set_mon* out) {
     memcpy(out->evs, m.evs, sizeof out->evs);
     static uint16_t learn[1024];
     const int learns = pd_ds_cart_learnable(ed.cart, m.species, out->level, learn, 1024);
+    uint16_t egg[128];
+    const int eggs = pd_ds_cart_egg_moves(ed.cart, m.species, egg, 128);
+    out->eggMovesKnown = eggs >= 0;
     for (int i = 0; i < 4; i++) {
         const int mv = m.moves[i], pp = mv ? pd_ds_cart_move_pp(ed.cart, mv) : 0;
         if (!mv) continue;
@@ -530,6 +533,7 @@ bool lib_dsed_set_mon(int at, struct pd_set_mon* out) {
         out->ppMost[i] = pp + pp * ((m.ppBonuses >> (i * 2)) & 3) / 5;
         snprintf(out->moveOwn[i], sizeof out->moveOwn[i], "%s", pd_ds_cart_move(ed.cart, mv));
         for (int k = 0; k < learns; k++) out->learns[i] |= learn[k] == mv;
+        for (int k = 0; k < eggs; k++) out->hatches[i] |= egg[k] == mv;
     }
     out->metLevel = m.metLevel;
     out->origin = m.logical[64 + 0x17];
