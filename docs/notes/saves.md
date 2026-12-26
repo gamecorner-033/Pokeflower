@@ -215,6 +215,12 @@ player picks goes into the save as the game would have received it. **No card is
 
 MORE on a Pokemon's page (`SaveMonMore`): COPY AS TEXT / COPY THE PARTY (`SetText.write`), PASTE A SET (`SetPaste`) and CHECK (`MonCheck`).
 
+**The computers and consoles have a C copy**, `3ds/core/pd_set_text.c` (its glue `pd_library_saves_text.c`, its rows in `pd_library_saves.c`, English
+names from `gen_set_names.py`). A rule or a sentence changed in one is changed in the other: the C uses the app's English sentences as its
+translation keys. `SET_TEXT_OUT=<dir>` on `SetTextRealTest`, then `make -C 3ds test-set-text SET_TEXTS=<dir>` compares the two on every Pokemon of
+the saves here. Copying and pasting need the host's `copy_text` / `paste_text`: a host without a clipboard (Switch, 3DS, Vita) shows CHECK alone, and
+Xbox can't paste (its clipboard answers later). The names shown differ in letter case: the C shows a GBA cart's own capitals.
+
 - **A set changes a Pokemon the save has, of the same species.** It never makes one: cloning and making Pokemon are left out on the user's
   decision. Everything goes through `MonSaveEditor`'s own setters, so a new rule there holds for a paste too. `plan` runs it all on the working copy and
   puts it back; the screen shows that and `apply` runs it again.

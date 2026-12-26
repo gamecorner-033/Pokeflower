@@ -34,7 +34,7 @@ At the top of a box, the magnifier searches every box and your party by name or 
 
 The left side shows its name, number, original trainer and where you met it, with a picture from your own game when PokeDaisy knows that game's art. Games whose art it doesn't know leave the space empty.
 
-The page has four tabs (three on computers, the Switch, the 3DS and the PS Vita, which don't have `MORE`). Rows you can change have a little arrow at their end.
+The page has four tabs. On computers, the Switch, the 3DS and the PS Vita it's one list instead, with `MORE` at the end. Rows you can change have a little arrow at their end.
 
 - `INFO`: its nickname, level, nature, ability, gender, whether it's shiny, its held item and its friendship. You can raise its level, but never below the level it had when you opened the save. Only Pokémon you caught yourself can be renamed, like in the game.
 - `STATS`: its base stats, IVs, EVs and the stats they make, with the stat its nature raises or lowers marked. Tap an IV or an EV to change it. IVs go up to 31, and EVs up to 255 for one stat and 510 in all. `MAX IVs` and `CLEAR EVs` do it all at once.
@@ -45,7 +45,7 @@ A Pokémon's nature, gender, ability and shininess all come from one hidden numb
 
 ### Sets as text
 
-*Android, iPhone and iPad.* The `MORE` tab copies a Pokémon as text, the way Showdown and other battle sites write one, so you can paste it in a chat, a team builder or a calculator. `COPY THE PARTY`, on a party Pokémon's page, copies all of them. The names are in English whatever language your game is in, except for a ROM hack's and a Game Boy item's.
+*Android, iPhone, iPad and computers.* `MORE` copies a Pokémon as text, the way Showdown and other battle sites write one, so you can paste it in a chat, a team builder or a calculator. `COPY THE PARTY`, on a party Pokémon's page, copies all of them. The names are in English whatever language your game is in, except for a ROM hack's and a Game Boy item's.
 
 `PASTE A SET` does the opposite. Copy a set somewhere, open the Pokémon it's for, and tap it. The set changes a Pokémon you already have, so it has to be the same species: it never makes a new one. If you copied a whole team, the set for that Pokémon is the one used.
 
@@ -60,7 +60,7 @@ Nothing is written until you tap `SAVE`.
 
 ### Check a Pokémon
 
-`CHECK`, on the same tab, looks at whether the game could have made this Pokémon: its level and experience, IVs and EVs, nature, gender, ability, held item, and its moves with their PP. In the GBA games and Gold, Silver and Crystal it knows the egg moves too. In the GBA games and Diamond to SoulSilver it also checks that the nature and IVs come from the same roll, the way a wild Pokémon's do.
+`CHECK`, in the same place, works on every device. It looks at whether the game could have made this Pokémon: its level and experience, IVs and EVs, nature, gender, ability, held item, and its moves with their PP. In the GBA games and Gold, Silver and Crystal it knows the egg moves too. In the GBA games and Diamond to SoulSilver it also checks that the nature and IVs come from the same roll, the way a wild Pokémon's do.
 
 - A line marked `!` is something the game never makes.
 - A line marked `?` is something to look at. An egg move, an event Pokémon or a change you made here can give one, so it doesn't mean the Pokémon is fake.

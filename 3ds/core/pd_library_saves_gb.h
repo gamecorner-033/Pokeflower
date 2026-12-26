@@ -28,6 +28,11 @@ void lib_gbed_draw_icon(struct pd_canvas* c, const uint32_t* px, int x, int y, i
 const char* lib_gbed_move(int from, int to);
 const char* lib_gbed_release(int at);
 const char* lib_gbed_page_editable(int at);
+const char* lib_gbed_item_own(int item);
+bool lib_gbed_set_mon(int at, struct pd_set_mon* out);
+const char* lib_gbed_reroll(int at, int nature, int shiny, int gender, int ability);
+void* lib_gbed_keep(void);
+void lib_gbed_restore(void* kept, bool put);
 bool lib_gbed_page(int at, struct lib_ds_page* out);
 const char* lib_gbed_set_level(int at, int level);
 const char* lib_gbed_set_friendship(int at, int value);

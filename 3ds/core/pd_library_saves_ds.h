@@ -93,6 +93,14 @@ const char* lib_dsed_set_nickname(int at, const char* utf8);
 // GENDER / SHINY / ABILITY flipped (a new personality keeping the rest), an ability's name.
 const char* lib_dsed_flip(int at, bool gender, bool shiny, bool ability);
 const char* lib_dsed_ability_name(int ability);
+// SETS AS TEXT AND CHECK (pd_set_text.h): the Pokémon at [at] as they see one, eggs too; a new personality (or DVs) with what's
+// asked, -1 = keep; the edits so far kept and put back.
+struct pd_set_mon;
+const char* lib_dsed_item_own(int item); // the game's name for it, NULL = none by that number
+bool lib_dsed_set_mon(int at, struct pd_set_mon* out);
+const char* lib_dsed_reroll(int at, int nature, int shiny, int gender, int ability);
+void* lib_dsed_keep(void);
+void lib_dsed_restore(void* kept, bool put);
 // MOVES: what it could learn by the cart (its level-up moves to now and its machines, what it evolved from too), a move's
 // name, and its moves set (the cart's PP for a new one).
 int lib_dsed_learnable(int at, uint16_t* out, int max);

@@ -438,6 +438,33 @@ void pd_ds_close(struct pd_ds_save* s) {
     memset(s, 0, sizeof *s);
 }
 
+// The two blocks (Gen 5's are one: its whole half) and whether they changed.
+static size_t blocks_size(const struct pd_ds_save* s, size_t* general) {
+    *general = (size_t) (s->l.gen5 ? s->l.size : s->l.generalSize);
+    return *general + (s->l.gen5 ? 0 : (size_t) s->l.pcSize);
+}
+
+void* pd_ds_keep(const struct pd_ds_save* s) {
+    size_t general, all = blocks_size(s, &general);
+    uint8_t* k = malloc(all + 1);
+    if (!k) return NULL;
+    k[0] = s->dirty;
+    memcpy(k + 1, s->general, general);
+    if (all > general) memcpy(k + 1 + general, s->pc, all - general);
+    return k;
+}
+
+void pd_ds_restore(struct pd_ds_save* s, void* kept, bool put) {
+    size_t general, all = blocks_size(s, &general);
+    const uint8_t* k = kept;
+    if (k && put) {
+        s->dirty = k[0];
+        memcpy(s->general, k + 1, general);
+        if (all > general) memcpy(s->pc, k + 1 + general, all - general);
+    }
+    free(kept);
+}
+
 const char* pd_ds_build(struct pd_ds_save* s, uint8_t** out, size_t* len) {
     *out = NULL;
     *len = 0;
@@ -930,6 +957,10 @@ int pd_ds_level_for(int growth, uint32_t exp) {
     int level = 1;
     while (level < 100 && exp >= pd_experience_tables[growth][level + 1]) level++;
     return level;
+}
+
+uint32_t pd_ds_exp_for(int growth, int level) {
+    return growth < 0 || growth > 5 || level < 1 || level > 100 ? 0 : pd_experience_tables[growth][level];
 }
 
 void pd_ds_calc_stats(const struct pd_ds_mon* m, const uint8_t base[6], int level, int out[6]) {

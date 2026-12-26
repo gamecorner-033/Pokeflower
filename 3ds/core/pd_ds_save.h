@@ -56,6 +56,9 @@ struct pd_ds_mon {
 // Reads [bytes] as the newest valid copy of a Gen 4 / Gen 5 save. NULL = success, else why not.
 const char* pd_ds_open(struct pd_ds_save* s, const uint8_t* bytes, size_t len);
 void pd_ds_close(struct pd_ds_save* s);
+// The edits so far, kept to go back to (allocated, NULL = no memory); [put] puts them back, and either way they're freed.
+void* pd_ds_keep(const struct pd_ds_save* s);
+void pd_ds_restore(struct pd_ds_save* s, void* kept, bool put);
 // The whole file with the edits saved the games' way into the copy they didn't load. Allocates [out].
 const char* pd_ds_build(struct pd_ds_save* s, uint8_t** out, size_t* len);
 
@@ -98,6 +101,7 @@ struct pd_ds_species_data {
 };
 // Its level from [exp] on growth rate [growth] (0 when the rate isn't one), and its six battle stats at [level].
 int pd_ds_level_for(int growth, uint32_t exp);
+uint32_t pd_ds_exp_for(int growth, int level); // the other way round, 0 = not a rate or a level
 void pd_ds_calc_stats(const struct pd_ds_mon* m, const uint8_t base[6], int level, int out[6]);
 // A party slot into [box]'s first free slot, and a box slot into the party's end, as the game's PC does: refused for
 // a Pokémon holding Mail and for the last one that can fight. [data] is the box Pokémon's species' (NULL refuses:

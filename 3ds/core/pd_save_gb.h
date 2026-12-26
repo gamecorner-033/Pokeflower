@@ -24,6 +24,7 @@
 #define PD_GBS_BOX_NAME 9
 #define PD_GBS_SPECIES 251
 #define PD_GBS_LEARN_MAX 4096
+#define PD_GBS_EGG_MAX 2048
 #define PD_GBS_FLOORS 640
 
 struct pd_gbs_layout;
@@ -45,6 +46,10 @@ struct pd_gbs_cart {
     int evoCount;
     uint16_t learnStart[PD_GBS_SPECIES + 2];
     struct { uint8_t level, move; } learn[PD_GBS_LEARN_MAX];
+    // Gen 2's egg moves: a species' own are eggs[eggStart[s]] up to eggStart[s + 1]; [eggMoves] false = not found.
+    bool eggMoves;
+    uint16_t eggStart[PD_GBS_SPECIES + 2];
+    uint8_t eggs[PD_GBS_EGG_MAX];
 };
 
 // Whether the ROM with this SHA-1 is a cart whose saves these files read.
@@ -129,6 +134,10 @@ const char* pd_gbs_set_nickname(struct pd_gbs* s, int at, const char* utf8);
 // Gen 2: the nearest DVs that give the shininess / gender asked for (-1 = keep) and leave the rest.
 const char* pd_gbs_reroll(struct pd_gbs* s, int at, int shiny, int gender);
 int pd_gbs_learnable(const struct pd_gbs_cart* c, int species, int level, uint8_t out[32]); // bit m; their count
+// The moves a species can have hatched with, its earlier stages' too (bit m of out); false = this cart's aren't known.
+bool pd_gbs_egg_moves(const struct pd_gbs_cart* c, int species, uint8_t out[32]);
+uint32_t pd_gbm_exp(const struct pd_gbs_cart* c, const struct pd_gbm* m);
+uint32_t pd_gbs_exp_for(const struct pd_gbs_cart* c, int species, int level);
 const char* pd_gbs_set_moves(struct pd_gbs* s, int at, const int* moves, int n);
 int pd_gbs_holdable(const struct pd_gbs* s, uint16_t* out, int max);
 const char* pd_gbs_set_item(struct pd_gbs* s, int at, int item);

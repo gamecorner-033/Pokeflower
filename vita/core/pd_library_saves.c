@@ -8,7 +8,8 @@
 // SAVE EDITOR has the app's three tabs (SELECT or a tap steps them):
 // - POKéMON: the party and the 14 boxes (L / R), A picks a Pokémon up and puts it down (party <-> PC by the PC's rules),
 //   Y (or EDIT) opens its page - level, nature, gender, shiny, ability, friendship, IVs, EVs, nickname, item, moves,
-//   RELEASE - each value only one the game could give it; BOX renames or sorts the box.
+//   RELEASE - each value only one the game could give it; BOX renames or sorts the box. MORE: CHECK looks for what the game
+//   never makes, and where the host has a clipboard it's copied as text and a set pasted on it (pd_library_saves_text.c).
 // - BAG: the pockets (L / R), A changes a stack's count, Y adds an item the game files there; key items and HMs stay.
 // - TRAINER: money, coins, the Pokédex (register what the save holds, mark all seen / caught) and the event tickets.
 // TRADE SAVES: a tab per side over its party or a box, a Pokémon (or an empty place) picked on each, Y trades.
@@ -25,6 +26,7 @@
 #include "pd_one_screen.h" // the Vita's changes (this is its copy of 3ds/core's)
 #include "pd_library_saves_ds.h"
 #include "pd_library_saves_gb.h"
+#include "pd_library_saves_text.h"
 #include "pd_save.h"
 #include "pd_stats.h"
 #include "pd_tables.h"
@@ -43,10 +45,13 @@ enum pick_of { P_NATURE, P_ITEM, P_MOVE, P_ADD_ITEM, P_BOX_MENU };
 #define PICK_MAX 640 // the moves (Gen 3: 354) or a DS pocket's items (Gen 5's ITEMS: ~300)
 #define LABEL_LEN 28
 
+// A row of a list (row_list): [wide] its label takes the value's place too.
+struct row_draw { const char* label; char value[40]; bool group, muted, steps, wide; };
+
 // A Pokémon's page: its rows (groups have no value and the cursor skips them).
 enum row {
     R_LEVEL, R_NATURE, R_GENDER, R_SHINY, R_ABILITY, R_FRIENDSHIP, R_NICKNAME, R_ITEM, G_IVS, R_IV, G_EVS = R_IV + 6, R_EV,
-    G_MOVES = R_EV + 6, R_MOVE, R_RELEASE = R_MOVE + 4, ROW_COUNT,
+    G_MOVES = R_EV + 6, R_MOVE, G_MORE = R_MOVE + 4, R_CHECK, R_COPY, R_COPY_PARTY, R_PASTE, R_RELEASE, ROW_COUNT,
 };
 // TRAINER's rows.
 enum trainer_row { T_MONEY, T_COINS, TG_DEX, T_REGISTER, T_SEEN, T_CAUGHT, T_MISSING, TG_EVENTS, T_EVENT };
@@ -81,6 +86,9 @@ struct pd_library_saves {
     // A Pokémon's page: whose, the row, the list's scroll.
     int monAt, row, rowScroll;
     bool monPage;
+    // Over that page: CHECK's findings, or what a pasted set would change (setLines), and how many changes it has.
+    enum { NO_TEXT, CHECK_TEXT, PASTE_TEXT } textPage;
+    int textScroll, pasteChanges;
     // BAG: the pocket, the row, the scroll. TRAINER: the row, the scroll.
     int pocket, bagRow, bagScroll, trainerRow, trainerScroll;
     // TRAINER > MISSING: the list (pd_missing), its other saves' games by source, the row, the scroll.
@@ -112,6 +120,8 @@ static uint8_t written[2][PD_SAVE_MAX_SIZE];
 static uint8_t readBuf[PD_SAVE_MAX_SIZE];
 static struct pd_missing missing[MISSING_MAX];
 static struct pd_save missingSave; // each other save in turn, read for MISSING
+static struct pd_set_lines setLines;
+static char pasteText[PD_SET_MAX_TEXT];
 
 // Which of the save tools' screens shows (a host animating between them): its stage, tab, side, a Pokémon's page, MISSING,
 // a dialog, a pick-list or a number.
@@ -119,7 +129,7 @@ uint32_t lib_saves_screen(const struct pd_library* l) {
     const struct pd_library_saves* t = l->saves;
     if (!t) return 0;
     return (uint32_t) t->stage | (uint32_t) (t->tab & 15) << 4 | (uint32_t) (t->active & 1) << 8 | (uint32_t) t->monPage << 9 |
-           (uint32_t) t->missingOpen << 10 | (uint32_t) (t->dialog & 15) << 11 | (uint32_t) (t->pickOf & 63) << 15 |
+           (uint32_t) t->missingOpen << 10 | (uint32_t) (t->monPage && t->textPage) << 27 | (uint32_t) (t->dialog & 15) << 11 | (uint32_t) (t->pickOf & 63) << 15 |
            (uint32_t) (t->numberOf & 63) << 21;
 }
 
@@ -181,8 +191,11 @@ void lib_saves_reset(void) {
     memset(&state.names, 0, sizeof state.names);
 }
 
+static const struct pd_library_host* clipboard; // the host, for its copy_text and paste_text
+
 void lib_saves_open(struct pd_library* l, int page) {
     struct pd_library_saves* s = S(l);
+    clipboard = l->host;
     if (s->page == page && s->stage != PICK_A) return; // back to where it was
     memset(&s->sides[0].trade, 0, sizeof s->sides[0].trade);
     s->page = page;
@@ -208,7 +221,7 @@ int* lib_saves_scroll(struct pd_library* l) {
     if (s->stage != OPEN) return NULL;
     if (s->dialog == PICK) return &s->pickScroll;
     if (s->dialog != NONE || s->page != PD_PAGE_EDITOR) return NULL;
-    if (s->monPage) return &s->rowScroll;
+    if (s->monPage) return s->textPage ? &s->textScroll : &s->rowScroll;
     if (s->tab == TAB_BAG) return &s->bagScroll;
     if (s->tab == TAB_TRAINER) return &s->trainerScroll;
     return NULL;
@@ -993,6 +1006,11 @@ static void pick_done(struct pd_library* l, bool ok) {
 // --- a Pokémon's page ---
 
 static bool row_shown(const struct pd_library_saves* s, int r) {
+    if (r == R_COPY || r == R_COPY_PARTY) {
+        if (!clipboard || !clipboard->copy_text) return false;
+        return r == R_COPY || (PD_AT_IS_PARTY(s->monAt) && (s->sides[0].ds ? lib_dsed_party_count() : pd_save_party_count(&s->sides[0].save)) > 1);
+    }
+    if (r == R_PASTE) return clipboard && clipboard->paste_text;
     if (s->sides[0].ds) { // what this game's Pokémon have (RELEASE is under the boxes)
         const struct lib_ds_traits* t = lib_dsed_traits();
         if (t->oneSpecial && (r == R_IV + 5 || r == R_EV + 5)) return false;
@@ -1002,7 +1020,7 @@ static bool row_shown(const struct pd_library_saves* s, int r) {
     return r != R_RELEASE || !PD_AT_IS_PARTY(s->monAt);
 }
 
-static bool row_group(int r) { return r == G_IVS || r == G_EVS || r == G_MOVES; }
+static bool row_group(int r) { return r == G_IVS || r == G_EVS || r == G_MOVES || r == G_MORE; }
 
 static const char* mon_editable(struct pd_library_saves* s, int at) {
     return s->sides[0].ds ? lib_dsed_page_editable(at) : pd_save_editable(&s->sides[0].save, at);
@@ -1017,8 +1035,77 @@ static void open_mon_page(struct pd_library_saves* s, int at) {
     }
     s->monAt = at;
     s->monPage = true;
+    s->textPage = NO_TEXT;
     s->row = R_LEVEL;
     s->rowScroll = 0;
+}
+
+// --- MORE: CHECK, COPY AS TEXT, COPY THE PARTY, PASTE A SET ---
+
+static struct pd_save* gba_save(struct pd_library_saves* s) { return s->sides[0].ds ? NULL : &s->sides[0].save; }
+
+static void open_check(struct pd_library_saves* s) {
+    struct pd_set_mon m;
+    if (!lib_set_mon(gba_save(s), &s->names, s->monAt, &m)) return;
+    pd_set_check(&m, &setLines);
+    s->textPage = CHECK_TEXT;
+    s->textScroll = 0;
+}
+
+static void copy_sets(struct pd_library_saves* s, bool party) {
+    static char text[6 * 700];
+    struct pd_set_mon m;
+    size_t n = 0;
+    const int count = !party ? 1 : s->sides[0].ds ? lib_dsed_party_count() : pd_save_party_count(&s->sides[0].save);
+    text[0] = 0;
+    for (int i = 0; i < count; i++) {
+        const int at = party ? PD_AT_PARTY(i) : s->monAt;
+        if (!lib_set_mon(gba_save(s), &s->names, at, &m) || m.egg || m.badEgg) continue;
+        if (n) n += (size_t) snprintf(text + n, sizeof text - n, "\n");
+        n += pd_set_write(&m, text + n, sizeof text - n);
+    }
+    const bool ok = n && clipboard->copy_text(clipboard->ctx, text);
+    message(s, party ? "COPY THE PARTY" : "COPY AS TEXT", ok ? "Copied" : "It couldn't be copied.", NULL);
+}
+
+// Asks about the set in the clipboard: what would change and what this game wouldn't take. Nothing is changed yet.
+static void open_paste(struct pd_library_saves* s) {
+    if (!clipboard->paste_text(clipboard->ctx, pasteText, sizeof pasteText)) pasteText[0] = 0;
+    const char* why = lib_set_paste(gba_save(s), &s->names, s->monAt, pasteText, false, &setLines, &s->pasteChanges);
+    if (why) {
+        message(s, "PASTE A SET", why, NULL);
+        return;
+    }
+    s->textPage = PASTE_TEXT;
+    s->textScroll = 0;
+}
+
+static void text_done(struct pd_library_saves* s, bool yes) {
+    const bool put = yes && s->textPage == PASTE_TEXT && s->pasteChanges;
+    s->textPage = NO_TEXT;
+    if (!put) return;
+    const char* why = lib_set_paste(gba_save(s), &s->names, s->monAt, pasteText, true, &setLines, &s->pasteChanges);
+    message(s, "PASTE A SET", why ? why : "The set is in. SAVE keeps it", NULL);
+}
+
+static bool more_act(struct pd_library_saves* s, int r) {
+    if (r == R_CHECK) open_check(s);
+    else if (r == R_COPY || r == R_COPY_PARTY) copy_sets(s, r == R_COPY_PARTY);
+    else if (r == R_PASTE) open_paste(s);
+    else return false;
+    return true;
+}
+
+// Those rows as they're drawn: their words take the whole line.
+static bool more_row(struct row_draw* d, int r) {
+    if (r == G_MORE) d->label = "MORE";
+    else if (r == R_CHECK) d->label = "CHECK";
+    else if (r == R_COPY) d->label = "COPY AS TEXT";
+    else if (r == R_COPY_PARTY) d->label = "COPY THE PARTY";
+    else if (r == R_PASTE) d->label = "PASTE A SET";
+    else return false;
+    d->wide = r != G_MORE;
+    return true;
 }
 
 // The next / previous Pokémon of the same box or party that can be edited (L / R on its page).
@@ -1031,7 +1118,8 @@ static void step_mon(struct pd_library_saves* s, int step) {
         if (!mon_editable(s, at)) {
             s->monAt = at;
             s->cursor = i;
-            if (s->row == R_RELEASE && PD_AT_IS_PARTY(at)) s->row = R_LEVEL;
+            if (!row_shown(s, s->row)) s->row = R_LEVEL;
+            if (s->textPage == CHECK_TEXT) open_check(s);
             return;
         }
     }
@@ -1149,6 +1237,7 @@ static void page_act_ds(struct pd_library* l) {
 
 static void page_act(struct pd_library* l) {
     struct pd_library_saves* s = S(l);
+    if (more_act(s, s->row)) return;
     if (s->sides[0].ds) {
         page_act_ds(l);
         return;
@@ -1825,6 +1914,13 @@ void lib_saves_keys(struct pd_library* l, unsigned down) {
         return;
     }
     if (s->page == PD_PAGE_EDITOR) {
+        if (s->monPage && s->textPage) {
+            s->textScroll += dy * 24; // the drawing keeps it in the text
+            if (s->textScroll < 0) s->textScroll = 0;
+            if (s->textPage == CHECK_TEXT && down & (PD_LIB_L | PD_LIB_R)) step_mon(s, down & PD_LIB_L ? -1 : 1);
+            if (down & (PD_LIB_A | PD_LIB_B)) text_done(s, !(down & PD_LIB_B));
+            return;
+        }
         if (down & PD_LIB_X) {
             ask_write(s);
             return;
@@ -1937,6 +2033,11 @@ void lib_saves_tap(struct pd_library* l, int hit) {
             s->monPage = false;
             s->held = PD_AT_NONE;
             s->missingOpen = false;
+            return;
+        }
+        if (s->monPage && s->textPage) {
+            if (s->textPage == CHECK_TEXT && (hit == HIT_BOX_PREV || hit == HIT_BOX_NEXT)) step_mon(s, hit == HIT_BOX_PREV ? -1 : 1);
+            else if (hit == HIT_DONE || hit == HIT_WRITE) text_done(s, hit == HIT_WRITE);
             return;
         }
         if (s->monPage) {
@@ -2188,7 +2289,6 @@ static void editor_tabs(struct pd_library* l, struct pd_canvas* c) {
 }
 
 // A list of rows (label, value) in a window, the cursor's row white, ◀ / ▶ where a value steps.
-struct row_draw { const char* label; char value[40]; bool group, muted, steps; };
 
 static void row_list(struct pd_library* l, struct pd_canvas* c, int y, int h, const struct row_draw* rows, const int* ids, int n, int selected,
                      int* scroll, int valueAt, bool follow) {
@@ -2219,7 +2319,7 @@ static void row_list(struct pd_library* l, struct pd_canvas* c, int y, int h, co
         }
         bool on = i == sel || l->pressedHit == HIT_EDIT_ROW + ids[i];
         if (on) pd_fill(c, lx - 4, ry, lw + 8, ROW_H, PD_ROW_SELECTED);
-        pd_text_fit(c, lx, ty, valueAt - 6, r->label, PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_fit(c, lx, ty, r->wide ? lw : valueAt - 6, pd_tr(r->label), PD_LABEL, PD_LABEL_SHADOW);
         int vx = lx + valueAt, vw = lw - valueAt;
         int vy = ry < top ? top : ry, vh = (ry + ROW_H > top + view ? top + view : ry + ROW_H) - vy;
         lib_hit(x + f, vy, w - 2 * f, vh, HIT_EDIT_ROW + ids[i]);
@@ -2239,6 +2339,70 @@ static void row_list(struct pd_library* l, struct pd_canvas* c, int y, int h, co
     lib_scroll_bar(c, x + w - f - 8, top + 1, view - 2, total, view, scroll);
 }
 
+// CHECK's findings or a pasted set's changes, wrapped lines that scroll; the marks as in the app: ! never made, ? odd, - fine.
+static void text_page(struct pd_library* l, struct pd_canvas* c, const char* name) {
+    struct pd_library_saves* s = S(l);
+    const bool checked = s->textPage == CHECK_TEXT;
+    int y = TITLE_Y + TITLE_H + LIB_M;
+    if (checked) lib_arrow_head(c, PAGE_X, y, PAGE_W, name);
+    else {
+        const char* title = pd_tr("PASTE A SET");
+        int tf = pd_title_box(c, PAGE_X, y, PAGE_W, 20, PD_TITLE_FILL);
+        pd_text_fit(c, PAGE_X + (PAGE_W - pd_text_width(title)) / 2, pd_text_y(y, 20), PAGE_W - 2 * tf, title, PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    }
+    y += 23;
+    const int h = LIB_H - y - BUTTON_H - 2 * LIB_M, line = 15, f = pd_list_box(c, PAGE_X, y, PAGE_W, h);
+    const int top = y + f + 2, view = h - 2 * f - 4, lx = PAGE_X + f + 6, lw = PAGE_W - 2 * f - 22;
+    const enum pd_set_mark worst = pd_set_worst(&setLines);
+    static int total;
+    if (s->textScroll > total - view) s->textScroll = total - view;
+    if (s->textScroll < 0) s->textScroll = 0;
+    int ty = top + 2 - s->textScroll;
+    pd_clip(c, PAGE_X + f, top, PAGE_W - 2 * f, view);
+#define LINES(text, x, color) do { \
+        int n_ = pd_text_wrap(NULL, (x), ty, lx + lw - (x), line, 40, text, color, color##_SHADOW); \
+        if (ty + n_ * line > top && ty < top + view) pd_text_wrap(c, (x), ty, lx + lw - (x), line, 40, text, color, color##_SHADOW); \
+        ty += n_ * line; \
+    } while (0)
+    if (checked)
+        LINES(pd_tr(worst == PD_SET_WRONG ? "This game never makes the lines marked !" : worst == PD_SET_ODD ? "Nothing impossible, but look at the lines marked ?"
+                                                                                                       : "Nothing wrong in what's checked"), lx, PD_VALUE);
+    else if (!s->pasteChanges) LINES(pd_tr("Nothing here would change."), lx, PD_LABEL);
+    static const enum pd_set_mark PARTS[2][3] = { { PD_SET_OK, PD_SET_NOT_COVERED, PD_SET_NOT_COVERED }, { PD_SET_CHANGE, PD_SET_REFUSED, PD_SET_NOTE } };
+    for (int k = 0; k < (checked ? 2 : 3); k++) {
+        const enum pd_set_mark of = PARTS[!checked][k];
+        bool first = true;
+        for (int i = 0; i < setLines.count; i++) {
+            const struct pd_set_line* t = &setLines.at[i];
+            if (t->mark != of && !(of == PD_SET_OK && (t->mark == PD_SET_ODD || t->mark == PD_SET_WRONG))) continue;
+            if (first && (k || checked)) ty += 6;
+            if (first && of == PD_SET_NOT_COVERED) LINES(pd_tr("NOT CHECKED"), lx, PD_VALUE);
+            if (first && of == PD_SET_REFUSED) LINES(pd_tr("Left as it is:"), lx, PD_VALUE);
+            first = false;
+            if (!checked) {
+                LINES(t->text, lx, PD_LABEL);
+                continue;
+            }
+            const char* mark = t->mark == PD_SET_WRONG ? "!" : t->mark == PD_SET_ODD ? "?" : "-";
+            if (ty + line > top && ty < top + view) {
+                if (t->mark == PD_SET_WRONG || t->mark == PD_SET_ODD) pd_text(c, lx, ty, mark, PD_VALUE, PD_VALUE_SHADOW);
+                else pd_text(c, lx, ty, mark, PD_MUTED, PD_MUTED_SHADOW);
+            }
+            if (t->mark == PD_SET_NOT_COVERED) LINES(t->text, lx + 10, PD_MUTED);
+            else LINES(t->text, lx + 10, PD_LABEL);
+        }
+    }
+#undef LINES
+    pd_unclip(c);
+    total = ty + s->textScroll - top + 4;
+    lib_scroll_bar(c, PAGE_X + PAGE_W - f - 8, top + 1, view - 2, total, view, &s->textScroll);
+    static const char* const ASK[2] = { "CANCEL", "PASTE" };
+    static const char* const BACK[1] = { "BACK" };
+    static const int HITS[2] = { HIT_DONE, HIT_WRITE };
+    if (!checked && s->pasteChanges) bottom_buttons(l, c, 2, ASK, HITS);
+    else bottom_buttons(l, c, 1, BACK, HITS);
+}
+
 // A DS save's page: its name between the arrows, LEVEL, FRIENDSHIP, IVs and EVs.
 static void mon_page_ds(struct pd_library* l, struct pd_canvas* c) {
     struct pd_library_saves* s = S(l);
@@ -2246,6 +2410,10 @@ static void mon_page_ds(struct pd_library* l, struct pd_canvas* c) {
     struct lib_ds_page p;
     if (!lib_dsed_page(s->monAt, &p)) {
         s->monPage = false;
+        return;
+    }
+    if (s->textPage) {
+        text_page(l, c, p.nickname);
         return;
     }
     int y = TITLE_Y + TITLE_H + LIB_M;
@@ -2318,7 +2486,7 @@ static void mon_page_ds(struct pd_library* l, struct pd_canvas* c) {
             d->label = MOVES[r - R_MOVE];
             snprintf(d->value, sizeof d->value, "%s", mv ? lib_dsed_move_name(mv) : "-");
             d->muted = !mv;
-        }
+        } else more_row(d, r);
     }
     static int lastRow = -1;
     row_list(l, c, y, LIB_H - y - BUTTON_H - 2 * LIB_M, rows, ids, n, s->row, &s->rowScroll, 104, lastRow != s->row);
@@ -2339,6 +2507,10 @@ static void mon_page(struct pd_library* l, struct pd_canvas* c) {
     struct pd_mon pm;
     if (!pd_save_record_at(sv, s->monAt, &m) || !pd_save_mon_at(sv, s->monAt, &pm)) {
         s->monPage = false;
+        return;
+    }
+    if (s->textPage) {
+        text_page(l, c, pm.nickname);
         return;
     }
     // Its name between the arrows to the next one (L / R).
@@ -2417,7 +2589,7 @@ static void mon_page(struct pd_library* l, struct pd_canvas* c) {
         } else if (r == R_RELEASE) {
             d->label = "RELEASE";
             snprintf(d->value, sizeof d->value, "LET IT GO");
-        }
+        } else more_row(d, r);
     }
     static int lastRow = -1;
     row_list(l, c, y, LIB_H - y - BUTTON_H - 2 * LIB_M, rows, ids, n, s->row, &s->rowScroll, 104, lastRow != s->row);
@@ -3249,6 +3421,11 @@ static int trade_arrows(struct pd_canvas* c) {
     return b.y + b.h + 6;
 }
 
+static const char* page_hint(const struct pd_library_saves* s) {
+    return pd_tr(s->textPage == CHECK_TEXT ? "UP DOWN: SCROLL   L R: NEXT   B: BACK" : s->textPage == PASTE_TEXT ? "UP DOWN: SCROLL   A: PASTE   B: CANCEL"
+                                           : "LEFT RIGHT: CHANGE   A: PICK   L R: NEXT   X: SAVE   B: BACK");
+}
+
 void lib_saves_draw_top(struct pd_library* l, struct pd_canvas* c) {
     struct pd_library_saves* s = S(l);
     struct lib_area a, b;
@@ -3276,7 +3453,7 @@ void lib_saves_draw_top(struct pd_library* l, struct pd_canvas* c) {
     if (s->page == PD_PAGE_EDITOR && s->sides[0].ds) {
         bool trainer = s->tab == TAB_TRAINER && !s->monPage;
         int at = s->monPage ? s->monAt : s->held != PD_AT_NONE ? s->held : cursor_at(s);
-        lib_dsed_draw_top(c, at, trainer, s->monPage ? pd_tr("LEFT RIGHT: CHANGE   A: PICK   L R: NEXT   X: SAVE   B: BACK")
+        lib_dsed_draw_top(c, at, trainer, s->monPage ? page_hint(s)
                                           : trainer ? pd_tr("A: CHANGE   X: SAVE   SELECT: TABS   B: CLOSE")
                                           : s->held != PD_AT_NONE ? pd_tr("A: PUT IT HERE   L R: PARTY / BOXES   B: PUT IT BACK")
                                                                   : pd_tr("A: MOVE   Y: EDIT   L R: PARTY / BOXES   X: SAVE   SELECT: TABS"));
@@ -3289,7 +3466,7 @@ void lib_saves_draw_top(struct pd_library* l, struct pd_canvas* c) {
             bool has = pd_save_mon_at(&side->save, s->monAt, &m);
             mon_window(s, c, has ? &m : NULL, a.x, a.y, a.w, a.h, NULL, "");
             if (b.w > 0) stats_window(s, c, s->monAt, b.x, b.y, b.w, b.h);
-            lib_hint_bar(c, pd_tr("LEFT RIGHT: CHANGE   A: PICK   L R: NEXT   X: SAVE   B: BACK"));
+            lib_hint_bar(c, page_hint(s));
             return;
         }
         if (s->tab == TAB_BAG) {

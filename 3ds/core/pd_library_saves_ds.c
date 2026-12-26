@@ -12,6 +12,7 @@
 #include "pd_library_internal.h"
 #include "pd_library_saves_gb.h"
 #include "pd_save.h"
+#include "pd_set_text.h"
 #include "pd_tables.h"
 #include "pd_tr.h"
 #include "pd_ui.h"
@@ -412,6 +413,86 @@ const char* lib_dsed_flip(int at, bool gender, bool shiny, bool ability) {
     }
     return pd_ds_reroll(&ed.save, box, slot, -1, shiny ? !p.shiny : -1, gender ? (p.gender == 1 ? 0 : 1) : -1, num,
                         pd_ds_cart_gender_ratio(ed.cart, m.species), abilities, page_data(at, &d));
+}
+
+const char* lib_dsed_reroll(int at, int nature, int shiny, int gender, int ability) {
+    GB(reroll(at, nature, shiny, gender, ability));
+    struct pd_ds_species_data d;
+    struct pd_ds_mon m;
+    int box, slot, abilities[2] = { 0, 0 };
+    page_place(at, &box, &slot);
+    if (!ed.cart || !mon_at(at, &m)) return "There's no POKéMON there";
+    pd_ds_cart_abilities(ed.cart, m.species, abilities);
+    return pd_ds_reroll(&ed.save, box, slot, nature, shiny, gender, ability, pd_ds_cart_gender_ratio(ed.cart, m.species), abilities,
+                        page_data(at, &d));
+}
+
+const char* lib_dsed_item_own(int item) {
+    GB(item_own(item));
+    const char* n = pd_ds_cart_item(ed.cart, item);
+    return n && *n ? n : NULL;
+}
+
+void* lib_dsed_keep(void) {
+    GB(keep());
+    return pd_ds_keep(&ed.save);
+}
+void lib_dsed_restore(void* kept, bool put) {
+    GB_DO(restore(kept, put));
+    pd_ds_restore(&ed.save, kept, put);
+}
+
+bool lib_dsed_set_mon(int at, struct pd_set_mon* out) {
+    GB(set_mon(at, out));
+    struct pd_ds_mon m;
+    if (!ed.cart || !mon_at(at, &m)) return false;
+    memset(out, 0, sizeof *out);
+    const bool gen5 = ed.save.l.gen5, party = PD_AT_IS_PARTY(at);
+    out->gen = gen5 ? 5 : 4;
+    out->badEgg = m.badEgg;
+    out->egg = m.egg && !m.badEgg;
+    if (out->egg || out->badEgg || m.species < 1 || m.species > (gen5 ? 649 : 493)) return true;
+    out->species = m.species;
+    out->form = m.form;
+    species_name(m.species, out->speciesOwn, sizeof out->speciesOwn);
+    snprintf(out->nickname, sizeof out->nickname, "%s", m.nickname);
+    out->own = pd_ds_is_own(&ed.save, &m);
+    out->genderRatio = pd_ds_cart_gender_ratio(ed.cart, m.species);
+    out->gender = m.gender & 2 ? 2 : m.gender & 1;
+    out->item = m.heldItem;
+    snprintf(out->itemOwn, sizeof out->itemOwn, "%s", m.heldItem ? pd_ds_cart_item(ed.cart, m.heldItem) : "");
+    out->mail = lib_dsed_is_mail(m.heldItem);
+    out->ability = m.ability;
+    snprintf(out->abilityOwn, sizeof out->abilityOwn, "%s", pd_ds_cart_ability(ed.cart, m.ability));
+    if (!pd_ds_cart_abilities(ed.cart, m.species, out->abilities)) out->abilities[0] = out->abilities[1] = 0;
+    for (int i = 0; i < 2; i++)
+        if (out->abilities[i]) snprintf(out->abilitiesOwn[i], sizeof out->abilitiesOwn[i], "%s", pd_ds_cart_ability(ed.cart, out->abilities[i]));
+    if (gen5 && pd_ds_hidden_ability(&m)) out->hiddenAbility = pd_ds_cart_hidden_ability(ed.cart, m.species);
+    struct pd_ds_species_data d;
+    out->level = level_of(&m, party);
+    out->levelMin = level_as_read(&m, party);
+    out->exp = m.exp;
+    out->expMax = species_data(&m, &d) ? pd_ds_exp_for(d.growth, 100) : UINT32_MAX;
+    out->shiny = pd_save_is_shiny(m.pid, m.otId);
+    out->friendship = m.friendship;
+    out->nature = m.nature;
+    memcpy(out->ivs, m.ivs, sizeof out->ivs);
+    memcpy(out->evs, m.evs, sizeof out->evs);
+    static uint16_t learn[1024];
+    const int learns = pd_ds_cart_learnable(ed.cart, m.species, out->level, learn, 1024);
+    for (int i = 0; i < 4; i++) {
+        const int mv = m.moves[i], pp = mv ? pd_ds_cart_move_pp(ed.cart, mv) : 0;
+        if (!mv) continue;
+        out->moves[i] = mv;
+        out->pp[i] = m.pp[i];
+        out->ppMost[i] = pp + pp * ((m.ppBonuses >> (i * 2)) & 3) / 5;
+        snprintf(out->moveOwn[i], sizeof out->moveOwn[i], "%s", pd_ds_cart_move(ed.cart, mv));
+        for (int k = 0; k < learns; k++) out->learns[i] |= learn[k] == mv;
+    }
+    out->metLevel = m.metLevel;
+    out->origin = m.logical[64 + 0x17];
+    out->personality = m.pid;
+    return true;
 }
 
 const char* lib_dsed_set_nickname(int at, const char* utf8) {
