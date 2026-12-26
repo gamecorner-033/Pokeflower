@@ -356,6 +356,13 @@ def main():
                              ('Black','Gen5TablesBlack'), ('White','Gen5TownMapWhite'),
                              ('White2','Gen5TownMapWhite2')]:
         lines += emit_rows(suffix.lower()+'Fly', 'DsFlySpot', fly_spots(folder, suffix, filename))
+    # Diamond / Pearl: the rates WILD ENCOUNTERS puts back, map, walking, surfing.
+    field = (folder / 'Gen4FieldDiamondGen.kt').read_text()
+    for game in ('DIAMOND', 'PEARL'):
+        body = re.search(rf'val {game}_WILD_RATES = intArrayOf\(([\d,\s]+)\)', field)[1]
+        rates = [int(n) for n in re.findall(r'\d+', body)]
+        assert rates and len(rates) % 3 == 0
+        lines += [f'inline constexpr int32_t {game.lower()}Rates0[] = {{', '    ' + ','.join(map(str, rates)), '};']
     for name,file in [('GEN4_BADGE_FLAG','Gen4Reader'),('GEN5_NATIONAL_DEX_FLAG','Gen5Reader')]:
         value = re.search(rf'const val {name} = (0x[0-9a-fA-F]+|\d+)',(folder/f'{file}.kt').read_text())[1]
         lines.append(f'inline constexpr int {name} = {value};')

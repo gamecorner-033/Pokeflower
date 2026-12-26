@@ -17415,6 +17415,36 @@
   ],
   "note": "Most DS hacks still get the battle buttons and the floating menus.",
   "reads": {
+   "Diamond / Pearl": {
+    "since": "1.7.3",
+    "has": [
+     "party",
+     "bag",
+     "boxes",
+     "box-moves",
+     "battle-info",
+     "battle-focus",
+     "nuzlocke",
+     "hunt",
+     "hud",
+     "status-bar",
+     "auto-run",
+     "wild-encounters",
+     "pc",
+     "shiny-alert",
+     "game-clock",
+     "low-hp-beep",
+     "exp-share",
+     "undo-turn",
+     "sound-mix",
+     "scene-speeds",
+     "expand",
+     "zoom",
+     "look-around"
+    ],
+    "later": {},
+    "without": {}
+   },
    "Boundless Black 2": {
     "since": "1.7.2",
     "has": [

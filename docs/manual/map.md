@@ -56,7 +56,7 @@ The DS games have AREA maps too, on phones, tablets, Android handhelds, computer
 - The hidden items are marked in Diamond, Pearl, Platinum, HeartGold and SoulSilver. Black, White, Black 2 and White 2 mark only the items you can see lying on the ground. A hack without a [guide](guide.md) of its own marks none.
 - A few places have no AREA map and stay on the region map: the Underground, and the parts of the big city and the long bridges in Black, White, Black 2 and White 2 where the camera swings around you.
 
-On a computer and the Switch, Diamond and Pearl have no companion yet, so no AREA map either.
+On a computer and the Switch, Diamond and Pearl have no `MAP` tab yet, so no AREA map either.
 
 ### The AREA map on a computer and the Switch
 

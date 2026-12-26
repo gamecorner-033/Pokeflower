@@ -305,7 +305,7 @@ void ds_patch_sync()
 }
 void ds_text_tick()
 {
-    if (companionGame == DsGame::Unsupported || ds_unova(companionGame)) return;
+    if (companionGame == DsGame::Unsupported || !shell.gen4_patches()) return;
     if (++dsPatchFrame % 30) return;
     if (shell.settings.reusableTms && !dsTms.found && dsPatchFrame >= 300 && dsTmsTries < 20) { ++dsTmsTries; ds_find_tms(); }
     if (shell.settings.instantText && !dsText.found && dsPatchFrame >= 300 && dsTextTries < 20) { ++dsTextTries; ds_find_text(); }
@@ -1133,7 +1133,7 @@ void use_repel()
 // direct bag and counter write is the app's useGen4Repel / useGen5Repel with topUp; the field is the game's alone.
 void auto_refill()
 {
-    if (!shell.settings.autoRefill || !ram || companionGame == DsGame::Unsupported) return;
+    if (!shell.hasAutoRefill || !shell.settings.autoRefill || !ram || companionGame == DsGame::Unsupported) return;
     const int steps = snapshot.repelSteps;
     if (steps <= 0) { refillKind = refillPrev = 0; return; }
     if (refillPrev == 0) refillKind = steps <= 100 ? 79 : steps <= 200 ? 76 : 77;
@@ -1170,7 +1170,7 @@ int quick_items(quick_item* items)
         items[count++] = quick_item {QUICK_FLY, false, false,
                                      fieldWhy ? fieldWhy : !has_flyer() ? "No party member knows Fly" : flyWhy,
                                      0, 0, nullptr};
-    if (companionGame != DsGame::Unsupported)
+    if (companionGame != DsGame::Unsupported && !ds_diamond_pearl(companionGame))
         items[count++] = quick_item {QUICK_REPEL, false, false,
                                      fieldWhy ? fieldWhy : snapshot.repelSteps ? "Repel still active"
                                                                                : !hasRepel ? "No Repel in the Bag"
@@ -1794,7 +1794,8 @@ void overlay_load(const char* romPath, const char* saveDir)
     shell.hasExpand = true;
     shell.hasCpuBoost = true;
     shell.hasSmooth = shell.hasBattleZoom = true; // DS 60 FPS and BATTLE ZOOM: the engine's (pk_nds_smooth.cpp)
-    shell.hasAutoRefill = fieldGame != nullptr;
+    // Diamond / Pearl's Repel counter isn't known: no AUTO REFILL and no REPEL there, as in the app.
+    shell.hasAutoRefill = fieldGame != nullptr && !ds_diamond_pearl(companionGame);
     // Boundless Black 2 shares its EXP itself, by code of its own.
     shell.hasExpShare = fieldGame != nullptr && companionGame != DsGame::Boundless;
     shell.hasBattleStrip = battleStyle != nullptr;

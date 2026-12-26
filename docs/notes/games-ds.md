@@ -66,8 +66,14 @@ HMS NEEDED, TRADE EVOS and the bag on it: Renegade Platinum, Sacred Gold / Storm
 bag stays off anyway: its USE goes by the app's list of retail item effects), Heartfelt Gold the party move checks and the PC / FLY calls.
 A cart whose address was only worked out (German Platinum's EXP routine) goes in `DsExpRoutine.UNSEEN_CARTS`: the row is offered only where
 the player's own file has the routine there. A plain cart in the `EXP_GAMES` tables gets no such check. Diamond / Pearl's routine is Platinum's
-but for two constants, so its masked checksum differs. The computers' C companion doesn't read Diamond / Pearl, so EXP SHARE does nothing there.
+but for two constants, so its masked checksum differs.
 Windows are one routine each, by RAM address (the Redux battle overlay loads lower and keeps its code in place). `DsRetailCodeTest`; docs/DEVELOPMENT.md's "DS hacks proven by their code".
+
+**Diamond / Pearl in the computers' companion** (2026-12-27; `linux/dsperate/companion.cpp`'s `Sinnoh`, `ds-diamond-test`): Platinum's reader
+with their own offsets, all 20 carts told apart by SHA-1, since one game code can have two builds. Names are English until they come off the cart; `MAP`, `DEX`, `GUIDE`, `FLY` and the battle strip are off in `tabs_of`, `DsAreaCart::open`
+and `ds_map_art` until they're theirs. What Android leaves off (Repel, INSTANT TEXT, REUSABLE TMS) is off here too. To compare with the
+app: `DiamondCaptureTest` writes its answers for a folder of captures (`DIAMOND_RAM`), and the test takes that folder as its third argument.
+**A live box move has two traps**, both in `ds_box_move`; the details are in `saves.md`.
 
 **AREA MAP** (`DsAreaMap.kt`, 2026-12-24; docs/DEVELOPMENT.md's "AREA maps" has the files): a plan from the cart's movement grids in our own
 colours, not the game's picture. The grid doesn't say whether a blocked tile is a tree, a house or a cliff. Gen 5's rail maps (the

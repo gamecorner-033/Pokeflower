@@ -458,7 +458,7 @@ void ds_patch_sync(){
   }
 }
 void ds_text_tick(){
-  if(!nds || companionGame==DsGame::Unsupported || ds_unova(companionGame))return;
+  if(!nds || companionGame==DsGame::Unsupported || !shell.gen4_patches())return;
   if(++dsPatchFrame%30)return;
   if(shell.settings.reusableTms && !dsTms.found && dsPatchFrame>=300 && dsTmsTries<20){++dsTmsTries;ds_find_tms();}
   if(shell.settings.instantText && !dsText.found && dsPatchFrame>=300 && dsTextTries<20){++dsTextTries;ds_find_text();}
@@ -1442,7 +1442,7 @@ int ds_shortcuts(quick_item (&items)[shortcutCapacity]){
     items[count++]={QUICK_FLY,false,false,fieldWhy?fieldWhy:!hasFlyer?"No party member knows Fly":
       (!canCall && companionGame!=DsGame::Black2)?"Fly unavailable":flyWhy};
   if(companionGame!=DsGame::Unsupported){
-    items[count++]={QUICK_REPEL,false,false,fieldWhy?fieldWhy:snapshot.repelSteps?"Repel still active":
+    if(!ds_diamond_pearl(companionGame))items[count++]={QUICK_REPEL,false,false,fieldWhy?fieldWhy:snapshot.repelSteps?"Repel still active":
       !hasRepel?"No Repel in the Bag":nullptr};
     if(game)items[count++]={QUICK_WILD,shell.settings.wildOff,false,fieldWhy};
     items[count++]={QUICK_HUD,false,false,hudHits.n?nullptr:"No HUD on screen"};
@@ -2185,7 +2185,7 @@ RETRO_API bool retro_load_game(const retro_game_info* info){
     pd_ds::battleStyle=ds_battle_style(hex);
     ds_battle_set_base_pp({});
     ds_use_moves(DsGame::Unsupported,{},{});
-    if(pd_ds::battleStyle)
+    if(pd_ds::battleStyle || ds_diamond_pearl(pd_ds::companionGame))
       pd_ds::game=pk_nds_field_game(reinterpret_cast<const char*>(rom.data()+12),rom[30]);
     else if(pd_ds::companionGame==DsGame::Boundless) // Black 2's code under a header of its own
       pd_ds::game=pk_nds_field_game_rom(rom.data(),uint32_t(rom.size()));

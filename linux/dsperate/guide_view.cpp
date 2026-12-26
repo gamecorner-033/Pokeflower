@@ -71,6 +71,8 @@ DsWildRates ds_wild_rates(DsGame game,int month,bool soulSilver){
   if(const auto* b=ds_boundless(game))return {b->wildRates[season].data(),int(b->wildRates[season].size()/3)};
   switch(game){
     case DsGame::Platinum:return rates(ptRates0);
+    case DsGame::Diamond:return rates(diamondRates0);
+    case DsGame::Pearl:return rates(pearlRates0);
     case DsGame::Johto:return soulSilver?rates(ssRates0):rates(hgRates0);
     case DsGame::Black:{
       constexpr DsWildRates seasons[]={rates(blackRates0),rates(blackRates1),rates(blackRates2),rates(blackRates3)};

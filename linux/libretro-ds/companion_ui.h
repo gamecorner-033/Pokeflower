@@ -194,7 +194,9 @@ struct DsCompanionUi {
   int layout=0, autoBattles=1, companionButton=0, screenButton=1, penSpeed=1, expShare=0;
   int shinyOdds=0; // SHINY ODDS: an index into pd_shiny_odds[]
   // GAME CLOCK / SEASON per DsGame (GameClock.Time / Season ids: 0 = REAL), and the running game's.
-  int clockFor[9]={},seasonFor[9]={}; // by DsGame
+  int clockFor[DS_GAMES]={},seasonFor[DS_GAMES]={}; // by DsGame
+  // INSTANT TEXT and REUSABLE TMS look for Platinum's and HeartGold's own code: not in Gen 5, nor in Diamond / Pearl.
+  bool gen4_patches()const{return !ds_unova(game) && !ds_diamond_pearl(game);}
   int game_clock()const{return clockFor[int(game)];}
   int game_season()const{return ds_unova(game)?seasonFor[int(game)]:0;}
   bool cpuBoost=false;

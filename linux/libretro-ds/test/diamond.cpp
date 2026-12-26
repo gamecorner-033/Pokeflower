@@ -1,0 +1,260 @@
+// Diamond and Pearl in the DS companion: every cart it takes, what it reads of a RAM capture beside what the Android app reads,
+// and the pictures and records it takes off the cart. The carts and the captures aren't in the repo: what's missing is left out.
+//   ds-diamond-test <fixtures folder> <ROM folder> [folder with DiamondCaptureTest's DIAMOND_RAM captures and answers]
+#include "companion_ui.h"
+#include "data_gen.h"
+#include "battle_moves.h"
+#include "battle_strip.h"
+#include "guide_view.h"
+#include "map_art.h"
+#include "pk_nds_field.h"
+#include <algorithm>
+#include <cassert>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <sstream>
+#include <string>
+namespace {
+using G=DsGame;
+struct Cart {const char* code; int revision; const char* sha1;};
+constexpr Cart CARTS[]={
+  {"ADAE",5,"a46233d8b79a69ea87aa295a0efad5237d02841e"},
+  {"APAE",5,"99083bf15ec7c6b81b4ba241ee10abd9e80999ac"},
+  {"ADAE",13,"66d2fbfb0dbc1f86a3d726971196989b950092bc"},
+  {"APAE",13,"b5652db288c75417de159d93d297689c885dbbd1"},
+  {"ADAI",5,"cd7bcb4de080f3548ca3fb14d946d5ddc717b03b"},
+  {"APAI",5,"23c5695662e906d9d57ff6e0b3e7842b9e7a1b84"},
+  {"ADAF",5,"e961e632ca6f72f81e19c5be3d93936772e8544a"},
+  {"APAF",5,"dbe7ff557a2d166038f5294ed82868150fe84442"},
+  {"ADAS",5,"ce2595eba1e23eacb37056598319619f81aefc29"},
+  {"APAS",5,"3f0e08537c5579c9492d4a9cdff3ae30bb037f3b"},
+  {"ADAD",5,"432dbe312bc51e36bb8cb6fcb5e08f6968f124a4"},
+  {"APAD",5,"c13395f2a35bb9d2f8e867d9f504896398f795cb"},
+  {"ADAK",0,"d53c22b2e5fd96eed843d3b45eb192c7e9379da0"},
+  {"APAK",0,"d1b07c0aec0da5ba865ec1b4bc39a2be4c9fb8fc"},
+  {"ADAJ",0,"fb0bba9fca12d418c8b430e8950171cc356ee981"},
+  {"ADAJ",5,"32d9bb56070be14b74c7447c8b46de55cc93ac27"},
+  {"APAJ",0,"d2ccb37242a39df000c8be83002a62db126aa5ea"},
+  {"APAJ",1,"1f369ad17f5cda5b473841231d76e7e3e97ecb6a"},
+  {"APAJ",5,"6f7592402cd5f0fb57b219a508df3826d82f75dd"},
+  {"APAJ",6,"2cec46f24c0463350ed7de961dc6d3256a734772"},
+};
+std::vector<uint8_t> load(const std::string& path){
+  std::ifstream f(path,std::ios::binary);
+  return {std::istreambuf_iterator<char>(f),{}};
+}
+G game_of(const Cart& cart){return std::strncmp(cart.code,"APA",3)?G::Diamond:G::Pearl;}
+void open_cart(const Cart& cart){
+  assert(ds_companion_game(ds_open_cart(cart.sha1))==game_of(cart));
+}
+void check_carts(){
+  for(const auto& cart:CARTS)open_cart(cart);
+  size_t ports=0;
+  for(const auto& p:pd_ds_data::ports)if(!std::strncmp(p.code,"ADA",3) || !std::strncmp(p.code,"APA",3))++ports;
+  assert(ports+2==std::size(CARTS)); // the two USA carts aren't ports
+  // One code, two builds: the digest picks the globals.
+  std::map<std::string,uint32_t> saves;
+  for(const auto& p:pd_ds_data::ports)saves[p.sha1]=p.saveData;
+  assert(saves.at("d2ccb37242a39df000c8be83002a62db126aa5ea")!=saves.at("1f369ad17f5cda5b473841231d76e7e3e97ecb6a"));
+  assert(ds_companion_game("a46233d8b79a69ea87aa295a0efad5237d02841e")==G::Diamond);
+  assert(ds_sinnoh(G::Platinum) && ds_sinnoh(G::Pearl) && !ds_diamond_pearl(G::Platinum) && !ds_unova(G::Diamond));
+  std::printf("PASS %zu carts, each its own game\n",std::size(CARTS));
+}
+// The same captures and the same answers as Android's DiamondDecodeTest and DiamondBattleTest.
+void check_fixtures(const std::string& folder){
+  for(const Cart* cart:{&CARTS[0],&CARTS[1]}){
+    const bool pearl=game_of(*cart)==G::Pearl;
+    const auto ram=load(folder+(pearl?"/pearl":"/diamond")+"/mainram.bin");
+    if(ram.empty()){std::printf("SKIPPED %s's capture\n",cart->code);continue;}
+    open_cart(*cart);
+    const auto s=ds_read_companion(ram.data(),ram.size(),game_of(*cart));
+    assert(s.valid && s.game==game_of(*cart) && s.party.size()==1);
+    const auto& mon=s.party[0];
+    assert(mon.species==130 && mon.level==30 && mon.hp==104 && mon.maxHp==104 && !mon.egg);
+    const char* const moves[]={"Bite","Dragon Rage","Leer","Twister"};
+    for(int i=0;i<4;++i)assert(!std::strcmp(ds_move(mon.moves[i],s.game),moves[i]));
+    assert(s.bag.size()==1 && s.bag[0].id==17 && s.bag[0].count==5 && s.money==123456);
+    assert(s.map==415 && s.tileX==4 && s.tileY==6 && !std::strcmp(ds_place(s.map,s.game),"Twinleaf Town"));
+    assert(s.repelSteps==0 && s.dexValid && !s.nationalDex);
+    // No counter to write: a REPEL is refused, and nothing is written.
+    auto copy=ram;
+    static std::vector<uint8_t>* target;target=&copy;
+    assert(ds_use_repel(copy.data(),copy.size(),s.game,79,[](uint32_t a,uint8_t v){(*target)[a-0x02000000]=v;})==DsRepelResult::NotAvailable);
+    assert(copy==ram);
+    assert(!ds_read_companion(ram.data(),16,s.game).valid);
+    std::printf("PASS %s's capture reads as the app's\n",cart->code);
+  }
+  const auto town=load(folder+"/diamond_town/mainram.bin");
+  if(!town.empty()){
+    open_cart(CARTS[0]);
+    const auto s=ds_read_companion(town.data(),town.size(),G::Diamond);
+    assert(s.valid && s.map==45 && s.tileX==259 && s.tileY==749 && s.mapX==259/32 && s.mapY==749/32);
+    assert(!std::strcmp(ds_place(s.map,s.game),"Oreburgh City"));
+    std::puts("PASS the town capture's place");
+  }
+}
+// A move the game keeps: its next save writes the boxes only when SaveData's word 3 says they changed, and a party caught
+// halfway through the game's own decrypting is left alone.
+void check_moves(const std::string& folder){
+  const auto ram=load(folder+"/diamond/mainram.bin");
+  if(ram.empty()){std::puts("SKIPPED the box moves");return;}
+  open_cart(CARTS[0]);
+  auto work=ram;
+  const auto at=[&](uint32_t a){return work.data()+(a-0x02000000u);};
+  uint32_t save=0;std::memcpy(&save,at(pd_ds_data::diamond_saveDataPtr),4);
+  uint8_t* party=at(save+pd_ds_data::diamond_bodyOff+0x90); // max, count, then the 236-byte records
+  const auto changed=[&]{uint32_t v=0;std::memcpy(&v,at(save+0x0c),4);return v;};
+  const uint32_t two=2,zero=0;
+  std::memcpy(party+8+236,party+8,236);std::memcpy(party+4,&two,4);
+  assert(ds_read_companion(work.data(),work.size(),G::Diamond).party.size()==2 && changed()==0);
+  std::string why;
+  party[8+236+4]|=1; // the second one's data lies decrypted
+  auto before=work;
+  assert(!ds_party_settled(work.data(),work.size(),G::Diamond));
+  assert(!ds_box_move(work.data(),work.size(),G::Diamond,0,0,4,0,why) && work==before);
+  party[8+236+4]&=uint8_t(~1);
+  assert(ds_party_settled(work.data(),work.size(),G::Diamond));
+  assert(ds_box_move(work.data(),work.size(),G::Diamond,0,0,4,0,why) && changed()==1);
+  std::memcpy(at(save+0x0c),&zero,4);
+  assert(ds_box_move_to(work.data(),work.size(),G::Diamond,4,0,17,29,why) && changed()==1);
+  std::puts("PASS a box move is flagged for the game's save, and waits for a settled party");
+}
+std::vector<uint8_t> battleRam;
+uint32_t read32(uint32_t a){
+  uint32_t v=0;
+  if(a>=0x02000000 && a-0x02000000<=battleRam.size()-4)std::memcpy(&v,&battleRam[a-0x02000000],4);
+  return v;
+}
+void check_battle(const std::string& folder){
+  battleRam=load(folder+"/diamond_battle/mainram.bin");
+  if(battleRam.empty()){std::puts("SKIPPED the battle capture");return;}
+  open_cart(CARTS[0]);
+  const auto s=ds_read_companion(battleRam.data(),battleRam.size(),G::Diamond);
+  assert(s.valid && s.map==258 && !std::strcmp(ds_place(s.map,s.game),"Oreburgh Gate"));
+  pd_snapshot b{};
+  ds_read_battle_companion(pk_nds_field_game("ADAE",5),read32,battleRam.data(),battleRam.size(),s,b);
+  assert(b.inBattle && !b.isDouble && !b.isTrainer);
+  const auto& me=b.battlers[PD_POS_PLAYER_LEFT];
+  const auto& foe=b.battlers[PD_POS_OPPONENT_LEFT];
+  assert(me.species==130 && me.level==30 && me.hp==104 && me.maxHp==104);
+  assert(foe.species==74 && foe.level==5 && foe.stages[1]==-1); // its Attack, a stage down
+  std::puts("PASS the battle capture's two sides");
+}
+void check_rates(){
+  int rows=0;
+  for(const G game:{G::Diamond,G::Pearl}){
+    const auto rates=ds_wild_rates(game,1,false);
+    assert(rates.count>100);
+    rows+=rates.count;
+  }
+  std::printf("PASS %d maps' wild rates\n",rows);
+}
+std::string answer(const DsCompanion& s){
+  std::ostringstream o;
+  o<<"map "<<s.map<<" "<<s.tileX<<" "<<s.tileY<<" money "<<s.money<<" gender "<<s.playerGender<<"\n";
+  o<<"place "<<ds_place(s.map,s.game)<<"\n";
+  for(const auto& m:s.party){
+    o<<"mon "<<m.species<<" "<<m.level<<" "<<m.hp<<" "<<m.maxHp<<" "<<m.experience<<" "<<m.personality<<" "<<m.heldItem
+     <<" "<<int(m.egg)<<" "<<int(m.shiny);
+    for(const int id:m.moves)o<<" "<<id;
+    for(const int pp:m.pp)o<<" "<<pp;
+    o<<"\n";
+  }
+  for(const auto& i:s.bag)o<<"item "<<i.id<<" "<<i.count<<"\n";
+  o<<"dex "<<s.seenCount<<" "<<s.caughtCount<<" "<<int(s.nationalDex)<<"\n";
+  return o.str();
+}
+std::vector<std::string> lines(const std::string& text){
+  std::vector<std::string> out;
+  std::istringstream f(text);
+  for(std::string line;std::getline(f,line);)out.push_back(line);
+  std::sort(out.begin(),out.end()); // the bag's pockets come in another order there
+  return out;
+}
+int check_captures(const std::string& folder,const std::map<std::string,DsDexArt>& arts){
+  int same=0,failures=0;
+  for(const auto& cart:CARTS){
+    const auto name=std::string(cart.code)+"-"+std::to_string(cart.revision);
+    const auto ram=load(folder+"/"+name+".bin");
+    const auto text=load(folder+"/"+name+".txt");
+    if(ram.empty() || text.empty()){std::printf("no capture of %s\n",name.c_str());continue;}
+    open_cart(cart);
+    auto s=ds_read_companion(ram.data(),ram.size(),game_of(cart));
+    const auto ours=answer(s),theirs=std::string(text.begin(),text.end());
+    if(!s.valid || lines(ours)!=lines(theirs)){
+      ++failures;
+      std::printf("DIFFERENT %s\n--- here\n%s--- the app\n%s",name.c_str(),ours.c_str(),theirs.c_str());
+      continue;
+    }
+    ++same;
+    const auto art=arts.find(name);
+    assert(ds_read_boxes(ram.data(),ram.size(),s.game,s,art==arts.end()?nullptr:&art->second));
+    std::printf("same %s:",name.c_str());
+    assert(s.boxes.size()==18);
+    // The player's own names are "BOX 1" to "BOX 18", each box its own.
+    for(size_t b=1;b<s.boxes.size();++b)assert(s.boxes[b].name!=s.boxes[0].name);
+    for(size_t b=0;b<s.boxes.size();++b)for(int i=0;i<30;++i)if(s.boxes[b].has[i]){
+      const auto& m=s.boxes[b].mons[i];
+      std::printf(" %s %d: %s Lv%d %d/%d;",s.boxes[b].name.c_str(),i+1,ds_species(m.species,s.game),m.level,m.hp,m.maxHp);
+    }
+    std::puts("");
+  }
+  std::printf("%d captures read as the app's, %d not\n",same,failures);
+  return failures;
+}
+// Off the cart itself: an icon for every species, the bag's and the HUD's item pictures, the species records and the moves.
+std::map<std::string,DsDexArt> check_roms(const std::string& folder){
+  std::map<std::string,DsDexArt> arts;
+  std::error_code none;
+  std::vector<std::filesystem::path> files;
+  for(const auto& e:std::filesystem::directory_iterator(folder,none))if(e.path().extension()==".nds")files.push_back(e.path());
+  for(const auto& path:files){
+    std::ifstream f(path,std::ios::binary);
+    char head[32]={};
+    if(!f.read(head,sizeof head))continue;
+    const Cart* cart=nullptr;
+    for(const auto& c:CARTS)if(!std::memcmp(head+12,c.code,4) && uint8_t(head[30])==c.revision)cart=&c;
+    if(!cart)continue;
+    f.close();
+    const auto rom=load(path.string());
+    open_cart(*cart);
+    const G game=game_of(*cart);
+    const auto icons=ds_party_icons(rom,game);
+    assert(icons.size()==495);
+    for(int id=1;id<=494;++id)assert(icons[id].size()==1024 && std::any_of(icons[id].begin(),icons[id].end(),[](uint32_t p){return p>>24;}));
+    const auto items=ds_hud_item_icons(rom,game);
+    for(int ball=1;ball<=4;++ball)assert(items.at(ball).size()==1024);
+    auto art=ds_dex_art(rom,game);
+    assert(art.details.size()==494 && (art.details[1].stats==std::array<uint8_t,6>{45,49,49,45,65,65}) && art.details[1].growth==3);
+    assert(!art.regional.empty() && !art.learnsets.empty() && !art.evolutions.empty());
+    const auto pp=ds_move_base_pp(rom,game);
+    assert(pp.size()>467 && ds_move_records(rom,game).size()==pp.size());
+    arts.emplace(std::string(cart->code)+"-"+std::to_string(cart->revision),std::move(art));
+  }
+  std::printf("PASS %zu carts' icons, items, records and moves\n",arts.size());
+  return arts;
+}
+void check_ui(){
+  DsCompanionUi ui;
+  for(const G game:{G::Diamond,G::Pearl,G::Platinum}){
+    ui.set_game(game);
+    assert(ui.gen4_patches()==(game==G::Platinum));
+  }
+  std::puts("PASS the two Platinum patches stay off");
+}
+}
+int main(int argc,char** argv){
+  assert(argc>=3 && argc<=4);
+  check_carts();
+  check_fixtures(argv[1]);
+  check_moves(argv[1]);
+  check_battle(argv[1]);
+  check_rates();
+  check_ui();
+  const auto arts=check_roms(argv[2]);
+  return argc>3 && check_captures(argv[3],arts)?1:0;
+}

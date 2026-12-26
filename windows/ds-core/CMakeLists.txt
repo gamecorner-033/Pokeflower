@@ -86,7 +86,7 @@ set(SHARED_DATA ${SHARED_KOTLIN}/companion/data)
 set(DS_DATA ${CMAKE_CURRENT_BINARY_DIR}/data_gen.h)
 set(DATA_READER ${ROOT}/linux/dsperate/gen_data.py)
 set(DATA_INPUTS ${SHARED_KOTLIN}/GameTitleCatalog.kt)
-foreach(name Gen4Reader Gen4TablesPlatinum Gen4TablesHeartGold Gen4Dex Gen4MachinesPlatinum Gen4TownMapPlatinum
+foreach(name Gen4Reader Gen4TablesPlatinum Gen4TablesDiamond Gen4TownMapDiamond Gen4TablesHeartGold Gen4Dex Gen4MachinesPlatinum Gen4TownMapPlatinum
              Gen4TownMapHeartGold PokegearMap Gen5TownMapBlack Gen5TownMapBlack2 Gen5Reader Gen5DexBlack Gen5TablesBlack
              Gen5ItemsBlack Gen5TablesBlack2 NdsArt NdsPortsGen RegionMapModel MonStats Gen4Charmap)
   list(APPEND DATA_INPUTS ${SHARED_DATA}/${name}.kt)
@@ -97,7 +97,7 @@ add_custom_command(OUTPUT ${DS_DATA}
 set(GUIDE_DATA ${CMAKE_CURRENT_BINARY_DIR}/guide_gen.h)
 set(GUIDE_READER ${ROOT}/linux/dsperate/gen_guide.py)
 set(GUIDE_INPUTS ${SHARED_DATA}/GuideGen4.kt ${SHARED_DATA}/GuideGen5.kt)
-foreach(name GuideGen4PlatinumGen GuideGen4HeartGoldGen GuideGen5BlackGen GuideGen5WhiteGen GuideGen5Black2Gen
+foreach(name Gen4FieldDiamondGen GuideGen4PlatinumGen GuideGen4HeartGoldGen GuideGen5BlackGen GuideGen5WhiteGen GuideGen5Black2Gen
              GuideGen5White2Gen GuidePlatinum GuideHeartGold GuideBlack GuideBlack2 Gen4TownMapPlatinum Gen4TablesPlatinum
              Gen4TownMapHeartGold Gen5TownMapWhite Gen5TownMapWhite2 Gen5TablesBlack Gen5TablesBlack2 Gen4Reader Gen5Reader)
   list(APPEND GUIDE_INPUTS ${SHARED_DATA}/${name}.kt)

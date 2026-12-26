@@ -121,8 +121,11 @@ The `DEX` starts on the Unova list and goes to all 1,025 once you've seen a Pok√
 tap the button beside `ME` for the other one, or press B, pick it with Left and Right and press A. A wide companion shows both at once.
 `FLY` in the quick menu reaches the towns of both regions you've been to. Its `BOXES` and guide aren't here yet, and on Linux handhelds
 its `PC` and `FLY` aren't either.
-The other DS hacks (Origin HeartGold and the rest the Android app reads) play without the companion here for now, and so do
-Diamond and Pearl.
+The other DS hacks (Origin HeartGold and the rest the Android app reads) play without the companion here for now.
+
+Diamond and Pearl have `HOME`, `PARTY`, `BAG`, `BOXES`, `BATTLE`, `HUNT`, `NUZLOCKE` and the `HUD` here, in every language and
+revision on the list of [supported games](supported-games.md). The names of Pok√©mon, moves, items and places are in English for now, whatever
+your game's language. `MAP`, `DEX` and `GUIDE` aren't here for them yet, and neither are `FLY` in the quick menu and the battle buttons.
 Most of these hacks do get the battle buttons below and the menus over the game on one screen, with their own move names.
 Origin HeartGold has no battle buttons: its touch screen comes up over the game instead.
 

@@ -8,8 +8,12 @@
 
 // N3ds: a 3DS game, whose names and tables come from external.h. Boundless: the hack Boundless Black 2 (boundless.h), a Black 2
 // with its own species, moves, items, zones and types: whatever goes by Black 2's own tables stays off for it. Saved by
-// number (GAME CLOCK, the hunt's file), so a new one goes last.
-enum class DsGame { Unsupported, Platinum, Johto, Black, White, Black2, White2, N3ds, Boundless };
+// number (GAME CLOCK, the hunt's file), so a new one goes last. Diamond, Pearl: Platinum's species, moves, items and engine on
+// their own save offsets, places and art files (ds_sinnoh is the three).
+enum class DsGame { Unsupported, Platinum, Johto, Black, White, Black2, White2, N3ds, Boundless, Diamond, Pearl };
+inline constexpr int DS_GAMES=int(DsGame::Pearl)+1;
+bool ds_diamond_pearl(DsGame game);
+bool ds_sinnoh(DsGame game);
 bool ds_unova(DsGame game);
 bool ds_unova_sequel(DsGame game);
 // Whether [id] is a species a [game] can have, and the last id there is (Boundless Black 2's forms included).

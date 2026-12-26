@@ -171,13 +171,13 @@ species' stats). `make -C 3ds test-ds-art` with `PD_DS_ROM` / `PD_DS_GAME` check
 ## Moving a Pokémon in a running DS game (computers and Linux handhelds)
 
 `ds_box_move` / `ds_box_move_to` (`linux/dsperate/companion.cpp`) write the live save image. Two things lost Pokémon until 2026-12-27:
-- **Gen 4 saves its boxes only when told they changed.** HG / SS by a bit a box (`mark_box`); Platinum by word 3 of SaveData (+ 0x0C,
-  pokediamond's `largeSectorChanged`), before the block our layouts start at, so the layout's `modifiedFlags` is -1 and
-  `boxes_changed` sets it. Without it the next save in the game wrote the party and not the boxes: a deposited Pokémon gone, a
+- **Gen 4 saves its boxes only when told they changed.** HG / SS by a bit a box (`mark_box`); Platinum, Diamond and Pearl by word 3 of
+  SaveData (+ 0x0C, pokediamond's `largeSectorChanged`), before the block our layouts start at, so the layout's `modifiedFlags` is -1
+  and `boxes_changed` sets it. Without it the next save in the game wrote the party and not the boxes: a deposited Pokémon gone, a
   withdrawn one twice. Platinum had this from 1.7.1 on. Check a new move in the saved file, not in RAM.
-- **On the field every second frame ends with party records decrypted** (`ds_party_settled`; never two such frames in a row in
-  HeartGold). A move then shifts records under the game's hands: a deposit in Platinum on such a frame left the rest of the party marked
-  Bad Eggs (flags 4) in the save. The hosts run to a settled frame first (`settle_party`), and the move refuses otherwise.
+- **On the field every second frame ends with party records decrypted** (`ds_party_settled`; never two such frames in a row in Diamond,
+  Pearl and HeartGold). A move then shifts records under the game's hands: a deposit in Platinum on such a frame left the rest of the
+  party marked Bad Eggs (flags 4) in the save. The hosts run to a settled frame first (`settle_party`), and the move refuses otherwise.
   The HeartGold fixture is such a frame.
 
 ## Wonder Cards in DS saves

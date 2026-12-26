@@ -36,8 +36,9 @@ static_assert(HIT_OPTION>HIT_ACH_FILTER && HIT_OPTION+DsCompanionUi::Rows+DsComp
 namespace {
 constexpr int dsTabs=(1<<PD_TAB_PARTY)|(1<<PD_TAB_BAG)|(1<<PD_TAB_MAP)|(1<<PD_TAB_GUIDE)|(1<<PD_TAB_DEX)|
                       (1<<PD_TAB_BOXES)|(1<<PD_TAB_NUZLOCKE)|(1<<PD_TAB_ACHIEVEMENTS)|(1<<PD_TAB_HUNT);
-// Boundless Black 2 has no GUIDE anywhere, and its boxes aren't read.
+// Boundless Black 2 has no GUIDE anywhere, and its boxes aren't read. Diamond / Pearl: no MAP, DEX or GUIDE yet.
 int tabs_of(DsGame game){
+  if(ds_diamond_pearl(game))return dsTabs&~((1<<PD_TAB_MAP)|(1<<PD_TAB_DEX)|(1<<PD_TAB_GUIDE));
   return game==DsGame::Boundless?dsTabs&~((1<<PD_TAB_GUIDE)|(1<<PD_TAB_BOXES)):dsTabs;
 }
 using Companion=DsCompanionUi;
@@ -497,8 +498,14 @@ bool DsCompanionUi::load_settings(bool& sawZoom){
       if(key=="ds_flightanywhere" && v<2)flightAnywhere=v;
       if(key=="ds_shinycount" && v>=0)shinyCount=v;
       if(key=="ds_shinygame" && v>=0)shinyGame=v;
-      if(key.size()==10 && key.compare(0,9,"ds_clock_")==0 && key[9]>='0' && key[9]<='8' && v<4)clockFor[key[9]-'0']=v;
-      if(key.size()==11 && key.compare(0,10,"ds_season_")==0 && key[10]>='0' && key[10]<='8' && v<5)seasonFor[key[10]-'0']=v;
+      const auto of_game=[&](const char* name){
+        const size_t n=std::strlen(name);
+        if(key.compare(0,n,name)!=0 || key.size()==n || key.find_first_not_of("0123456789",n)!=std::string::npos)return -1;
+        const int g=std::atoi(key.c_str()+n);
+        return g<DS_GAMES?g:-1;
+      };
+      if(const int g=of_game("ds_clock_");g>=0 && v<4)clockFor[g]=v;
+      if(const int g=of_game("ds_season_");g>=0 && v<5)seasonFor[g]=v;
       if(key=="zoom")sawZoom=true;
     }
     if(!merged.empty())std::remove(merged.c_str());
@@ -573,6 +580,8 @@ static const char* nuz_game_key(DsGame game){
     case DsGame::Black2:return "black2";
     case DsGame::White2:return "white2";
     case DsGame::Boundless:return "boundless-black2";
+    case DsGame::Diamond:return "diamond";
+    case DsGame::Pearl:return "pearl";
     case DsGame::N3ds:return ds_external?ds_external->key():nullptr;
     default:return "ds";
   }
@@ -588,7 +597,7 @@ std::string DsCompanionUi::hunt_file() const{
 void DsCompanionUi::hunt_load(){
   pd_hunts_reset();
   huntLoaded=true;
-  huntGame=int(game)+(soulSilver?8:0);
+  huntGame=int(game)+(soulSilver?DS_GAMES:0);
   const std::string file=hunt_file();
   if(file.empty())return;
   std::ifstream f(file,std::ios::binary);
@@ -613,7 +622,7 @@ void DsCompanionUi::hunt_save(){
 }
 pd_hunt_found DsCompanionUi::hunt_tick(const DsCompanion& s,const pd_snapshot& b,int64_t nowMs){
   if(!hunt_available())return {};
-  if(!huntLoaded || huntGame!=int(game)+(soulSilver?8:0))hunt_load();
+  if(!huntLoaded || huntGame!=int(game)+(soulSilver?DS_GAMES:0))hunt_load();
   // The battle's read in a fight (its foes and live party), else the save's party: RESETS and EGGS watch it.
   pd_snapshot sample{};
   if(b.valid && b.inBattle)sample=b;
@@ -634,7 +643,7 @@ pd_hunt_found DsCompanionUi::hunt_tick(const DsCompanion& s,const pd_snapshot& b
 }
 bool DsCompanionUi::hunt_going(){
   if(!hunt_available())return false;
-  if(!huntLoaded || huntGame!=int(game)+(soulSilver?8:0))hunt_load();
+  if(!huntLoaded || huntGame!=int(game)+(soulSilver?DS_GAMES:0))hunt_load();
   if(pd_hunt_active())return true;
   hunt_save(); // a hunt deleted or ended on the tab
   return false;
@@ -832,6 +841,8 @@ void DsCompanionUi::set_game(DsGame value,bool soulSilverVersion){
     case DsGame::Black2:presentation.title="Pokémon Black 2";break;
     case DsGame::White2:presentation.title="Pokémon White 2";break;
     case DsGame::Boundless:presentation.title="Pokémon Boundless Black 2";break;
+    case DsGame::Diamond:presentation.title="Pokémon Diamond";break;
+    case DsGame::Pearl:presentation.title="Pokémon Pearl";break;
     case DsGame::N3ds:presentation.title=ds_external?ds_external->title():nullptr;break;
     default:presentation.title=nullptr;break;
   }
@@ -1055,8 +1066,8 @@ std::string DsCompanionUi::value_text(int row)const{
     case Aspect:return settings.aspect==PD_ASPECT_ORIGINAL?"ORIGINAL":"EXPAND";
     case Zoom:return for3ds?zoom3dsNames[std::clamp(settings.zoom,0,2)]:zoomNames[std::clamp(settings.zoom,0,3)];
     case AutoZoom:return settings.autoZoom?"ON":"OFF";
-    case InstantText:return ds_unova(game)?"N/A":settings.instantText?"ON":"OFF";
-    case ReusableTms:return ds_unova(game)?"N/A":settings.reusableTms?"ON":"OFF";
+    case InstantText:return !gen4_patches()?"N/A":settings.instantText?"ON":"OFF";
+    case ReusableTms:return !gen4_patches()?"N/A":settings.reusableTms?"ON":"OFF";
     case Theme:return pd_theme_current(&settings)->label;
     case CompanionLook:return settings.myThemeInGame?"MY THEME":"GAME COLORS";
     case Nuzlocke:return nuzOn?"ON":"OFF";
@@ -1167,11 +1178,11 @@ void DsCompanionUi::apply(int row,int v){
   else if(row==QuickStyle)settings.quickGrid=v;
   else if(row==BattleStrip)battleStrip=v;
   else if(row==InstantText){
-    if(ds_unova(game)){error="Instant Text is for the Gen 4 DS games";return;}
+    if(!gen4_patches()){error="Instant Text is for the Gen 4 DS games";return;}
     settings.instantText=v!=0;
   }
   else if(row==ReusableTms){
-    if(ds_unova(game)){error="Reusable TMs are for the Gen 4 DS games";return;}
+    if(!gen4_patches()){error="Reusable TMs are for the Gen 4 DS games";return;}
     settings.reusableTms=v!=0;
   }
   else if(row==Nuzlocke){nuzOn=v!=0;nuz_save();}
@@ -1539,7 +1550,7 @@ void DsCompanionUi::draw_body(pd_ui* u,pd_canvas* c){
                    dexRow,int(entries.size()),dexSection,dexDetailRow,&hits,&listArea);
     }else{
       const char* label=dexArt.regional.empty()?nullptr:!regional?"NATIONAL DEX":
-        game==DsGame::Platinum?"SINNOH DEX":game==DsGame::Johto?"JOHTO DEX":"UNOVA DEX";
+        ds_sinnoh(game)?"SINNOH DEX":game==DsGame::Johto?"JOHTO DEX":"UNOVA DEX";
       ds_dex_view(c,*snapshot,filter,dexRow,dexFilterFocus,icons,regional,label,&hits,&listArea);
     }
   }
@@ -1689,7 +1700,7 @@ void DsCompanionUi::draw(pd_canvas* c,const DsCompanion& s,bool match,const DsMa
   // The app's RETRO look and FONT TYPE, as the GB / GBA cores draw their companion.
   pd_style_enable(true);
   // IN GAME's GAME COLORS: the running DS game's own colour (a 3DS game keeps the default look for now).
-  pd_look_playing(true,pd_ds_look_hue(game==DsGame::Platinum?PD_LOOK_DS_PLATINUM:
+  pd_look_playing(true,pd_ds_look_hue(ds_sinnoh(game)?PD_LOOK_DS_PLATINUM:
     game==DsGame::Johto?PD_LOOK_DS_JOHTO:game==DsGame::Black||game==DsGame::White?PD_LOOK_DS_UNOVA:
     game==DsGame::Black2||game==DsGame::White2?PD_LOOK_DS_UNOVA2:-1));
   pd_look_apply(nullptr,&settings);
@@ -1724,7 +1735,7 @@ void DsCompanionUi::draw(pd_canvas* c,const DsCompanion& s,bool match,const DsMa
   if((dsTabs&~tabs_of(game))>>frame.tab&1)frame.tab=PD_TAB_HOME; // a page the last game had
   if(game==DsGame::Unsupported)frame.availableTabs&=~(1<<PD_TAB_NUZLOCKE);
   if(!hunt_available())frame.availableTabs&=~(1<<PD_TAB_HUNT);
-  else if(!huntLoaded || huntGame!=int(game)+(soulSilver?8:0))hunt_load();
+  else if(!huntLoaded || huntGame!=int(game)+(soulSilver?DS_GAMES:0))hunt_load();
   pd_host_info host{};host.frontendOwnsPlayback=true;host.showHome=true;host.achievements=achievements;
   host.showFoeIvs=true; // the FOE IVS row is here; the setting decides what battle info draws
   host.huntSupported=hunt_available(); // SHINY HUNT: the tab, the HUD's row, hunt_tick's file
