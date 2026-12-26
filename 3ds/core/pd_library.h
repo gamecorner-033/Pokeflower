@@ -93,6 +93,10 @@ struct pd_library_host {
     void (*cache_changed)(void* ctx);    // write pd_library_cache_write's text
     const char* version;                 // SETTINGS > APP
     const char* devLine;                 // the dev build's link address, else NULL
+    // Updates: VERSION pressed looks for a newer one, BETA UPDATES says whether betas count. NULL = a host that stays offline.
+    void (*check_updates)(void* ctx);
+    bool (*beta_updates)(void* ctx);
+    void (*set_beta_updates)(void* ctx, bool on);
     // A name typed on the console's keyboard (the 3DS's swkbd): [initial] shown first, at most [max] characters. false =
     // cancelled, or no keyboard (the editor's names then can't be changed).
     bool (*edit_text)(void* ctx, const char* hint, const char* initial, int max, char* out, size_t outLen);

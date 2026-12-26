@@ -111,6 +111,7 @@ static bool open_url(const char *url) {
 #include "save_writer.h"
 #include "side_bars.h"
 #include "support_ask.h"
+#include "update.h"
 #include "pd_version.h"
 
 #include "battery.h"
@@ -8604,7 +8605,7 @@ static struct lib_host libraryHost = {.settings = HR_CONTROLLER + 1, .label = li
                                       .pickSave = pick_save_file, .version = PD_DESKTOP_VERSION, .pickCover = pick_cover_file,
                                       .pickSaveFolder = host_pick_game_save_folder, .settingsImported = lib_settings_imported,
                                       .pickPack = pick_pack_file, .pickAny = pick_any, .dirAt = lib_dir_at, .dirAdd = lib_dir_add, .dirRemove = lib_dir_remove,
-                                      .rescan = lib_rescan, .run = busy_run, .progress = busy_progress, .openUrl = open_url};
+                                      .rescan = lib_rescan, .run = busy_run, .progress = busy_progress, .openUrl = open_url, .restart = lib_settings_imported};
 
 /* The game list's source: the ROM folder (or LocalState's roms), then POCKET_ROM_DIRS. */
 static int cmp(const void *a, const void *b);
@@ -9539,6 +9540,9 @@ int main(int argc, char **argv) {
   hostSet.web = false; // never on the Switch: it stays offline (docs/plans/switch-port.md)
 #endif
   set_paths();
+#ifndef PD_SWITCH // it stays offline
+  update_init(selfExe, PD_DESKTOP_VERSION);
+#endif
   library_set_exe(selfExe, root); // ADD TO DESKTOP's and ADD TO STEAM's shortcuts
   support_open(root);
   library_data_dir(root, savesDir); // MY LOOK's pictures, for a game started on its own too
@@ -10038,6 +10042,9 @@ int main(int argc, char **argv) {
     }
     library_close();
     library_textures_free();
+#ifndef PD_SWITCH
+    update_close();
+#endif
   }
 #ifdef PD_SWITCH
   pd_switch_exit_watch(true); // every save is on the card: from here the closing down is watched

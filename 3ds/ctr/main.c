@@ -44,6 +44,7 @@
 #include "../host/pd_mixer.h"
 #include "../host/pd_writer.h"
 #include "../host/pd_support_file.h"
+#include "update3ds.h"
 #include "../core/pd_library_internal.h" // lib_ds_active
 #include "../emu/pd_armgba.h"
 #include "../emu/pd_gpsp.h"
@@ -1924,6 +1925,10 @@ static unsigned library_keys(u32 down) {
 // Set once the jump to TWiLight Menu++ is made: the app closes (main returns) and the system switches.
 static bool twlJumped;
 
+static void lib_check_updates(void* ctx) { (void) ctx; update3ds_check(); }
+static bool lib_beta_updates(void* ctx) { (void) ctx; return update3ds_betas(); }
+static void lib_set_beta_updates(void* ctx, bool on) { (void) ctx; update3ds_set_betas(on); }
+
 static bool pick_rom(char* out, size_t outLen) {
     static char* names[MAX_ROMS];
     static int page, view = -1;
@@ -1932,6 +1937,7 @@ static bool pick_rom(char* out, size_t outLen) {
     static char devLine[64];
 #endif
     static struct pd_library_host host = {
+        .check_updates = lib_check_updates, .beta_updates = lib_beta_updates, .set_beta_updates = lib_set_beta_updates,
         .read_rom = lib_read_rom, .read_save = lib_read_save, .write_saves = lib_write_saves, .load_rom = lib_load_rom,
         .read_card = lib_read_card, .settings_changed = lib_settings_changed, .cache_changed = lib_cache_changed,
         .version = PD_VERSION " (3DS)", .edit_text = lib_edit_text, .read_ds_save = lib_read_ds_save,
@@ -1961,6 +1967,7 @@ static bool pick_rom(char* out, size_t outLen) {
     pd_canvas_init(&bottom, PD_UI_WIDTH, PD_UI_HEIGHT, bottomPx);
 
     bool touching = false, picked = false, running = true;
+    update3ds_list_opened();
     twlJumped = false;
     u32 lastInjected = 0;
     while ((running = aptMainLoop())) {
@@ -1982,11 +1989,14 @@ static bool pick_rom(char* out, size_t outLen) {
             for (int i = 0; i < library.count; i++)
                 if (!strcmp(library.games[i].file, wanted)) library.picked = i;
         }
-        // The support window: over the plain list only (a DS game's page, a pick-list or a notice first).
-        if (library.page == PD_PAGE_GAMES && library.pickRow < 0 && !library.notice[0] && !lib_ds_active(&library) && pd_support_list_due())
-            library.dirty = true;
-        const bool asking = pd_support_list_open();
-        if (asking && pd_support_list_keys(!!(down & KEY_RIGHT) - !!(down & KEY_LEFT), !!(down & KEY_DOWN) - !!(down & KEY_UP),
+        // An update's window, then the support one: over the plain list only (a DS game's page, a pick-list or a notice first).
+        const bool plain = library.page == PD_PAGE_GAMES && library.pickRow < 0 && !library.notice[0] && !lib_ds_active(&library);
+        library.dirty |= update3ds_tick(plain && !pd_support_list_open(), library.notice, sizeof library.notice);
+        const bool updating = update3ds_open();
+        if (plain && !updating && pd_support_list_due()) library.dirty = true;
+        const bool asking = updating || pd_support_list_open();
+        if (updating) library.dirty |= update3ds_keys(!!(down & KEY_RIGHT) - !!(down & KEY_LEFT), down & KEY_A, down & (KEY_B | KEY_START));
+        else if (asking && pd_support_list_keys(!!(down & KEY_RIGHT) - !!(down & KEY_LEFT), !!(down & KEY_DOWN) - !!(down & KEY_UP),
                                            down & KEY_A, down & (KEY_B | KEY_START)))
             library.dirty = true;
         if (!asking) pd_library_keys(&library, library_keys(down));
@@ -1999,7 +2009,7 @@ static bool pick_rom(char* out, size_t outLen) {
         if (read_touch(held, &touchX, &touchY)) {
             if (asking && !touching && !askTouch) {
                 askTouch = true;
-                library.dirty |= pd_support_list_touch(touchX, touchY);
+                library.dirty |= updating ? update3ds_touch(touchX, touchY) : pd_support_list_touch(touchX, touchY);
             } else if (!askTouch) {
                 pd_library_touch(&library, touchX, touchY, true);
                 touching = true;
@@ -2064,6 +2074,7 @@ static bool pick_rom(char* out, size_t outLen) {
         if (library.dirty) {
             pd_library_draw(&library, &bottom);
             pd_support_list_draw(&bottom);
+            if (update3ds_open()) update3ds_draw(&bottom);
             gpu_set_bottom(bottomPx);
             pd_library_draw_top(&library, &top);
             gpu_set_top(topPx);
@@ -2080,6 +2091,7 @@ static bool pick_rom(char* out, size_t outLen) {
         }
         devlink_after_frame();
     }
+    update3ds_list_closed();
     page = library.page;
     view = library.view;
     if (picked) {
@@ -2115,7 +2127,7 @@ static void writer_log(const char* line) {
     host_log("%s", line);
 }
 
-int main(void) {
+int main(int argc, char** argv) {
     // An Old 3DS's 64 MB mode reads the game on demand: this thread's handler first (rom_pager.h; the others' come with them).
     pager_thread_init();
     // First, while the heap is whole: the 32 MB every game is read into.
@@ -2185,6 +2197,7 @@ int main(void) {
     devlink_start();
     twl_restore();
     pd_support_file_open("sdmc:" BASE_DIR "/support.txt");
+    update3ds_init(argc > 0 ? argv[0] : NULL, PD_VERSION);
     char file[256];
     while (pick_rom(file, sizeof(file))) {
         if (!run_game(file)) break;

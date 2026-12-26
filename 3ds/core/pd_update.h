@@ -33,6 +33,23 @@ bool pd_update_can_install(void);
  * the keys signed it, it is for [u]'s version, and it holds [u]'s file: the signed size and SHA-256 are then in [u]. */
 bool pd_update_signed_file(const char* text, size_t len, const char* signature, struct pd_update* u);
 
+/* The window over the game list (the app's UpdateDialog): LATER, RELEASE PAGE where there's a browser, UPDATE where the build can
+ * put it in place. The host opens it with an offer in hand and does what's chosen. */
+enum { PD_UPDATE_NOTHING, PD_UPDATE_LATER, PD_UPDATE_PAGE, PD_UPDATE_INSTALL };
+struct pd_update_window {
+    bool open, shown[3];
+    int cursor;              /* the button: PD_UPDATE_* - 1 */
+    int hit[3][4], frame[4]; /* where each was drawn: x, y, w, h */
+};
+struct pd_canvas;
+void pd_update_open(struct pd_update_window* w, bool page, bool install);
+void pd_update_move(struct pd_update_window* w, int dx);
+int pd_update_press(struct pd_update_window* w);
+int pd_update_back(struct pd_update_window* w);
+int pd_update_tap(struct pd_update_window* w, int x, int y);
+/* [percent]: how far a download is, -1 = none. [note]: a line under the text (what went wrong, where to get it), or NULL. */
+void pd_update_draw(struct pd_update_window* w, struct pd_canvas* c, const char* version, const char* current, int percent, const char* note);
+
 /* Ed25519 (RFC 8032), checking only. */
 bool pd_ed25519_verify(const uint8_t signature[64], const uint8_t* message, size_t len, const uint8_t key[32]);
 

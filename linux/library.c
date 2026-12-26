@@ -148,6 +148,17 @@ enum { ASK_NONE, ASK_BUG, ASK_CRASH, ASK_SS }; // ... or SCREENSCRAPER's choices
 static int bugAsk;
 /* The support window (pd_support.h), over the list once enough was played (support_ask.h). */
 static struct pd_support_window supportWin;
+#ifndef PD_SWITCH // the Switch build stays offline
+#define PD_UPDATES 1
+#include "update.h"
+#endif
+static struct pd_update_window updateWin;
+static int betaUpdates = -1; // BETA UPDATES; -1 = not picked: on while this is a beta
+static bool updateOffered, updateAsked, noBrowser;
+static bool betas_on(void);
+#ifdef PD_UPDATES
+static void update_look(bool asked);
+#endif
 #define bugAskCrash (bugAsk == ASK_CRASH)
 static int bugTyping; // the report's words being typed in RENAME's field (bug_note_open): 1, 2 for a crash's
 /* CRASH REPORTS: asked after a crash, sent without asking, or never mentioned. */
@@ -2486,7 +2497,8 @@ static void state_save(void) {
   FILE *f = fopen(stateFile, "w");
   if (!f)
     return;
-  fprintf(f, "view=%d\nsort=%d\ngrid=%d\nfaces=%d\nseasonal=%s\ncrash_reports=%d\n", view, sortBy, grid, faceColors, seasonalShown, crashReports);
+  fprintf(f, "view=%d\nsort=%d\ngrid=%d\nfaces=%d\nseasonal=%s\ncrash_reports=%d\nbeta_updates=%d\n", view, sortBy, grid, faceColors, seasonalShown, crashReports,
+          betaUpdates);
   if (setupDone)
     fprintf(f, "setup=1\n");
   for (int i = 0; i < gameCount; i++) {
@@ -2531,6 +2543,8 @@ static void state_load(void) {
       setupDone = v == 1;
     else if (sscanf(line, "crash_reports=%d", &v) == 1 && v >= CRASH_ASK && v <= CRASH_OFF)
       crashReports = v;
+    else if (sscanf(line, "beta_updates=%d", &v) == 1 && v >= -1 && v <= 1)
+      betaUpdates = v;
     else if (!strncmp(line, "seasonal=", 9))
       snprintf(seasonalShown, sizeof seasonalShown, "%s", line + 9);
     else if (sscanf(line, "fav\t%d\t%255[^\n]", &v, file) == 2 && by_rom(file)) {
@@ -3990,6 +4004,14 @@ void library_open(char *const *paths, int count, const char *data, const char *s
   games = calloc((size_t)(count < MAX_GAMES ? count : MAX_GAMES), sizeof *games);
   gameCount = 0;
   openPaths = paths, openCount = games ? count : 0;
+#ifdef PD_UPDATES
+  // Once a run, by itself in a release's own folder only; a scripted run (POCKET_KEYS) asks no one but a test's own server.
+  static bool looked;
+  if (!looked && (getenv("POCKET_UPDATE_URL") || (update_packaged() && !getenv("POCKET_KEYS")))) {
+    looked = true;
+    update_look(false);
+  }
+#endif
   run_job("Looking at your games...", open_games, NULL);
   // A new install (no library.txt yet) opens on the first-time setup; POCKET_NO_SETUP: the host tests' scripted keys.
   FILE *had = fopen(stateFile, "r");
@@ -4051,7 +4073,7 @@ void library_close(void) {
   bugTyping = 0;
   ds_close_saves();
   dsStage = DS_OFF;
-  supportWin.open = false;
+  supportWin.open = updateWin.open = false;
   menuOpen = closeAsk = importAsk = seasonalAsk = cheatsOpen = cheatFormOpen = renameOpen = restoreOpen = packOpen = false;
   sfStage = SF_OFF;
   page = P_GAMES;
@@ -4090,10 +4112,67 @@ static void support_chosen(int what) {
     pd_support_show_code(&supportWin, site);
 }
 
+/* ---- updates (update.h): the offer once a run, or when VERSION asks ---- */
+static bool betas_on(void) { return betaUpdates < 0 ? host && host->version && strchr(host->version, '-') : betaUpdates > 0; }
+#ifdef PD_UPDATES
+static void update_look(bool asked) {
+  updateAsked = asked;
+  update_check(betas_on());
+}
+static const char *update_note(void) {
+  switch (update_state()) {
+  case UPDATE_FAILED:
+    return pd_tr("THE DOWNLOAD FAILED - CHECK THE CONNECTION AND TRY AGAIN");
+  case UPDATE_REFUSED:
+    return pd_tr("THE DOWNLOAD ISN'T A POKEDAISY UPDATE - NOT INSTALLED");
+  case UPDATE_STUCK:
+    return pd_tr("It couldn't be put in place. Get it from its release page.");
+  default:
+    return noBrowser ? pd_tr("Get it at pokedaisy.com") : NULL;
+  }
+}
+static void update_chosen(int what) {
+  if (update_state() == UPDATE_FETCHING && what != PD_UPDATE_PAGE) {
+    updateWin.open = true; // it's on its way: nothing closes it, as in the app
+    return;
+  }
+  if (what == PD_UPDATE_INSTALL) {
+    update_fetch();
+  } else if (what == PD_UPDATE_PAGE) {
+    char url[96];
+    snprintf(url, sizeof url, "https://pokedaisy.com/releases/v%s/", update_offer()->version);
+    noBrowser = !(host->openUrl && host->openUrl(url));
+  }
+}
+static void update_tick(bool plain) {
+  const int st = update_state();
+  char text[96];
+  if (updateAsked && (st == UPDATE_NEWEST || st == UPDATE_OFFLINE)) {
+    updateAsked = false;
+    if (st == UPDATE_NEWEST)
+      PD_TRF1(text, "PokeDaisy {0} is the newest version", host->version);
+    say(st == UPDATE_NEWEST ? text : pd_tr("pokedaisy.com doesn't answer."));
+  } else if (st == UPDATE_OFFER && !updateWin.open && (updateAsked ? page == P_SETTINGS && !library_dimmed() : plain && !updateOffered)) {
+    updateAsked = false;
+    updateOffered = true;
+    noBrowser = !host->openUrl;
+    pd_update_open(&updateWin, !noBrowser, update_can_install());
+  } else if (st == UPDATE_READY && updateWin.open) {
+    state_save();
+    if (update_install() && !(host->restart && host->restart()))
+      quit = true; // in place, but this one can't start it: it closes, and the next start is the new version
+  }
+}
+#endif
+
 void library_tick(void) {
   field_tick();
   // Over the plain list only, never over another window, the first-time setup or something being typed.
-  if (!supportWin.open && page == P_GAMES && toolNow == TOOL_NONE && !setupOpen && !searchOpen && !library_dimmed() && support_due())
+  const bool plain = page == P_GAMES && toolNow == TOOL_NONE && !setupOpen && !searchOpen && !library_dimmed();
+#ifdef PD_UPDATES
+  update_tick(plain);
+#endif
+  if (!updateWin.open && !supportWin.open && page == P_GAMES && toolNow == TOOL_NONE && !setupOpen && !searchOpen && !library_dimmed() && support_due())
     pd_support_open(&supportWin);
   char code[16], text[160];
   switch (pd_bug_take(code, sizeof code)) {
@@ -4289,10 +4368,14 @@ static void step_view(int dir) {
 enum { SET_CUSTOMIZE, SET_VIEW, SET_THEME, SET_IN_GAME, SET_DARK, SET_FONT, SET_FONT_SIZE, SET_APP_BG, SET_COMPANION_BG, SET_ASPECT, SET_OWN };
 static int host_rows(void) { return host ? host->settings : 0; }
 // The list's own rows after the host's, the ones this build has.
-enum { OWN_FF_MUSIC, OWN_COLORS, OWN_HIDDEN, OWN_SS, OWN_LANGUAGE, OWN_STEAM, OWN_FILE, OWN_SETUP, OWN_CRASH, OWN_BUG, OWN_VERSION, OWN_LICENSES, OWN_COUNT };
+enum { OWN_FF_MUSIC, OWN_COLORS, OWN_HIDDEN, OWN_SS, OWN_LANGUAGE, OWN_STEAM, OWN_FILE, OWN_SETUP, OWN_CRASH, OWN_BUG, OWN_VERSION, OWN_BETAS, OWN_LICENSES, OWN_COUNT };
 static bool steam_there(void);
 static void steam_shortcut_add(const struct game *g);
 static bool own_shown(int own) {
+#ifndef PD_UPDATES
+  if (own == OWN_BETAS)
+    return false;
+#endif
 #ifdef PD_SWITCH // no STEADY there: FF MUSIC is the companion's SPED-UP / OFF
   if (own == OWN_FF_MUSIC)
     return false;
@@ -4502,6 +4585,9 @@ static void setting_label_of(int row, char *label, int llen, char *value, int vl
     snprintf(value, (size_t)vlen, "%s", pd_bug_sending() ? "..." : pd_bug_last_code());
   } else if (own == OWN_LICENSES) {
     snprintf(label, (size_t)llen, "LICENSES");
+  } else if (own == OWN_BETAS) {
+    snprintf(label, (size_t)llen, "BETA UPDATES");
+    snprintf(value, (size_t)vlen, "%s", betas_on() ? "ON" : "OFF");
   } else {
     snprintf(label, (size_t)llen, "VERSION");
     snprintf(value, (size_t)vlen, "%s", host && host->version ? host->version : "");
@@ -4603,6 +4689,13 @@ static void setting_step_of(int row, int dir) {
   } else if (own == OWN_BUG) {
     bugAsk = ASK_BUG;
     menuCursor = 1; // NO first: nothing goes out on a stray press
+#ifdef PD_UPDATES
+  } else if (own == OWN_BETAS) {
+    betaUpdates = !betas_on();
+    state_save();
+  } else if (own == OWN_VERSION && dir > 0) {
+    update_look(true);
+#endif
   }
 }
 
@@ -7181,6 +7274,16 @@ void library_keys(unsigned down) {
     focus = F_GAMES;
     return;
   }
+#ifdef PD_UPDATES
+  if (updateWin.open) {
+    pd_update_move(&updateWin, !!(down & LIB_RIGHT) - !!(down & LIB_LEFT));
+    if (down & LIB_A)
+      update_chosen(pd_update_press(&updateWin));
+    else if (down & (LIB_B | LIB_START | LIB_MENU))
+      update_chosen(pd_update_back(&updateWin));
+    return;
+  }
+#endif
   if (supportWin.open) {
     pd_support_move(&supportWin, !!(down & LIB_RIGHT) - !!(down & LIB_LEFT), !!(down & LIB_DOWN) - !!(down & LIB_UP));
     if (down & LIB_A)
@@ -8896,7 +8999,7 @@ void library_draw_busy(struct pd_canvas *c, uint32_t clear, const char *text, in
       pd_fill(c, bx + from + 1, by + 1, to - from - 2, bh - 2, PD_VALUE);
   }
 }
-bool library_dimmed(void) { return licensesOpen || pickOpen || menuOpen || closeAsk || bugAsk || sfStage || (setupOpen && suLanguages) || sortOpen || infoOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || ra_typing() || choiceKind || supportWin.open; }
+bool library_dimmed(void) { return licensesOpen || pickOpen || menuOpen || closeAsk || bugAsk || sfStage || (setupOpen && suLanguages) || sortOpen || infoOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || ra_typing() || choiceKind || supportWin.open || updateWin.open; }
 
 /* The shared editor says its keys as one line ("A: PICK   L R: BOXES"): the same line as the list's round buttons and
  * key caps. What doesn't fit is left out, the last one (the way back) never. */
@@ -9390,6 +9493,10 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
       hit_add(x + f + 2, y + f + 4 + 24 + i * 24, w - 2 * f - 4, 22, LIB_HIT_CLOSE, i);
   }
   pd_support_draw(&supportWin, c);
+#ifdef PD_UPDATES
+  if (updateWin.open)
+    pd_update_draw(&updateWin, c, update_offer()->version, host->version, update_state() == UPDATE_FETCHING ? update_percent() : -1, update_note());
+#endif
   if (seasonalAsk) {
     char title[80];
     const struct pd_theme *t = NULL;
@@ -9599,7 +9706,7 @@ void library_search_key(int key) {
 }
 
 bool library_search_shortcut(int sym) {
-  if (sym != '/' || supportWin.open || searchOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || (page != P_GAMES && page != P_SETTINGS) || toolNow != TOOL_NONE || menuOpen || closeAsk || importAsk || bugAsk || sfStage || setupOpen ||
+  if (sym != '/' || supportWin.open || updateWin.open || searchOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || (page != P_GAMES && page != P_SETTINGS) || toolNow != TOOL_NONE || menuOpen || closeAsk || importAsk || bugAsk || sfStage || setupOpen ||
       sortOpen || infoOpen || seasonalAsk || cheatsOpen)
     return false;
   searchOpen = true;
@@ -9608,7 +9715,7 @@ bool library_search_shortcut(int sym) {
 }
 
 void library_menu_at(int x, int y) {
-  if (supportWin.open || menuOpen || closeAsk || sortOpen || infoOpen || bugAsk || sfStage || setupOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen ||
+  if (supportWin.open || updateWin.open || menuOpen || closeAsk || sortOpen || infoOpen || bugAsk || sfStage || setupOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen ||
       renameOpen || restoreOpen || packOpen || page != P_GAMES)
     return;
   int under = hit_under(x, y);
@@ -9708,6 +9815,13 @@ void library_pointer(int x, int y, bool click, int wheel) {
     }
     return;
   }
+#ifdef PD_UPDATES
+  if (updateWin.open) {
+    if (click)
+      update_chosen(pd_update_tap(&updateWin, x, y));
+    return;
+  }
+#endif
   if (supportWin.open) {
     if (click)
       support_chosen(pd_support_tap(&supportWin, x, y));
