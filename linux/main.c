@@ -5178,9 +5178,12 @@ static void audio_open(void) {
   want.channels = 2;
   want.samples = AUDIO_DEVICE_SAMPLES;
   audio = SDL_OpenAudioDevice(NULL, 0, &want, NULL, 0);
-  if (audio)
+  if (audio) {
+    // Which one it is: a report of no sound at all (Steam Deck, PD-DGU9BG) can't be placed without it.
+    const char *driver = SDL_GetCurrentAudioDriver();
+    fprintf(stderr, "Audio: %s, %d outputs\n", driver ? driver : "?", SDL_GetNumAudioDevices(0));
     SDL_PauseAudioDevice(audio, 0);
-  else
+  } else
     fprintf(stderr, "Audio unavailable: %s\n", SDL_GetError());
 }
 /* A handheld's ALSA device can go bad under the app (the screen turned off and on: "ALSA write failed
