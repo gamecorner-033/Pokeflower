@@ -29,7 +29,7 @@ test-old3ds:
 	cmake --build $(BUILD)/old3ds-tests -j4
 	ctest --test-dir $(BUILD)/old3ds-tests --output-on-failure
 
-.PHONY: ds-bench-host preview library-preview docs-shots test-scroll test-save test-save-gb test-missions test-lib-saves 3ds-dev cia test-shiny test-shiny-odds test-party-refill test-roms test-gbguide test-gbdex test-dex test-font test-card-scale test-tr 3ds decomps fixture-roms azahar-test azahar-battle-test tables clean
+.PHONY: ds-bench-host preview library-preview docs-shots test-scroll test-save test-save-gb test-missions test-lib-saves 3ds-dev cia test-shiny test-shiny-odds test-party-refill test-hunt test-roms test-gbguide test-gbdex test-dex test-font test-card-scale test-tr 3ds decomps fixture-roms azahar-test azahar-battle-test tables clean
 
 $(BUILD)/pd_font_test: $(CORE_SRC) $(wildcard core/*.h) test/font_test.c
 	@mkdir -p $(BUILD)
@@ -234,6 +234,10 @@ $(BUILD)/pd_party_refill_test: $(CORE_SRC) $(wildcard core/*.h) test/party_refil
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/party_refill_test.c -lm
 
+$(BUILD)/pd_hunt_test: $(CORE_SRC) $(wildcard core/*.h) test/hunt_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/hunt_test.c -lm
+
 $(BUILD)/pd_gb_patches_test: core/pd_gb_patches.c core/pd_gb_patches.h core/pd_hm_free_gb_gen.c core/pd_sha1.c core/pd_sha1.h test/gb_patches_test.c
 	@mkdir -p $(BUILD)
 	$(CC) $(CFLAGS) -o $@ core/pd_gb_patches.c core/pd_hm_free_gb_gen.c core/pd_sha1.c test/gb_patches_test.c
@@ -248,6 +252,10 @@ test-gb-patches: $(BUILD)/pd_gb_patches_test
 # make test-shiny-odds: SHINY ODDS' roller (pd_shiny_odds.c) over a GBA memory of its own; no ROM or fixture needed.
 test-shiny-odds: $(BUILD)/pd_shiny_odds_test
 	$(BUILD)/pd_shiny_odds_test
+
+# make test-hunt: SHINY HUNT's counter (pd_hunt.c), its RESETS hunts; no ROM or fixture needed.
+test-hunt: $(BUILD)/pd_hunt_test
+	$(BUILD)/pd_hunt_test
 
 # make test-party-refill: INFINITE HP / PP's party side (pd_party_refill) on each form of record; no ROM or fixture needed.
 test-party-refill: $(BUILD)/pd_party_refill_test
