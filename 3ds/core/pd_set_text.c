@@ -566,7 +566,7 @@ static void note(struct paste* p, const char* en, const char* a) { add(p->out, P
 static bool fits(const struct pd_set_mon* m, const struct pd_set* s) {
     if (is_species(m, s->species)) return true;
     char cut[PD_SET_NAME]; // whatever form it names
-    snprintf(cut, sizeof cut, "%s", s->species);
+    snprintf(cut, sizeof cut, "%.*s", (int)sizeof cut - 1, s->species);
     for (char* dash; (dash = strrchr(cut, '-')) && dash > cut;) {
         *dash = 0;
         if (is_species(m, cut)) return true;

@@ -67,7 +67,7 @@ void pd_update_draw(struct pd_update_window* w, struct pd_canvas* c, const char*
         y += 4 + more * 16;
     }
     if (bar) {
-        char p[8];
+        char p[16];
         snprintf(p, sizeof p, "%d", percent > 100 ? 100 : percent);
         PD_TRF1(down, "DOWNLOADING… {0}%", p);
         pd_text_fit(c, x, y, in, down, PD_LABEL, PD_LABEL_SHADOW);

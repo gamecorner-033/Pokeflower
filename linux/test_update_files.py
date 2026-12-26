@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Makes the zips test_update_files.c unpacks, then runs it: python3 test_update_files.py <linux-update-files-test>."""
+"""Makes the zips test_update_files.c unpacks, then runs it: python3 test_update_files.py <linux-update-files-test>
+[a cross build's CMAKE_CROSSCOMPILING_EMULATOR...]."""
 import os
 import subprocess
 import sys
@@ -39,7 +40,7 @@ def main():
         zips.append(os.path.join(tmp, "page.zip"))
         with open(zips[-1], "w") as f:
             f.write("<!doctype html>")
-        subprocess.run([sys.argv[1], os.path.join(tmp, "work"), *zips], check=True, timeout=60)
+        subprocess.run([*sys.argv[2:], sys.argv[1], os.path.join(tmp, "work"), *zips], check=True, timeout=60)
 
 
 if __name__ == "__main__":
