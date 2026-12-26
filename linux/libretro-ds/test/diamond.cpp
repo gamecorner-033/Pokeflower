@@ -282,12 +282,47 @@ void check_places(){
   assert(ds_guide_spots(G::Diamond,200).empty() && !ds_guide_spots(G::Pearl,200).empty());
   std::puts("PASS the Town Map's places, the towns to fly to and each version's wild lists");
 }
+// GUIDE: each version's wild Pokémon here, one text and one set of bosses for both (Fantina fifth, not Platinum's third).
+void check_guide(){
+  auto has=[](const std::vector<GuideRow>& rows,const char* title){
+    return std::any_of(rows.begin(),rows.end(),[&](const GuideRow& row){return row.title==title;});};
+  auto finds=[](G game,int species){
+    for(int map=0;map<559;++map)for(const int hour:{5,12,22}){
+      const auto here=ds_guide_here(game,map,hour,1);
+      for(int i=0;i<here.count;++i)if(here.entries[i].species==species)return true;
+    }
+    return false;};
+  assert(finds(G::Diamond,198) && !finds(G::Pearl,198) && !finds(G::Diamond,200) && finds(G::Pearl,200));
+  for(const G game:{G::Diamond,G::Pearl}){
+    assert(ds_guide_page_count(game)==5);
+    DsCompanion s;s.game=game;s.valid=true;s.map=3; // Jubilife City
+    s.eventFlags.resize(364);
+    auto set=[&](int flag){s.eventFlags[flag/8]|=1u<<(flag%8);};
+    const auto here=ds_guide_rows(s,GuidePage::Here);
+    assert(here.front().title=="TO DO" && has(here,"OLD ROD") && here.back().title=="HIDDEN ITEM" && here.back().answer==ds_item(22,game));
+    set(891);
+    const auto taken=ds_guide_rows(s,GuidePage::Here);
+    assert(taken.back().title==ds_item(22,game) && taken.back().done);
+    auto where=ds_guide_rows(s,GuidePage::WhereIs);
+    assert(where.size()==15 && where[3].title=="HM04 STRENGTH" && where[3].hint=="ROUTE 209." && !where[3].done);
+    s.bag={{423,1,0}};
+    assert(ds_guide_rows(s,GuidePage::WhereIs)[3].done);
+    assert(ds_guide_rows(s,GuidePage::Tips).size()==2 && ds_guide_rows(s,GuidePage::Stuck).size()==6);
+    auto next=[&]{const auto rows=ds_guide_rows(s,GuidePage::NextBoss);return rows.empty()?std::string():rows.front().title;};
+    assert(next()=="NEXT: LEADER ROARK");
+    s.badges=3;assert(next()=="NEXT: LEADER MAYLENE");
+    s.badges=15;assert(next()=="NEXT: LEADER FANTINA");
+    s.badges=255;assert(next()=="NEXT: ELITE FOUR AARON");
+    set(1360+261);assert(next()=="NEXT: ELITE FOUR BERTHA");
+    set(2404);assert(next().empty()); // the game completed, whatever a new run through the League cleared
+  }
+  std::puts("PASS GUIDE: here, the bosses in their order, and the written pages");
+}
 void check_ui(){
   DsCompanionUi ui;
   for(const G game:{G::Diamond,G::Pearl,G::Platinum}){
     ui.set_game(game);
-    for(const int tab:{PD_TAB_MAP,PD_TAB_DEX})assert(ui.frame.availableTabs>>tab&1);
-    assert((ui.frame.availableTabs>>PD_TAB_GUIDE&1)==(game==G::Platinum));
+    for(const int tab:{PD_TAB_MAP,PD_TAB_DEX,PD_TAB_GUIDE})assert(ui.frame.availableTabs>>tab&1);
     assert(ui.gen4_patches()==(game==G::Platinum));
   }
   std::puts("PASS the two Platinum patches stay off");
@@ -301,6 +336,7 @@ int main(int argc,char** argv){
   check_battle(argv[1]);
   check_rates();
   check_places();
+  check_guide();
   check_ui();
   const auto arts=check_roms(argv[2]);
   return argc>3 && check_captures(argv[3],arts)?1:0;

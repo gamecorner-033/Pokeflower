@@ -149,6 +149,8 @@ DsGuideHere ds_guide_here(DsGame game,int map,int hour,int month,bool soulSilver
   const int key=map*4+(ds_unova(game)?(month-1)%4:time);
   switch(game){
     case DsGame::Platinum:return here(ptLocations,ptEncounters,key);
+    case DsGame::Diamond:return here(diamondLocations,diamondEncounters,key);
+    case DsGame::Pearl:return here(pearlLocations,pearlEncounters,key);
     case DsGame::Johto:return soulSilver?here(ssLocations,ssEncounters,key):here(hgLocations,hgEncounters,key);
     case DsGame::Black:return here(blackLocations,blackEncounters,key);
     case DsGame::White:return here(whiteLocations,whiteEncounters,key);
@@ -228,6 +230,7 @@ void authored_rows(std::vector<GuideRow>& rows,const DsCompanion& s,GuidePage pa
   if(page==GuidePage::WhereIs){
     switch(s.game){
       case DsGame::Platinum:append_tips(rows,s,ptWhere,area);break;
+      case DsGame::Diamond:case DsGame::Pearl:append_tips(rows,s,dpWhere,area);break;
       case DsGame::Johto:ss?append_tips(rows,s,ssWhere,area):append_tips(rows,s,hgWhere,area);break;
       case DsGame::Black:case DsGame::White:append_tips(rows,s,blackWhere,area);break;
       case DsGame::Black2:case DsGame::White2:append_tips(rows,s,black2Where,area);break;
@@ -236,6 +239,7 @@ void authored_rows(std::vector<GuideRow>& rows,const DsCompanion& s,GuidePage pa
   }else if(page==GuidePage::Tips){
     switch(s.game){
       case DsGame::Platinum:append_tips(rows,s,ptTips,area);break;
+      case DsGame::Diamond:case DsGame::Pearl:append_tips(rows,s,dpTips,area);break;
       case DsGame::Johto:ss?append_tips(rows,s,ssTips,area):append_tips(rows,s,hgTips,area);break;
       case DsGame::Black:case DsGame::White:append_tips(rows,s,blackTips,area);break;
       case DsGame::Black2:case DsGame::White2:append_tips(rows,s,black2Tips,area);break;
@@ -243,6 +247,7 @@ void authored_rows(std::vector<GuideRow>& rows,const DsCompanion& s,GuidePage pa
     }
   }else if(page==GuidePage::Stuck){
     if(s.game==DsGame::Platinum)append_tips(rows,s,ptStuck,area);
+    if(ds_diamond_pearl(s.game))append_tips(rows,s,dpStuck,area);
     if(s.game==DsGame::Johto)ss?append_tips(rows,s,ssStuck,area):append_tips(rows,s,hgStuck,area);
   }
 }
@@ -343,6 +348,7 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
     if(s.eventFlags.empty())return {};
     switch(s.game){
       case DsGame::Platinum:return boss_rows(s,ptBossTeams,ptBossMons);
+      case DsGame::Diamond:case DsGame::Pearl:return boss_rows(s,dpBossTeams,dpBossMons);
       case DsGame::Johto:return boss_rows(s,hgBossTeams,hgBossMons);
       case DsGame::Black:return boss_rows(s,blackBossTeams,blackBossMons);
       case DsGame::White:return boss_rows(s,whiteBossTeams,whiteBossMons);
@@ -379,6 +385,7 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
   const size_t itemsBegin=rows.size();
   switch(s.game){
     case DsGame::Platinum:append_items(rows,s,ptPlaces,ptItems);break;
+    case DsGame::Diamond:case DsGame::Pearl:append_items(rows,s,dpPlaces,dpItems);break;
     case DsGame::Johto:append_items(rows,s,hgPlaces,hgItems);break;
     case DsGame::Black:append_items(rows,s,blackPlaces,blackItems);break;
     case DsGame::White:append_items(rows,s,blackPlaces,whiteItems);break;
@@ -404,7 +411,7 @@ std::vector<pd_area_ds_item> ds_guide_area_items(DsGame game){
 }
 int ds_guide_page_count(DsGame game){
   if(const auto* x3=ds_external_for(game))return x3->has_bosses()?2:1; // HERE and NEXT BOSS: no hand-written pages
-  return game==DsGame::Platinum || game==DsGame::Johto?int(GuidePage::Count):int(GuidePage::Stuck);
+  return ds_sinnoh(game) || game==DsGame::Johto?int(GuidePage::Count):int(GuidePage::Stuck);
 }
 
 void ds_guide_view(pd_ui* ui,pd_canvas* c,const DsCompanion& s,const std::vector<GuideRow>& entries,bool soulSilver){

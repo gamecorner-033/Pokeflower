@@ -201,7 +201,7 @@ part = [
 [ds-companion.reads."Diamond / Pearl"]
 since = "1.7.3"
 has = [
-    "party", "dex", "map", "area-map", "bag", "boxes", "box-moves", "battle-info", "battle-focus", "nuzlocke", "hunt", "hud",
+    "party", "dex", "map", "area-map", "guide", "bag", "boxes", "box-moves", "battle-info", "battle-focus", "nuzlocke", "hunt", "hud",
     "status-bar", "auto-run", "wild-encounters", "pc", "fly", "flight-area", "shiny-alert", "game-clock", "low-hp-beep",
     "exp-share", "undo-turn", "sound-mix", "scene-speeds", "expand", "zoom", "look-around",
 ]
