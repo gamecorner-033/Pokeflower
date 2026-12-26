@@ -76,6 +76,11 @@ int main(int argc,char** argv){
     const int partyCount=int(boxes.party.size());assert(partyCount==2);
     why.clear();
     assert(ds_box_move(work.data(),work.size(),DsGame::Platinum,0,0,0,-1,why));
+    {
+      // The game's next save writes its boxes only with this word set: without it the deposited one would be gone.
+      uint32_t save=0,changed=0;std::memcpy(&save,work.data()+(pd_ds_data::saveDataPtr-0x02000000u),4);
+      std::memcpy(&changed,work.data()+(save+0x0c-0x02000000u),4);assert(changed==1);
+    }
     DsCompanion deposited=ds_read_companion(work.data(),work.size(),DsGame::Platinum);
     assert(ds_read_boxes(work.data(),work.size(),DsGame::Platinum,deposited));
     assert(int(deposited.party.size())==partyCount-1);assert(deposited.boxes[0].has[0]);
@@ -116,6 +121,18 @@ int main(int argc,char** argv){
   assert(ds_read_boxes(ram.data(),ram.size(),DsGame::Platinum,s));
   ui.frame.tab=PD_TAB_BOXES;draw();
   assert(ui.frame.tab==PD_TAB_BOXES && ui.frame.boxes && ui.frame.boxes->boxCount==18 && ui.frame.boxMoves);
+  {
+    // Each box shows its own: one in box 1 and one in box 3, neither in the other's.
+    const auto were=s.boxes;
+    for(auto& b:s.boxes)b.has={};
+    s.boxes[0].has[4]=s.boxes[2].has[3]=true;
+    s.boxes[0].mons[4].species=74;s.boxes[2].mons[3].species=29;
+    draw();
+    assert(ui.frame.boxes->has[4] && !ui.frame.boxes->has[3] && ui.frame.boxes->count[0]==1 && ui.frame.boxes->count[2]==1);
+    ui.frame.boxShown=2;draw();
+    assert(ui.frame.boxes->has[3] && !ui.frame.boxes->has[4] && ui.frame.boxes->mons[3].species==29);
+    ui.frame.boxShown=0;s.boxes=were;draw();
+  }
   bool boxHit=false;for(int i=0;i<ui.frame.hitCount;i++)if(ui.frame.hits[i].id>=HIT_BOX_SLOT && ui.frame.hits[i].id<HIT_BOX_SLOT+PD_BOX_SLOTS)boxHit=true;
   assert(boxHit);
   // A party summary's DEPOSIT opens the box pick, and the picked box runs the host's live move once.

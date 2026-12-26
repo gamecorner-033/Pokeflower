@@ -374,33 +374,71 @@ DsCompanion ds_read_companion(const uint8_t* ram,size_t size,DsGame game) {
   for(unsigned i=0;i<56;i++){unsigned bit=pd_ds_data::map_firstArrivalFlag+i;auto p=at(flags+bit/8,1);if(p && ((*p>>(bit%8))&1))out.arrivals|=uint64_t(1)<<i;}
   out.valid=true;return out;
 }
+namespace {
+// The running game's save image, whose PC block the BOXES read and edit through the save editor's own layout.
+bool live_save(const Ram& memory,DsGame game,pd_ds_save& save){
+  using namespace pd_ds_data;
+  uint32_t general=0,size=0x80000;
+  pd_ds_kind kind=PD_DS_PLATINUM;
+  if(game==DsGame::Platinum){
+    const uint32_t data=memory.word(saveDataPtr);
+    if(!data)return false;
+    general=data+bodyOff;
+  }else if(game==DsGame::Johto){
+    const uint32_t data=memory.word(port?port->saveData:johto_saveDataPtr);
+    if(!data)return false;
+    general=data+johto_bodyOff;kind=PD_DS_HGSS;
+  }else if(ds_unova(game)){
+    general=unova_save(memory,game);
+    if(!general)return false;
+    const bool sequel=ds_unova_sequel(game);
+    size=sequel?0x26000:0x24000;kind=sequel?PD_DS_B2W2:PD_DS_BW;
+  }else return false;
+  const auto* bytes=memory.at(general,size);
+  return bytes && !pd_ds_live_attach(&save,kind,const_cast<uint8_t*>(bytes));
+}
+// Platinum's save keeps its boxes in a block of their own, which the game writes only when this word of SaveData says they
+// changed (pokediamond's largeSectorChanged, set by Save_SetDirtyBit). Without it a deposit's next save would hold the
+// smaller party and the old boxes: the Pokemon gone. HG / SS's flags, a bit a box, are the layout's (pd_ds_save.c's
+// mark_box); Gen 5 writes them all.
+void boxes_changed(const uint8_t* ram,size_t size,DsGame game){
+  if(game!=DsGame::Platinum)return;
+  const Ram memory{ram,size};
+  if(const auto* word=memory.at(memory.word(pd_ds_data::saveDataPtr)+0x0c,4)){
+    const uint32_t one=1;
+    std::memcpy(const_cast<uint8_t*>(word),&one,4);
+  }
+}
+}
+bool ds_party_settled(const uint8_t* ram,size_t size,DsGame game){
+  pd_ds_save save{};
+  if(!ram || !size || !live_save(Ram{ram,size},game,save))return false;
+  const size_t record=ds_unova(game)?pd_ds_data::unova_monSize:pd_ds_data::monSize,box=pd_ds_data::boxSize;
+  const int count=pd_ds_party_count(&save);
+  for(int i=0;i<count;++i){
+    const uint8_t* raw=save.general+save.l.partyMons+size_t(i)*record;
+    if(u16(raw+4)&3)return false;
+    uint8_t blocks[128],party[100];
+    std::memcpy(blocks,raw+8,sizeof blocks);crypt(blocks,sizeof blocks,u16(raw+6));
+    std::memcpy(party,raw+box,record-box);crypt(party,record-box,u32(raw));
+    if(!checksum(blocks,u16(raw+6)) || !sane(party))return false;
+  }
+  return true;
+}
 // The PC block's records, through the same save layout the save editor uses. The live save pointer is the
 // one Gen4Reader reads its party from: its image starts at save + bodyOff, and the PC block follows it at
 // the layout's own offset.
 bool ds_read_boxes(const uint8_t* ram,size_t size,DsGame game,DsCompanion& out,const DsDexArt* art){
   if(game==DsGame::Boundless)return false; // its boxes were never tried here, and a move writes the live save
-  using namespace pd_ds_data;
-  if(!ram || !size)return false;
-  Ram memory{ram,size};
-  uint32_t general=0,saveSize=0;
-  pd_ds_kind kind=PD_DS_PLATINUM;
-  if(game==DsGame::Platinum){uint32_t save=memory.word(saveDataPtr);if(!save)return false;general=save+bodyOff;saveSize=0x80000;kind=PD_DS_PLATINUM;}
-  else if(game==DsGame::Johto){uint32_t save=memory.word(port?port->saveData:johto_saveDataPtr);if(!save)return false;general=save+johto_bodyOff;saveSize=0x80000;kind=PD_DS_HGSS;}
-  else if(ds_unova(game)){general=unova_save(memory,game);if(!general)return false;saveSize=ds_unova_sequel(game)?0x26000:0x24000;kind=ds_unova_sequel(game)?PD_DS_B2W2:PD_DS_BW;}
-  else return false;
-  const auto* bytes=memory.at(general,saveSize);
-  if(!bytes)return false;
   pd_ds_save save{};
-  if(pd_ds_live_attach(&save,kind,const_cast<uint8_t*>(bytes)))return false;
+  if(!ram || !size || !live_save(Ram{ram,size},game,save))return false;
   const int boxCount=save.l.boxes>0?save.l.boxes:0;
   if(!boxCount)return false;
   out.boxes.clear();out.boxes.resize(size_t(boxCount));
   const int shown=pd_ds_current_box(&save);
   for(int box=0;box<boxCount;box++){
     DsBox& b=out.boxes[size_t(box)];
-    // Gen 4's box names are in its own charmap; Gen 5's are UTF-16.
-    if(save.l.boxNames>0)b.name=save.l.gen5?utf16_text(save.pc+save.l.boxNames,16):text(save.pc+save.l.boxNames,16);
-    if(b.name.empty()){char text[24];std::snprintf(text,sizeof text,"BOX %d",box+1);b.name=text;}
+    char name[64];pd_ds_box_name(&save,box,name,sizeof name);b.name=name; // "BOX n" for one without a name
     for(int slot=0;slot<30;slot++){
       pd_ds_mon dm{};
       if(!pd_ds_box_mon(&save,box,slot,&dm) || dm.empty)continue;
@@ -428,19 +466,8 @@ bool ds_read_boxes(const uint8_t* ram,size_t size,DsGame game,DsCompanion& out,c
 bool ds_box_move(const uint8_t* ram,size_t size,DsGame game,int action,int partySlot,int box,int slot,std::string& error,
                  const DsDexArt* art){
   if(game==DsGame::Boundless)return false; // its boxes were never tried here, and a move writes the live save
-  using namespace pd_ds_data;
-  if(!ram || !size)return false;
-  Ram memory{ram,size};
-  uint32_t general=0,saveSize=0;
-  pd_ds_kind kind=PD_DS_PLATINUM;
-  if(game==DsGame::Platinum){uint32_t save=memory.word(saveDataPtr);if(!save)return false;general=save+bodyOff;saveSize=0x80000;kind=PD_DS_PLATINUM;}
-  else if(game==DsGame::Johto){uint32_t save=memory.word(port?port->saveData:johto_saveDataPtr);if(!save)return false;general=save+johto_bodyOff;saveSize=0x80000;kind=PD_DS_HGSS;}
-  else if(ds_unova(game)){general=unova_save(memory,game);if(!general)return false;saveSize=ds_unova_sequel(game)?0x26000:0x24000;kind=ds_unova_sequel(game)?PD_DS_B2W2:PD_DS_BW;}
-  else return false;
-  const auto* bytes=memory.at(general,saveSize);
-  if(!bytes)return false;
   pd_ds_save save{};
-  if(pd_ds_live_attach(&save,kind,const_cast<uint8_t*>(bytes)))return false;
+  if(!ram || !size || !live_save(Ram{ram,size},game,save) || !ds_party_settled(ram,size,game))return false;
   // A box Pokemon joining the party gets its level and stats worked out the game's way, from its species' base stats
   // and growth rate on the cart; without them it stays in the box (never a made-up stat).
   pd_ds_species_data data{};
@@ -456,26 +483,17 @@ bool ds_box_move(const uint8_t* ram,size_t size,DsGame game,int action,int party
                   action==1?pd_ds_live_withdraw(&save,box,slot,known?&data:nullptr):
                   pd_ds_live_swap(&save,partySlot,box,slot,known?&data:nullptr);
   if(why){error=why;return false;}
+  boxes_changed(ram,size,game);
   return true;
 }
 bool ds_box_move_to(const uint8_t* ram,size_t size,DsGame game,int fromBox,int fromSlot,int toBox,int toSlot,
                     std::string& error){
   if(game==DsGame::Boundless)return false; // its boxes were never tried here, and a move writes the live save
-  using namespace pd_ds_data;
-  if(!ram || !size)return false;
-  Ram memory{ram,size};
-  uint32_t general=0,saveSize=0;
-  pd_ds_kind kind=PD_DS_PLATINUM;
-  if(game==DsGame::Platinum){uint32_t save=memory.word(saveDataPtr);if(!save)return false;general=save+bodyOff;saveSize=0x80000;kind=PD_DS_PLATINUM;}
-  else if(game==DsGame::Johto){uint32_t save=memory.word(port?port->saveData:johto_saveDataPtr);if(!save)return false;general=save+johto_bodyOff;saveSize=0x80000;kind=PD_DS_HGSS;}
-  else if(ds_unova(game)){general=unova_save(memory,game);if(!general)return false;saveSize=ds_unova_sequel(game)?0x26000:0x24000;kind=ds_unova_sequel(game)?PD_DS_B2W2:PD_DS_BW;}
-  else return false;
-  const auto* bytes=memory.at(general,saveSize);
-  if(!bytes)return false;
   pd_ds_save save{};
-  if(pd_ds_live_attach(&save,kind,const_cast<uint8_t*>(bytes)))return false;
+  if(!ram || !size || !live_save(Ram{ram,size},game,save))return false;
   const char* why=pd_ds_live_move(&save,fromBox,fromSlot,toBox,toSlot);
   if(why){error=why;return false;}
+  boxes_changed(ram,size,game);
   return true;
 }
 bool ds_event_flag(const DsCompanion& s,unsigned flag){

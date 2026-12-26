@@ -1593,8 +1593,10 @@ void DsCompanionUi::build_boxes(){
     std::snprintf(boxes.names[b],sizeof boxes.names[b],"%s",src.name.c_str());
     for(int i=0;i<PD_BOX_SLOTS;i++){
       if(!src.has[size_t(i)])continue;
+      boxes.count[b]++;
+      if(b!=boxes.shown)continue; // mons and has are the open box's alone
       convert(src.mons[size_t(i)],boxes.mons[i]);
-      boxes.has[i]=true;boxes.count[b]++;
+      boxes.has[i]=true;
     }
   }
   // A 3DS game's boxes are a look only, as in the app: its Pokemon move in the game.

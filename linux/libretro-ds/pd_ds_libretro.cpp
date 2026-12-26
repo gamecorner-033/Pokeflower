@@ -1140,6 +1140,14 @@ bool field_free(){return field_free(pk_nds_field_state(game,read32,nullptr,0));}
 // The BOXES tab's moves write the running game's save image in RAM, as the app's PC moves do: only on a free field (no
 // battle, menu, text or script, where the game holds the party or the box itself), never Mail (a letter in the box
 // is lost) and never the party's last Pokemon that can fight. Null = allowed, else the reason shown.
+// A move waits for a frame that leaves the party whole (ds_party_settled): the very next one, nearly always. The game is
+// paused under the companion, so it's run here, without a button held.
+void settle_party(){
+  for(int i=0;i<8 && !ds_party_settled(nds->bus.main_ram.get(),nds->bus.main_ram_size(),companionGame);++i){
+    ds::input::apply(*nds,ds::input::Frame{});
+    nds->run_frame();
+  }
+}
 const char* box_move_refused(int action,int partySlot,int box,int slot){
   if(!field_free())return "Move POKéMON on the field, out of battles and menus.";
   if(!snapshot.valid)return "That move didn't work.";
@@ -2210,6 +2218,8 @@ RETRO_API bool retro_load_game(const retro_game_info* info){
   const auto old_layout=opt("pokedaisy_ds_layout");
   pd_ds::shell.boxMoveFn=[](int action,int party,int box,int slot,std::string& why){
     if(const char* refused=pd_ds::box_move_refused(action,party,box,slot)){why=refused;return false;}
+    pd_ds::settle_party();
+    if(!pd_ds::field_free())return false;
     return ds_box_move(nds->bus.main_ram.get(),nds->bus.main_ram_size(),pd_ds::companionGame,action,party,box,slot,why,&pd_ds::shell.dexArt);
   };
   pd_ds::shell.boxMoveToFn=[](int fromBox,int fromSlot,int toBox,int toSlot,std::string& why){
