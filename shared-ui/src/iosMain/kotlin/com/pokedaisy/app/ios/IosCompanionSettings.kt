@@ -252,6 +252,11 @@ internal class IosCompanionSettings(
     override val dayNightSupported get() = playback()?.dayNightSupported == true
     override val dayNightBadge get() = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.IOS_DAY_NIGHT)
     override val gamePickBadge get() = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.IOS_GAME_PICKER)
+    override val hasNotch get() = gameScreen()?.hasNotch == true
+    override fun setAvoidNotch(on: Boolean) {
+        stored.setAvoidNotch(on)
+        gameScreen()?.refreshPicture()
+    }
     override val shownRows get() = SharedSetting.available(
         running = game != null, cheats = cheatHost()?.supported == true, gba = romCode != null && !nds,
     )
@@ -648,6 +653,8 @@ internal class IosCompanionSettings(
             in IOS_SHOWN_ROWS -> com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.IOS_SHOWN_SETTINGS)
             com.pokedaisy.app.companion.SharedSetting.SIDE_BARS ->
                 com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.IOS_SIDE_BARS)
+            com.pokedaisy.app.companion.SharedSetting.CAMERA_NOTCH ->
+                com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.IOS_CAMERA_NOTCH)
             else -> null
         }
     override val quickMenuBadge get() = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.IOS_QUICK_SOFT_RESET)

@@ -84,6 +84,8 @@ object NewFeatures {
     const val IOS_SHOWN_SETTINGS = "ios_shown_settings"
     /** SIDE BARS, drawn beside the game on iOS too. */
     const val IOS_SIDE_BARS = "ios_side_bars"
+    /** CAMERA NOTCH on iPhone, whose game screen runs beside the notch now. */
+    const val IOS_CAMERA_NOTCH = "ios_camera_notch"
     /** The QUICK MENU's SOFT RESET on iPhone and iPad. */
     const val IOS_QUICK_SOFT_RESET = "ios_quick_soft_reset"
     /** Shared registered-item transactions; BIKE / ROD also available on iOS. */
@@ -647,7 +649,7 @@ object NewFeatures {
         IOS_TRADE_EVOLUTION,
         IOS_GAMEPLAY_MODIFIERS,
         IOS_QUICK_MENU,
-        IOS_SHOWN_SETTINGS, IOS_SIDE_BARS,
+        IOS_SHOWN_SETTINGS, IOS_SIDE_BARS, IOS_CAMERA_NOTCH,
         IOS_QUICK_SOFT_RESET,
         REGISTERED_ITEMS,
         IOS_FIELD_OPTIONS,

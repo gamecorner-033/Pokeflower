@@ -343,6 +343,7 @@ object PokeDaisyHost {
                                         gameFills = panels.dsFill,
                                         hints = currentSettings?.showHints == true,
                                         onTapArea = touch::coverInWindow,
+                                        notch = panels.bleed.left to panels.bleed.right,
                                     )
                                 }
                             }

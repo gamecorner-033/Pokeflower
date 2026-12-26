@@ -6,8 +6,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -34,6 +37,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.CompanionShaders
@@ -272,6 +276,13 @@ internal class IosGameScreen(
     private val gameOverlays = GameOverlays(IosOverlays.store).apply { key = prefs.overlay }
     private var expandedSupported by mutableStateOf(game?.wideSupported == true)
     val expanded get() = pictureAspect == GameAspect.WIDE && expandedSupported
+    private var avoidNotch by mutableStateOf(prefs.avoidNotch)
+    /** The screen has a notch or a Dynamic Island (an iPad's and a home-button iPhone's status bar is lower). */
+    var hasNotch by mutableStateOf(false)
+        private set
+    /** How far the game's picture runs past the stage, which keeps to the safe area, now. */
+    var bleed by mutableStateOf(ScreenBleed.NONE)
+        private set
     private val stretched get() = pictureAspect == GameAspect.STRETCH
     private var companionShaders by mutableStateOf(readCompanionShaders())
     private var gameShaders by mutableStateOf(readGameShaders())
@@ -321,7 +332,7 @@ internal class IosGameScreen(
     val dsCornerTaken: Boolean get() = dsStageOn && (dsEffectiveLayout == DsLayout.LARGE_SMALL || dsEffectiveLayout == DsLayout.PICTURE_IN_PICTURE)
     val dsWindowUp: Boolean get() = dsFloats && (dsTouchWanted || dsWindowManual)
 
-    fun dsTopPictureFrame(): Rect? = dsTopRect ?: coreFrame()
+    fun dsTopPictureFrame(): Rect? = dsTopRect ?: coreInGame()
 
     private fun releaseNdsTouch() {
         game?.ndsTouch(false, 0, 0) ?: PkApiCore.ndsTouch(false, 0, 0)
@@ -472,6 +483,7 @@ internal class IosGameScreen(
     fun refreshPicture() {
         companionShaders = readCompanionShaders()
         gameShaders = readGameShaders()
+        avoidNotch = prefs.avoidNotch
         pictureAspect = prefs.gameAspect
         gameOverlays.key = prefs.overlay
         expandedSupported = game?.wideSupported == true
@@ -674,7 +686,21 @@ internal class IosGameScreen(
             val strip = if (visible && IosTouchPreferences.underGame)
                 TouchGeometry.naturalHeight(IosTouchPreferences.style, constraints.maxWidth.toFloat(), density, gameBoy, ds = nds) else 0
 
+            // Sideways the game's picture goes on to the screen's edges, as on Android; everything else stays on the stage,
+            // which the host keeps in the safe area. Not with a touch skin (the game sits in its hole), a DS layout with both
+            // screens up (the touch screen would be under the notch) or CUSTOMIZE over the game.
+            val safe = WindowInsets.safeDrawing
+            val here = LocalDensity.current
+            val dir = LocalLayoutDirection.current
+            val pastStage = ScreenBleed(safe.getLeft(here, dir), safe.getTop(here), safe.getRight(here, dir), safe.getBottom(here))
+            val notched = maxOf(pastStage.left, pastStage.top, pastStage.right) >= with(here) { NOTCH_MIN.toPx() }
+            val edges = if (under || foldLayout.controlsBelowGame || customizeWizard != null || nds && dsEffectiveLayout != DsLayout.ONE_SCREEN ||
+                skinViewport(constraints.maxWidth, constraints.maxHeight, under) != null) ScreenBleed.NONE
+            else if (avoidNotch) pastStage.copy(left = 0, right = 0) else pastStage
+
             SideEffect {
+                bleed = edges
+                hasNotch = notched
                 gameStatusBarHeight = barHeight
                 lastTouchUpright = foldLayout.touchUpright
                 lastGameTopAligned = foldLayout.gameTopAligned
@@ -729,7 +755,11 @@ internal class IosGameScreen(
             }
 
             val allowStylus = stylusEnabled
-            GameScreen(
+            // The status bar over the game, its words clear of the notch.
+            val stripRoom = with(here) { PaddingValues(start = edges.left.toDp(), end = edges.right.toDp()) }
+            CompositionLocalProvider(LocalScrimBleed provides with(here) {
+                PaddingValues.Absolute(edges.left.toDp(), edges.top.toDp(), edges.right.toDp(), edges.bottom.toDp())
+            }) { GameScreen(
                 state,
                 gameHeight = { (it / aspect).roundToInt() + barHeight },
                 // HUD > FADE WHILE WALKING: a tap anywhere but on a touch control brings the HUD back.
@@ -754,7 +784,7 @@ internal class IosGameScreen(
                             hideInlineTouch = dsWindowOpen,
                             fieldShot = dsShots.field.value,
                             latestShot = dsShots.latest.value,
-                            topStrip = statusBar?.let { bar -> { Box(chrome) { bar() } } },
+                            topStrip = statusBar?.let { bar -> { Box(chrome.padding(stripRoom)) { bar() } } },
                             topScreen = stableGameContent,
                             bottomScreen = { mod, inlineInputAllowed ->
                                 NdsBottomScreen(
@@ -795,7 +825,7 @@ internal class IosGameScreen(
                                 .let { it.copy(top = it.top - barHeight) })
                             GamePicture(aspect, foldLayout.gameTopAligned, Modifier.fillMaxSize(), fill = expanded || (!nds && stretched),
                                 viewport = { pw, ph -> pictureViewport(pw, ph, under || foldLayout.controlsBelowGame) }, topStripHeight = barHeight,
-                                topStrip = statusBar?.let { bar -> { Box(chrome) { bar() } } }, content = stableGameContent)
+                                topStrip = statusBar?.let { bar -> { Box(chrome.padding(stripRoom)) { bar() } } }, content = stableGameContent)
                             if (border != null) gameOverlays.Artwork(w, h, gameBoy, stretched, Modifier.fillMaxSize())
                         }
                     }
@@ -915,8 +945,8 @@ internal class IosGameScreen(
                     }
                 },
                 dismissSideOnGameTap = { !visible }, chromeModifier = chromeTabs,
-                tabletopPanelUnderControls = true,
-                onFrames = { measured, _ -> frames = measured; touch.stage = stage(measured, visible, upright = foldLayout.touchUpright) })
+                tabletopPanelUnderControls = true, bleed = edges,
+                onFrames = { measured, _ -> frames = measured; touch.stage = stage(measured, visible, upright = foldLayout.touchUpright) }) }
         }
     }
 
@@ -947,11 +977,14 @@ internal class IosGameScreen(
             sideMargin = if (state.portrait.hinge != null && state.portrait.controlsBelowHinge) tabletopSideMargin(w).toFloat() else 0f)
     }
 
+    /** [this], in the game's box, in the box of what's drawn over it (smaller where the game runs past the stage). */
+    private fun Rect.overGame(): Rect = frames?.let { translate(it.game.left - it.overlay.left, it.game.top - it.overlay.top) } ?: this
+
     fun hudFrame(): Rect? = if (dsStageOn && dsTopRect != null) {
-        dsTopRect
+        dsTopRect?.overGame()
     } else {
         frames?.let { f ->
-            stage(f, IosTouchPreferences.visible).game.translate(-f.game.left, -f.game.top)
+            stage(f, IosTouchPreferences.visible).game.translate(-f.overlay.left, -f.overlay.top)
         }
     }
 
@@ -975,7 +1008,10 @@ internal class IosGameScreen(
             viewport = viewport, topStripHeight = gameStatusBarHeight)
     }
 
-    fun coreFrame(): Rect? = if (dsStageOn && dsTopRect != null) {
+    fun coreFrame(): Rect? = coreInGame()?.overGame()
+
+    /** [coreFrame] in the game's own box. */
+    private fun coreInGame(): Rect? = if (dsStageOn && dsTopRect != null) {
         dsTopRect
     } else {
         frames?.let { f ->
@@ -986,7 +1022,7 @@ internal class IosGameScreen(
     }
 
     /** EXPAND: the view showing the game's frame and its margins, as [coreFrame]; null without EXPAND. */
-    fun wideFrame(): Rect? = if (nds || !expanded) null else frames?.let { pictureFrame(it, lastGameTopAligned) }
+    fun wideFrame(): Rect? = if (nds || !expanded) null else frames?.let { pictureFrame(it, lastGameTopAligned).overGame() }
 
     private fun hudTouchInsets(): HudTouchInsets {
         val f = frames ?: return HudTouchInsets()
@@ -994,7 +1030,7 @@ internal class IosGameScreen(
         val picture = stage(f, true).game
         val (clearTop, clearBottom) = TouchGeometry.hudClear(p, picture.left - f.controls.left, picture.right - f.controls.left)
         val buttons = p.items.map { Rect(it.left, it.top, it.right, it.bottom) }
-        return hudTouchInsets(f.controls, f.game, clearTop, clearBottom, columns = null, buttons = buttons)
+        return hudTouchInsets(f.controls, f.overlay, clearTop, clearBottom, columns = null, buttons = buttons)
     }
 
     fun hudClear(): Pair<Int, Int> = hudTouchInsets().let { it.clearTop to it.clearBottom }
@@ -1105,6 +1141,8 @@ internal class IosGameScreen(
             PkApiCore.KEY_A to MenuKey.A,
             PkApiCore.KEY_B to MenuKey.B,
         )
+        /** The least a notch or Dynamic Island takes of an edge: an iPad's status bar is 24 to 32, a notch 44 and up. */
+        val NOTCH_MIN = 40.dp
         const val DS_B_PRESS_MS = 80L
         const val DS_SHOT_MS = 1000L
         const val DS_LAYOUT_NOTICE_MILLIS = 1800L
