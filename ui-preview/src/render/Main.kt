@@ -5226,6 +5226,13 @@ fun main(args: Array<String>) {
         Shot("library-update-downloading", tw, th, td, activity {
             LibraryActivity().apply { updates.release = fakeRelease(); updates.progress = 0.45f }
         }),
+        // Notes longer than the screen, on the RG DS: the percent and the bar stay over the buttons.
+        Shot("library-update-downloading-rgds", 640, 480, 1.5f, activity {
+            LibraryActivity().apply {
+                updates.release = fakeRelease().let { com.pokedaisy.app.AppUpdater.Release(it.version, "${it.notes}\n\n${it.notes}\n\n${it.notes}", it.apkUrl, it.apkSize, it.pageUrl) }
+                updates.progress = 0.45f
+            }
+        }),
         // Importing a ROM the second screen can't read asks first.
         Shot("library-unsupported", tw, th, td, activity {
             LibraryActivity().apply {
