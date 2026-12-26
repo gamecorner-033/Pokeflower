@@ -1041,7 +1041,7 @@ static void panel_events(void) {
 }
 
 /* What the player just used: a text box opened from a controller or a finger brings its own keyboard up (library_input). */
-static bool padUsed; // the last press was a controller's, and Steam has no keyboard of its own to show
+static bool padUsed; // the last press was a controller's or a finger's, and Steam has no keyboard of its own to show
 static void input_kind(const SDL_Event *e) {
   if (e->type == SDL_KEYDOWN || e->type == SDL_MOUSEBUTTONDOWN)
     padLast = false;
@@ -1054,10 +1054,14 @@ static void input_kind(const SDL_Event *e) {
   else if (e->type == SDL_CONTROLLERBUTTONDOWN || e->type == SDL_JOYBUTTONDOWN || (e->type == SDL_JOYHATMOTION && e->jhat.value))
     library_input(LIB_INPUT_PAD);
   else if (e->type == SDL_FINGERDOWN && SDL_GetTouchDeviceType(e->tfinger.touchId) != SDL_TOUCH_DEVICE_INDIRECT_ABSOLUTE &&
-           SDL_GetTouchDeviceType(e->tfinger.touchId) != SDL_TOUCH_DEVICE_INDIRECT_RELATIVE) // a trackpad is one of those
+           SDL_GetTouchDeviceType(e->tfinger.touchId) != SDL_TOUCH_DEVICE_INDIRECT_RELATIVE) { // a trackpad is one of those
     library_input(LIB_INPUT_TOUCH);
-  else if (e->type == SDL_MOUSEBUTTONDOWN)
-    library_input(e->button.which == SDL_TOUCH_MOUSEID ? LIB_INPUT_TOUCH : LIB_INPUT_MOUSE);
+    padUsed = !SDL_HasScreenKeyboardSupport();
+  } else if (e->type == SDL_MOUSEBUTTONDOWN) {
+    const bool finger = e->button.which == SDL_TOUCH_MOUSEID;
+    library_input(finger ? LIB_INPUT_TOUCH : LIB_INPUT_MOUSE);
+    padUsed = finger && !SDL_HasScreenKeyboardSupport();
+  }
 }
 static void events(void) {
   pressed = 0;
