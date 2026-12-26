@@ -15,7 +15,7 @@ ports", docs/DEVELOPMENT.md "Language ports", "French carts").
    (`hgwild`'s `scriptgo`). Compare the `fieldinfo` bits and the `childInit`s with the US run.
    - Known differences: some intros are slower (Spanish / French White 2 stop at the C-Gear's "continue anyway?": one more
      A).
-   - Korean HG / SS saves have their own footer magic (0x20070903).
+   - Korean HG / SS and Diamond / Pearl saves have their own footer magic (0x20070903): change that word in a copy of the USA save.
    - JP / KR text banks are numbered their own way (`NdsArt`'s `*_JA` / `*_KO`).
    - A dump whose secure area is encrypted shows white screens (its SHA-1 isn't No-Intro's decrypted one): decrypt it
      locally first, and put the decrypted dump's SHA-1 in the row.

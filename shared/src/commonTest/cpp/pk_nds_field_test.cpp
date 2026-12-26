@@ -907,6 +907,27 @@ void testEuropeanLanguagesDiamondPearl() {
     CHECK(in && read16(0x0201B658u) == 0xB510u, "the task queue's fix isn't in");
 }
 
+// Korean Diamond / Pearl (rev 0): the USA carts' functions at their own addresses, the task queue's fix too.
+void testKoreanDiamondPearl() {
+    const PkNdsFieldGame* us = pk_nds_field_game("ADAE", 5);
+    for (const char* code : {"ADAK", "APAK"}) {
+        const PkNdsFieldGame* g = pk_nds_field_game(code, 0);
+        CHECK(g != nullptr, "%s rev 0 isn't mapped", code);
+        CHECK(pk_nds_field_game(code, 5) == nullptr, "%s rev 5 isn't mapped", code);
+        if (!g || !us) continue;
+        CHECK(g->callSet >= 400 && g->callSet < 500, "%s: callSet %d", code, g->callSet);
+        CHECK(g->gen == us->gen && g->offMapHeaderData == us->offMapHeaderData, "%s: not Diamond's shape", code);
+        CHECK(g->fieldSystemPtr == 0x021C3008u, "%s: the globals", code);
+    }
+    const uint16_t insert[11] = {0xB538, 0x1C04, 0x2501, 0x62A5, 0xF000, 0xF804, 0x2100, 0x62A1, 0xBD38, 0x0000, 0xB5F8};
+    clearMem();
+    for (int i = 0; i < 11; i++) write16(0x0201B730u + i * 2, insert[i]);
+    write32(0x0200CB84u, 0x021C1EB8u);
+    bool in = false;
+    for (int i = 0; i < 8 && !in; i++) in = pk_nds_task_queue_tick(read32, write16);
+    CHECK(in && read16(0x0201B730u) == 0xB510u, "the task queue's fix isn't in");
+}
+
 // Europe's English Diamond / Pearl (rev 13): the US carts' code whole, so every global and offset of theirs.
 void testEuropeanDiamondPearl() {
     for (const char* code : {"ADAE", "APAE"}) {
@@ -1097,6 +1118,7 @@ int main() {
     testHgssFieldTouchScreens();
     testDiamondPearlFieldReads();
     testEuropeanLanguagesDiamondPearl();
+    testKoreanDiamondPearl();
     testEuropeanDiamondPearl();
     testConquestPlaysTheLowerScreen();
     testOriginLearnPrompts();

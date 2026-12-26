@@ -271,7 +271,7 @@ ROM hacks, **in the exact version listed** (another version shows a "not support
 | Sapphire | ES/DE/FR/IT/JP, rev 0-1 | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ |
 | Mystery Dungeon: Red Rescue Team | USA, Europe | ✅ | ✅ | — | ◐ | — | — |
 | Platinum (DS) | USA rev 0 / 1, Europe rev 10, FR/ES/DE/IT rev 0 | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ |
-| Diamond / Pearl (DS) | USA, FR/ES/DE/IT rev 5, Europe rev 13 | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ |
+| Diamond / Pearl (DS) | USA, FR/ES/DE/IT rev 5, Europe rev 13, KO | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ |
 | HeartGold (DS) | USA, EU, every language | ✅ | ✅ | — | ✅ | ✅ | ✅ |
 | SoulSilver (DS) | USA, EU, every language | ✅ | ✅ | — | ✅ | ✅ | ✅ |
 | Black (DS) | USA/Europe, every language | ✅ | ✅ | ◐ | ✅ | ✅ | ✅ |

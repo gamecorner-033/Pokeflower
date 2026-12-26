@@ -13,6 +13,7 @@ internal val DS_CATCH_CODE: List<DsCatchCart> = listOf(
     DsCatchCart(CatchFamily.PLATINUM, "223c2e0:258:9a832079,225df90:4:9f33adf2,225e058:1a:3a1f29d5"), // ADAF rev 5, APAF rev 5
     DsCatchCart(CatchFamily.PLATINUM, "223c300:258:0125cfb4,225dfb0:4:9f33adf2,225e078:1a:3a1f29d5"), // ADAS rev 5, APAS rev 5
     DsCatchCart(CatchFamily.PLATINUM, "223c1b4:258:4f7334cb,225de64:4:9f33adf2,225df2c:1a:3a1f29d5"), // ADAD rev 5, APAD rev 5
+    DsCatchCart(CatchFamily.PLATINUM, "223c154:258:6bc244f3,225dd7c:4:9f33adf2,225de44:1a:3a1f29d5"), // ADAK rev 0, APAK rev 0
     DsCatchCart(CatchFamily.HEARTGOLD, "2247228:440:0b859058,226c2ec:4:9f33adf2,226c3ce:1a:3a1f29d5,226c3e8:1c:99c31dee"), // IPKE rev 0, IPGE rev 0, IPKE rev 10, IPGE rev 10
     DsCatchCart(CatchFamily.HEARTGOLD, "2247248:440:30f4dd1e,226c30c:4:9f33adf2,226c3ee:1a:3a1f29d5,226c408:1c:99c31dee"), // IPKF rev 0, IPGF rev 0
     DsCatchCart(CatchFamily.HEARTGOLD, "2247208:440:12372eb1,226c2cc:4:9f33adf2,226c3ae:1a:3a1f29d5,226c3c8:1c:99c31dee"), // IPKD rev 0, IPGD rev 0

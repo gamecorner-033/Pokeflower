@@ -477,7 +477,7 @@ object NdsArt {
         }
         if (diamondPearl) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir, listOf(DIAMOND_HEAD_M, DIAMOND_HEAD_F)) }
-            dex(f, header, dir, if (DsPorts.isPearl(code)) DEX_PEARL else DEX_DIAMOND, forms)
+            dex(f, header, dir, diamondDex(code), forms)
         } else if (platinum) {
             file(f, header, "/graphic/tmap_gra.narc")?.let { townMap(Narc(it), dir) }
             dex(f, header, dir, if (renegade) DEX_RENEGADE else DEX_PLATINUM, forms)
@@ -1920,7 +1920,11 @@ object NdsArt {
     }
     private val NAMES_PLATINUM = NameBanks("/msgdata/pl_msg.narc", 412, 647, 392, 433, 624, 610)
     private val NAMES_DIAMOND = NameBanks("/msgdata/msg.narc", 362, 588, 344, 382, 565, 552)
+    // The Korean Diamond / Pearl's: the English carts' banks but the capital-letter copies of the species, items and abilities, so
+    // twelve fewer (found by their line counts and text, read off the carts).
+    private val NAMES_DIAMOND_KO = NameBanks("/msgdata/msg.narc", 357, 577, 342, 376, 557, 546)
     private const val NATURES = 25
+    private fun diamondNames(code: String) = when (code[3]) { 'K' -> NAMES_DIAMOND_KO; else -> NAMES_DIAMOND }
     /** Diamond / Pearl's items: ids 0..464. */
     private const val DP_ITEMS = 465
     private const val GRISEOUS_ORB = 112
@@ -2001,7 +2005,7 @@ object NdsArt {
         val banks = when {
             code == OriginHeartGold.CODE && OriginHeartGold.matches { off, len -> f.read(off, len) } -> NAMES_ORIGIN
             isPlatinum(code, rev) -> NAMES_PLATINUM
-            isDiamondPearl(code) -> NAMES_DIAMOND
+            isDiamondPearl(code) -> diamondNames(code)
             isHgss(code, rev) -> when (code[3]) { 'K' -> NAMES_HEARTGOLD_KO; 'J' -> NAMES_HEARTGOLD_JA; else -> NAMES_HEARTGOLD }
             else -> return null
         }
@@ -2012,7 +2016,7 @@ object NdsArt {
         // The cart's move records (power at +3): a hack's own powers, retail's own on retail.
         val wazaPath = when (banks) {
             NAMES_PLATINUM -> "/poketool/waza/pl_waza_tbl.narc"
-            NAMES_DIAMOND -> "/poketool/waza/waza_tbl.narc"
+            NAMES_DIAMOND, NAMES_DIAMOND_KO -> "/poketool/waza/waza_tbl.narc"
             NAMES_ORIGIN -> null
             else -> "/a/0/1/1"
         }
@@ -2167,7 +2171,7 @@ object NdsArt {
                     "/poketool/personal/evo.narc", "/poketool/waza/pl_waza_tbl.narc")
             }
             val forms = readForms(rom)
-            val abilityBank = if (platinum) 610 else if (dp) 552 else when (code[3]) { 'K' -> 715; 'J' -> 711; else -> 720 }
+            val abilityBank = if (platinum) 610 else if (dp) diamondNames(code).abilities else when (code[3]) { 'K' -> 715; 'J' -> 711; else -> 720 }
             val abilities = Narc(file(f, header, files[0]) ?: return null).member(abilityBank)?.let { Gen4Text.lines(it) } ?: return null
             val personal = Narc(file(f, header, files[1]) ?: return null)
             val learnsets = Narc(file(f, header, files[2]) ?: return null)
@@ -2413,7 +2417,11 @@ object NdsArt {
         val otherPics: String = "/a/1/1/4",
         /** Diamond / Pearl's pictures are scrambled from their last word back ([unscanPokepic]). */
         val scannedBack: Boolean = false,
-    )
+    ) {
+        /** The same files with their text in other banks: another language's cart. */
+        fun withText(description: Int, category: Int, abilities: Int) = DexFiles(msg, description, category, abilities,
+            zukan, personal, regional, learnsets, evolutions, pics, pages, fronts, otherPics, scannedBack)
+    }
 
     private const val PLATINUM_OTHER_PICS = "/poketool/pokegra/pl_otherpoke.narc"
 
@@ -2451,6 +2459,14 @@ object NdsArt {
         "/application/zukanlist/zkn_data/zukan_data.narc", "/poketool/personal_pearl/personal.narc",
         "/poketool/pokezukan.narc", "/poketool/personal/wotbl.narc", "/poketool/personal/evo.narc",
         "/poketool/pokegra/pokegra.narc", PEARL_DEX, DIAMOND_FRONT, "/poketool/pokegra/otherpoke.narc", scannedBack = true)
+
+    /** Diamond's or Pearl's files, their text banks as [code]'s language numbers them ([NAMES_DIAMOND_KO]). */
+    private fun diamondDex(code: String): DexFiles {
+        val pearl = DsPorts.isPearl(code)
+        val d = if (pearl) DEX_PEARL else DEX_DIAMOND
+        // The Korean carts': 603 Diamond's descriptions, 604 Pearl's, 609 categories.
+        return if (code[3] == 'K') d.withText(if (pearl) 604 else 603, 609, NAMES_DIAMOND_KO.abilities) else d
+    }
 
     /** Renegade Platinum's: Platinum's files, its own pages and pictures under rom-art. */
     private val DEX_RENEGADE = DexFiles("/msgdata/pl_msg.narc", 706, 711, 610,

@@ -61,7 +61,7 @@ written here by hand.
 | Platinum (DS) | USA rev 1 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | ✅ ³⁶ | ✅ ⁶³ |
 | Platinum (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | — |
 | Platinum (DS) | Spain, Germany, Italy rev 0, USA rev 0, Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁶ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ³¹ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | ◐ ³¹ |
-| Diamond / Pearl (DS) | USA, FR/ES/DE/IT rev 5, Europe rev 13 ⁶⁷ | ✅ ⁶⁷ | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | ✅ ⁶⁷ | — | n/a | — | — | — | ✅ ³⁶ | — |
+| Diamond / Pearl (DS) | USA, FR/ES/DE/IT rev 5, Europe rev 13, KO ⁶⁷ | ✅ ⁶⁷ | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | — | ✅ ⁶⁷ | ✅ ⁶⁷ | — | n/a | — | — | — | ✅ ³⁶ | — |
 | HeartGold (DS) | USA | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ✅ ⁵⁴ | ✅ ¹⁰⁹ | — | ✅ ³⁶ | ✅ ⁶³ |
 | HeartGold (DS) | France rev 0 | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | — | — | — | ✅ ³⁶ | — |
 | HeartGold (DS) | Spain, Italy, Japan, Korea rev 0; Europe rev 10 ³¹ | ✅ ¹⁴ | ✅ ²⁴ | — | ✅ ⁵⁰ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ⁵² | n/a | ◐ ⁵⁴ | — | — | ✅ ³⁶ | ◐ ³¹ |
@@ -1732,6 +1732,8 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     (note 31; no NO HMS NEEDED, which Diamond / Pearl don't have). The save editor and the DEX read their text off the cart.
     French, Spanish and German Diamond / Pearl (`ADAF` / `APAF`, `ADAS` / `APAS`, `ADAD` / `APAD` rev 5, 2026-12-27): the same way, on
     the USA save: the X menu, the bag, the options, PC anywhere, FLY, a wild battle with FULL EXP, an Egg hatched.
+    Korean Diamond / Pearl (`ADAK` / `APAK` rev 0, 2026-12-27): the same way, on the USA save with its footer's magic word changed
+    (0x20070903, as for Korean HeartGold); their text banks are numbered their own way (`NdsArt`'s `NAMES_DIAMOND_KO`).
     Diamond / Pearl's other revisions and languages: nothing native.
 
 

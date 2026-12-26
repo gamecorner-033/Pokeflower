@@ -1794,6 +1794,7 @@ const ExpGen4Cart EXP_GEN4_CARTS[] = {
     {"Diamond (France)", 0x02233BFC}, {"Pearl (France)", 0x02233BFC},
     {"Diamond (Spain)", 0x02233C1C}, {"Pearl (Spain)", 0x02233C1C},
     {"Diamond (Germany)", 0x02233AD0}, {"Pearl (Germany)", 0x02233AD0},
+    {"Diamond (Korea)", 0x02233A70}, {"Pearl (Korea)", 0x02233A70},
     {"HeartGold (Italy)", 0x0223E640}, {"SoulSilver (Italy)", 0x0223E640},
     {"HeartGold (Korea)", 0x0223F0A4}, {"SoulSilver (Korea)", 0x0223F0A4},
     {"HeartGold (Japan)", 0x0223DBE8}, {"SoulSilver (Japan)", 0x0223DBE8},
@@ -2165,6 +2166,7 @@ const TaskQueueGame TASK_QUEUE_GAMES[] = {
     {0x0201CE84, 0x0200DA70},   // Platinum (French, Spanish, Italian)
     {0x0201B60C, 0x0200CA5C},   // Diamond / Pearl (USA)
     {0x0201B658, 0x0200CAA8},   // Diamond / Pearl (French, Spanish, German, Italian)
+    {0x0201B730, 0x0200CB84},   // Diamond / Pearl (Korea)
 };
 const uint16_t INSERT_TASK[10] = {0xB538, 0x1C04, 0x2501, 0x62A5, 0xF000, 0xF804, 0x2100, 0x62A1, 0xBD38, 0x0000};
 const uint16_t INSERT_TASK_OURS[10] = {0xB510, 0x4C03, 0x60A4, 0xF000, 0xF805, 0x2101, 0x60A1, 0xBD10, 0x0200, 0x0400};

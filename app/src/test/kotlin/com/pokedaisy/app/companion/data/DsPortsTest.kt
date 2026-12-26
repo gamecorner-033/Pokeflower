@@ -171,7 +171,7 @@ class DsPortsTest {
         assertArrayEquals(DsWildRates.retailRatesForCode("ADAE"), DsWildRates.retailRatesForCode("ADAI"))
         assertArrayEquals(DsWildRates.retailRatesForCode("APAE"), DsWildRates.retailRatesForCode("APAI"))
         assertArrayEquals(DsWildRates.retailRatesForCode("CPUE"), DsWildRates.retailRatesForCode("CPUI"))
-        for (code in listOf("CPUI:0", "ADAI:5", "APAI:5", "ADAF:5", "APAF:5", "ADAS:5", "APAS:5", "ADAD:5", "APAD:5")) {
+        for (code in listOf("CPUI:0", "ADAI:5", "APAI:5", "ADAF:5", "APAF:5", "ADAS:5", "APAS:5", "ADAD:5", "APAD:5", "ADAK:0", "APAK:0")) {
             val rom = File(nds, carts.getValue(code)).takeIf { it.isFile } ?: continue
             val g = NdsArt.readSaveTables(rom.toOkioPath())!!
             // The first species' and Overgrow's names, in the cart's own language.
@@ -179,6 +179,7 @@ class DsPortsTest {
                 'F' -> "BULBIZARRE" to "Engrais"
                 'S' -> "BULBASAUR" to "Espesura"
                 'D' -> "BISASAM" to "Notdünger"
+                'K' -> "이상해씨" to "심록"
                 else -> "BULBASAUR" to "Erbaiuto"
             }
             assertEquals(code, species, g.speciesName(1))

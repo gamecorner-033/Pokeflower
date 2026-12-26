@@ -39,7 +39,8 @@ DIAMOND = ["Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Pearl Versi
            "Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds",
            "Pokemon - Version Diamant (France) (Rev 5).nds", "Pokemon - Version Perle (France) (Rev 5).nds",
            "Pokemon - Edicion Diamante (Spain) (Rev 5).nds", "Pokemon - Edicion Perla (Spain) (Rev 5).nds",
-           "Pokemon - Diamant-Edition (Germany) (Rev 5).nds", "Pokemon - Perl-Edition (Germany) (Rev 5).nds"]
+           "Pokemon - Diamant-Edition (Germany) (Rev 5).nds", "Pokemon - Perl-Edition (Germany) (Rev 5).nds",
+           "Pocket Monsters DP - Dialga (Korea).nds", "Pocket Monsters DP - Palkia (Korea).nds"]
 HEARTGOLD = [
     "Pokemon - HeartGold Version (USA).nds", "Pokemon - SoulSilver Version (USA).nds",
     "Pokemon - HeartGold Version (Europe) (Rev 10).nds", "Pokemon - SoulSilver Version (Europe) (Rev 10).nds",

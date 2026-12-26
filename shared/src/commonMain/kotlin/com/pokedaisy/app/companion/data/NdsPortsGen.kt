@@ -64,4 +64,6 @@ val NDS_PORTS: List<NdsPort> = listOf(
     NdsPort("APAS", 5, GameKind.PLATINUM, "Pokémon Edición Perla", "3f0e08537c5579c9492d4a9cdff3ae30bb037f3b", saveData = 0x021C5B68, system = 0x021C5BA8, battleTemplate = 0x020F2DE0, followed = true, diamondPearl = true),
     NdsPort("ADAD", 5, GameKind.PLATINUM, "Pokémon Diamant-Edition", "432dbe312bc51e36bb8cb6fcb5e08f6968f124a4", saveData = 0x021C5B08, system = 0x021C5B48, battleTemplate = 0x020F2DA4, followed = true, diamondPearl = true),
     NdsPort("APAD", 5, GameKind.PLATINUM, "Pokémon Perl-Edition", "c13395f2a35bb9d2f8e867d9f504896398f795cb", saveData = 0x021C5B08, system = 0x021C5B48, battleTemplate = 0x020F2DA4, followed = true, diamondPearl = true),
+    NdsPort("ADAK", 0, GameKind.PLATINUM, "포켓몬스터DP 디아루가", "d53c22b2e5fd96eed843d3b45eb192c7e9379da0", saveData = 0x021C2FC8, system = 0x021C3008, battleTemplate = 0x020EE3E0, followed = true, diamondPearl = true),
+    NdsPort("APAK", 0, GameKind.PLATINUM, "포켓몬스터DP 펄기아", "d1b07c0aec0da5ba865ec1b4bc39a2be4c9fb8fc", saveData = 0x021C2FC8, system = 0x021C3008, battleTemplate = 0x020EE3E0, followed = true, diamondPearl = true),
 )

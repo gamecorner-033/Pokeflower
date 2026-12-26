@@ -68,7 +68,7 @@ DS_BASES = {"ADA": "Diamond", "APA": "Pearl", "CPU": "Platinum", "IPK": "HeartGo
 # Game Boy carts pret has a disassembly of (a hack of one is most likely a fork of it).
 GB_BASES = {"POKEMON RED": "pokered", "POKEMON BLUE": "pokered", "POKEMON YELLOW": "pokeyellow",
             "POKEMON_GLD": "pokegold", "POKEMON_SLV": "pokegold", "PM_CRYSTAL": "pokecrystal"}
-RETAIL_NAME = re.compile(r"^(Pokemon|Pocket Monsters) - ")
+RETAIL_NAME = re.compile(r"^(Pokemon|Pocket Monsters|Pocket Monsters DP) - ")
 HACK_NAME = re.compile(r"^(Pokemon|Moemon|Super Mariomon) [^()]+( \(v?[0-9][^()]*\))?( \([^()]+\))*\.[a-z]+$")
 
 

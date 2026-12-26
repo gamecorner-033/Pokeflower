@@ -4914,7 +4914,9 @@ callSet 400 + n), whose rows run as PLATINUM with `NdsPort.diamondPearl` (ask `D
 can't build on it. The USA saves load in all three. The features proven on rev 1 alone (field items, SHINY ODDS, ...) stay off on them.
 **Europe's English Diamond / Pearl** (`ADAE` / `APAE` rev 13, which No-Intro calls Rev 5; 2026-12-27) are the USA carts' code whole,
 so their rows repeat the USA words and `usSet` gives them the USA cart's helpers. **French, Spanish and German Diamond / Pearl** (rev 5,
-the same day): one set of function addresses for the three, their globals and field overlays 0x180, 0x1A0 and 0x140 above the USA carts'. **Japanese and Korean carts**: the US saves load in all of them but Korean HeartGold /
+the same day): one set of function addresses for the three, their globals and field overlays 0x180, 0x1A0 and 0x140 above the USA carts'.
+**Korean Diamond / Pearl** (rev 0): the USA carts' functions at their own addresses; `scripts/port_nds_fns.py` finds all but the sequence
+players (read live). **Japanese and Korean carts**: the US saves load in all of them but Korean HeartGold /
 SoulSilver, whose save footer's magic is 0x20070903 (the US / Japanese carts' 0x20060623, outside the checksums: change the word
 and the US save loads). Japanese HeartGold / SoulSilver's X menu, options and Pokédex differ in code (the tool leaves them
 UNRESOLVED): read off the running game (the X menu's field task +4, each page's child init). Their text banks are numbered their own

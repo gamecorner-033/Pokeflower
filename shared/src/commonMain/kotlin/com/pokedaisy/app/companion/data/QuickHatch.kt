@@ -210,6 +210,9 @@ val GEN4_QUICK_HATCH_CARTS: Map<Pair<String, Int>, Gen4Hatch> = mapOf(
     ("APAS" to 5) to DIAMOND_PEARL_HATCH,
     ("ADAD" to 5) to DIAMOND_PEARL_HATCH,
     ("APAD" to 5) to DIAMOND_PEARL_HATCH,
+    // Korean (2026-12-27).
+    ("ADAK" to 0) to DIAMOND_PEARL_HATCH,
+    ("APAK" to 0) to DIAMOND_PEARL_HATCH,
 )
 
 /**

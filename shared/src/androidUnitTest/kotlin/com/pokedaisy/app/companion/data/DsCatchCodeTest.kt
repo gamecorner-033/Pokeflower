@@ -73,7 +73,8 @@ class DsCatchCodeTest {
             "Pokemon - Diamond Version (Europe) (Rev 5).nds", "Pokemon - Pearl Version (Europe) (Rev 5).nds",
             "Pokemon - Version Diamant (France) (Rev 5).nds", "Pokemon - Version Perle (France) (Rev 5).nds",
             "Pokemon - Edicion Diamante (Spain) (Rev 5).nds", "Pokemon - Edicion Perla (Spain) (Rev 5).nds",
-            "Pokemon - Diamant-Edition (Germany) (Rev 5).nds", "Pokemon - Perl-Edition (Germany) (Rev 5).nds")) if (File(dir, name).isFile) {
+            "Pokemon - Diamant-Edition (Germany) (Rev 5).nds", "Pokemon - Perl-Edition (Germany) (Rev 5).nds",
+            "Pocket Monsters DP - Dialga (Korea).nds", "Pocket Monsters DP - Palkia (Korea).nds")) if (File(dir, name).isFile) {
             assertTrue(name, DsCatchCode.proven(reader(name, CatchFamily.PLATINUM, overlay = 11), CatchFamily.PLATINUM))
         }
     }

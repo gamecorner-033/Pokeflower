@@ -368,6 +368,8 @@ test('DS: the language ports, each at its own revision', () => {
   assert.equal(ds('ADAE', 0).reason, 'revision');
   assert.deepEqual(ds('ADAF', 5), { status: 'supported', title: 'Pokémon Version Diamant', family: 'Nintendo DS' });
   assert.deepEqual(ds('APAS', 5), { status: 'supported', title: 'Pokémon Edición Perla', family: 'Nintendo DS' });
+  assert.deepEqual(ds('ADAK', 0), { status: 'supported', title: '포켓몬스터DP 디아루가', family: 'Nintendo DS' });
+  assert.equal(ds('ADAK', 5).reason, 'revision');
   assert.deepEqual(ds('ADAD', 5), { status: 'supported', title: 'Pokémon Diamant-Edition', family: 'Nintendo DS' });
   assert.deepEqual(ds('IRBI', 0), { status: 'supported', title: 'Pokémon Versione Nera', family: 'Nintendo DS' });
   assert.deepEqual(ds('IRDD', 0), { status: 'supported', title: 'Pokémon Weiße Edition 2', family: 'Nintendo DS' });
