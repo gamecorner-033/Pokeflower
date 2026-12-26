@@ -12,6 +12,9 @@
 #include "pc_json.h"
 #include "screenscraper.h"
 #include "usrcheat.h"
+#ifdef POCKET_RECOMP
+#include "recomp.h"
+#endif
 
 // Names and paths are cut to their buffers on purpose.
 #pragma GCC diagnostic ignored "-Wformat-truncation"
@@ -96,7 +99,11 @@ enum page {
   P_COUNT
 };
 enum focus { F_RAIL, F_HEADER, F_PILLS, F_GAMES };
+#ifdef POCKET_RECOMP
+#define TOOL_COUNT 9 // TOOLS' cards: ..., LINK PLAY, RECOMP MODS, VAULT
+#else
 #define TOOL_COUNT 8 // TOOLS' cards: SAVE EDITOR, TRADE SAVES, PATCH A ROM, COLLECTION, PAL PARK, POKé TRANSFER, LINK PLAY, VAULT
+#endif
 enum sort { S_NAME, S_RECENT, S_ADDED, S_COUNT }; // the app's NAME / LAST PLAYED / DATE ADDED
 enum { CS_NONE, CS_PATH, CS_READY, CS_FAILED };
 
@@ -187,6 +194,16 @@ static bool renameOpen, restoreOpen;
 static int renameGame = -1, restoreGame = -1, restoreCount;
 static bool packOpen; // TEXTURE PACK (a 3DS game's menu)
 static int packGame = -1, packTextures;
+#ifdef POCKET_RECOMP
+static bool recompOpen;       // GEN 1-3 RECOMP & MODS overlay
+static bool recompPromptOpen; // INSTALL GEN1RECOMP prompt when RECOMP mode selected and runtime missing
+static int recompPromptGame = -1;
+static int recompGameFilter = -1; // -1 = ALL GEN 1-3, 0..10 = recomp_game_id_at(i)
+static struct recomp_options recompOpt;
+static struct recomp_mod recompMods[RECOMP_MAX_MODS];
+static int recompModCount, recompCursor, recompScroll;
+static int recompDeleteConfirm = -1;
+#endif
 static uint64_t packBytes, packTitle;
 static const char *packError; // why the last pack wasn't added
 static char renameText[96];
@@ -200,6 +217,9 @@ enum {
   LIB_HIT_TOOL_ROW, LIB_HIT_TOOL_BUTTON, LIB_HIT_BACK, LIB_HIT_GROUP, LIB_HIT_SET_SEARCH, LIB_HIT_COVER_PICK, LIB_HIT_LEGEND,
   LIB_HIT_RA_ROW, LIB_HIT_SEASONAL, LIB_HIT_CHEAT, LIB_HIT_BUG, LIB_HIT_LICENSES, LIB_HIT_RESTORE, LIB_HIT_SF, LIB_HIT_SETUP,
   LIB_HIT_PACK, LIB_HIT_FIELD, LIB_HIT_CHOICE, LIB_HIT_ADD, LIB_HIT_REFRESH,
+#ifdef POCKET_RECOMP
+  LIB_HIT_RECOMP_ROW, LIB_HIT_RECOMP_BTN, LIB_HIT_RECOMP_PROMPT,
+#endif
 };
 struct lib_hit {
   int x, y, w, h, action, arg;
@@ -218,7 +238,11 @@ static int contentY, contentH, contentX, contentW;
  * A tool (TOOLS' cards) opens as a page of the window: the rail and the header stay, the header's arrow (B) goes back, and
  * the page itself is a band saying what to pick, a list and a row of buttons, at a readable width on a wide screen. The
  * pages share one list (its cursor and scroll) and the buttons below; each tool says what its rows are and what they do. */
-enum { TOOL_NONE = -1, TOOL_EDITOR, TOOL_TRADE, TOOL_PATCH, TOOL_COLLECTION, TOOL_PAL, TOOL_TRANSFER, TOOL_LINK, TOOL_VAULT };
+enum { TOOL_NONE = -1, TOOL_EDITOR, TOOL_TRADE, TOOL_PATCH, TOOL_COLLECTION, TOOL_PAL, TOOL_TRANSFER, TOOL_LINK,
+#ifdef POCKET_RECOMP
+       TOOL_RECOMP,
+#endif
+       TOOL_VAULT };
 static int toolNow = TOOL_NONE;
 struct tool_row {
   char text[112], side[96];
@@ -2137,7 +2161,14 @@ static void tools_draw(struct pd_canvas *c) {
 /* ---- a tool opened, closed, its keys and the pointer ---- */
 
 static const char *const TOOL_NAMES[TOOL_COUNT] = {"SAVE EDITOR", "TRADE SAVES", "PATCH A ROM", "COLLECTION", "PAL PARK",
-                                                   "POKé TRANSFER", "LINK PLAY", "VAULT"};
+                                                   "POKé TRANSFER", "LINK PLAY",
+#ifdef POCKET_RECOMP
+                                                   "RECOMP MODS",
+#endif
+                                                   "VAULT"};
+#ifdef POCKET_RECOMP
+static void recomp_overlay_open(int gi);
+#endif
 /* The VAULT isn't out yet: its card shows with PD_VAULT=1, or with a file named vault in the app folder's features/. */
 static bool tools_vault_on(void) {
   static int on = -1;
@@ -2167,6 +2198,13 @@ static void tool_open(int tool) {
     ds_start(tool == TOOL_TRANSFER);
   else if (tool == TOOL_LINK)
     linkCount = 0;
+#ifdef POCKET_RECOMP
+  else if (tool == TOOL_RECOMP) {
+    toolNow = TOOL_NONE;
+    recomp_overlay_open(-1);
+    return;
+  }
+#endif
   else if (tool == TOOL_VAULT) {
     tools_start(PD_PAGE_EDITOR);
     if (!lib_vault_open(&toolLib))
@@ -4048,6 +4086,11 @@ void library_close(void) {
   ds_close_saves();
   dsStage = DS_OFF;
   menuOpen = closeAsk = importAsk = seasonalAsk = cheatsOpen = cheatFormOpen = renameOpen = restoreOpen = packOpen = false;
+#ifdef POCKET_RECOMP
+  recompOpen = recompPromptOpen = false;
+  recompPromptGame = -1;
+  recompDeleteConfirm = -1;
+#endif
   sfStage = SF_OFF;
   page = P_GAMES;
   focus = F_GAMES;
@@ -6039,9 +6082,233 @@ static void setup_draw_languages(struct pd_canvas *c) {
     hit_add(x + f + 2, y + f + 4 + 24 + i * 24, w - 2 * f - 4, 22, LIB_HIT_SETUP, from + i);
 }
 
+#ifdef POCKET_RECOMP
+/* ---- Gen1Recomp (Gen 1-3) eligibility, runtime installer, and desktop Mod Manager overlay ---- */
+
+static const struct recomp_game_info *game_recomp_info(const struct game *g) {
+  if (!g || g->hack || !g->sha1Known)
+    return NULL;
+  if (g->console != C_GB && g->console != C_GBC && g->console != C_GBA)
+    return NULL;
+  return recomp_match_sha1(g->sha1, rom_zipped(g->path) ? 0 : g->size);
+}
+
+static const char *game_recomp_key(const struct game *g) {
+  return (g && g->rom[0]) ? g->rom : (g ? g->file : "");
+}
+
+static bool game_recomp_active(const struct game *g) {
+  if (!game_recomp_info(g))
+    return false;
+  return recomp_should_use(savesDir, game_recomp_key(g), NULL);
+}
+
+static const char *recomp_filter_game_id(void) {
+  return (recompGameFilter >= 0 && recompGameFilter < RECOMP_GAME_COUNT) ? recomp_game_id_at(recompGameFilter) : NULL;
+}
+
+static void recomp_overlay_reload(void) {
+  recomp_load_options_lua(&recompOpt);
+  recompModCount = recomp_scan_mods(recomp_filter_game_id(), &recompOpt, recompMods, RECOMP_MAX_MODS);
+  recompDeleteConfirm = -1;
+  int totalRows = 4 + recompModCount;
+  if (recompCursor >= totalRows)
+    recompCursor = totalRows - 1;
+  if (recompCursor < 0)
+    recompCursor = 0;
+}
+
+static void recomp_overlay_open(int gi) {
+  recompGameFilter = -1;
+  if (gi >= 0 && gi < gameCount) {
+    const struct recomp_game_info *ri = game_recomp_info(&games[gi]);
+    if (ri) {
+      for (int i = 0; i < RECOMP_GAME_COUNT; i++) {
+        const char *gid = recomp_game_id_at(i);
+        if (gid && !strcasecmp(gid, ri->id)) {
+          recompGameFilter = i;
+          break;
+        }
+      }
+    }
+  }
+  recomp_refresh_installed();
+  recomp_overlay_reload();
+  recompCursor = 0;
+  recompScroll = 0;
+  recompOpen = true;
+}
+
+struct recomp_install_job_arg {
+  bool ok;
+  char err[160];
+};
+static void recomp_install_job_fn(void *arg) {
+  struct recomp_install_job_arg *j = arg;
+  j->ok = recomp_install_runtime(j->err, sizeof j->err);
+}
+
+static bool recomp_run_install_job(void) {
+  struct recomp_install_job_arg j;
+  memset(&j, 0, sizeof j);
+  run_job("Downloading Gen1Recomp runtime...", recomp_install_job_fn, &j);
+  recomp_refresh_installed();
+  if (j.ok) {
+    char ver[32] = "";
+    if (recomp_installed_version(ver, sizeof ver) && ver[0]) {
+      char msg[96];
+      snprintf(msg, sizeof msg, "Gen1Recomp %s installed", ver);
+      say_for(msg, 4000);
+    } else {
+      say_for("Gen1Recomp installed", 4000);
+    }
+  } else {
+    say_for(j.err[0] ? j.err : "Gen1Recomp install failed", 5000);
+  }
+  return j.ok;
+}
+
+struct recomp_import_job_arg {
+  char zip[PATH_MAX];
+  char id[96];
+  char err[160];
+  bool ok;
+};
+static void recomp_import_job_fn(void *arg) {
+  struct recomp_import_job_arg *j = arg;
+  j->ok = recomp_import_mod_zip(j->zip, j->id, sizeof j->id, j->err, sizeof j->err);
+}
+
+static void recomp_import_mod_action(void) {
+  if (!host || !host->pickAny) {
+    say("Picking a .zip isn't available here");
+    return;
+  }
+  const char *zip = host->pickAny("Import Gen1Recomp Mod (.zip)", LIB_PICK_ZIP, NULL);
+  if (!zip || !*zip)
+    return;
+  struct recomp_import_job_arg j;
+  memset(&j, 0, sizeof j);
+  snprintf(j.zip, sizeof j.zip, "%s", zip);
+  run_job("Importing Gen1Recomp mod...", recomp_import_job_fn, &j);
+  if (j.ok) {
+    char msg[128];
+    snprintf(msg, sizeof msg, "Mod imported: %s", j.id);
+    say_for(msg, 4000);
+    recomp_overlay_reload();
+  } else {
+    say_for(j.err[0] ? j.err : "Failed to import mod zip", 5000);
+  }
+}
+
+static void recomp_mod_move(int mi, int dir) {
+  if (mi < 0 || mi >= recompModCount || mi + dir < 0 || mi + dir >= recompModCount)
+    return;
+  const char *ids[RECOMP_MAX_MODS];
+  for (int i = 0; i < recompModCount; i++)
+    ids[i] = recompMods[i].id;
+  if (recomp_options_move_order(&recompOpt, ids, recompModCount, recompMods[mi].id, dir)) {
+    if (!recomp_save_options_lua(&recompOpt))
+      say("Couldn't save options.lua");
+    recomp_overlay_reload();
+    recompCursor = 4 + mi + dir;
+  }
+}
+
+static void recomp_mod_delete(int mi) {
+  if (mi < 0 || mi >= recompModCount)
+    return;
+  if (recompDeleteConfirm != mi) {
+    recompDeleteConfirm = mi;
+    say("Press SELECT / DEL again to delete mod");
+    return;
+  }
+  char id[96], err[128] = "";
+  snprintf(id, sizeof id, "%s", recompMods[mi].id);
+  recompDeleteConfirm = -1;
+  if (recomp_delete_mod(id, err, sizeof err)) {
+    char msg[128];
+    snprintf(msg, sizeof msg, "Deleted mod: %s", id);
+    say(msg);
+    recomp_overlay_reload();
+  } else {
+    say_for(err[0] ? err : "Could not delete mod", 4000);
+  }
+}
+
+enum { RECOMP_BTN_UP = 1, RECOMP_BTN_DOWN = 2, RECOMP_BTN_DEL = 3, RECOMP_BTN_CLOSE = 4 };
+
+static void recomp_row_activate(int row, int dir) {
+  recompDeleteConfirm = -1;
+  if (row == 0) {
+    if (recomp_run_install_job())
+      recomp_overlay_reload();
+    return;
+  }
+  if (row == 1) {
+    int cur = (int)recomp_get_global_mode();
+    int next = (cur + (dir < 0 ? -1 : 1) + 3) % 3;
+    recomp_set_global_mode((recomp_engine_mode_t)next);
+    return;
+  }
+  if (row == 2) {
+    int total = RECOMP_GAME_COUNT + 1; /* -1..10 */
+    int idx = (recompGameFilter + 1 + (dir < 0 ? -1 : 1) + total) % total;
+    recompGameFilter = idx - 1;
+    recomp_overlay_reload();
+    return;
+  }
+  if (row == 3) {
+    recomp_import_mod_action();
+    return;
+  }
+  int mi = row - 4;
+  if (mi >= 0 && mi < recompModCount) {
+    struct recomp_mod *m = &recompMods[mi];
+    bool next = !m->enabled;
+    recomp_options_set_enabled(&recompOpt, recomp_filter_game_id(), m->id, next);
+    if (!recomp_save_options_lua(&recompOpt))
+      say("Couldn't save options.lua");
+    recomp_overlay_reload();
+    recompCursor = 4 + mi;
+  }
+}
+
+static void recomp_prompt_choose(int i) {
+  recompPromptOpen = false;
+  int gi = recompPromptGame;
+  recompPromptGame = -1;
+  if (gi < 0 || gi >= gameCount)
+    return;
+  if (i == 0) { /* INSTALL GEN1RECOMP */
+    if (recomp_run_install_job())
+      picked = games[gi].path;
+  } else if (i == 1) { /* RECOMP & MODS */
+    recomp_overlay_open(gi);
+  } else if (i == 2) { /* PLAY IN EMULATOR */
+    recomp_set_rom_override(savesDir, game_recomp_key(&games[gi]), RECOMP_MODE_EMULATOR);
+    picked = games[gi].path;
+  }
+}
+#endif
+
 static void play(void) {
-  if (selected >= 0 && selected < shownCount)
+  if (selected >= 0 && selected < shownCount) {
+#ifdef POCKET_RECOMP
+    const struct game *g = &games[shown[selected]];
+    if (game_recomp_info(g)) {
+      bool needsInstall = false;
+      if (recomp_should_use(savesDir, game_recomp_key(g), &needsInstall) && needsInstall) {
+        recompPromptGame = shown[selected];
+        recompPromptOpen = true;
+        menuCursor = 0;
+        searchOpen = false;
+        return;
+      }
+    }
+#endif
     picked = games[shown[selected]].path;
+  }
   searchOpen = false; // the field closes; what it found stays, as when it's left
 }
 
@@ -6484,12 +6751,22 @@ static void steam_shortcut_add(const struct game *g) {
 
 /* The game menu's rows: TEXTURE PACK only for a 3DS game, ADD TO DESKTOP only where a desktop runs, ADD TO STEAM only
  * where Steam is. */
-enum menu_row { M_PLAY, M_FAVORITE, M_CHEATS, M_IMPORT, M_RESTORE, M_SAVE_FOLDER, M_TEXTURES, M_RENAME, M_COVER, M_INFO, M_HIDE, M_DESKTOP, M_STEAM, M_CANCEL, M_COUNT };
+enum menu_row { M_PLAY,
+#ifdef POCKET_RECOMP
+                M_RECOMP_ENGINE, M_RECOMP_MODS,
+#endif
+                M_FAVORITE, M_CHEATS, M_IMPORT, M_RESTORE, M_SAVE_FOLDER, M_TEXTURES, M_RENAME, M_COVER, M_INFO, M_HIDE, M_DESKTOP, M_STEAM, M_CANCEL, M_COUNT };
 static enum menu_row menuRows[M_COUNT];
 static int menu_rows(void) {
   int n = 0;
+#ifdef POCKET_RECOMP
+  const bool recompEligible = selected >= 0 && selected < shownCount && game_recomp_info(&games[shown[selected]]) != NULL;
+#endif
   for (int i = 0; i < M_COUNT; i++)
     if ((i != M_DESKTOP || desktop_entries()) && (i != M_STEAM || steam_there()) &&
+#ifdef POCKET_RECOMP
+        ((i != M_RECOMP_ENGINE && i != M_RECOMP_MODS) || recompEligible) &&
+#endif
         (i != M_TEXTURES || (selected >= 0 && selected < shownCount && games[shown[selected]].console == C_3DS && host && host->pickPack)))
       menuRows[n++] = (enum menu_row)i;
   return n;
@@ -6913,6 +7190,23 @@ static void menu_choose(void) {
   case M_PLAY:
     play();
     break;
+#ifdef POCKET_RECOMP
+  case M_RECOMP_ENGINE: {
+    const char *rk = game_recomp_key(g);
+    int cur = (int)recomp_effective_mode(savesDir, rk);
+    int next = (cur + 1) % 3;
+    int store = (next == (int)recomp_get_global_mode()) ? RECOMP_MODE_INHERIT : next;
+    recomp_set_rom_override(savesDir, rk, store);
+    char msg[64];
+    snprintf(msg, sizeof msg, "Engine: %s", recomp_mode_label((recomp_engine_mode_t)next));
+    say(msg);
+    return; // keep menu open so the updated ENGINE value is immediately visible
+  }
+  case M_RECOMP_MODS:
+    menuOpen = false;
+    recomp_overlay_open(shown[selected]);
+    return;
+#endif
   case M_FAVORITE:
     g->fav = !g->fav;
     g->favSet = true;
@@ -7274,6 +7568,56 @@ void library_keys(unsigned down) {
       packOpen = false;
     return;
   }
+#ifdef POCKET_RECOMP
+  if (recompPromptOpen) {
+    const int n = 4;
+    if (down & LIB_UP)
+      menuCursor = (menuCursor + n - 1) % n;
+    if (down & LIB_DOWN)
+      menuCursor = (menuCursor + 1) % n;
+    if (down & LIB_A)
+      recomp_prompt_choose(menuCursor);
+    else if (down & (LIB_B | LIB_START | LIB_MENU))
+      recompPromptOpen = false;
+    return;
+  }
+  if (recompOpen) {
+    const int total = 4 + recompModCount;
+    if (down & LIB_UP) {
+      recompDeleteConfirm = -1;
+      recompCursor = (recompCursor + total - 1) % total;
+    }
+    if (down & LIB_DOWN) {
+      recompDeleteConfirm = -1;
+      recompCursor = (recompCursor + 1) % total;
+    }
+    if (down & LIB_LEFT) {
+      if (recompCursor == 1 || recompCursor == 2)
+        recomp_row_activate(recompCursor, -1);
+    }
+    if (down & LIB_RIGHT) {
+      if (recompCursor == 1 || recompCursor == 2)
+        recomp_row_activate(recompCursor, 1);
+    }
+    if (down & LIB_L)
+      recomp_row_activate(2, -1);
+    if (down & LIB_R)
+      recomp_row_activate(2, 1);
+    if (down & LIB_A)
+      recomp_row_activate(recompCursor, 1);
+    if ((down & LIB_X) && recompCursor >= 4)
+      recomp_mod_move(recompCursor - 4, -1);
+    if ((down & LIB_Y) && recompCursor >= 4)
+      recomp_mod_move(recompCursor - 4, 1);
+    if ((down & LIB_SELECT) && recompCursor >= 4)
+      recomp_mod_delete(recompCursor - 4);
+    if (down & (LIB_B | LIB_MENU | LIB_START)) {
+      recompOpen = false;
+      recompDeleteConfirm = -1;
+    }
+    return;
+  }
+#endif
   if (choiceKind) {
     choice_keys(down);
     return;
@@ -8112,9 +8456,18 @@ static bool is_new(const struct game *g) {
 
 static void title_line(struct pd_canvas *c, const struct game *g, int x, int y, int w) {
   int newW = is_new(g) ? ui_game_tag(NULL, 0, 0, pd_tr("NEW"), 0, 0, 0) + 3 : 0;
-  int icons = (g->fav ? 13 : 0) + (g->hasSave ? 13 : 0) + newW;
+#ifdef POCKET_RECOMP
+  int recompW = (grid && game_recomp_active(g)) ? ui_game_tag(NULL, 0, 0, "RECOMP", 0, 0, 0) + 3 : 0;
+#else
+  int recompW = 0;
+#endif
+  int icons = (g->fav ? 13 : 0) + (g->hasSave ? 13 : 0) + newW + recompW;
   pd_text_fit(c, x, y, w - icons, g->title, PD_LABEL, PD_LABEL_SHADOW);
   int ix = x + w - icons;
+  if (recompW) {
+    ui_game_tag(c, ix + 2, y + 2, "RECOMP", 0x2E7D8A, 0xFFFFFF, 0);
+    ix += recompW;
+  }
   if (newW) {
     ui_game_tag(c, ix + 2, y + 2, pd_tr("NEW"), 0x38A048, 0xFFFFFF, 0);
     ix += newW;
@@ -8214,6 +8567,21 @@ static void draw_games(struct pd_canvas *c) {
               : g->console == C_3DS ? V_3DS
                                    : V_DS;
       const bool blocked = blocked_game(g);
+#ifdef POCKET_RECOMP
+      const bool recompOn = game_recomp_active(g);
+      const char *tags[4] = {pd_tr(VIEW_NAMES[v]), recompOn ? "RECOMP" : NULL, g->hack ? pd_tr("HACK") : NULL, blocked ? pd_tr("BLOCKED") : NULL};
+      int lv[4] = {v, -2, V_HACKS, -1};
+      for (int k = 0; k < 4; k++) {
+        if (!tags[k])
+          continue;
+        int bw = pd_text_width(tags[k]) + 10;
+        uint32_t bg = lv[k] == -2 ? 0x2E7D8A : lv[k] < 0 ? 0x202020 : LOOKS[lv[k]].back;
+        uint32_t sh = lv[k] == -2 ? 0x1B4D56 : lv[k] < 0 ? 0x000000 : LOOKS[lv[k]].shadow;
+        pd_soft_rect(c, tx, y + 25, bw, 14, 5, bg);
+        pd_text(c, tx + 5, pd_text_y(y + 25, 14), tags[k], 0xFFFFFF, sh);
+        tx += bw + 4;
+      }
+#else
       const char *tags[3] = {pd_tr(VIEW_NAMES[v]), g->hack ? pd_tr("HACK") : NULL, blocked ? pd_tr("BLOCKED") : NULL};
       int lv[3] = {v, V_HACKS, -1};
       for (int k = 0; k < 3; k++) {
@@ -8224,6 +8592,7 @@ static void draw_games(struct pd_canvas *c) {
         pd_text(c, tx + 5, pd_text_y(y + 25, 14), tags[k], 0xFFFFFF, lv[k] < 0 ? 0x000000 : LOOKS[lv[k]].shadow);
         tx += bw + 4;
       }
+#endif
       if (cur)
         ring(c, contentX, y, contentW, rh);
       hit_add_clipped(contentX, y, contentW, rh, contentX - 4, contentY, contentW + 8, contentH, LIB_HIT_GAME, i);
@@ -8428,9 +8797,17 @@ static void draw_tools(struct pd_canvas *c) {
       "Party, PC boxes, bag, money and the Pokédex.", "Trade Pokémon between two of your saves.",
       "Pick a .bps, then its ROM, then where the patched copy goes.", "Every Pokémon across your Game Boy, GBA and DS saves.",
       "Move GBA Pokémon into a Gen 4 save.", "Move Gen 4 Pokémon into a Gen 5 save.",
-      "Play two to four GBA games linked by a cable.", "Keep Pokémon outside your games"};
+      "Play two to four GBA games linked by a cable.",
+#ifdef POCKET_RECOMP
+      "Gen 1-3 Gen1Recomp runtime, engine mode and mods.",
+#endif
+      "Keep Pokémon outside your games"};
   const struct pd_art *art[TOOL_COUNT] = {&LIB_ICON_EDIT, &LIB_ICON_TRADE, &LIB_ICON_GAMES, &LIB_ICON_SETTINGS,
-                                          &LIB_ICON_GAMES, &LIB_ICON_TRADE, &LIB_ICON_GAMES, &LIB_ICON_SETTINGS};
+                                          &LIB_ICON_GAMES, &LIB_ICON_TRADE, &LIB_ICON_GAMES,
+#ifdef POCKET_RECOMP
+                                          &LIB_ICON_SETTINGS,
+#endif
+                                          &LIB_ICON_SETTINGS};
   const int n = tools_shown(), h = 56, gap = 8, total = n * (h + gap) - gap;
   if (toolCursor < 0)
     toolCursor = 0;
@@ -8448,7 +8825,11 @@ static void draw_tools(struct pd_canvas *c) {
     // A card (ToolsPage's): the list window's frame in the style, the title window's without.
     int f = pd_style ? pd_layered_box(c, contentX, y, contentW, h, 3, pd_cur->list, pd_cur->listCount, cur ? PD_ROW_SELECTED : PD_LIST_FILL)
                      : pd_layered_box(c, contentX, y, contentW, h, 3, pd_cur->title, pd_cur->titleCount, cur ? PD_ROW_SELECTED : PD_TITLE_FILL);
-    static const int GLYPHS[TOOL_COUNT] = {PD_GLYPH_EDIT, PD_GLYPH_TRADE, PD_GLYPH_PATCH, PD_GLYPH_COLLECTION, PD_GLYPH_PALPARK, PD_GLYPH_TRANSFER, PD_GLYPH_LINK, PD_GLYPH_VAULT};
+    static const int GLYPHS[TOOL_COUNT] = {PD_GLYPH_EDIT, PD_GLYPH_TRADE, PD_GLYPH_PATCH, PD_GLYPH_COLLECTION, PD_GLYPH_PALPARK, PD_GLYPH_TRANSFER, PD_GLYPH_LINK,
+#ifdef POCKET_RECOMP
+                                           PD_GLYPH_SETTINGS,
+#endif
+                                           PD_GLYPH_VAULT};
     if (pd_modern)
       modern_tile(c, GLYPHS[i], contentX + f + 6, y + (h - 34) / 2, 34);
     else
@@ -8586,13 +8967,22 @@ void library_draw_second(struct pd_canvas *c, struct lib_cover *coverOut, bool *
     uint32_t conCol = g->console >= 0 && g->console <= C_3DS ? CON_COLORS[g->console] : 0x506070;
     int badgeY = ty + 20;
     int conW = ui_game_tag(NULL, 0, 0, con, 0, 0, 0);
+#ifdef POCKET_RECOMP
+    int recompW = game_recomp_active(g) ? ui_game_tag(NULL, 0, 0, "RECOMP", 0, 0, 0) + 6 : 0;
+#else
+    int recompW = 0;
+#endif
     int hackW = g->hack ? ui_game_tag(NULL, 0, 0, "HACK", 0, 0, 0) + 6 : 0;
     int saveW = g->hasSave ? ui_game_tag(NULL, 0, 0, "SAVE", 0, 0, 0) + 6 : 0;
     int favW = g->fav ? 15 : 0;
-    int totalW = conW + hackW + saveW + favW;
+    int totalW = conW + recompW + hackW + saveW + favW;
     int px = (c->w - totalW) / 2;
     ui_game_tag(c, px, badgeY, con, conCol, 0xFFFFFF, 0);
     px += conW;
+    if (recompW) {
+      ui_game_tag(c, px + 6, badgeY, "RECOMP", 0x2E7D8A, 0xFFFFFF, 0);
+      px += recompW;
+    }
     if (g->hack) {
       ui_game_tag(c, px + 6, badgeY, "HACK", 0xB85838, 0xFFFFFF, 0);
       px += hackW;
@@ -8870,7 +9260,11 @@ void library_draw_busy(struct pd_canvas *c, uint32_t clear, const char *text, in
       pd_fill(c, bx + from + 1, by + 1, to - from - 2, bh - 2, PD_VALUE);
   }
 }
-bool library_dimmed(void) { return licensesOpen || pickOpen || menuOpen || closeAsk || bugAsk || sfStage || (setupOpen && suLanguages) || sortOpen || infoOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || ra_typing() || choiceKind; }
+bool library_dimmed(void) { return licensesOpen || pickOpen || menuOpen || closeAsk || bugAsk || sfStage || (setupOpen && suLanguages) || sortOpen || infoOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen ||
+#ifdef POCKET_RECOMP
+  recompOpen || recompPromptOpen ||
+#endif
+  ra_typing() || choiceKind; }
 
 /* The shared editor says its keys as one line ("A: PICK   L R: BOXES"): the same line as the list's round buttons and
  * key caps. What doesn't fit is left out, the last one (the way back) never. */
@@ -9187,8 +9581,16 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
   if (menuOpen && selected < shownCount) {
     const struct game *g = &games[shown[selected]];
     const int rowsN = menu_rows();
+#ifdef POCKET_RECOMP
+    char recompEngineLabel[40];
+    snprintf(recompEngineLabel, sizeof recompEngineLabel, "ENGINE: %s",
+             recomp_mode_label(recomp_effective_mode(savesDir, game_recomp_key(g))));
+    const char *const names[M_COUNT] = {"PLAY", recompEngineLabel, "RECOMP MODS", g->fav ? "UNFAVORITE" : "FAVORITE", "CHEATS", "IMPORT SAVE", "RESTORE BACKUP",
+                                        "SAVE FOLDER", "TEXTURE PACK", "RENAME", "REPLACE COVER", "INFO", "HIDE", "ADD TO DESKTOP", "ADD TO STEAM", "CANCEL"};
+#else
     const char *const names[M_COUNT] = {"PLAY",   g->fav ? "UNFAVORITE" : "FAVORITE", "CHEATS", "IMPORT SAVE", "RESTORE BACKUP",
                                         "SAVE FOLDER", "TEXTURE PACK", "RENAME", "REPLACE COVER", "INFO", "HIDE", "ADD TO DESKTOP", "ADD TO STEAM", "CANCEL"};
+#endif
     const char *rows[M_COUNT];
     for (int i = 0; i < rowsN; i++)
       rows[i] = names[menuRows[i]];
@@ -9264,6 +9666,192 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
       hit_add(x + f + 2, ty, w - 2 * f - 4, 22, LIB_HIT_PACK, i);
     }
   }
+#ifdef POCKET_RECOMP
+  if (recompPromptOpen) {
+    static const char *const PROMPT_ROWS[4] = {"INSTALL GEN1RECOMP", "OPEN RECOMP & MODS", "PLAY IN EMULATOR", "CANCEL"};
+    const char *msg = "This game is set to Gen1Recomp, but the official Gen1Recomp runtime is not installed yet.";
+    const int w = c->w - 16 < 380 ? c->w - 16 : 380;
+    const int msgLines = pd_text_wrap(NULL, 0, 0, w - 36, 16, 4, msg, 0, 0);
+    const int attrLines = pd_text_wrap(NULL, 0, 0, w - 36, 14, 4, RECOMP_ATTRIBUTION, 0, 0);
+    const int h = 2 * 6 + 26 + msgLines * 16 + 8 + 4 * 24 + 8 + attrLines * 14 + 8;
+    const int x = (c->w - w) / 2, y = (c->h - h) / 2;
+    const int f = window(c, x, y, w, h, "GEN1RECOMP NOT INSTALLED", NULL, 0, -1);
+    int ty = y + f + 28;
+    pd_text_wrap(c, x + f + 10, ty, w - 2 * f - 20, 16, 4, msg, PD_LABEL, PD_LABEL_SHADOW);
+    ty += msgLines * 16 + 8;
+    for (int i = 0; i < 4; i++, ty += 24) {
+      if (i == menuCursor) {
+        pd_fill(c, x + f + 2, ty, w - 2 * f - 4, 22, PD_ROW_SELECTED);
+        pd_cursor(c, x + f + 7, ty, 22, PD_LABEL, PD_LABEL_SHADOW);
+      }
+      pd_text_fit(c, x + f + 18, pd_text_y(ty, 22), w - 2 * f - 26, PROMPT_ROWS[i], PD_LABEL, PD_LABEL_SHADOW);
+      hit_add(x + f + 2, ty, w - 2 * f - 4, 22, LIB_HIT_RECOMP_PROMPT, i);
+    }
+    ty += 6;
+    pd_text_wrap(c, x + f + 10, ty, w - 2 * f - 20, 14, 4, RECOMP_ATTRIBUTION, PD_MUTED, PD_MUTED_SHADOW);
+  }
+  if (recompOpen) {
+    const int w = c->w - 2 * M > 620 ? 620 : c->w - 2 * M;
+    const int h = c->h - 2 * M > 460 ? 460 : c->h - 2 * M;
+    const int x = (c->w - w) / 2, y = (c->h - h) / 2;
+    const int hf = pd_header_box(c, x, y, w, 26);
+    const char *scopeName = recomp_game_label(recomp_filter_game_id());
+    int sw = pd_text_width(scopeName) + 12;
+    pd_text_fit(c, x + hf + 8, pd_text_y(y, 26), w - 2 * hf - 16 - sw, "GEN 1-3 RECOMP & MODS", PD_HEADER_TEXT, PD_HEADER_SHADOW);
+    pd_text_right(c, x + w - hf - 8, pd_text_y(y, 26), scopeName, PD_HEADER_TEXT, PD_HEADER_SHADOW);
+
+    const int f = pd_list_box(c, x, y + 27, w, h - 27);
+    const int ix = x + f + 6, iw = w - 2 * f - 12;
+    const int attrLines = pd_text_wrap(NULL, 0, 0, iw - 8, 14, 3, RECOMP_ATTRIBUTION, 0, 0);
+    const int footH = 26 + 18 + attrLines * 14 + 8;
+    const int listTop = y + 27 + f + 4;
+    const int listH = h - 27 - 2 * f - footH - 8;
+    const int rowH = 24;
+    const int totalRows = 4 + recompModCount;
+
+    if (recompCursor < 0)
+      recompCursor = 0;
+    if (recompCursor >= totalRows)
+      recompCursor = totalRows - 1;
+    if (recompCursor * rowH < recompScroll)
+      recompScroll = recompCursor * rowH;
+    if ((recompCursor + 1) * rowH > recompScroll + listH)
+      recompScroll = (recompCursor + 1) * rowH - listH;
+    if (recompScroll > totalRows * rowH - listH)
+      recompScroll = totalRows * rowH - listH;
+    if (recompScroll < 0)
+      recompScroll = 0;
+
+    const bool installed = recomp_is_installed();
+    char ver[32] = "";
+    if (installed)
+      recomp_installed_version(ver, sizeof ver);
+    const char *curGameId = recomp_filter_game_id();
+    const int rowW = iw - (totalRows * rowH > listH ? 8 : 0);
+
+    pd_clip(c, ix, listTop, iw, listH);
+    for (int i = recompScroll / rowH; i < totalRows; i++) {
+      int ry = listTop + i * rowH - recompScroll;
+      if (ry >= listTop + listH)
+        break;
+      const bool cur = i == recompCursor;
+      if (cur)
+        pd_fill(c, ix, ry, rowW, rowH - 1, PD_ROW_SELECTED);
+      else if (pd_style && (i & 1))
+        pd_fill(c, ix, ry, rowW, rowH - 1, pd_style->stripe);
+      if (cur)
+        pd_cursor(c, ix + 4, ry, rowH - 1, PD_LABEL, PD_LABEL_SHADOW);
+
+      int tx = ix + 16, ty = pd_text_y(ry, rowH - 1);
+      if (i == 0) {
+        char left[96];
+        if (installed && ver[0])
+          snprintf(left, sizeof left, "RUNTIME: INSTALLED (%s)", ver);
+        else
+          snprintf(left, sizeof left, "RUNTIME: %s", installed ? "INSTALLED" : "NOT INSTALLED");
+        const char *act = installed ? "[UPDATE]" : "[INSTALL]";
+        int aw = pd_text_width(act) + 8;
+        pd_text_fit(c, tx, ty, rowW - 22 - aw, left, installed ? PD_LABEL : PD_VALUE, PD_LABEL_SHADOW);
+        pd_text_right(c, ix + rowW - 6, ty, act, PD_VALUE, PD_VALUE_SHADOW);
+      } else if (i == 1) {
+        char val[32];
+        snprintf(val, sizeof val, "< %s >", recomp_mode_label(recomp_get_global_mode()));
+        int vw = pd_text_width(val) + 8;
+        pd_text_fit(c, tx, ty, rowW - 22 - vw, "GEN 1-3 ENGINE (GLOBAL)", PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_right(c, ix + rowW - 6, ty, val, PD_VALUE, PD_VALUE_SHADOW);
+      } else if (i == 2) {
+        char val[48];
+        snprintf(val, sizeof val, "< %s >", scopeName);
+        int vw = pd_text_width(val) + 8;
+        pd_text_fit(c, tx, ty, rowW - 22 - vw, "MOD SCOPE (L / R)", PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_right(c, ix + rowW - 6, ty, val, PD_VALUE, PD_VALUE_SHADOW);
+      } else if (i == 3) {
+        pd_text_fit(c, tx, ty, rowW - 80, "+ IMPORT MOD (.ZIP)", PD_VALUE, PD_VALUE_SHADOW);
+        pd_text_right(c, ix + rowW - 6, ty, "[ADD ZIP]", PD_VALUE, PD_VALUE_SHADOW);
+      } else {
+        int mi = i - 4;
+        const struct recomp_mod *m = &recompMods[mi];
+        const bool compat = recomp_mod_supports_game(m, curGameId);
+        /* Checkbox */
+        pd_soft_rect(c, tx, ry + 6, 12, 12, 3, m->enabled ? 0x2F9E5B : PD_MUTED);
+        if (m->enabled) {
+          static const signed char T[][2] = {{2, 6}, {3, 7}, {4, 8}, {5, 7}, {6, 6}, {7, 5}, {8, 4}};
+          for (size_t k = 0; k < sizeof T / sizeof *T; k++)
+            pd_fill(c, tx + T[k][0], ry + 5 + T[k][1], 2, 2, 0xFFFFFF);
+        } else {
+          pd_soft_rect(c, tx + 1, ry + 7, 10, 10, 2, PD_LIST_FILL);
+        }
+        tx += 18;
+        /* Priority rank badge */
+        char rank[12];
+        snprintf(rank, sizeof rank, "#%d", mi + 1);
+        int rw = pd_text_width(rank) + 6;
+        pd_soft_rect(c, tx, ry + 5, rw, 14, 4, 0x2E7D8A);
+        pd_text(c, tx + 3, pd_text_y(ry + 5, 14), rank, 0xFFFFFF, 0x1B4D56);
+        tx += rw + 6;
+        /* Right metadata (category / exp / version) */
+        char meta[72];
+        snprintf(meta, sizeof meta, "%s%s%s%s",
+                 m->category[0] ? m->category : "",
+                 (m->category[0] && m->version[0]) ? " " : "",
+                 m->version[0] ? "v" : "",
+                 m->version);
+        if (m->experimental) {
+          size_t ml = strlen(meta);
+          snprintf(meta + ml, sizeof meta - ml, "%sEXP", ml ? " " : "");
+        }
+        if (!compat) {
+          size_t ml = strlen(meta);
+          snprintf(meta + ml, sizeof meta - ml, "%s(other gen)", ml ? " " : "");
+        }
+        int mw = meta[0] ? pd_text_width(meta) + 8 : 0;
+        if (mw > rowW / 3)
+          mw = rowW / 3;
+        pd_text_fit(c, tx, ty, ix + rowW - 6 - tx - mw, m->name, compat ? PD_LABEL : PD_MUTED, compat ? PD_LABEL_SHADOW : PD_MUTED_SHADOW);
+        if (mw)
+          pd_text_fit(c, ix + rowW - 6 - mw + 4, ty, mw - 4, meta, PD_MUTED, PD_MUTED_SHADOW);
+      }
+      hit_add_clipped(ix, ry, rowW, rowH - 1, ix, listTop, iw, listH, LIB_HIT_RECOMP_ROW, i);
+    }
+    if (recompModCount == 0 && listTop + 4 * rowH + 20 < listTop + listH) {
+      pd_text_fit(c, ix + 16, listTop + 4 * rowH + 8, iw - 24,
+                  "No Gen1Recomp mods installed yet. Use + IMPORT MOD (.ZIP) or place mods in DATA/recomp/mods/.",
+                  PD_MUTED, PD_MUTED_SHADOW);
+    }
+    pd_unclip(c);
+    scroll_thumb(c, ix + iw - 5, listTop + 1, listH - 2, totalRows * rowH, listH, recompScroll);
+
+    /* Action buttons row for mouse & quick clicks */
+    const int btnY = listTop + listH + 4;
+    const bool modSel = recompCursor >= 4 && recompCursor - 4 < recompModCount;
+    const struct { const char *label; int id; bool off; } btns[4] = {
+      {"UP (X)", RECOMP_BTN_UP, !modSel || recompCursor == 4},
+      {"DOWN (Y)", RECOMP_BTN_DOWN, !modSel || recompCursor - 4 >= recompModCount - 1},
+      {recompDeleteConfirm >= 0 ? "CONFIRM DEL" : "DELETE", RECOMP_BTN_DEL, !modSel},
+      {"CLOSE (B)", RECOMP_BTN_CLOSE, false},
+    };
+    int bx = ix + iw;
+    for (int b = 3; b >= 0; b--) {
+      int bw = pd_text_width(btns[b].label) + 18;
+      bx -= bw;
+      pd_chip_face(c, bx, btnY, bw, 22, b == 3);
+      pd_text(c, bx + 9, pd_text_y(btnY, 22), btns[b].label,
+              btns[b].off ? PD_MUTED : pd_chip_text(b == 3),
+              btns[b].off ? PD_MUTED_SHADOW : pd_chip_shadow(b == 3));
+      hit_add(bx, btnY, bw, 22, LIB_HIT_RECOMP_BTN, btns[b].id);
+      bx -= 6;
+    }
+    if (bx - ix > 60) {
+      pd_text_fit(c, ix + 2, pd_text_y(btnY, 22), bx - ix - 4,
+                  "A: Toggle/Act   L/R: Game", PD_MUTED, PD_MUTED_SHADOW);
+    }
+
+    /* Mandatory Gen1Recomp Term 1 attribution line */
+    const int attrY = btnY + 26;
+    pd_fill(c, ix, attrY, iw, 1, PD_DIVIDER);
+    pd_text_wrap(c, ix + 4, attrY + 4, iw - 8, 14, 3, RECOMP_ATTRIBUTION, PD_MUTED, PD_MUTED_SHADOW);
+  }
+#endif
   if (pickOpen) { // REPLACE COVER: FROM A FILE, then SteamGridDB's icons as they come
     const int w = c->w * 4 / 5 < 560 ? c->w * 4 / 5 : 560, h = c->h * 4 / 5 < 440 ? c->h * 4 / 5 : 440;
     const int x = (c->w - w) / 2, y = (c->h - h) / 2;
@@ -9573,7 +10161,11 @@ void library_search_key(int key) {
 
 bool library_search_shortcut(int sym) {
   if (sym != '/' || searchOpen || cheatFormOpen || renameOpen || restoreOpen || packOpen || (page != P_GAMES && page != P_SETTINGS) || toolNow != TOOL_NONE || menuOpen || closeAsk || importAsk || bugAsk || sfStage || setupOpen ||
-      sortOpen || infoOpen || seasonalAsk || cheatsOpen)
+      sortOpen || infoOpen || seasonalAsk || cheatsOpen
+#ifdef POCKET_RECOMP
+      || recompOpen || recompPromptOpen
+#endif
+     )
     return false;
   searchOpen = true;
   focus = F_GAMES;
@@ -9582,7 +10174,11 @@ bool library_search_shortcut(int sym) {
 
 void library_menu_at(int x, int y) {
   if (menuOpen || closeAsk || sortOpen || infoOpen || bugAsk || sfStage || setupOpen || importAsk || seasonalAsk || cheatsOpen || cheatFormOpen ||
-      renameOpen || restoreOpen || packOpen || page != P_GAMES)
+      renameOpen || restoreOpen || packOpen
+#ifdef POCKET_RECOMP
+      || recompOpen || recompPromptOpen
+#endif
+      || page != P_GAMES)
     return;
   int under = hit_under(x, y);
   const struct lib_hit *h = under >= 0 ? &libHits[under] : NULL;
@@ -9659,6 +10255,41 @@ void library_pointer(int x, int y, bool click, int wheel) {
       cursor_wheel(&menuCursor, wheel, n);
     return;
   }
+#ifdef POCKET_RECOMP
+  if (recompPromptOpen) {
+    if (click)
+      recomp_prompt_choose(h && h->action == LIB_HIT_RECOMP_PROMPT ? h->arg : -1);
+    else if (wheel)
+      cursor_wheel(&menuCursor, wheel, 4);
+    return;
+  }
+  if (recompOpen) {
+    if (click) {
+      if (h && h->action == LIB_HIT_RECOMP_ROW) {
+        recompCursor = h->arg;
+        recomp_row_activate(recompCursor, 1);
+      } else if (h && h->action == LIB_HIT_RECOMP_BTN) {
+        if (h->arg == RECOMP_BTN_UP && recompCursor >= 4)
+          recomp_mod_move(recompCursor - 4, -1);
+        else if (h->arg == RECOMP_BTN_DOWN && recompCursor >= 4)
+          recomp_mod_move(recompCursor - 4, 1);
+        else if (h->arg == RECOMP_BTN_DEL && recompCursor >= 4)
+          recomp_mod_delete(recompCursor - 4);
+        else if (h->arg == RECOMP_BTN_CLOSE) {
+          recompOpen = false;
+          recompDeleteConfirm = -1;
+        }
+      } else {
+        recompOpen = false;
+        recompDeleteConfirm = -1;
+      }
+      return;
+    }
+    if (wheel)
+      cursor_wheel(&recompCursor, wheel, 4 + recompModCount);
+    return;
+  }
+#endif
   if (cheatsOpen) {
     if (click) {
       if (h && h->action == LIB_HIT_CHEAT) {
@@ -9855,8 +10486,16 @@ void library_hover(int x, int y) {
   if (library_dimmed()) {
     if (h->action == LIB_HIT_MENU || h->action == LIB_HIT_CLOSE || h->action == LIB_HIT_SORT_PICK || h->action == LIB_HIT_IMPORT ||
         h->action == LIB_HIT_SEASONAL || h->action == LIB_HIT_BUG || h->action == LIB_HIT_RESTORE || h->action == LIB_HIT_SF ||
-        h->action == LIB_HIT_PACK)
+        h->action == LIB_HIT_PACK
+#ifdef POCKET_RECOMP
+        || h->action == LIB_HIT_RECOMP_PROMPT
+#endif
+       )
       menuCursor = h->arg;
+#ifdef POCKET_RECOMP
+    else if (h->action == LIB_HIT_RECOMP_ROW)
+      recompCursor = h->arg;
+#endif
     else if (h->action == LIB_HIT_CHEAT)
       cheatCursor = h->arg;
     else if (h->action == LIB_HIT_CHOICE)

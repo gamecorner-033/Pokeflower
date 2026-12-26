@@ -92,6 +92,14 @@ internal class IosLibraryHost(
     private var suspectKit by mutableStateOf<String?>(null)
     private var supportCache: Map<RomStamp, LibrarySupport> = emptyMap()
     private var supportByPath by mutableStateOf<Map<String, LibrarySupport>>(emptyMap())
+    private var recompCache: Map<RomStamp, RecompGame?> = emptyMap()
+    private var recompByPath by mutableStateOf<Map<String, RecompGame>>(emptyMap())
+    private val recompExpectedSizes: Set<Long> = RecompGame.entries.map { it.expectedBytes }.toSet()
+    private var gen13Engine by mutableStateOf(loadGen13Engine())
+    private var romEngineRevision by mutableIntStateOf(0)
+    private var recompAppInstalled by mutableStateOf(isGen1RecompInstalled())
+    private var enginePickerFor by mutableStateOf<String?>(null)
+    private var recompInstallPromptFor by mutableStateOf<Pair<String, RecompGame>?>(null)
     private var saveRefresh by mutableIntStateOf(0)
     private var coverRevision by mutableIntStateOf(0)
     private var hiddenRevision by mutableIntStateOf(0)
@@ -202,6 +210,42 @@ internal class IosLibraryHost(
     private val back = CompanionBack()
     private val focus = LibraryFocus()
 
+    private fun loadGen13Engine(): Gen13Engine {
+        val raw = defaults.objectForKey("gen13_engine") ?: return Gen13Engine.AUTO
+        return when (raw) {
+            is NSNumber -> Gen13Engine.of(raw.intValue)
+            is String -> Gen13Engine.ofKey(raw) ?: raw.toIntOrNull()?.let(Gen13Engine::of) ?: Gen13Engine.AUTO
+            else -> Gen13Engine.AUTO
+        }
+    }
+
+    private fun setGen13Engine(mode: Gen13Engine) {
+        gen13Engine = mode
+        defaults.setInteger(mode.id.toLong(), forKey = "gen13_engine")
+    }
+
+    private fun romGen13Engine(fileName: String): Gen13Engine? {
+        val raw = defaults.objectForKey("romengine_$fileName") ?: return null
+        return when (raw) {
+            is NSNumber -> Gen13Engine.of(raw.intValue)
+            is String -> Gen13Engine.ofKey(raw) ?: raw.toIntOrNull()?.let(Gen13Engine::of)
+            else -> null
+        }
+    }
+
+    private fun setRomGen13Engine(fileName: String, mode: Gen13Engine?) {
+        val k = "romengine_$fileName"
+        if (mode == null) defaults.removeObjectForKey(k)
+        else defaults.setInteger(mode.id.toLong(), forKey = k)
+        romEngineRevision++
+    }
+
+    private fun isGen1RecompInstalled(): Boolean = runCatching {
+        NSURL.URLWithString("${RecompCatalog.LAUNCH_SCHEME}://")?.let {
+            UIApplication.sharedApplication.canOpenURL(it)
+        } == true
+    }.getOrDefault(false)
+
     private fun openUrl(url: String) {
         IosUrls.open(url)
     }
@@ -271,11 +315,16 @@ internal class IosLibraryHost(
             LaunchedEffect(paths, saveRefresh) {
                 val listed = paths
                 val prev = supportCache
-                val next = withContext(Dispatchers.Default) {
-                    listed.associate { path ->
+                val prevRecomp = recompCache
+                val expectedSizes = recompExpectedSizes
+                val (next, nextRecomp) = withContext(Dispatchers.Default) {
+                    val supportOut = LinkedHashMap<RomStamp, LibrarySupport>(listed.size)
+                    val recompOut = LinkedHashMap<RomStamp, RecompGame?>(listed.size)
+                    for (path in listed) {
                         val okioPath = path.toPath()
                         val meta = FileSystem.SYSTEM.metadataOrNull(okioPath)
-                        val stamp = RomStamp(path, meta?.size ?: -1L, meta?.lastModifiedAtMillis ?: -1L)
+                        val size = meta?.size ?: -1L
+                        val stamp = RomStamp(path, size, meta?.lastModifiedAtMillis ?: -1L)
                         // A game kit naming this exact ROM reads it, before the app's own support (the Poller's useKit).
                         val status = prev[stamp] ?: runCatching { IosGameKits.forRom(okioPath) }.getOrNull()?.let { kit ->
                             if (kit.official) LibrarySupport.OFFICIAL_KIT else LibrarySupport.KIT
@@ -285,11 +334,26 @@ internal class IosLibraryHost(
                             RomSupportClassifier.Status.UNSUPPORTED -> LibrarySupport.UNSUPPORTED
                             RomSupportClassifier.Status.BLOCKED -> LibrarySupport.BLOCKED
                         }
-                        stamp to status
+                        supportOut[stamp] = status
+                        val recompGame = if (stamp in prevRecomp) {
+                            prevRecomp[stamp]
+                        } else if (size in expectedSizes && iosRomCategory(path) != RomCategory.NDS) {
+                            runCatching { RecompCatalog.matchRom(RomIdentityReader.forPath(okioPath).sha1(), size) }.getOrNull()
+                        } else {
+                            null
+                        }
+                        recompOut[stamp] = recompGame
                     }
+                    supportOut to recompOut
                 }
                 supportCache = next
                 supportByPath = next.entries.associate { (stamp, status) -> stamp.path to status }
+                recompCache = nextRecomp
+                recompByPath = buildMap {
+                    for ((stamp, game) in nextRecomp) {
+                        if (game != null) put(stamp.path, game)
+                    }
+                }
             }
             DisposableEffect(Unit) { onDispose { closeCustomize(); saveImports.close(); patches.close(); gameKits.close(); setup?.close() } }
             LaunchedEffect(Unit) {
@@ -318,10 +382,17 @@ internal class IosLibraryHost(
             }
             DisposableEffect(appSettings) {
                 val center = platform.Foundation.NSNotificationCenter.defaultCenter
-                val observer = center.addObserverForName(platform.UIKit.UIApplicationWillResignActiveNotification, null, null) {
+                val resignObserver = center.addObserverForName(platform.UIKit.UIApplicationWillResignActiveNotification, null, null) {
                     appSettings.keyCapture.cancel()
                 }
-                onDispose { center.removeObserver(observer); appSettings.keyCapture.cancel() }
+                val activeObserver = center.addObserverForName(platform.UIKit.UIApplicationDidBecomeActiveNotification, null, null) {
+                    recompAppInstalled = isGen1RecompInstalled()
+                }
+                onDispose {
+                    center.removeObserver(resignObserver)
+                    center.removeObserver(activeObserver)
+                    appSettings.keyCapture.cancel()
+                }
             }
 
             AppTheme { CompactTextOnSmallWindows {
@@ -430,8 +501,18 @@ internal class IosLibraryHost(
 
     private fun entries(): List<LibraryGame> {
         @Suppress("UNUSED_EXPRESSION") hiddenRevision
+        @Suppress("UNUSED_EXPRESSION") romEngineRevision
+        val globalEngine = gen13Engine
+        val runtimeInstalled = recompAppInstalled
         val games = paths.filterNot(::isHidden).map { path ->
             val id = key(path)
+            val recompGame = recompByPath[path]
+            val resolved = RecompCatalog.resolveEngine(
+                game = recompGame,
+                globalMode = globalEngine,
+                gameOverride = romGen13Engine(id),
+                runtimeInstalled = runtimeInstalled,
+            )
             LibraryGame(
                 id = path,
                 label = label(path),
@@ -441,6 +522,7 @@ internal class IosLibraryHost(
                 hasSave = path in savedGames,
                 favorite = id in prefs.favorites,
                 support = supportByPath[path] ?: LibrarySupport.FULL,
+                engineBadge = if (recompGame != null && resolved == ResolvedEngine.RECOMP) tk("RECOMP") else null,
             )
         }.sortedBy { it.label.lowercase() }
         return prefs.ordered(games) { key(it.id) }
@@ -469,6 +551,9 @@ internal class IosLibraryHost(
             pixel = if (game.favorite) PixelIcons.starOutline else PixelIcons.star,
         ) { prefs.toggleFavorite(key(game.id)) },
         LibraryMenuItem("INFO", Icons.Filled.Info, opens = true) { infoPath = game.id },
+        if (recompByPath[game.id] != null) {
+            LibraryMenuItem(tk("ENGINE"), LibraryIcons.VideogameAsset, opens = true) { enginePickerFor = game.id }
+        } else null,
         LibraryMenuItem("RENAME", Icons.Filled.Edit, opens = true) { renaming = game.id },
         LibraryMenuItem("REPLACE COVER", Icons.Filled.Search, opens = true) { coverError = null; coverPickerFor = game.id },
         LibraryMenuItem("SET COVER", LibraryIcons.Image, opens = true) { covers.choose(game.id) },
@@ -748,6 +833,9 @@ internal class IosLibraryHost(
                     application = true,
                     initialPage = library.settingsPage,
                     onOpenUrl = ::openUrl,
+                    gen13Engine = gen13Engine,
+                    recompRuntimeInstalled = recompAppInstalled,
+                    onGen13Engine = ::setGen13Engine,
                     applicationFooter = { AppAboutFooter(appVersion, m, ::openUrl) },
                     homeExtras = listOfNotNull(
                         SettingRow(tk("MY LOOK"), null, opensPage = true,
@@ -962,6 +1050,7 @@ internal class IosLibraryHost(
                                 iosPreferences.setRomCoverManual(fileName, false)
                                 iosPreferences.setRomCoverSource(fileName, null)
                                 iosPreferences.hiddenRoms = iosPreferences.hiddenRoms - fileName - romPath
+                                defaults.removeObjectForKey("romengine_$fileName")
                                 runCatching { coverPathFor(romPath).delete() }
                             } else {
                                 notice = tr("ERROR") to label(romPath)
@@ -1150,13 +1239,52 @@ internal class IosLibraryHost(
                     state = intros,
                     prefs = iosPreferences,
                     blocked = setup != null || customizeWizard != null || notice != null || coverPickerFor != null || deleting != null ||
-                        infoPath != null || renaming != null || choosingAdd || choosingSaveGame || exportChoices != null || restorePath != null,
+                        infoPath != null || renaming != null || choosingAdd || choosingSaveGame || exportChoices != null || restorePath != null ||
+                        enginePickerFor != null || recompInstallPromptFor != null,
                     m = m,
                     small = small,
                     onOpenUrl = ::openUrl,
                     onCustomize = ::openCustomize,
                     onCrashReports = { IosCrashReports.setEnabled(iosPreferences, true) },
                 )
+                enginePickerFor?.let { romPath ->
+                    val fileName = key(romPath)
+                    val currentOverride = romGen13Engine(fileName)
+                    val choices: List<Gen13Engine?> = listOf(null, Gen13Engine.AUTO, Gen13Engine.RECOMP, Gen13Engine.EMULATOR)
+                    OptionSelector(
+                        title = tk("ENGINE"),
+                        options = choices,
+                        selected = currentOverride,
+                        label = { opt ->
+                            if (opt == null) tr("FOLLOW GLOBAL ({0})", tr(gen13Engine.label)) else opt.label
+                        },
+                        m = m,
+                        note = tk("Vanilla US Gen 1-3 game: choose how it launches"),
+                        onPick = { picked ->
+                            setRomGen13Engine(fileName, picked)
+                            enginePickerFor = null
+                        },
+                        onDismiss = { enginePickerFor = null },
+                    )
+                }
+                recompInstallPromptFor?.let { (romPath, _) ->
+                    OptionConfirm(
+                        title = tk("GET GEN1RECOMP"),
+                        message = tr("Gen1Recomp isn't installed yet. Get the official release to run vanilla Gen 1-3 games with mods, or play in the emulator instead."),
+                        confirmLabel = tk("OPEN RELEASES"),
+                        cancelLabel = tk("PLAY IN EMULATOR"),
+                        m = m,
+                        onConfirm = {
+                            recompInstallPromptFor = null
+                            openUrl(RecompCatalog.UPSTREAM_RELEASES_PAGE)
+                        },
+                        onCancel = {
+                            recompInstallPromptFor = null
+                            launchEmulator(romPath)
+                        },
+                        onDismiss = { recompInstallPromptFor = null },
+                    )
+                }
                 notice?.let { (title, message) ->
                     OptionConfirm(title, message, tr("OK"), m, onConfirm = { notice = null }, onDismiss = { notice = null }, cancelLabel = null)
                 }
@@ -1319,6 +1447,8 @@ internal class IosLibraryHost(
                     com.pokedaisy.app.companion.ui.theme.loadTheme()
                     hiddenRevision++
                     coverRevision++
+                    gen13Engine = loadGen13Engine()
+                    romEngineRevision++
                     settingsFileMessage = tr("Imported {0} setting(s) and {1} file(s)", result.settings, result.files)
                 }
                 is SettingsFileStore.Imported.Refused -> settingsFileMessage = result.message
@@ -1342,6 +1472,42 @@ internal class IosLibraryHost(
     }
 
     private fun playGame(path: String) {
+        if (saveImports.importing != null || launchingLabel != null) return
+        val recompGame = recompByPath[path]
+        val runtimeReady = isGen1RecompInstalled().also { recompAppInstalled = it }
+        val resolved = RecompCatalog.resolveEngine(
+            game = recompGame,
+            globalMode = gen13Engine,
+            gameOverride = romGen13Engine(key(path)),
+            runtimeInstalled = runtimeReady,
+        )
+        if (recompGame != null && resolved == ResolvedEngine.RECOMP) {
+            if (!runtimeReady) {
+                recompInstallPromptFor = path to recompGame
+                return
+            }
+            prefs.recordPlay(key(path))
+            val nsUrl = NSURL.URLWithString(RecompCatalog.launchUri(recompGame.id))
+            if (nsUrl != null) {
+                UIApplication.sharedApplication.openURL(
+                    nsUrl,
+                    options = emptyMap<Any?, Any?>(),
+                    completionHandler = { ok ->
+                        if (!ok) {
+                            notice = tr("GEN 1-3 RECOMP") to
+                                "${tr("Couldn't launch Gen1Recomp")}\n${tr("Import this ROM in Gen1Recomp once if it hasn't been set up yet.")}"
+                        }
+                    },
+                )
+            } else {
+                notice = tr("GEN 1-3 RECOMP") to tr("Couldn't launch Gen1Recomp")
+            }
+            return
+        }
+        launchEmulator(path)
+    }
+
+    private fun launchEmulator(path: String) {
         if (saveImports.importing != null || launchingLabel != null) return
         launchingLabel = label(path)
         prefs.recordPlay(key(path))

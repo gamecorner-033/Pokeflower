@@ -496,7 +496,59 @@ class LibraryActivity : ComponentActivity() {
         val category: RomCategory?,
         /** A randomized copy (GameTitles.isRandomized): a die on its cover. */
         val randomized: Boolean,
+        /** Matched vanilla US Gen 1–3 [com.pokedaisy.app.companion.data.RecompGame], if eligible for Gen1Recomp. */
+        val recompGame: com.pokedaisy.app.companion.data.RecompGame? = null,
     )
+    private class RecompLookup(val game: com.pokedaisy.app.companion.data.RecompGame?)
+    private val recompGameCache = java.util.concurrent.ConcurrentHashMap<String, RecompLookup>()
+    private val recompPending = java.util.Collections.synchronizedSet(HashSet<String>())
+    private var recompInstalled by mutableStateOf(false)
+    private val recompExpectedSizes by lazy {
+        com.pokedaisy.app.companion.data.RecompGame.entries.map { it.expectedBytes }.toSet()
+    }
+    internal var recompInstallPrompt by mutableStateOf<Pair<File, com.pokedaisy.app.companion.data.RecompGame>?>(null)
+    internal var recompEngineFor by mutableStateOf<Pair<File, com.pokedaisy.app.companion.data.RecompGame>?>(null)
+
+    private fun recompCacheKey(rom: File): String = "${rom.absolutePath}:${rom.lastModified()}:${rom.length()}"
+
+    /** Blocking Gen1Recomp eligibility lookup (SHA-1 + exact byte size); call ONLY off the UI thread. */
+    private fun recompGameBlocking(rom: File): com.pokedaisy.app.companion.data.RecompGame? {
+        val key = recompCacheKey(rom)
+        recompGameCache[key]?.let { return it.game }
+        val ext = rom.extension.lowercase()
+        if (is3dsRom(rom) || ext == "nds" || ext in com.pokedaisy.app.wii.WiiDisc.EXTENSIONS) {
+            recompGameCache[key] = RecompLookup(null)
+            return null
+        }
+        val size = runCatching { RomArchive.romSize(rom) }.getOrDefault(-1L)
+        if (size !in recompExpectedSizes) {
+            recompGameCache[key] = RecompLookup(null)
+            return null
+        }
+        val matched = runCatching {
+            com.pokedaisy.app.companion.data.RecompCatalog.matchRom(RomIdentity.sha1(rom), size)
+        }.getOrNull()
+        recompGameCache[key] = RecompLookup(matched)
+        return matched
+    }
+
+    /** Cached Gen1Recomp match for [rom]; schedules off-UI-thread hashing if not yet known. */
+    private fun recompGameFor(rom: File): com.pokedaisy.app.companion.data.RecompGame? {
+        cardFactsTick
+        val key = recompCacheKey(rom)
+        recompGameCache[key]?.let { return it.game }
+        if (recompPending.add(key)) {
+            cardFactsWorker.post {
+                recompGameBlocking(rom)
+                runOnUiThread {
+                    recompPending.remove(key)
+                    cardFactsTick++
+                }
+            }
+        }
+        return null
+    }
+
     private val cardFacts = HashMap<String, CardFacts>()
     /** The [revision] each of [cardFacts] was worked out for; one behind = shown while the new one is worked out. */
     private val cardFactsRevisionOf = HashMap<String, Int>()
@@ -521,6 +573,7 @@ class LibraryActivity : ComponentActivity() {
                         hasCover = coverFile(rom).let { it.isFile && it.length() > 0 },
                         category = GameTitles.category(this, rom) ?: GameTitles.likelyPlatform(rom, readHeader = true),
                         randomized = GameTitles.isRandomized(this, rom),
+                        recompGame = recompGameBlocking(rom),
                     )
                 }.getOrNull()
                 runOnUiThread {
@@ -533,7 +586,7 @@ class LibraryActivity : ComponentActivity() {
         }
         // Until the first facts land: the file's name (or the player's RENAME), no tags.
         return cardFacts[key] ?: CardFacts(
-            prefs.romDisplayName(rom) ?: GameTitles.tidy(rom.nameWithoutExtension), false, false, false, GameTitles.likelyPlatform(rom), false,
+            prefs.romDisplayName(rom) ?: GameTitles.tidy(rom.nameWithoutExtension), false, false, false, GameTitles.likelyPlatform(rom), false, null,
         )
     }
 
@@ -698,6 +751,7 @@ class LibraryActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         isResumed = true
+        recompInstalled = RecompRuntime.isInstalled(this)
         libraryPreferences.reload()
         // The rail's CLOUD, where the cloud is (the flag, the build's keys).
         com.pokedaisy.app.companion.ui.LibrarySection.cloudShown = com.pokedaisy.app.cloud.Cloud.available(this)
@@ -810,6 +864,9 @@ class LibraryActivity : ComponentActivity() {
             },
             com.pokedaisy.app.companion.ui.LibraryTool("VIEW", "LOOK AT A SAVE", "Brilliant Diamond or Shining Pearl, from a file", nf.badge(nf.SAVE_VIEW)) {
                 startActivity(Intent(this, SaveViewActivity::class.java))
+            },
+            com.pokedaisy.app.companion.ui.LibraryTool("RECOMP_MODS", "RECOMP MODS", "Manage Gen 1-3 mods and load order", null) {
+                startActivity(Intent(this, RecompModsActivity::class.java))
             },
         ).let { it + vaultTool() + kitTools() }.sortedBy { com.pokedaisy.app.companion.ui.toolPlace(it.id) } + pcGameTools()
     }
@@ -1089,6 +1146,54 @@ class LibraryActivity : ComponentActivity() {
                     tr("SAVE TOOLS"), tools, tools.first(), { tr(it.label) }, m,
                     onPick = { saveToolsFor = null; openSaveTool(rom, it) },
                     onDismiss = { saveToolsFor = null },
+                )
+            }
+            recompInstallPrompt?.let { (rom, game) ->
+                OptionConfirm(
+                    title = tk("GET GEN1RECOMP"),
+                    message = tr("Gen1Recomp isn't installed yet. Get the official release to run vanilla Gen 1-3 games with mods, or play in the emulator instead."),
+                    confirmLabel = tk("GET GEN1RECOMP"),
+                    cancelLabel = tk("PLAY IN EMULATOR"),
+                    m = m,
+                    onConfirm = {
+                        recompInstallPrompt = null
+                        startActivity(
+                            Intent(this@LibraryActivity, RecompModsActivity::class.java)
+                                .putExtra(RecompModsActivity.EXTRA_GAME, game.id)
+                                .putExtra(RecompModsActivity.EXTRA_TAB, RecompModsActivity.TAB_RUNTIME),
+                        )
+                    },
+                    onCancel = {
+                        recompInstallPrompt = null
+                        play(rom, forceEmulator = true)
+                    },
+                    onDismiss = { recompInstallPrompt = null },
+                )
+            }
+            recompEngineFor?.let { (rom, _) ->
+                val options = listOf<com.pokedaisy.app.companion.data.Gen13Engine?>(
+                    null,
+                    com.pokedaisy.app.companion.data.Gen13Engine.AUTO,
+                    com.pokedaisy.app.companion.data.Gen13Engine.RECOMP,
+                    com.pokedaisy.app.companion.data.Gen13Engine.EMULATOR,
+                )
+                val current = prefs.romGen13Engine(rom)
+                OptionSelector(
+                    title = tr("ENGINE"),
+                    options = options,
+                    selected = current,
+                    label = { mode ->
+                        if (mode == null) tr("FOLLOW GLOBAL ({0})", tr(prefs.gen13Engine.label))
+                        else tr(mode.label)
+                    },
+                    m = m,
+                    note = tr("Vanilla US Gen 1-3 game: choose how it launches"),
+                    onPick = { mode ->
+                        recompEngineFor = null
+                        prefs.setRomGen13Engine(rom, mode)
+                        bump()
+                    },
+                    onDismiss = { recompEngineFor = null },
                 )
             }
             romOptionsMenuFor?.let { rom ->
@@ -1406,6 +1511,7 @@ class LibraryActivity : ComponentActivity() {
                         prefs.setRomSourcePath(rom, null)
                         prefs.setRomCoverManual(rom, false)
                         prefs.setRomCoverSource(rom, null)
+                        prefs.setRomGen13Engine(rom, null)
                         coverFile(rom).delete()
                         GameMedia.forget(GameMedia.root(this@LibraryActivity), rom)
                         deleting = null
@@ -1756,6 +1862,18 @@ class LibraryActivity : ComponentActivity() {
             if (FeatureFlags.n3ds() && rom.extension.lowercase() in com.pokedaisy.app.n3ds.N3dsCart.EXTENSIONS) {
                 add(RomMenuItem(tr("TEXTURE PACK"), LibraryIcons.Image, opens = true) { showTexturePack(rom) })
             }
+            // Vanilla US Gen 1–3 games eligible for Gen1Recomp: per-game engine selector & scoped Mod Manager.
+            recompGameFor(rom)?.let { recompGame ->
+                add(RomMenuItem(tr("ENGINE"), Icons.Filled.Settings, opens = true) {
+                    recompEngineFor = rom to recompGame
+                })
+                add(RomMenuItem(tr("RECOMP MODS"), LibraryIcons.Code, opens = true) {
+                    startActivity(
+                        Intent(this@LibraryActivity, RecompModsActivity::class.java)
+                            .putExtra(RecompModsActivity.EXTRA_GAME, recompGame.id),
+                    )
+                })
+            }
             // The game's cheats, on Settings' CHEATS page (none for a Game Boy game: nothing would run them; a Yellow
             // Legacy player's GameShark code was taken and did nothing, a 1.7.0 report).
             if (rom.extension.lowercase() !in setOf("gb", "gbc")) add(RomMenuItem(tr("CHEATS"), LibraryIcons.Code, opens = true) {
@@ -1824,6 +1942,13 @@ class LibraryActivity : ComponentActivity() {
 
     private fun libraryGame(rom: File): com.pokedaisy.app.companion.ui.LibraryGame {
         val facts = factsFor(rom)
+        val recompGame = facts.recompGame ?: recompGameFor(rom)
+        val resolvedEngine = com.pokedaisy.app.companion.data.RecompCatalog.resolveEngine(
+            game = recompGame,
+            globalMode = prefs.gen13Engine,
+            gameOverride = prefs.romGen13Engine(rom),
+            runtimeInstalled = recompInstalled,
+        )
         return com.pokedaisy.app.companion.ui.LibraryGame(rom.absolutePath, facts.label,
             prefs.romSourcePath(rom) ?: rom.absolutePath, playing = rom.absolutePath == prefs.lastRomPath,
             isNew = facts.isNew, hasSave = facts.hasSave, favorite = rom.absolutePath in prefs.favoriteRoms,
@@ -1839,7 +1964,8 @@ class LibraryActivity : ComponentActivity() {
                 com.pokedaisy.app.cloud.Cloud.Tag.CONFLICT -> com.pokedaisy.app.companion.ui.LibraryCloud.CONFLICT
                 com.pokedaisy.app.cloud.Cloud.Tag.WAITING, com.pokedaisy.app.cloud.Cloud.Tag.OTHER_COPY -> com.pokedaisy.app.companion.ui.LibraryCloud.WAITING
                 else -> com.pokedaisy.app.companion.ui.LibraryCloud.NONE
-            })
+            },
+            engineBadge = if (resolvedEngine == com.pokedaisy.app.companion.data.ResolvedEngine.RECOMP) tk("RECOMP") else null)
     }
 
     @Composable
@@ -1921,7 +2047,7 @@ class LibraryActivity : ComponentActivity() {
      * can be pressed or started meanwhile. Internal for ui-preview. */
     internal var preparing by mutableStateOf<File?>(null)
 
-    private fun play(rom: File) {
+    private fun play(rom: File, forceEmulator: Boolean = false) {
         if (preparing != null || saveImports.importing != null) return
         // A blocked game with a kit (docs/plans/game-kits.md): its developer's message once, before it plays with the kit.
         if (rom.absolutePath in kitRoms && rom.absolutePath !in prefs.gameKitsBlockSeen && kitBlockChecked != rom.absolutePath) {
@@ -1986,6 +2112,40 @@ class LibraryActivity : ComponentActivity() {
             holdLookThen { startActivity(intent, onMain) }
             return
         }
+        // Vanilla US Gen 1–3 ROMs: auto-switch to Gen1Recomp when resolved engine is RECOMP.
+        if (!forceEmulator) {
+            val key = recompCacheKey(rom)
+            val cached = recompGameCache[key]
+            if (cached == null) {
+                preparing = rom
+                kotlin.concurrent.thread(name = "pokedaisy-recomp-check") {
+                    recompGameBlocking(rom)
+                    runOnUiThread {
+                        preparing = null
+                        play(rom, forceEmulator = false)
+                    }
+                }
+                return
+            }
+            val recompGame = cached.game
+            if (recompGame != null) {
+                val installed = RecompRuntime.isInstalled(this).also { recompInstalled = it }
+                val resolved = com.pokedaisy.app.companion.data.RecompCatalog.resolveEngine(
+                    game = recompGame,
+                    globalMode = prefs.gen13Engine,
+                    gameOverride = prefs.romGen13Engine(rom),
+                    runtimeInstalled = installed,
+                )
+                if (resolved == com.pokedaisy.app.companion.data.ResolvedEngine.RECOMP) {
+                    if (installed) {
+                        launchRecomp(rom, recompGame)
+                    } else {
+                        recompInstallPrompt = rom to recompGame
+                    }
+                    return
+                }
+            }
+        }
         // A ROM whose CRC isn't known (or an archive) is read / unpacked first, off the UI thread: the game's window did
         // it on its own and froze on a 512 MB DS cart.
         if (RomCrcs.needsPrepare(this, rom)) {
@@ -2000,6 +2160,25 @@ class LibraryActivity : ComponentActivity() {
             return
         }
         launch(rom)
+    }
+
+    private fun launchRecomp(rom: File, game: com.pokedaisy.app.companion.data.RecompGame) {
+        preparing = rom
+        secondScreen.dismiss()
+        launcher.menu = null
+        AppToast.show(this, tr("LAUNCHING RECOMP…"))
+        kotlin.concurrent.thread(name = "pokedaisy-recomp-launch") {
+            val ok = RecompRuntime.launchGame(this, prefs, rom, game)
+            runOnUiThread {
+                preparing = null
+                if (ok) {
+                    libraryPreferences.recordPlay(rom.absolutePath)
+                    bump()
+                } else {
+                    AppToast.show(this, tr("Couldn't launch Gen1Recomp"), long = true)
+                }
+            }
+        }
     }
 
     private fun launch(rom: File) {
@@ -2470,7 +2649,7 @@ class LibraryActivity : ComponentActivity() {
         get() = searching || library.dialog != null || suspectKit != null || kitBlockNotice != null || addMenu || renaming != null || deleting != null || resettingCover != null || gameInfo != null || coverPickerFor != null ||
             pendingImport != null || patcher.flow.step != null || randomizer.step != null || texturePack != null || wiiKeysFor != null || encryptedDs != null || cutShortDs != null || encrypted3ds != null || packView != null || saveImports.pending != null || saveImports.importing != null || backupPick != null || updates.release != null || crashAsk ||
             (expandIntro && !crashAsk) || customizeIntroShown || battleStyleIntroShown || ssIntroShown || whatsNewShown || supportShown || seasonalShown ||
-            raProxyAskShown || saveToolsFor != null || romOptionsMenuFor != null
+            raProxyAskShown || saveToolsFor != null || romOptionsMenuFor != null || recompInstallPrompt != null || recompEngineFor != null
 
     /** BACK for the library's windows (OptionOverlay & co.): the newest open one closes. */
     private val libraryBack = com.pokedaisy.app.companion.ui.CompanionBack()

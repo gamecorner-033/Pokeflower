@@ -61,6 +61,13 @@
         <package android:name="com.android.vending" />
         <!-- RAOfflineProxy's automation API (achievements/RaOfflineProxy.kt): asked for its host at a game's start. -->
         <provider android:authorities="com.raofflineproxy.config" />
+        <!-- Gen1Recomp official app (RecompRuntime): detect installation and launch vanilla Gen 1-3 games directly. -->
+        <package android:name="com.theboisclub.pokemonred" />
+        <package android:name="com.theboisclub.pokemonred.dev" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="gen1recomp++" />
+        </intent>
     </queries>
 
     <application
@@ -273,6 +280,13 @@
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
+            android:theme="@style/Theme.PokeDaisy" />
+
+        <!-- GEN 1-3 RECOMP MODS: manage Gen1Recomp mods, load order, index downloads and runtime status. -->
+        <activity
+            android:name=".RecompModsActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:theme="@style/Theme.PokeDaisy" />
 
         <!-- CUSTOMIZE: the look's settings step by step, a preview companion beside them (or on the second screen).

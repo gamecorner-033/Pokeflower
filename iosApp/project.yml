@@ -40,6 +40,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: PokeDaisy co-op invite
             CFBundleURLSchemes: [pokedaisy]
+        LSApplicationQueriesSchemes: [gen1recomp++]
         NSLocalNetworkUsageDescription: PokeDaisy uses your local network to find nearby Emerald co-op partners.
         NSBonjourServices: [_pdcoop._tcp]
         NSAppTransportSecurity:

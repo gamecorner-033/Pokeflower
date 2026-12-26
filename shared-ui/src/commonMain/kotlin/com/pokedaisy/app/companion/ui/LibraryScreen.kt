@@ -80,6 +80,7 @@ data class LibraryGame(
     val playing: Boolean = false, val isNew: Boolean = false, val hasSave: Boolean = false,
     val favorite: Boolean = false, val support: LibrarySupport = LibrarySupport.FULL,
     val cloud: LibraryCloud = LibraryCloud.NONE,
+    val engineBadge: String? = null,
 )
 
 /**
@@ -106,6 +107,8 @@ object LibraryBadgeColors {
     val blockedShadow = Color(0x99000000)
     /** KIT / OFFICIAL KIT: a game read through a game kit. */
     val kit = Color(0xFF6A4FC8)
+    /** RECOMP: an eligible vanilla Gen 1–3 game resolving to Gen1Recomp. */
+    val recomp = Color(0xFF1E7E6C)
 }
 
 @Composable
@@ -243,6 +246,10 @@ fun LibraryRomRow(
                         Spacer(Modifier.width(m.u * 4))
                         OptionBadge(if (game.support == LibrarySupport.KIT) tk("KIT") else tk("OFFICIAL KIT"), m, fill = LibraryBadgeColors.kit)
                     }
+                    game.engineBadge?.let { badge ->
+                        Spacer(Modifier.width(m.u * 4))
+                        OptionBadge(badge, m, fill = LibraryBadgeColors.recomp)
+                    }
                 }
                 // A short screen's rows are one line: the name alone (the path is in INFO).
                 if (path != null && !short) {
@@ -310,13 +317,15 @@ fun LibraryRomTile(
                         }
                     }
                     val cloudTag = cloudTag(game.cloud)
-                    if (isNew || support != null || cloudTag != null) {
+                    val engineBadge = game.engineBadge
+                    if (isNew || support != null || cloudTag != null || engineBadge != null) {
                         Row(
                             Modifier.align(Alignment.BottomStart).padding(m.u * 3),
                             horizontalArrangement = Arrangement.spacedBy(m.u * 2),
                         ) {
                             if (isNew) OptionBadge(tk("NEW"), m, fill = OptionColors.newBadge)
                             cloudTag?.let { (label, fill) -> OptionBadge(label, m, fill = fill) }
+                            engineBadge?.let { label -> OptionBadge(label, m, fill = LibraryBadgeColors.recomp) }
                             support?.let { (label, fill) -> OptionBadge(label, m, fill = fill) }
                         }
                     }

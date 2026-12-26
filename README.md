@@ -165,6 +165,18 @@ PokeFlower includes expanded Pokémon data support for its compatible ROM hacks.
 
 ---
 
+### ⚡ Gen1Recomp (Gen 1–3) & Mod Support
+
+PokeFlower integrates native **Gen1Recomp++** support for vanilla US Generation 1–3 games alongside its built-in emulators:
+
+- **Automatic Core Switching (`AUTO` / `RECOMP` / `EMULATOR`):** Supported vanilla US Gen 1–3 ROMs launch natively in Gen1Recomp++ automatically when available, while ROM hacks, DS, 3DS, and Wii titles stay on their emulator cores. Override globally in Settings or per game from the Library.
+- **Library `RECOMP` Badge:** Eligible Gen 1–3 titles display a `RECOMP` badge right in your library so you can tell at a glance which core will run.
+- **Gen 1–3 Mod Manager:** Browse and install mods from the official mod index or import local `.zip` mod packages, toggle per-game mods, and launch directly into Gen1Recomp++ with your selected mod loadout.
+
+> Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC (https://github.com/bryanthaboi/gen1recomp)
+
+---
+
 ### 🎮 Emulator Features
 
 PokeFlower includes multiple emulator cores and quality-of-life improvements.
@@ -275,6 +287,7 @@ This project would not exist without the work of the original PokeDaisy develope
 - **PokeFlower:** Custom development, integration, expanded game support, online infrastructure, and additional features.
 - **HeartGold Reloaded:** Custom Generation 4 Pokémon game project.
 - **Boundless Black 2:** Custom Generation 5 Pokémon game project.
+- **Gen1Recomp:** Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC (https://github.com/bryanthaboi/gen1recomp).
 - **Third-party libraries and emulator cores:** See `NOTICE` and the applicable third-party licenses.
 
 See the repository's `LICENSE` and `NOTICE` files for complete licensing and attribution information.

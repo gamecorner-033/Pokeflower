@@ -274,6 +274,10 @@ class SettingsActivity : ComponentActivity() {
     private val dsUnavailable get() = com.pokedaisy.app.companion.DsCore.unavailableOn(prefs.dsCore.runs())
 
     private val updates by lazy { AppUpdateFlow(this) }
+    /** Whether the official Gen1Recomp app is installed (refreshed in [onResume]). */
+    private var recompInstalled by mutableStateOf(false)
+    /** ABOUT GEN1RECOMP attribution modal (APP OPTIONS > ABOUT GEN1RECOMP). */
+    private var aboutRecomp by mutableStateOf(false)
 
     /** HELP: the manual (DocsScreen.kt), its place kept while Settings is open. */
     private val docsUi = com.pokedaisy.app.companion.ui.DocsUiState()
@@ -366,6 +370,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         com.pokedaisy.app.companion.ui.OptionColors.inGame = false
+        recompInstalled = RecompRuntime.isInstalled(this)
         updates.onResume()
         if (screen == Screen.VOICE) voice.again()
     }
@@ -738,6 +743,21 @@ class SettingsActivity : ComponentActivity() {
 
             if (screen == Screen.STATES_GAME) StatesOverlays(m, small)
             if (screen == Screen.N3DS_FOLDER) N3dsFolderOverlays(m)
+
+            if (aboutRecomp) {
+                OptionConfirm(
+                    title = tk("ABOUT GEN1RECOMP"),
+                    message = com.pokedaisy.app.companion.data.RecompCatalog.ATTRIBUTION,
+                    confirmLabel = tk("OPEN RELEASES"),
+                    cancelLabel = tk("CLOSE"),
+                    m = m,
+                    onConfirm = {
+                        aboutRecomp = false
+                        openUrl(com.pokedaisy.app.companion.data.RecompCatalog.UPSTREAM_RELEASES_PAGE)
+                    },
+                    onDismiss = { aboutRecomp = false },
+                )
+            }
 
             deletingFile?.let { f ->
                 OptionConfirm(
@@ -1162,6 +1182,21 @@ class SettingsActivity : ComponentActivity() {
                     revision++
                 }
             }.takeIf { FeatureFlags.n3ds() && com.pokedaisy.app.companion.N3dsCore.rfRuns },
+            // Vanilla US Gen 1–3 games: auto-switch to Gen1Recomp when installed, or force RECOMP / EMULATOR.
+            SettingRow(
+                tk("GEN 1-3 ENGINE"), prefs.gen13Engine.label,
+                subtitle = "Use Gen1Recomp for vanilla Gen 1-3 games when installed",
+            ) {
+                val modes = com.pokedaisy.app.companion.data.Gen13Engine.entries
+                selector = Selector(tk("GEN 1-3 ENGINE"), modes.map { it.label }, prefs.gen13Engine.label) { l ->
+                    prefs.gen13Engine = modes.first { it.label == l }
+                    revision++
+                }
+            },
+            SettingRow(
+                tk("RECOMP MODS"), if (recompInstalled) tk("INSTALLED") else tk("NOT INSTALLED"),
+                opensPage = true, subtitle = "Manage Gen 1-3 mods and load order",
+            ) { startActivity(Intent(this, RecompModsActivity::class.java)) },
             // DS games: the emulated CPU at twice the DS's clock, so a game's own slow frames go.
             SettingRow(
                 tk("DS CPU BOOST"), onOff(prefs.dsCpuBoost),
@@ -1598,6 +1633,7 @@ class SettingsActivity : ComponentActivity() {
             },
             // The GPL's notices and every bundled component's license.
             SettingRow(tk("LICENSES"), null, opensPage = true) { screen = Screen.LICENSES },
+            SettingRow(tk("ABOUT GEN1RECOMP"), null, opensPage = true) { aboutRecomp = true },
             // AUTO: the ROM's language in game, the device's here. Applies at once, both screens.
             SettingRow("LANGUAGE", L10n.settingLabel(prefs.appLanguage)) {
                 val opts = L10n.options
@@ -2189,6 +2225,19 @@ class SettingsActivity : ComponentActivity() {
                                 )
                             }
                         }
+                    }
+                    item {
+                        GbaText(
+                            tr("ABOUT GEN1RECOMP"), OptionColors.value, OptionColors.valueShadow, m,
+                            modifier = Modifier.padding(top = m.u * 4, bottom = m.u * 2),
+                        )
+                    }
+                    item {
+                        GbaText(
+                            com.pokedaisy.app.companion.data.RecompCatalog.ATTRIBUTION,
+                            OptionColors.label, OptionColors.labelShadow, small, maxLines = Int.MAX_VALUE,
+                            modifier = Modifier.padding(bottom = m.u * 2),
+                        )
                     }
                 }
             }

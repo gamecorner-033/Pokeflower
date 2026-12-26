@@ -3,7 +3,10 @@ package com.pokedaisy.app
 import android.content.Context
 import com.pokedaisy.app.companion.GameSettingsStore
 import com.pokedaisy.app.companion.PreferenceStore
+import com.pokedaisy.app.companion.data.Gen13Engine
 import java.io.File
+import java.util.Collections
+import java.util.WeakHashMap
 
 /** The game's activity: every Prefs made from it sees that game's own settings ([GameSettingsStore]); the library's
  * and Settings' see every game's. */
@@ -12,11 +15,15 @@ interface GameSettingsScope {
     val gameSettingsKey: String?
 }
 
+private val androidPrefStores = Collections.synchronizedMap(WeakHashMap<Prefs, PreferenceStore>())
+
 /** Preserve Android callers and the installed SharedPreferences file while sharing all preference policy. */
 fun Prefs(context: Context): Prefs {
     val base: PreferenceStore = AndroidPreferenceStore(context)
     val store = (context as? GameSettingsScope)?.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.gameSettings }?.let { scope -> GameSettingsStore(base) { scope.gameSettingsKey } } ?: base
-    return Prefs(store, dsCpuBoostDefault = { !DevicePerformance.looksWeak(context.applicationContext ?: context) })
+    return Prefs(store, dsCpuBoostDefault = { !DevicePerformance.looksWeak(context.applicationContext ?: context) }).also {
+        androidPrefStores[it] = base
+    }
 }
 
 /** The game's own settings ([GameSettingsStore]) for SETTINGS FOR and RESET THIS GAME. */
@@ -56,3 +63,18 @@ fun Prefs.romSourcePath(file: File) = romSourcePath(file.name)
 fun Prefs.setRomSourcePath(file: File, path: String?) = setRomSourcePath(file.name, path)
 fun Prefs.romSaveDir(file: File) = romSaveDir(file.name)
 fun Prefs.setRomSaveDir(file: File, path: String?) = setRomSaveDir(file.name, path)
+
+/** Global Gen 1–3 engine preference (`AUTO`, `RECOMP`, `EMULATOR`), backed by `"gen13_engine"`. */
+var Prefs.gen13Engine: Gen13Engine
+    get() = Gen13Engine.of(androidPrefStores[this]?.getInt("gen13_engine", Gen13Engine.AUTO.id) ?: Gen13Engine.AUTO.id)
+    set(v) {
+        androidPrefStores[this]?.write(mapOf("gen13_engine" to v.id))
+    }
+
+/** Per-ROM Gen 1–3 engine override (`null` = follow global), backed by `"romengine_<fileName>"`. */
+fun Prefs.romGen13Engine(rom: File): Gen13Engine? =
+    androidPrefStores[this]?.getString("romengine_${rom.name}", null)?.let(Gen13Engine::ofKey)
+
+fun Prefs.setRomGen13Engine(rom: File, mode: Gen13Engine?) {
+    androidPrefStores[this]?.write(mapOf("romengine_${rom.name}" to mode?.key))
+}

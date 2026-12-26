@@ -95,7 +95,7 @@ configure_file(pokedaisy_version.h.in ${CMAKE_CURRENT_BINARY_DIR}/pokedaisy_vers
 # The resource script embeds the manifest (per-monitor DPI awareness): rebuild it when the manifest changes.
 set_source_files_properties(pokedaisy.rc PROPERTIES OBJECT_DEPENDS
   "${CMAKE_CURRENT_SOURCE_DIR}/pokedaisy.manifest;${CMAKE_CURRENT_BINARY_DIR}/pokedaisy_version.h")
-add_executable(PokeDaisy ../linux/main.c ../linux/library.c ../linux/system_theme.c ../linux/licenses.c ../linux/save_writer.c ../linux/save_journal.c ../linux/vault_files.c ../linux/test_runs.c ../linux/status_bar.c ../linux/web.c ../linux/pokeflower_online.c ../linux/bug_report.c ../linux/cover_png.c ../linux/steam.c ../linux/side_bars.c ../linux/rom_zip.c ../linux/texture_pack.c ../linux/shared_save.c ../linux/settings_file.c ../linux/ra.c ../linux/discord.c ../linux/pick.c ../linux/osk.c ../linux/browse.c ../linux/kit_files.c ../linux/screenscraper.c ../linux/pc_json.c ../3ds/desktop/pd_png.c ${PD_CORE} pokedaisy.rc)
+add_executable(PokeDaisy ../linux/main.c ../linux/library.c ../linux/recomp.c ../linux/system_theme.c ../linux/licenses.c ../linux/save_writer.c ../linux/save_journal.c ../linux/vault_files.c ../linux/test_runs.c ../linux/status_bar.c ../linux/web.c ../linux/pokeflower_online.c ../linux/bug_report.c ../linux/cover_png.c ../linux/steam.c ../linux/side_bars.c ../linux/rom_zip.c ../linux/texture_pack.c ../linux/shared_save.c ../linux/settings_file.c ../linux/ra.c ../linux/discord.c ../linux/pick.c ../linux/osk.c ../linux/browse.c ../linux/kit_files.c ../linux/screenscraper.c ../linux/pc_json.c ../3ds/desktop/pd_png.c ${PD_CORE} pokedaisy.rc)
 include(../linux/modern/modern.cmake) # VIEW MODERN and the smooth fonts
 pd_add_modern(PokeDaisy)
 include(../linux/screenscraper.cmake)
@@ -112,7 +112,7 @@ target_include_directories(PokeDaisy PRIVATE
   ../third_party/mgba/src/platform/libretro # libretro.h
   ${SDL2_INCLUDE_DIR})
 # The host keeps its own main(): SDL's WinMain shim isn't needed, and none of SDL_main applies to it.
-target_compile_definitions(PokeDaisy PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX SDL_MAIN_HANDLED PD_RETROACHIEVEMENTS=1 PD_HW_RENDER=1 POKEFLOWER_ONLINE=1)
+target_compile_definitions(PokeDaisy PRIVATE _CRT_SECURE_NO_WARNINGS NOMINMAX SDL_MAIN_HANDLED PD_RETROACHIEVEMENTS=1 PD_HW_RENDER=1 POKEFLOWER_ONLINE=1 POCKET_RECOMP=1)
 if(POCKET_VERSION)
   target_compile_definitions(PokeDaisy PRIVATE POCKET_VERSION=${POCKET_VERSION})
 endif()

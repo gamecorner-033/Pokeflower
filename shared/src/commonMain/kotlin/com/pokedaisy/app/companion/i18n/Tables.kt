@@ -38,4 +38,5 @@ internal fun allTranslationTables(): List<Map<String, Tr>> = listOf(
     trJourney,
     trMemoryLink,
     trSaveView,
+    trRecomp,
 )

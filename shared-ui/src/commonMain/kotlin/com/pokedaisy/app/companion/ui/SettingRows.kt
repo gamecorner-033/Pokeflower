@@ -160,6 +160,10 @@ val FLAGGED_SETTING_KEYWORDS: Map<String, String> = mapOf(
     "VOICE" to "read aloud speak speech tts speed slow fast volume loud male female man woman character narrator accessibility",
     // CLOUD SYNC (FeatureFlags.cloudSync): to SETTING_KEYWORDS with docs/manual-drafts/cloud-sync.md when the flag goes.
     "CLOUD SYNC" to "cloud sync backup online saves another device phone google account login sign in drive friends trade settings retroachievements achievements trophies live view watch stream",
+    // Gen1Recomp (Gen 1–3 recompilation & mod manager).
+    "GEN 1-3 ENGINE" to "gen1recomp recomp engine emulator auto gen 1 gen 2 gen 3 red blue yellow gold silver crystal firered leafgreen ruby sapphire emerald",
+    "RECOMP MODS" to "gen1recomp recomp mods mod manager load order safe mode zip index",
+    "ABOUT GEN1RECOMP" to "gen1recomp recomp credits attribution license bois club games",
 )
 
 /**
@@ -361,7 +365,7 @@ val SETTINGS_GROUPS: List<Pair<String, List<String>>> = listOf(
     "LOOK" to listOf("ACCESSIBILITY", "CUSTOMIZE", "VIEW", "THEME", "DARK MODE", TEXT_PAGE, LOOK_PAGE),
     "COMPANION" to listOf(BATTLE_PAGE, "SPOILERS", "TAB BAR", "HOME TAB", MAP_PAGE, "ITEM POPUPS", "TWEAKS"),
     "ACHIEVEMENTS" to listOf("RetroAchievements", "CHALLENGE ICONS", "ACHIEVEMENT POPUPS", "PROGRESS POPUPS", "RAOfflineProxy"),
-    "LIBRARY" to listOf("FOLDERS", GAME_LIST_PAGE, "COVER ART", "ScreenScraper", "DUAL-SCREEN LAUNCHER", "CLOUD SYNC", "GAME KITS"),
+    "LIBRARY" to listOf("FOLDERS", GAME_LIST_PAGE, "COVER ART", "ScreenScraper", "DUAL-SCREEN LAUNCHER", "CLOUD SYNC", "GAME KITS", "GEN 1-3 ENGINE", "RECOMP MODS"),
     "CONTROLS" to emptyList(),
     "CO-OP" to emptyList(),
     "APP" to listOf("VERSION", "BETA UPDATES", APP_PAGE, "DISCORD", "SEND A BUG REPORT", "LANGUAGE", "HELP"),
@@ -415,7 +419,7 @@ val SETTINGS_PAGES: Map<String, List<String>> = mapOf(
     ),
     MAP_PAGE to listOf("MAP OPENS ON", "MAP ITEMS", "GUIDE HINTS"),
     GAME_LIST_PAGE to listOf("GAME NAMES", "GAME PATHS", "SUPPORTED ONLY", "HIDDEN GAMES"),
-    APP_PAGE to listOf("SETTINGS FILE", "RUN SETUP", "TIPS", "CRASH REPORTS", "DETAILED LOG", "LICENSES"),
+    APP_PAGE to listOf("SETTINGS FILE", "RUN SETUP", "TIPS", "CRASH REPORTS", "DETAILED LOG", "LICENSES", "ABOUT GEN1RECOMP"),
 )
 
 /** The grey line under the row that opens a page. */

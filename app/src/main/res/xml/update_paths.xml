@@ -3,5 +3,6 @@
      handed to the share sheet. -->
 <paths>
     <cache-path name="updates" path="updates/" />
+    <cache-path name="recomp" path="recomp/" />
     <cache-path name="bug-reports" path="bug-reports/" />
 </paths>

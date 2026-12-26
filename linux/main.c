@@ -32,6 +32,9 @@
 #ifdef POKEFLOWER_ONLINE
 #include "pokeflower_online.h"
 #endif
+#ifdef POCKET_RECOMP
+#include "recomp.h"
+#endif
 #ifdef POCKET_CLOUD
 #include "cloud_host.h"
 #endif
@@ -1565,6 +1568,9 @@ static struct {
 #ifdef PD_SWITCH
   bool switchBoost; // host.ini switch_boost: the processor and memory at their boost speeds while a DS game runs
 #endif
+#ifdef POCKET_RECOMP
+  int gen13Engine; // host.ini gen13_engine: 0=auto, 1=recomp, 2=emulator
+#endif
 } hostSet = {
   .hotkey = {R2, L2, -1, -1},
   .dsHotkey = {R2, L2, -1, -1},
@@ -1792,6 +1798,10 @@ static void host_load(void) {
     if (sscanf(line, "switch_boost=%d", &v) == 1)
       hostSet.switchBoost = v != 0;
 #endif
+#ifdef POCKET_RECOMP
+    if (!strncmp(line, "gen13_engine=", 13))
+      hostSet.gen13Engine = (int)recomp_mode_parse(line + 13);
+#endif
     char modifier[16];
     if (sscanf(line, "hk_modifier=%15s", modifier) == 1) {
       int k = key_named(modifier);
@@ -1855,6 +1865,9 @@ static void host_load(void) {
     hostSet.dsHotkey[HK_REWIND] = L2;
   }
   ds_hotkeys_follow_modifier();
+#ifdef POCKET_RECOMP
+  recomp_set_global_mode((recomp_engine_mode_t)hostSet.gen13Engine);
+#endif
 }
 static void host_save(void) {
   FILE *f = fopen(hostIni, "w");
@@ -1882,6 +1895,9 @@ static void host_save(void) {
     fprintf(f, "upright=%d\n", hostSet.upright);
 #ifdef PD_SWITCH
   fprintf(f, "switch_boost=%d\n", hostSet.switchBoost);
+#endif
+#ifdef POCKET_RECOMP
+  fprintf(f, "gen13_engine=%s\n", recomp_mode_name((recomp_engine_mode_t)hostSet.gen13Engine));
 #endif
   for (int i = 0; i < hostSet.romDirCount || !i; i++)
     fprintf(f, "rom_dir=%s\n", i < hostSet.romDirCount ? hostSet.romDirs[i] : "");
@@ -6404,6 +6420,53 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     return;
   }
 #endif
+#ifdef POCKET_RECOMP
+  if (!linkPlayers && !maxFrames) {
+    const struct recomp_game_info *recompGame = recomp_identify_rom(path);
+    if (recompGame) {
+      char romKey[256];
+      if (!rom_name(romPath, romKey, sizeof romKey))
+        snprintf(romKey, sizeof romKey, "%s", pd_base_name(romPath));
+      bool needsInstall = false;
+      if (recomp_should_use(savesDir, romKey, &needsInstall)) {
+        if (needsInstall) {
+          notice("Gen1Recomp not installed: open RECOMP MODS to install");
+          return;
+        }
+        char sav[PATH_MAX * 2], backups[PATH_MAX * 2];
+        if (saveFile) {
+          snprintf(sav, sizeof sav, "%s", saveFile);
+          snprintf(backups, sizeof backups, "%s/backups", root);
+        } else {
+          pd_save_path(savesDir, path, sav, sizeof sav);
+          snprintf(backups, sizeof backups, "%s/pokedaisy-backups", savesDir);
+        }
+        if (exists(sav) && !save_backup(sav, NULL, backups)) {
+          appError = 1;
+          notice("Save backup failed; game not opened");
+          return;
+        }
+        if (audio) {
+          SDL_CloseAudioDevice(audio);
+          audio = 0;
+        }
+        pd_bug_note_game(path, "gen1recomp");
+        char recompErr[160] = {0};
+        int rrc = recomp_launch_game(path, recompGame->id, recompErr, sizeof recompErr);
+        if (rrc != 0 && recompErr[0])
+          notice(recompErr);
+        audio_open();
+        audioLost = !audio;
+        held = pressed = 0;
+        SDL_PumpEvents();
+        SDL_FlushEvents(SDL_KEYDOWN, SDL_MOUSEWHEEL);
+        if (window)
+          SDL_RaiseWindow(window);
+        return;
+      }
+    }
+  }
+#endif
   const char *coreName = core_for(path);
   pd_bug_note_game(path, coreName);
 #if defined(PD_SWITCH) && defined(POCKET_STATIC_DS_FALLBACK)
@@ -7963,7 +8026,11 @@ static bool libraryCloud; // the CLOUD SYNC row was picked: the same
 /* The host's own SETTINGS rows: the ones every host has, SHARED SAVES only with folders to share with (sharedFound),
  * FULLSCREEN on a desktop (windowedHost), then the two folder rows. libRows maps the library's row number to the row it
  * is. */
-enum { HR_LCD, HR_FF, HR_REWIND, HR_SHARED, HR_AB, HR_VOLUME, HR_MUTE, HR_KEYBOARD, HR_CONTROLLER, HR_FULLSCREEN, HR_UI_SIZE, HR_UPRIGHT, HR_SINGLE_SCREEN, HR_SWAP_SCREENS, HR_ROMS_FOLDER, HR_SAVES_FOLDER, HR_ALSO_FOLDERS, HR_STATES_FOLDER, HR_CLOUD, HR_DISCORD, HR_WEB, HR_WEB_OPEN, HR_WEB_COPY, HR_COUNT };
+enum { HR_LCD, HR_FF, HR_REWIND, HR_SHARED, HR_AB, HR_VOLUME, HR_MUTE, HR_KEYBOARD, HR_CONTROLLER, HR_FULLSCREEN, HR_UI_SIZE, HR_UPRIGHT, HR_SINGLE_SCREEN, HR_SWAP_SCREENS, HR_ROMS_FOLDER, HR_SAVES_FOLDER, HR_ALSO_FOLDERS, HR_STATES_FOLDER,
+#ifdef POCKET_RECOMP
+       HR_GEN13_ENGINE,
+#endif
+       HR_CLOUD, HR_DISCORD, HR_WEB, HR_WEB_OPEN, HR_WEB_COPY, HR_COUNT };
 static bool sharedFound;
 static int libRows[HR_COUNT], libRowCount;
 static int lib_rows_build(void) {
@@ -7984,6 +8051,9 @@ static int lib_rows_build(void) {
   libRows[libRowCount++] = HR_SAVES_FOLDER;
   libRows[libRowCount++] = HR_ALSO_FOLDERS;
   libRows[libRowCount++] = HR_STATES_FOLDER;
+#ifdef POCKET_RECOMP
+  libRows[libRowCount++] = HR_GEN13_ENGINE;
+#endif
 #ifdef POCKET_CLOUD
   if (cloud_host_available())
     libRows[libRowCount++] = HR_CLOUD;
@@ -8167,6 +8237,9 @@ static void saves_dir_set(const char *to) {
   set_paths();
   pd_mkdir(savesDir);
   pd_mkdir(statesDir);
+#ifdef POCKET_RECOMP
+  recomp_init(root, savesDir);
+#endif
   carry_settings(old, savesDir);
   host_save();
   libraryReload = true;
@@ -8413,6 +8486,9 @@ static const char *lib_label(int row) {
                                        [HR_SWAP_SCREENS] = "SWAP SCREENS",
                                        [HR_ROMS_FOLDER] = "ROMS FOLDERS", [HR_SAVES_FOLDER] = "GAME SAVES",
                                        [HR_ALSO_FOLDERS] = "ALSO LOOK IN", [HR_STATES_FOLDER] = "SAVE STATES",
+#ifdef POCKET_RECOMP
+                                       [HR_GEN13_ENGINE] = "GEN 1-3 ENGINE",
+#endif
                                        [HR_CLOUD] = "CLOUD SYNC",     [HR_DISCORD] = "DISCORD STATUS"};
   return LABELS[lib_row(row)];
 }
@@ -8420,6 +8496,10 @@ static const char *lib_group(int row) {
   row = lib_row(row);
   if ((row >= HR_ROMS_FOLDER && row <= HR_STATES_FOLDER) || row == HR_SHARED)
     return "FOLDERS";
+#ifdef POCKET_RECOMP
+  if (row == HR_GEN13_ENGINE)
+    return "LIBRARY";
+#endif
   if (row == HR_VOLUME || row == HR_MUTE)
     return "SOUND";
   if (row == HR_WEB || row == HR_WEB_OPEN || row == HR_WEB_COPY || row == HR_CLOUD || row == HR_DISCORD)
@@ -8472,6 +8552,10 @@ static void lib_value(int row, char *out, int len) {
     snprintf(out, (size_t)len, hostSet.alsoDirCount ? "%d" : "NONE", hostSet.alsoDirCount);
   else if (row == HR_SAVES_FOLDER || row == HR_STATES_FOLDER)
     snprintf(out, (size_t)len, "%s", (row == HR_SAVES_FOLDER ? hostSet.saveDir : hostSet.statesDir)[0] ? "CUSTOM" : "DEFAULT");
+#ifdef POCKET_RECOMP
+  else if (row == HR_GEN13_ENGINE)
+    snprintf(out, (size_t)len, "%s", recomp_mode_label((recomp_engine_mode_t)hostSet.gen13Engine));
+#endif
   else
     snprintf(out, (size_t)len, "EDIT");
 }
@@ -8499,6 +8583,15 @@ static int lib_choices(int row, int i, char *out, int len, int *now) {
       snprintf(out, (size_t)len, "%s", SIZES[i]);
     return 3;
   }
+#ifdef POCKET_RECOMP
+  if (row == HR_GEN13_ENGINE) {
+    static const char *const ENGINES[] = {"AUTO", "RECOMP", "EMULATOR"};
+    *now = hostSet.gen13Engine >= 0 && hostSet.gen13Engine <= 2 ? hostSet.gen13Engine : 0;
+    if (i >= 0 && i < 3)
+      snprintf(out, (size_t)len, "%s", ENGINES[i]);
+    return 3;
+  }
+#endif
   return 0;
 }
 static struct lib_host libraryHost;
@@ -8567,6 +8660,11 @@ static void lib_step(int row, int dir) {
   } else if (row >= HR_ROMS_FOLDER && row <= HR_STATES_FOLDER) {
     library_folders(row == HR_ROMS_FOLDER ? LIB_DIR_ROMS : row == HR_SAVES_FOLDER ? LIB_DIR_SAVES : row == HR_ALSO_FOLDERS ? LIB_DIR_ALSO : LIB_DIR_STATES);
     return;
+#ifdef POCKET_RECOMP
+  } else if (row == HR_GEN13_ENGINE) {
+    hostSet.gen13Engine = (hostSet.gen13Engine + dir + 3) % 3;
+    recomp_set_global_mode((recomp_engine_mode_t)hostSet.gen13Engine);
+#endif
   } else if (row == HR_CONTROLLER) {
     libraryController = true; // the loop opens the page over the list
     return;
@@ -8632,6 +8730,14 @@ static bool lib_settings_imported(void) {
 #endif
 }
 // SHARED SAVES only with folders to share, FULLSCREEN only on a desktop (windowedHost): lib_rows_build counts them.
+#ifdef POCKET_RECOMP
+static void recomp_mode_changed(recomp_engine_mode_t mode) {
+  if (hostSet.gen13Engine != (int)mode) {
+    hostSet.gen13Engine = (int)mode;
+    host_save();
+  }
+}
+#endif
 static void lib_rescan(void) { libraryReload = true; }
 static struct lib_host libraryHost = {.settings = HR_CONTROLLER + 1, .label = lib_label, .group = lib_group, .value = lib_value, .step = lib_step, .choices = lib_choices,
                                       .pickSave = pick_save_file, .version = PD_DESKTOP_VERSION, .pickCover = pick_cover_file,
@@ -9577,6 +9683,11 @@ int main(int argc, char **argv) {
   pd_mkdir(romsDir);
   pd_mkdir(savesDir);
   pd_mkdir(statesDir);
+#ifdef POCKET_RECOMP
+  recomp_init(root, savesDir);
+  recomp_set_global_mode((recomp_engine_mode_t)hostSet.gen13Engine);
+  recomp_set_mode_callback(recomp_mode_changed);
+#endif
   snprintf(path, sizeof path, "%s/kits", root); // game kits: the player puts .pdkit files here (kit_files.c reads them)
   pd_mkdir(path);
   // The session's log (DATA/logs/), the crash note, SEND A BUG REPORT (bug_report.h); nothing is sent by itself.

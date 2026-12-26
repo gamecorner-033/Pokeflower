@@ -2,6 +2,8 @@ package com.pokedaisy.app.companion.ui
 
 import com.pokedaisy.app.companion.ui.theme.gameFontDrawnIn
 import com.pokedaisy.app.AutoZoomMode
+import com.pokedaisy.app.companion.data.Gen13Engine
+import com.pokedaisy.app.companion.data.RecompCatalog
 import com.pokedaisy.app.companion.data.displayName
 import com.pokedaisy.app.companion.data.isGameBoyGame
 import com.pokedaisy.app.companion.data.isGen2
@@ -129,6 +131,14 @@ fun CompanionSettingsScreen(
     onHomeEdited: () -> Unit = {},
     /** Opens external links from the in-app manual (HELP); null leaves outside links as plain text. */
     onOpenUrl: ((String) -> Unit)? = null,
+    /** Global engine mode for vanilla US Gen 1–3 games (AUTO / RECOMP / EMULATOR). */
+    gen13Engine: Gen13Engine = Gen13Engine.AUTO,
+    /** Whether the Gen1Recomp runtime/app is currently installed on this device. */
+    recompRuntimeInstalled: Boolean = false,
+    /** When non-null, shows the GEN 1-3 ENGINE picker row and invokes this callback on change. */
+    onGen13Engine: ((Gen13Engine) -> Unit)? = null,
+    /** When non-null, shows the RECOMP MODS row and invokes this callback on click. */
+    onOpenRecompMods: (() -> Unit)? = null,
 ) {
     val m = rememberGbaTextMetrics()
     val groupStep = remember { GroupStep() }
@@ -239,8 +249,60 @@ fun CompanionSettingsScreen(
             // WEB COMPANION turns on a moment after its tap (it finds the network first), with its address.
             val webAddress = com.pokedaisy.app.companion.WebCompanionControl.address
             val pageRows = remember(settings, page, tick, availableTabs, playsAs, kit, capturing, capturedKeys, touchRevision, extraValues, webAddress,
-                overlayRevision, removingCheats, removingOverlays, lookOptions, selectedLook, textOptions, refillSupported, shinyAlertSupported, shinyHuntCount, quietOptions, nuzlockeSupported) {
+                overlayRevision, removingCheats, removingOverlays, lookOptions, selectedLook, textOptions, refillSupported, shinyAlertSupported, shinyHuntCount, quietOptions, nuzlockeSupported,
+                gen13Engine, recompRuntimeInstalled, onGen13Engine, onOpenRecompMods, application) {
                 if (settings == null) return@remember listOf(SettingRow(tk("NO GAME RUNNING"), null) {})
+                val recompRows = buildList {
+                    if (onGen13Engine != null) {
+                        add(
+                            SettingRow(
+                                tk("GEN 1-3 ENGINE"),
+                                gen13Engine.label,
+                                subtitle = tk("Use Gen1Recomp for vanilla Gen 1-3 games when installed"),
+                            ) {
+                                val choices = Gen13Engine.entries
+                                selector = Selector(
+                                    title = tk("GEN 1-3 ENGINE"),
+                                    options = choices.map { it.label },
+                                    current = gen13Engine.label,
+                                    note = tk("AUTO uses Gen1Recomp when installed and falls back to the emulator. ROM hacks and non-US ROMs always use the emulator."),
+                                ) { picked ->
+                                    choices.firstOrNull { it.label == picked }?.let {
+                                        onGen13Engine(it)
+                                        tick++
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    if (onOpenRecompMods != null) {
+                        add(
+                            SettingRow(
+                                tk("RECOMP MODS"),
+                                if (recompRuntimeInstalled) tk("INSTALLED") else tk("NOT INSTALLED"),
+                                opensPage = true,
+                                subtitle = tk("Manage Gen 1-3 mods and load order"),
+                            ) { onOpenRecompMods() },
+                        )
+                    }
+                    if (application || onGen13Engine != null || onOpenRecompMods != null) {
+                        add(
+                            SettingRow(
+                                tk("ABOUT GEN1RECOMP"),
+                                null,
+                                subtitle = RecompCatalog.ATTRIBUTION,
+                            ) {
+                                confirm = Confirm(
+                                    tk("ABOUT GEN1RECOMP"),
+                                    RecompCatalog.ATTRIBUTION,
+                                    tk("OPEN RELEASES"),
+                                ) {
+                                    (onOpenUrl ?: settings::openUrl)(RecompCatalog.UPSTREAM_RELEASES_PAGE)
+                                }.also { it.cancelLabel = tk("CLOSE") }
+                            },
+                        )
+                    }
+                }
                 when (page) {
                     Page.HOME -> (playsAs?.let { game ->
                         listOf(groupTitle(tk("GAME")), SettingRow(tk("PLAYS AS"), game, subtitle = "Which game this ROM is read as",
@@ -249,9 +311,9 @@ fun CompanionSettingsScreen(
                         // Under its author's name: a player's kit is theirs, never the app's support.
                         listOf(groupTitle(tk("GAME")), SettingRow(tk("GAME KIT"), k.name.uppercase(),
                             subtitle = if (k.official) tr("An official kit") else tr("Made by {0}, not by PokeDaisy", k.author)) {})
-                    }).orEmpty() + homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
+                    }).orEmpty() + (homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
                         { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } },
-                        { startLevelUp(settings) { levelUp = it } })
+                        { startLevelUp(settings) { levelUp = it } }) + if (settings.shownRows == null) recompRows else emptyList())
                         .let { if (settings.gameBlocked) withoutGameRows(it) else it }
                         .let { withoutRows(it, settings.notInThisGame) }
                         // The groups and pages where the whole list shows (iOS keeps the rows it has on HOME, filtered below).
@@ -263,7 +325,8 @@ fun CompanionSettingsScreen(
                         }
                         .let { rows -> settings.shownRows?.let { onlyRows(rows, it) } ?: rows }
                         // A host's own NEW date for a shared row (iOS: rows it has only just shown).
-                        .map { r -> r.setting?.let(settings::rowBadge)?.let(r::withLabelBadge) ?: r } + homeExtras
+                        .map { r -> r.setting?.let(settings::rowBadge)?.let(r::withLabelBadge) ?: r } + homeExtras +
+                        if (settings.shownRows != null) recompRows else emptyList()
                     Page.TABS -> listOf(
                         // SHOW AS: the chips' names, or each tab's icon (RETRO's pixel tiles, MODERN's glyphs).
                         // SHOW AS: NAMES, ICONS (their own colours), PLAIN ICONS (the tab's one colour) or ICONS + NAMES - a pick-list.
@@ -443,7 +506,7 @@ fun CompanionSettingsScreen(
                     Page.GAME_LIST, Page.APP_OPTIONS -> settingsPageRows(
                         homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
                             { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } },
-                            { startLevelUp(settings) { levelUp = it } }),
+                            { startLevelUp(settings) { levelUp = it } }) + recompRows,
                         page.title,
                     ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     // EXPAND's AUTO ZOOM, a row per kind of screen.
