@@ -395,11 +395,11 @@ object NdsArt {
         // The Redux builds share a code and revision but not their species' records (Classic, EVless): the DEX's types
         // and stats are theirs, so the marker keeps a CRC of those too.
         // Heartfelt Gold's art built before its DEX and its icons' own palettes is built again (" dex"), Boundless Black
-        // 2's before its DEX and Town Map (" dex map"), any game's before its forms (" forms"; Boundless's with the wrong pictures for retail's own forms, " forms2"), and Boundless's once more for a build other than v1.0 (another build's item icons).
+        // 2's before its DEX and Town Map (" dex map"), any game's before its forms (" forms"; Boundless's with the wrong pictures for retail's own forms, " forms2", or without the forms' own evolutions, " forms3"), and Boundless's once more for a build other than v1.0 (another build's item icons).
         // The Renegade-read builds too (Classic, Following Renegade, the Fairy Type build): their species' records differ.
         val stamp = "v$VERSION $code $rev" + (if (redux) " " + (file(f, header, "/a/0/1/6")?.let { crc32(it) } ?: 0L) else "") +
             (if (renegade) " " + (file(f, header, "/poketool/personal/pl_personal.narc")?.let { crc32(it) } ?: 0L) else "") +
-            (if (hgEngine != null) " dex" else "") + (if (boundless) " dex map" else "") + (if (origin) "" else if (boundless) " forms2" else " forms") +
+            (if (hgEngine != null) " dex" else "") + (if (boundless) " dex map" else "") + (if (origin) "" else if (boundless) " forms3" else " forms") +
             (if (boundlessBuild != null && boundlessBuild !== BoundlessBlack2.V1_0) " " + boundlessBuild.version else "") + randomized
         if (marker.isFile && runCatching { marker.readText() }.getOrNull() == stamp) return false
         if (origin) {
@@ -1646,8 +1646,10 @@ object NdsArt {
                 b(6).toString(), b(7).toString(), b(8).toString(), b(0x12).toString(), b(0x16).toString(), b(0x17).toString(),
                 ability(0x18), ability(0x19),
                 regional.toString(),
-                if (form) "" else evos[species].joinToString(";") { (m, param, to) ->
-                    val partner = if (m == 7 && tradePair != null) tradePair.first { it != species } else param
+                // (Boundless Black 2's forms evolve by records of their own; retail's have none.)
+                (if (files.boundlessForms.isNotEmpty()) BoundlessBlack2.evolutions(evolutions.member(record), species, files.boundlessForms)
+                else if (form) emptyList() else evos[species]).joinToString(";") { (m, param, to) ->
+                    val partner = if (m == 7 && !form && tradePair != null) tradePair.first { it != species } else param
                     "$m,$partner,$to"
                 },
                 learnsets.member(record)?.let { l ->
