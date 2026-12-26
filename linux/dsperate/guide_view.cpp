@@ -9,6 +9,7 @@
 #include <string_view>
 extern "C" {
 #include "pd_tables.h"
+#include "pd_area_ds.h"
 }
 
 namespace ds_guide_data {
@@ -176,6 +177,12 @@ void append_items(std::vector<GuideRow>& rows,const DsCompanion& s,
       else rows.push_back({name,"ITEMS",{},(item->hidden?"Hidden ":"Lying ")+where+".",done});
     }
   }
+}
+template<size_t N>
+std::vector<pd_area_ds_item> area_items(const AreaItem (&items)[N]){
+  std::vector<pd_area_ds_item> out;
+  for(const auto& i:items)if(i.flag)out.push_back({i.hidden,i.flag,i.item});
+  return out;
 }
 std::string area_key(const char* place){
   std::string key;
@@ -377,6 +384,17 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
   return rows;
 }
 
+std::vector<pd_area_ds_item> ds_guide_area_items(DsGame game){
+  switch(game){
+    case DsGame::Platinum:return area_items(ptItems);
+    case DsGame::Johto:return area_items(hgItems);
+    case DsGame::Black:return area_items(blackItems);
+    case DsGame::White:return area_items(whiteItems);
+    case DsGame::Black2:return area_items(black2Items);
+    case DsGame::White2:return area_items(white2Items);
+    default:return {};
+  }
+}
 int ds_guide_page_count(DsGame game){
   if(const auto* x3=ds_external_for(game))return x3->has_bosses()?2:1; // HERE and NEXT BOSS: no hand-written pages
   return game==DsGame::Platinum || game==DsGame::Johto?int(GuidePage::Count):int(GuidePage::Stuck);

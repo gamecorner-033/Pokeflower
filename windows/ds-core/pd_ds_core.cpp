@@ -1772,6 +1772,7 @@ RETRO_API void retro_unload_game(void)
     achievementFrames = 0;
     overlay_set_achievements(NULL);
     overlay_hunt_close();
+    overlay_areas_close();
     overlay_reset();
     steadyMusic.reset();
     held_reset();

@@ -86,6 +86,7 @@ add_library(pd_ds_presentation STATIC companion_ui.cpp layout.cpp battle_strip.c
   ${ROOT}/linux/dsperate/battle_moves.cpp
   ${ROOT}/linux/dsperate/boundless.cpp
   ${ROOT}/linux/dsperate/map_view.cpp
+  ${ROOT}/linux/dsperate/area_cart.cpp
   ${APP}/pk_nds_field.cpp)
 add_dependencies(pd_ds_presentation ds-app-data)
 # SIDE BARS' pictures (side_bars.c): zlib's puff, as the host's covers, without its warnings.
@@ -227,6 +228,12 @@ if(BUILD_TESTING)
   target_compile_options(ds-boundless-test PRIVATE -UNDEBUG)
   target_link_libraries(ds-boundless-test PRIVATE pd_ds_presentation)
   add_test(NAME ds-boundless COMMAND ds-boundless-test ${DS_FIXTURES} ${DS_ROMS})
+  # AREA MAP, the same way: the carts and the captures that are there.
+  add_executable(ds-areas-test test/areas.cpp)
+  target_include_directories(ds-areas-test PRIVATE .)
+  target_compile_options(ds-areas-test PRIVATE -UNDEBUG)
+  target_link_libraries(ds-areas-test PRIVATE pd_ds_presentation)
+  add_test(NAME ds-areas COMMAND ds-areas-test ${DS_FIXTURES} ${DS_ROMS})
   pd_add_fixture_test(ds-companion-parity ds-companion-parity
     ${DS_FIXTURES}/heartgold/mainram.bin ${DS_FIXTURES}/soulsilver/mainram.bin ${DS_FIXTURES}/black/mainram.bin
     ${DS_FIXTURES}/white/mainram.bin ${DS_FIXTURES}/black2/mainram.bin ${DS_FIXTURES}/white2/mainram.bin)

@@ -79,7 +79,6 @@ In part:
 In part:
 
 - [DEX: ALL MY GAMES](dex.md#all-your-games): only in DS games.
-- [AREA MAP](map.md#caves-and-buildings-the-area-map): only in Game Boy and GBA games.
 - [TRAINER CARD](trainer-card.md): only in GBA games.
 - [STATES](saves.md#save-states): only in Game Boy and GBA games.
 - [SHINY HUNT](shiny-hunt.md): Not in Red, Blue and Yellow.
@@ -138,7 +137,6 @@ In part:
 In part:
 
 - [DEX: ALL MY GAMES](dex.md#all-your-games): only in DS games.
-- [AREA MAP](map.md#caves-and-buildings-the-area-map): only in Game Boy and GBA games.
 - [TRAINER CARD](trainer-card.md): only in GBA games.
 - [STATES](saves.md#save-states): only in Game Boy and GBA games.
 - [SHINY HUNT](shiny-hunt.md): Not in Red, Blue and Yellow.
@@ -199,7 +197,6 @@ In part:
 In part:
 
 - [DEX: ALL MY GAMES](dex.md#all-your-games): only in DS games.
-- [AREA MAP](map.md#caves-and-buildings-the-area-map): only in Game Boy and GBA games.
 - [TRAINER CARD](trainer-card.md): only in GBA games.
 - [STATES](saves.md#save-states): only in Game Boy and GBA games.
 - [SHINY HUNT](shiny-hunt.md): Not in Red, Blue and Yellow.
@@ -258,7 +255,6 @@ In part:
 In part:
 
 - [DEX: ALL MY GAMES](dex.md#all-your-games): only in DS games.
-- [AREA MAP](map.md#caves-and-buildings-the-area-map): only in Game Boy and GBA games.
 - [TRAINER CARD](trainer-card.md): only in GBA games.
 - [STATES](saves.md#save-states): only in Game Boy and GBA games.
 - [SHINY HUNT](shiny-hunt.md): Not in Red, Blue and Yellow.
@@ -315,7 +311,6 @@ In part:
 In part:
 
 - [DEX: ALL MY GAMES](dex.md#all-your-games): only in DS games.
-- [AREA MAP](map.md#caves-and-buildings-the-area-map): only in Game Boy and GBA games.
 - [TRAINER CARD](trainer-card.md): only in GBA games.
 - [STATES](saves.md#save-states): only in Game Boy and GBA games.
 - [SHINY HUNT](shiny-hunt.md): Not in Red, Blue and Yellow.

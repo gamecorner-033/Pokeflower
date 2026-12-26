@@ -655,6 +655,16 @@ $(BUILD)/pd_ds_moves_test: $(CORE_SRC) $(wildcard core/*.h) test/ds_moves_test.c
 test-ds-moves: $(BUILD)/pd_ds_moves_test
 	$(if $(DS_MOVES),$(BUILD)/pd_ds_moves_test $(DS_MOVES)/*.txt,@echo "DS_MOVES=<folder> not given: nothing compared")
 
+# The DS games' AREA maps (pd_area_ds.c). DS_AREAS: the folder the app's DsAreaMapTest wrote (DS_AREA_OUT), to compare with.
+DS_AREAS ?=
+$(BUILD)/pd_area_ds_test: core/pd_area_ds.c core/pd_nds.c core/pd_save_ds.c $(wildcard core/*.h) test/area_ds_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ core/pd_area_ds.c core/pd_nds.c core/pd_save_ds.c test/area_ds_test.c
+
+.PHONY: test-area-ds
+test-area-ds: $(BUILD)/pd_area_ds_test
+	$(if $(DS_AREAS),$(BUILD)/pd_area_ds_test $(DS_AREAS)/*.txt,@echo "DS_AREAS=<folder> not given: nothing compared")
+
 .PHONY: test-ds-tools
 test-ds-tools: $(BUILD)/pd_ds_tools_test
 	python3 tools/gen_ds_items.py --check

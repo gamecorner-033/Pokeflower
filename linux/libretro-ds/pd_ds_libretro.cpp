@@ -1727,7 +1727,10 @@ void present_frame(const void* data) {
       return true;
     },79,shell.hudMinimal,hudRight,&hudHits,&ds_party_palette(companionGame));
     const auto player=ds_map_position(snapshot);
-    if(!shell.hudMinimal&&!(shell.settings.hudHidden&(1<<PD_HUD_MAP))&&!map.background.empty()&&player.x>=0&&player.y>=0)
+    const bool mapShown=!shell.hudMinimal&&!(shell.settings.hudHidden&(1<<PD_HUD_MAP));
+    pd_area_minimap area{};
+    if(mapShown&&shell.area_minimap(snapshot,map,&area))state.area=&area;
+    if(mapShown&&(state.area||(!map.background.empty()&&player.x>=0&&player.y>=0)))
       hud_ds_minimap_parts(&c,&shell.settings,&state,ds_place(snapshot.map,companionGame),[](pd_canvas* c,int x,int y,int w,int h){
         ds_draw_minimap(c,snapshot,map,x,y,w,h);
       },&hudHits);
@@ -2245,6 +2248,7 @@ RETRO_API bool retro_load_game(const retro_game_info* info){
   pd_ds::shell.soundFn=pd_ds::shell_sound;
   pd_ds::shell.hasSound=pd_ds::shell_sound(-1);
   pd_ds::shell.set_game(pd_ds::companionGame,pd_ds::soulSilver);
+  pd_ds::shell.open_areas(info->path);
   // The BATTLE tab's FIGHT / BAG / POKéMON / RUN, LAST BALL and ONE-TAP MOVES, on a game whose battle is read.
   pd_ds::battleControl.reset(pd_ds::game,pd_ds::read32);
   pd_ds::shell.battleControl=pd_ds::game && !pd_ds::game->battleManagerPtr && pd_ds::companionGame!=DsGame::Unsupported?&pd_ds::battleControl:nullptr;
@@ -2274,6 +2278,7 @@ RETRO_API bool retro_unserialize(const void* data,size_t n){
   return ok;
 }
 RETRO_API void retro_unload_game(){
+  pd_ds::shell.open_areas(nullptr); // the cart's file, held for them
   if(pd_ds::dualOn && pd_ds::environment){pd_second_screen off{};pd_ds::environment(PD_ENV_SET_SECOND_SCREEN,&off);}
   pd_ds::shell.achievements=nullptr;pd_ds::achievements.available=0;
   pd_ds::hudWindowOn=false;pd_ds::hud_send();

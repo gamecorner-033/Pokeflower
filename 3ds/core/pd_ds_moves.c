@@ -18,45 +18,6 @@ static uint8_t* bytes(const struct pd_nds* n, uint32_t off, uint32_t len) {
     return b;
 }
 
-// Backward LZ (the app's Gen5Lz.blz): the footer closes it, unpacked from the end to the front. Frees [d].
-static uint8_t* unpack(uint8_t* d, uint32_t* len) {
-    const uint32_t size = *len;
-    uint8_t* out = NULL;
-    if (size >= 8) {
-        const uint32_t word = u32(d, size - 8), grow = u32(d, size - 4), head = word >> 24, packed = word & 0xFFFFFF;
-        if (grow <= FILE_MAX && packed <= size && head <= packed && (out = malloc(size + grow))) {
-            uint32_t src = size - head, dst = size + grow;
-            const uint32_t end = size - packed;
-            bool ok = true;
-            memcpy(out, d, size);
-            memset(out + size, 0, grow);
-            while (ok && src > end) {
-                uint8_t flags = d[--src];
-                for (int bit = 0; bit < 8 && ok && src > end; bit++, flags = (uint8_t) (flags << 1)) {
-                    if (flags & 0x80) {
-                        if (src < 2) { ok = false; break; }
-                        src -= 2;
-                        const uint32_t v = u16(d, src), n = (v >> 12) + 3, back = (v & 0xFFF) + 3;
-                        if (dst < n || dst - 1 + back >= size + grow) { ok = false; break; }
-                        for (uint32_t i = 0; i < n; i++) dst--, out[dst] = out[dst + back];
-                    } else if (dst) {
-                        out[--dst] = d[--src];
-                    } else {
-                        ok = false;
-                    }
-                }
-            }
-            *len = size + grow;
-            if (!ok) {
-                free(out);
-                out = NULL;
-            }
-        }
-    }
-    free(d);
-    return out;
-}
-
 // ARM9 overlay [id], unpacked (NdsArt.overlay).
 static uint8_t* overlay(const struct pd_nds* n, uint32_t id, uint32_t* len) {
     uint8_t h[8], e[32], fat[8];
@@ -65,7 +26,7 @@ static uint8_t* overlay(const struct pd_nds* n, uint32_t id, uint32_t* len) {
         return NULL;
     *len = u32(fat, 4) - u32(fat, 0);
     uint8_t* b = bytes(n, u32(fat, 0), *len);
-    return b && e[0x1F] & 1 ? unpack(b, len) : b;
+    return b && e[0x1F] & 1 ? pd_nds_unpack(b, len) : b;
 }
 
 static bool add(uint16_t row[PD_DS_MOVES_EGGS], uint32_t move) {

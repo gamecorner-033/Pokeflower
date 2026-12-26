@@ -255,7 +255,10 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
     const bool main=std::find(std::begin(pgHeaders),std::end(pgHeaders),out.map)!=std::end(pgHeaders);
     const uint32_t field=ram.word(port?port->system:pg_fieldSystemPtr), avatar=ram.word(field+pg_offPlayerAvatar);
     const uint32_t object=ram.word(avatar+pg_offAvatarMapObject);
-    if(main&&ram.at(object,pg_offObjectZ+4)){
+    const bool live=ram.at(object,pg_offObjectZ+4);
+    out.tileX=int(live?ram.word(object+pg_offObjectX):ram.word(body+johto_locationOff+8));
+    out.tileY=int(live?ram.word(object+pg_offObjectZ):ram.word(body+johto_locationOff+12));
+    if(main&&live){
       out.mapX=ram.word(object+pg_offObjectX)/32;out.mapY=ram.word(object+pg_offObjectZ)/32+2;
     }else if(point!=std::end(pgWorld)){
       out.mapX=(*point)[1];out.mapY=(*point)[2]+2;
@@ -274,13 +277,18 @@ DsCompanion read_other_companion(const Ram& ram,DsGame game){
     out.playerGender=trainer[0x21];out.map=ram.word(save+unova_locationOff+4)&0xffff;
     const char* code=port?port->code:game==DsGame::Black?"IRBO":game==DsGame::White?"IRAO":game==DsGame::White2?"IRDO":"IREO";
     const auto* field=pk_nds_field_game(code,0);
+    uint32_t at=0;
     if(field){
       const uint32_t system=ram.word(field->fieldSystemPtr);
       if(ram.at(system,field->offGameData+4)){
         const uint32_t gd=ram.word(system+field->offGameData);
         if(ram.at(gd,field->offZone+2))out.map=u16(ram.at(gd+field->offZone,2));
+        if(ram.at(gd,field->offZone+0x10))at=gd+field->offZone;
       }
     }
+    // (Fixed point; the save's Location keeps them 0xC further on, where the field isn't up.)
+    out.tileX=int32_t(ram.word(at?at+4:save+unova_locationOff+0x10))>>16;
+    out.tileY=int32_t(ram.word(at?at+0xC:save+unova_locationOff+0x18))>>16;
     if(const int* p=ds_map_points(game).of_zone(out.map)){out.mapX=p[2]/8;out.mapY=p[3]/8;}
     // Gen5Reader's event-work layout (u16 vars followed by flags).
     const uint32_t flags=save+(sequel?sequel_flagsOff:unova_flagsOff);
@@ -364,6 +372,7 @@ DsCompanion ds_read_companion(const uint8_t* ram,size_t size,DsGame game) {
     uint32_t obj=at(avatar,4)?read(avatar+pd_ds_data::map_offAvatarMapObject):0;
     if(at(location,4) && at(obj,4)){header=read(location);x=read(obj+pd_ds_data::map_offObjectX);z=read(obj+pd_ds_data::map_offObjectZ);out.map=header;}
   }
+  out.tileX=int(x);out.tileY=int(z);
   if(std::find(std::begin(pd_ds_data::mainHeaders),std::end(pd_ds_data::mainHeaders),int(header))==std::end(pd_ds_data::mainHeaders)){
     x=read(base+pd_ds_data::locationOff+pd_ds_data::map_offExitLocation+8);z=read(base+pd_ds_data::locationOff+pd_ds_data::map_offExitLocation+12);
   }

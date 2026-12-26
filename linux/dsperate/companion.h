@@ -56,6 +56,7 @@ struct DsCompanion {
   std::vector<uint8_t> eventFlags;
   int seenCount=0, caughtCount=0;
   int mapX=-1,mapY=-1,mapSkin=0,mapUnlock=0,playerGender=0;
+  int tileX=-1,tileY=-1; // the player's own tile, in their map's matrix (the AREA map's)
   uint64_t arrivals=0;
   int repelSteps=0, money=0, badges=0, map=0;
   int hours=-1, minutes=0; // the play time, where the reader has it (a 3DS game's); -1 = not read

@@ -3849,7 +3849,8 @@ matrix's, so a floor's `originX` / `originY` are minus the picture's corner. Out
 band of 8 tiles round them, dimmed; indoors the map is cropped to what isn't wall. Floors are the zones joined by warps that
 share the place's name. Items: the map's objects whose script is 7000 + n and (Gen 4) background events at 8000 + n, named
 from the GUIDE's area lines by their flag, so a hack without a guide marks none. `DsAreaMapTest` reads the carts;
-`POKEDAISY_AREA_OUT=<dir>` keeps its pictures.
+`POKEDAISY_AREA_OUT=<dir>` keeps its pictures. The computers' copy is `3ds/core/pd_area_ds.c`, compared with it by
+`make -C 3ds test-area-ds`.
 
 ## FREE FLIGHT and the scenic FLY (`pk_flight.c`, `Flight.kt`, `ScenicFly.kt`)
 

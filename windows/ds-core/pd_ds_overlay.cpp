@@ -1514,8 +1514,10 @@ void draw_hud(std::vector<uint32_t>& frame, int w, int h)
                 },
                 79, shell.hudMinimal, hudCanvasW, &hudHits, &ds_party_palette(companionGame));
     const DsMapPosition player = ds_map_position(snapshot);
-    if (!shell.hudMinimal && !(shell.settings.hudHidden & (1 << PD_HUD_MAP)) && !map.background.empty() && player.x >= 0 &&
-        player.y >= 0)
+    const bool mapShown = !shell.hudMinimal && !(shell.settings.hudHidden & (1 << PD_HUD_MAP));
+    pd_area_minimap area {};
+    if (mapShown && shell.area_minimap(snapshot, map, &area)) state.area = &area;
+    if (mapShown && (state.area || (!map.background.empty() && player.x >= 0 && player.y >= 0)))
         hud_ds_minimap_parts(&c, &shell.settings, &state, ds_place(snapshot.map, companionGame),
                        [](pd_canvas* canvas, int x, int y, int mw, int mh) { ds_draw_minimap(canvas, snapshot, map, x, y, mw, mh); },
                        &hudHits);
@@ -1848,6 +1850,7 @@ void overlay_load(const char* romPath, const char* saveDir)
     shell.soundFn = shell_sound;
     shell.hasSound = shell_sound(-1);
     shell.set_game(companionGame, soulSilver);
+    shell.open_areas(romPath);
     // The BATTLE tab's FIGHT / BAG / POKéMON / RUN, LAST BALL and ONE-TAP MOVES, on a game whose battle is read.
     battleControl.reset(fieldGame, read_word);
     tapsWere = false;
@@ -1944,6 +1947,8 @@ void overlay_reset()
     reset_patches();
 }
 
+// The cart's file, held for its AREA maps: let go with the game.
+void overlay_areas_close() { shell.open_areas(nullptr); }
 bool overlay_open() { return companionShown; }
 
 bool overlay_tap_held() { return tapTaken || compDimHeld; }

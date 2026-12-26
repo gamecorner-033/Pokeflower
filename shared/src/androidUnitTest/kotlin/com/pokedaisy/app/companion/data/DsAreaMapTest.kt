@@ -115,6 +115,47 @@ class DsAreaMapTest {
         }
     }
 
+    /**
+     * Every map of every DS cart here for the C copy (3ds/core/pd_area_ds.c, `make -C 3ds test-area-ds DS_AREAS=<folder>`), into
+     * `DS_AREA_OUT=<folder>`: the area, a sum of its picture's pixels and its markers. Skipped without the folder.
+     */
+    @Test fun `every map for the computers' copy`() {
+        val out = System.getenv("DS_AREA_OUT")
+        assumeTrue("no DS_AREA_OUT", out != null)
+        val carts = dir.listFiles().orEmpty().filter { it.extension == "nds" }
+        assumeTrue(carts.size > 10)
+        val guides = mapOf("AD" to GuideId.DIAMOND, "AP" to GuideId.PEARL, "CP" to GuideId.PLATINUM, "IPK" to GuideId.HEARTGOLD,
+            "IPG" to GuideId.SOULSILVER, "IRB" to GuideId.BLACK, "IRA" to GuideId.WHITE, "IRE" to GuideId.BLACK2, "IRD" to GuideId.WHITE2)
+        val drawn = carts.parallelStream().mapToInt { rom ->
+            val t = DsAreaMap.tablesFor(rom.toOkioPath()) ?: return@mapToInt 0
+            val code = rom.inputStream().use { it.skip(0x0C); String(it.readNBytes(4), Charsets.US_ASCII) }
+            val things = guides.entries.firstOrNull { code.startsWith(it.key) }?.let { allAreaThings(it.value) }.orEmpty().values.flatten().filter { it.flag != 0 }
+            fun of(kind: AreaKind) = things.filter { it.kind == kind }.associate { it.flag to it.id }
+            val balls = of(AreaKind.ITEM)
+            val hidden = of(AreaKind.HIDDEN)
+            val places = DsAreaMap.places(t).values.map { it.num }.toSet()
+            val s = StringBuilder("$rom\n${balls.size + hidden.size} ${t.zones.size}\n")
+            for ((flag, item) in balls) s.append("0 $flag $item\n")
+            for ((flag, item) in hidden) s.append("1 $flag $item\n")
+            var n = 0
+            for (z in t.zones) {
+                val id = AreaMap.MapId(0, z.id)
+                val area = DsAreaMap.area(t, id)
+                val sum = DsAreaMap.render(t, id)?.argb?.fold(2166136261L) { h, c -> (h xor (c.toLong() and 0xFFFFFF)) * 16777619 and 0xFFFFFFFF } ?: 0
+                val marks = DsAreaMap.markers(t, id, balls, hidden)
+                s.append("${z.id} ${z.place} ${if (z.id in places) 1 else 0} ${area?.floors?.size ?: 0} ${if (area?.outdoor == true) 1 else 0} $sum ${marks.size}")
+                for (f in area?.floors.orEmpty()) s.append(" ${f.id.num} ${f.width} ${f.height} ${f.originX} ${f.originY}")
+                for (m in marks) s.append(" ${if (m.kind == AreaMarkers.Kind.HIDDEN) 1 else 0} ${m.x} ${m.y} ${m.item} ${m.flag}")
+                s.append("\n")
+                if (area != null) n++
+            }
+            File(out!!, rom.name + ".txt").writeText(s.toString())
+            n
+        }.sum()
+        println("$drawn maps")
+        assertTrue(drawn > 5000)
+    }
+
     @Test fun `tiles are what the games say`() {
         assertEquals(DsAreaMap.Kind.GRASS, DsAreaMap.gen4Kind(2, blocked = false, hgss = false))
         assertEquals(DsAreaMap.Kind.LEDGE_S, DsAreaMap.gen4Kind(0x3B, blocked = true, hgss = false))

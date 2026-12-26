@@ -755,7 +755,8 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-handheld": {
@@ -768,7 +769,8 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "windows": {
@@ -781,7 +783,8 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "mac": {
@@ -794,7 +797,8 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "switch": {
@@ -807,7 +811,8 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "3ds": {

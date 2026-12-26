@@ -127,6 +127,7 @@ add_library(pd_ds_presentation STATIC
     ${ROOT}/linux/dsperate/dex_view.cpp
     ${ROOT}/linux/dsperate/guide_view.cpp
     ${ROOT}/linux/dsperate/map_view.cpp
+    ${ROOT}/linux/dsperate/area_cart.cpp
     ${ROOT}/linux/dsperate/map_art.cpp
     ${ROOT}/linux/dsperate/battle_moves.cpp
     ${ROOT}/linux/dsperate/boundless.cpp

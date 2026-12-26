@@ -119,8 +119,8 @@ ios = [
     { since = "1.7.3", systems = ["ds"] },
 ]
 desktop = "1.7.2"
-ds-melonds = "no"
-ds-dsperate = "no"
+ds-melonds = "1.7.3"
+ds-dsperate = "1.7.3"
 homebrew = "1.7.3"
 vita = "1.7.3"
 
