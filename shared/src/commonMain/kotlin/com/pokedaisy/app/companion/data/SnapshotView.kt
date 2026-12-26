@@ -125,6 +125,15 @@ data class ExpProgress(val total: Long, val levelStart: Long, val nextLevel: Lon
 /** Vanilla Gen 3 growth-rate tables (ExpTables.kt) - FireRed and Emerald share them. */
 fun expProgress(species: Int, level: Int, exp: Long?): ExpProgress? {
     if (exp == null || level !in 1..100) return null
+    // SoulGold's builds differ only in where their tables are: vanilla's curves, the rate from the running ROM's gSpeciesInfo
+    // (as its boxes' levels). A total outside the level's own range means the rate wasn't read right: no bar.
+    if (activeGame == GameKind.SOULGOLD) {
+        val rate = activeNativeConfig?.pokedex?.let { PokedexSource.growthRate(it, species) }
+        val table = rate?.let { gen3ExperienceTables.getOrNull(it) } ?: return null
+        val start = table[level].toLong()
+        val next = if (level < 100) table[level + 1].toLong() else start
+        return ExpProgress(exp, start, next).takeIf { exp >= start && (level == 100 || exp < next) }
+    }
     // Gen 1's growth rates and curves are Gen 3's for the first 151 (Yellow's species are Dex numbers here).
     if (activeGame != GameKind.FIRERED && activeGame != GameKind.EMERALD && !activeGame.isGen1 &&
         activeGame != GameKind.ORANGE_ISLANDS && activeGame != GameKind.RECHARGED_YELLOW &&

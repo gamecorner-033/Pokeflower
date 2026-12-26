@@ -100,6 +100,8 @@ data class PartyMonLayout(
     val packedAttacks: Boolean = false,
     /** Misc's first byte is Pokérus'. False: the place it was met takes both bytes there, and Pokérus isn't read. */
     val pokerusByte: Boolean = true,
+    /** The IV word's place after [plainBox] in a plaintext box (SoulGold v1.2.1: 8 bytes sooner, as in its boxes). */
+    val plainIvs: Int = 0x28,
 )
 
 val VANILLA_PARTY_MON = PartyMonLayout()
@@ -259,12 +261,13 @@ val SOULGOLD_PARTY_MON = PartyMonLayout(
     size = 96, status = 0x4C, level = 0x50, hp = 0x52, maxHp = 0x54, flags = 0x15, plainSpeciesMask = 0x07FF,
     nicknameLen = 12, language = 0x14, shinyBelow = 256, shinyModifier = 0x1F,
     plainItemMask = 0x03FF,   // heldItem:10 - Cyndaquil's 0x0400 read as an "Item#1024" tag on its party slot
+    plainExp = true, hasStats = true,   // vanilla's formula to the point on every capture's party and foes (SoulGoldSummaryTest)
 )
 
 /** SoulGold v1.2.1: v1.2's struct but its attacks bit-packed ([PartyMonLayout.packedAttacks]). The game's own SetMonData
  * headless (moves 242 / 423 / 349 / 701, PP 15 / 15 / 20 / 10) wrote `f2 00 a7 01 5d e9 15 00 8f 07 45 31`; read as
  * v1.2's, move 4 came out 701 >> 5 = 21 and the PP 143 / 7 / 69 / 49 (a player's FISHIOUS REND read as SLAM). */
-val SOULGOLD_V1_2_1_PARTY_MON = SOULGOLD_PARTY_MON.copy(packedAttacks = true)
+val SOULGOLD_V1_2_1_PARTY_MON = SOULGOLD_PARTY_MON.copy(packedAttacks = true, plainIvs = 0x20)
 
 /** A plaintext box's moves and PP from its attacks substruct at [a]: four u16 moves and four PP bytes, or bit-packed
  * ([PartyMonLayout.packedAttacks]). The configs' moveMask / ppMask still apply after this. */
@@ -319,7 +322,7 @@ fun decodePartyMon(raw: ByteArray, off: Int, layout: PartyMonLayout = VANILLA_PA
         pp = p
         // Plaintext boxes keep the substructs in G-A-E-M order: EVs at +0x18, IVs at Misc +4.
         evs = List(6) { raw[box + 0x18 + it].toInt() and 0xFF }
-        ivWord = u32(raw, box + 0x28)
+        ivWord = u32(raw, box + layout.plainIvs)
         sheen = raw[box + 0x18 + SHEEN_BYTE].toInt() and 0xFF
         if (layout.plainExp) exp = u32(raw, box + 4)
     }
@@ -527,17 +530,16 @@ private fun sheenNature(layout: PartyMonLayout, sheen: Int): Int? = sheen.takeIf
 
 /**
  * IVs (5 bits each, HP first), EVs and nature - checked against every fixture
- * by recomputing its stats from the ROM's base stats. Not for SoulGold's
- * shorter struct: its stats didn't add up from these offsets.
+ * by recomputing its stats from the ROM's base stats.
  */
 private fun monStats(raw: ByteArray, off: Int, layout: PartyMonLayout, evs: List<Int>, ivWord: Long, sheen: Int): MonStats {
     val pidNature = (u32(raw, off) % 25).toInt()
     // pokeemerald-expansion's Mints: hiddenNatureModifier sits above the 3
-    // language bits at +0x12 (0 in every other game) and is XORed in.
+    // language bits at +0x12 (0 in every other game; SoulGold's longer nickname puts them at +0x14) and is XORed in.
     val nature = sheenNature(layout, sheen)
         ?: if (layout.monomythKey) MONOMYTH_NATURE_BASE + monomythNature(u32(raw, off))
         else if (!layout.natureModifier) pidNature
-        else (pidNature xor ((raw[off + 0x12].toInt() and 0xFF) ushr 3)).takeIf { it < 25 } ?: pidNature
+        else (pidNature xor ((raw[off + layout.language.coerceAtLeast(0x12)].toInt() and 0xFF) ushr 3)).takeIf { it < 25 } ?: pidNature
     return MonStats(
         ivs = List(6) { ((ivWord shr (5 * it)) and 0x1F).toInt() },
         evs = evs,

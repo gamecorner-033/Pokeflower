@@ -1013,6 +1013,7 @@ internal fun kitBuildPartyItemFns(t: KitNode, base: PartyItemFns?): PartyItemFns
         useFuncs = t.longSet("useFuncs", b.useFuncs, null),
         monFieldShift = t.int("monFieldShift", b.monFieldShift, null),
         isEggFieldOverride = t.intOrNull("isEggFieldOverride", b.isEggFieldOverride, null),
+        friendshipFieldOverride = t.intOrNull("friendshipFieldOverride", b.friendshipFieldOverride, null),
     )
 }
 
@@ -1068,6 +1069,7 @@ internal fun kitBuildPartyMonLayout(t: KitNode, base: PartyMonLayout?): PartyMon
         monomythKey = t.bool("monomythKey", b.monomythKey, null),
         packedAttacks = t.bool("packedAttacks", b.packedAttacks, null),
         pokerusByte = t.bool("pokerusByte", b.pokerusByte, null),
+        plainIvs = t.int("plainIvs", b.plainIvs, null),
     )
 }
 

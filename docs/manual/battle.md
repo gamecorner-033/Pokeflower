@@ -190,7 +190,7 @@ In a trainer's double battle the page shows one foe at a time, the one on the le
 
 ### Foe IVs
 
-The foe's IVs, EVs and nature are hidden by default, since knowing them is a bit of a peek. Turn on `FOE IVS` in SETTINGS and `INFO` gets a `STATS` button: your Pokémon and the foe side by side, each stat with its IV and EV, plus `NATURE` and `HIDDEN POWER`. It's the same view as the [STATS page in a summary](party.md). In the Game Boy games it shows DVs and stat experience instead ([how they differ](party.md#in-the-game-boy-games)); a wild foe there never has any stat experience. SoulGold keeps its Pokémon in a way PokeDaisy can't read IVs from, so it has no `FOE IVS` row.
+The foe's IVs, EVs and nature are hidden by default, since knowing them is a bit of a peek. Turn on `FOE IVS` in SETTINGS and `INFO` gets a `STATS` button: your Pokémon and the foe side by side, each stat with its IV and EV, plus `NATURE` and `HIDDEN POWER`. It's the same view as the [STATS page in a summary](party.md). In the Game Boy games it shows DVs and stat experience instead ([how they differ](party.md#in-the-game-boy-games)); a wild foe there never has any stat experience. In SoulGold it works on Android, iPhone and iPad. The other versions of PokeDaisy can't read its IVs yet.
 
 With `FOE IVS` on, the foe's own page (`FOE DETAILS`, or the foe's side of `BATTLE FOCUS`) also shows its `NATURE`, its HP's IV, and each stat's IV right beside the stat. `BATTLE FOCUS` has no `STATS` page, so that's where you find them there. Game Boy games show DVs instead.
 

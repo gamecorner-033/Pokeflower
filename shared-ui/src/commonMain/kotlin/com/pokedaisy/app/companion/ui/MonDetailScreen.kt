@@ -89,7 +89,7 @@ import com.pokedaisy.app.companion.ui.theme.AppColors
  * Takes the whole party plus an index (not one [MonView]) so it keeps
  * following live telemetry while open. STATS (when the read has IVs, i.e.
  * the native paths) swaps the moves for [MonStatsSection], and stays swapped
- * while cycling through the party. LEARN ([learn], the original games for now)
+ * while cycling through the party. LEARN ([learn], where `MoveLearning.available`)
  * puts the moves on the left and [CanLearnSection] on the right: a picked option
  * tags the move it would replace FORGET. TAKE ([itemUse], FieldItems.kt) shows when the Pokémon
  * holds an item the game lets it give up: it asks first, then says what happened. The party (or a
