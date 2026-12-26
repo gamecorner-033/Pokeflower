@@ -38,6 +38,7 @@ import kotlinx.coroutines.launch
 private enum class WorldSubTab(val label: String) {
     DEXNAV("DEXNAV"),
     CHARACTER("SPRITES"),
+    MEGAS("MEGAS"),
     MULTIPLAYER("CO-OP MP"),
 }
 
@@ -353,6 +354,13 @@ fun WorldToolsScreen(
                         }
                     }
                 },
+                m = m,
+                small = small,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
+
+            WorldSubTab.MEGAS -> MegaTrackerPane(
+                tracker = snapshot.megaTracker,
                 m = m,
                 small = small,
                 modifier = Modifier.fillMaxWidth().weight(1f),

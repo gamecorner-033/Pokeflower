@@ -96,6 +96,8 @@ data class Gen4Config(
     /** A record's species and form (block B's byte 0x18, bits 3-7) as the species id the tables use: a hack whose forms
      * have ids of their own (Origin HeartGold); null = the species as stored. */
     val formSpecies: ((species: Int, form: Int) -> Int)? = null,
+    /** HeartGold Reloaded: decode the 46-entry Mega Pokemon overworld tracker bitmasks from VarsFlags. */
+    val hasMegaTracker: Boolean = false,
 )
 
 /** The GUIDE's clock: the hour (0-23) the DS's clock says, as a var past the save's own (the DS games keep no time of
@@ -592,11 +594,13 @@ val GEN4_HG_RELOADED = GEN4_HEARTFELT_GOLD.copy(
     pokedexTables = POKEDEX_HG_RELOADED,
     maxSpecies = HgReloaded.LAST_SPECIES,
     formSpecies = { species, form -> HgReloaded.data?.formSpecies(species, form) ?: species },
+    hasMegaTracker = true,
 )
 
 val GEN4_HGRELOADED = GEN4_HEARTFELT_GOLD.copy(
     pokedexTables = POKEDEX_HG_RELOADED,
     maxSpecies = HgReloaded.LAST_SPECIES,
+    hasMegaTracker = true,
 )
 
 /** German SoulSilver rev 0 shares HeartGold's globals and save layout (IPGD, SHA-1 576cdb7e…). */
@@ -1491,6 +1495,8 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
         else if (battle != null) cfg.battle?.let { readGen4BattleInputAt(r, it) } else null
     val foePid = battle?.personalities?.getOrNull(BATTLE_POS_OPPONENT_LEFT)
     val enemyActive = battle?.foes?.indexOfFirst { it.personality == foePid } ?: -1
+    val progress = readGen4Progress(r, cfg, body)
+    val megaTracker = if (cfg.hasMegaTracker && progress != null) decodeMegaTracker(progress) else null
     return Telemetry(
         frameCounter = dsPlayFrames(trainer, GEN4_PLAY_TIME),
         inBattle = battle != null,
@@ -1530,7 +1536,8 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
         townsVisited = map?.firstArrivals ?: flypoints,
         pokegearState = pokegearState,
         pokedex = readGen4PokedexState(r, cfg, body),
-        progress = readGen4Progress(r, cfg, body),
+        progress = progress,
+        megaTracker = megaTracker,
         pcBoxes = DsBoxes.gen4Boxes(r, body),
         trainerGlance = gen4TrainerGlance(trainer, cfg.badges),
         trainerName = trainerName,

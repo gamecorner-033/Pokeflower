@@ -202,6 +202,8 @@ data class Telemetry(
     val unmappedDouble: Boolean = false,
     /** Pokemon Conquest's own state (armies, kingdoms, the battle: [readConquestTelemetry]); null elsewhere. */
     val conquest: ConquestState? = null,
+    /** HeartGold Reloaded: live Mega Pokemon overworld tracker bitmasks & weekly respawn flags; null elsewhere. */
+    val megaTracker: MegaTrackerState? = null,
 )
 
 /** The PC's Pokémon storage: the box the PC opens on and every box, in order. */

@@ -379,6 +379,8 @@ data class SnapshotView(
     val pmd: PmdState? = null,
     /** Pokemon Conquest's own state ([Telemetry.conquest]): armies, kingdoms, the battle; null elsewhere. */
     val conquest: ConquestState? = null,
+    /** HeartGold Reloaded: live Mega Pokemon overworld tracker state ([Telemetry.megaTracker]); null elsewhere. */
+    val megaTracker: MegaTrackerState? = null,
     /** Non-null = the copy saved beside the savestate this launch resumed ([SnapshotCache]), shown
      * until the live game's data is in: the data tabs the game had then (DEX / GUIDE / CARD, whose
      * ROM tables aren't cached - they wait on LOADING). */
@@ -839,6 +841,7 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
         moveLearning = t.moveLearning,
         pmd = t.pmd,
         conquest = t.conquest,
+        megaTracker = t.megaTracker,
     )
 }
 

@@ -1062,14 +1062,22 @@ internal fun MonIcon(mon: MonView?, size: Dp, modifier: Modifier = Modifier, fit
 
 /** [MonIcon] by species id: [asset] (its party icon) without POKéMON PICTURES or a [species] of 0. */
 @Composable
-internal fun SpeciesPicture(species: Int, asset: String?, size: Dp, modifier: Modifier = Modifier, fit: Boolean = false, shiny: Boolean = false) {
+internal fun SpeciesPicture(
+    species: Int,
+    asset: String?,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    fit: Boolean = false,
+    shiny: Boolean = false,
+    colorFilter: androidx.compose.ui.graphics.ColorFilter? = null,
+) {
     val pictures = LocalPokemonPictures.current?.takeIf { species > 0 }
-    if (pictures == null) { SpeciesIcon(asset, size, modifier); return }
+    if (pictures == null) { SpeciesIcon(asset, size, modifier, colorFilter = colorFilter); return }
     val density = LocalDensity.current
     // Cut to what it draws either way: outside a frame it fills the icon's place itself, not its 56-pixel box (most
     // pictures draw well inside theirs, and a box-sized one came out half the icon's size on the FIGHT button).
     val pic = rememberPokemonPicture(pictures, species, shiny, topLeft = true)
-    if (pic == null) { SpeciesIcon(asset, size, modifier); return }
+    if (pic == null) { SpeciesIcon(asset, size, modifier, colorFilter = colorFilter); return }
     val sizePx = with(density) { size.toPx() }
     val k = max(1, (sizePx * 32f / 24f / 56f).roundToInt())
     // Whole pixels when they come within a quarter of a picture pixel of the wanted scale, never past it.
@@ -1081,6 +1089,7 @@ internal fun SpeciesPicture(species: Int, asset: String?, size: Dp, modifier: Mo
             androidx.compose.foundation.Image(
                 pic, contentDescription = null, filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
                 contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                colorFilter = colorFilter,
                 modifier = Modifier.size(with(density) { (pic.width * s).toDp() }, with(density) { (pic.height * s).toDp() }),
             )
         } else {
@@ -1090,6 +1099,7 @@ internal fun SpeciesPicture(species: Int, asset: String?, size: Dp, modifier: Mo
             androidx.compose.foundation.Image(
                 pic, contentDescription = null, filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
                 contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                colorFilter = colorFilter,
                 modifier = Modifier.size(with(density) { (pic.width * scale).toDp() }, with(density) { (pic.height * scale).toDp() }),
             )
         }
