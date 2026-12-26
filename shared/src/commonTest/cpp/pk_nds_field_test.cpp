@@ -885,11 +885,11 @@ void testPlacesSettleAfterOtherGamesFilledTheList() {
     CHECK(all, "a place never settled with the list full of other games'");
 }
 
-// Italian Diamond / Pearl (gamedata/nds/ports.toml's base "diamond"): the US table's shape at their own globals, a call set
+// Italian, French, Spanish and German Diamond / Pearl (gamedata/nds/ports.toml's base "diamond"): the US table's shape at their own globals, a call set
 // of their own, and the task queue's fix at their own address.
-void testItalianDiamondPearl() {
+void testEuropeanLanguagesDiamondPearl() {
     const PkNdsFieldGame* us = pk_nds_field_game("ADAE", 5);
-    for (const char* code : {"ADAI", "APAI"}) {
+    for (const char* code : {"ADAI", "APAI", "ADAF", "APAF", "ADAS", "APAS", "ADAD", "APAD"}) {
         const PkNdsFieldGame* g = pk_nds_field_game(code, 5);
         CHECK(g != nullptr, "%s rev 5 isn't mapped", code);
         CHECK(pk_nds_field_game(code, 0) == nullptr, "%s rev 0 isn't mapped", code);
@@ -1096,7 +1096,7 @@ int main() {
     testKeptItcmPutBackAfterAJob();
     testHgssFieldTouchScreens();
     testDiamondPearlFieldReads();
-    testItalianDiamondPearl();
+    testEuropeanLanguagesDiamondPearl();
     testEuropeanDiamondPearl();
     testConquestPlaysTheLowerScreen();
     testOriginLearnPrompts();

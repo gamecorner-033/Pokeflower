@@ -58,4 +58,10 @@ val NDS_PORTS: List<NdsPort> = listOf(
     NdsPort("APAE", 13, GameKind.PLATINUM, "Pokémon Pearl", "b5652db288c75417de159d93d297689c885dbbd1", saveData = 0x021C59C8, system = 0x021C5A08, battleTemplate = 0x020F2D94, followed = true, diamondPearl = true),
     NdsPort("ADAI", 5, GameKind.PLATINUM, "Pokémon Versione Diamante", "cd7bcb4de080f3548ca3fb14d946d5ddc717b03b", saveData = 0x021C5AA8, system = 0x021C5AE8, battleTemplate = 0x020F2D48, followed = true, diamondPearl = true),
     NdsPort("APAI", 5, GameKind.PLATINUM, "Pokémon Versione Perla", "23c5695662e906d9d57ff6e0b3e7842b9e7a1b84", saveData = 0x021C5AA8, system = 0x021C5AE8, battleTemplate = 0x020F2D48, followed = true, diamondPearl = true),
+    NdsPort("ADAF", 5, GameKind.PLATINUM, "Pokémon Version Diamant", "e961e632ca6f72f81e19c5be3d93936772e8544a", saveData = 0x021C5B48, system = 0x021C5B88, battleTemplate = 0x020F2DD4, followed = true, diamondPearl = true),
+    NdsPort("APAF", 5, GameKind.PLATINUM, "Pokémon Version Perle", "dbe7ff557a2d166038f5294ed82868150fe84442", saveData = 0x021C5B48, system = 0x021C5B88, battleTemplate = 0x020F2DD4, followed = true, diamondPearl = true),
+    NdsPort("ADAS", 5, GameKind.PLATINUM, "Pokémon Edición Diamante", "ce2595eba1e23eacb37056598319619f81aefc29", saveData = 0x021C5B68, system = 0x021C5BA8, battleTemplate = 0x020F2DE0, followed = true, diamondPearl = true),
+    NdsPort("APAS", 5, GameKind.PLATINUM, "Pokémon Edición Perla", "3f0e08537c5579c9492d4a9cdff3ae30bb037f3b", saveData = 0x021C5B68, system = 0x021C5BA8, battleTemplate = 0x020F2DE0, followed = true, diamondPearl = true),
+    NdsPort("ADAD", 5, GameKind.PLATINUM, "Pokémon Diamant-Edition", "432dbe312bc51e36bb8cb6fcb5e08f6968f124a4", saveData = 0x021C5B08, system = 0x021C5B48, battleTemplate = 0x020F2DA4, followed = true, diamondPearl = true),
+    NdsPort("APAD", 5, GameKind.PLATINUM, "Pokémon Perl-Edition", "c13395f2a35bb9d2f8e867d9f504896398f795cb", saveData = 0x021C5B08, system = 0x021C5B48, battleTemplate = 0x020F2DA4, followed = true, diamondPearl = true),
 )

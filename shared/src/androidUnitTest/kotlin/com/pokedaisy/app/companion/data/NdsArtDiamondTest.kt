@@ -63,19 +63,25 @@ class NdsArtDiamondTest {
         assertTrue(File(dir, DsMoveStats.DIAMOND).isFile)
     }
 
-    /** The Italian carts' text banks are numbered as the English ones', and their pictures come out the same. */
+    /** The European languages' text banks are numbered as the English ones', and their pictures come out the same. */
     @Test
-    fun `the Italian carts have their own words and the same pictures`() {
-        for ((us, it, page) in listOf(
-            Triple("Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Versione Diamante (Italy) (Rev 5).nds", NdsArt.DIAMOND_DEX),
-            Triple("Pokemon - Pearl Version (USA) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds", NdsArt.PEARL_DEX),
+    fun `the European languages have their own words and the same pictures`() {
+        val diamond = "Pokemon - Diamond Version (USA) (Rev 5).nds"
+        val pearl = "Pokemon - Pearl Version (USA) (Rev 5).nds"
+        for ((us, it, overgrow) in listOf(
+            Triple(diamond, "Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Erbaiuto"),
+            Triple(pearl, "Pokemon - Versione Perla (Italy) (Rev 5).nds", "Erbaiuto"),
+            Triple(diamond, "Pokemon - Version Diamant (France) (Rev 5).nds", "Engrais"),
+            Triple(pearl, "Pokemon - Edicion Perla (Spain) (Rev 5).nds", "Espesura"),
+            Triple(diamond, "Pokemon - Diamant-Edition (Germany) (Rev 5).nds", "Notdünger"),
         )) {
+            val page = if (us == diamond) NdsArt.DIAMOND_DEX else NdsArt.PEARL_DEX
             val english = extract(us)
             val italian = extract(it)
             val a = File(english, page).readLines().take(493).map { r -> r.split('\t') }
             val b = File(italian, page).readLines().take(493).map { r -> r.split('\t') }
             assertEquals(it, 493, b.size)
-            assertEquals(it, "Erbaiuto", b[0][17])
+            assertEquals(it, overgrow, b[0][17])
             // Numbers the same, words not.
             for (n in 0 until 493) assertEquals("$it #${n + 1}", a[n].subList(3, 11), b[n].subList(3, 11))
             assertTrue(it, (0 until 493).count { n -> b[n][2].isNotBlank() && a[n][2] != b[n][2] } == 493)

@@ -203,6 +203,13 @@ val GEN4_QUICK_HATCH_CARTS: Map<Pair<String, Int>, Gen4Hatch> = mapOf(
     ("CPUI" to 0) to PLATINUM_HATCH,
     ("ADAI" to 5) to DIAMOND_PEARL_HATCH,
     ("APAI" to 5) to DIAMOND_PEARL_HATCH,
+    // French, Spanish and German (2026-12-27): the same again.
+    ("ADAF" to 5) to DIAMOND_PEARL_HATCH,
+    ("APAF" to 5) to DIAMOND_PEARL_HATCH,
+    ("ADAS" to 5) to DIAMOND_PEARL_HATCH,
+    ("APAS" to 5) to DIAMOND_PEARL_HATCH,
+    ("ADAD" to 5) to DIAMOND_PEARL_HATCH,
+    ("APAD" to 5) to DIAMOND_PEARL_HATCH,
 )
 
 /**

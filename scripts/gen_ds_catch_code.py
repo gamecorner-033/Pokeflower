@@ -36,7 +36,10 @@ PLATINUM = ["Pokemon - Platinum Version (USA).nds", "Pokemon - Platinum Version 
 # compared instruction by instruction with the US Platinum's): the same family.
 DIAMOND = ["Pokemon - Diamond Version (USA) (Rev 5).nds", "Pokemon - Pearl Version (USA) (Rev 5).nds",
            "Pokemon - Diamond Version (Europe) (Rev 5).nds", "Pokemon - Pearl Version (Europe) (Rev 5).nds",
-           "Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds"]
+           "Pokemon - Versione Diamante (Italy) (Rev 5).nds", "Pokemon - Versione Perla (Italy) (Rev 5).nds",
+           "Pokemon - Version Diamant (France) (Rev 5).nds", "Pokemon - Version Perle (France) (Rev 5).nds",
+           "Pokemon - Edicion Diamante (Spain) (Rev 5).nds", "Pokemon - Edicion Perla (Spain) (Rev 5).nds",
+           "Pokemon - Diamant-Edition (Germany) (Rev 5).nds", "Pokemon - Perl-Edition (Germany) (Rev 5).nds"]
 HEARTGOLD = [
     "Pokemon - HeartGold Version (USA).nds", "Pokemon - SoulSilver Version (USA).nds",
     "Pokemon - HeartGold Version (Europe) (Rev 10).nds", "Pokemon - SoulSilver Version (Europe) (Rev 10).nds",

@@ -162,23 +162,30 @@ class DsPortsTest {
         } finally { dir.deleteRecursively() }
     }
 
-    /** Italian Platinum, Diamond and Pearl: Diamond / Pearl never read as Platinum, and the save editor's tables off each cart. */
+    /** Italian Platinum and the European languages' Diamond and Pearl: Diamond / Pearl never read as Platinum, and the save editor's tables off each cart. */
     @Test
-    fun `the Italian Sinnoh carts`() {
+    fun `the European languages Sinnoh carts`() {
         assertTrue(DsPorts.isDiamondPearl("ADAI") && DsPorts.isDiamondPearl("APAI") && !DsPorts.isDiamondPearl("CPUI"))
         assertTrue(DsPorts.isPearl("APAI") && !DsPorts.isPearl("ADAI") && !DsPorts.isPearl("CPUI"))
         assertFalse(DsWildRates.supportsCodeMods("ADAI"))
         assertArrayEquals(DsWildRates.retailRatesForCode("ADAE"), DsWildRates.retailRatesForCode("ADAI"))
         assertArrayEquals(DsWildRates.retailRatesForCode("APAE"), DsWildRates.retailRatesForCode("APAI"))
         assertArrayEquals(DsWildRates.retailRatesForCode("CPUE"), DsWildRates.retailRatesForCode("CPUI"))
-        for (code in listOf("CPUI:0", "ADAI:5", "APAI:5")) {
+        for (code in listOf("CPUI:0", "ADAI:5", "APAI:5", "ADAF:5", "APAF:5", "ADAS:5", "APAS:5", "ADAD:5", "APAD:5")) {
             val rom = File(nds, carts.getValue(code)).takeIf { it.isFile } ?: continue
             val g = NdsArt.readSaveTables(rom.toOkioPath())!!
-            assertEquals(code, "BULBASAUR", g.speciesName(1))
+            // The first species' and Overgrow's names, in the cart's own language.
+            val (species, ability) = when (code[3]) {
+                'F' -> "BULBIZARRE" to "Engrais"
+                'S' -> "BULBASAUR" to "Espesura"
+                'D' -> "BISASAM" to "Notdünger"
+                else -> "BULBASAUR" to "Erbaiuto"
+            }
+            assertEquals(code, species, g.speciesName(1))
             assertEquals(code, listOf(45, 49, 49, 45, 65, 65), g.baseStats(1).toList())
             assertEquals(code, 1, g.regional[387])
             assertEquals(code, code == "CPUI:0", g.hasItem(112))   // the item Platinum brought
-            assertEquals(code, "Erbaiuto", g.abilityName(65))
+            assertEquals(code, ability, g.abilityName(65))
         }
     }
 
