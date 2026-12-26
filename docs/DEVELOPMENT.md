@@ -5,8 +5,9 @@ the app does and how to install it, see the [README](../README.md).
 
 Dual-screen Android app for the AYN Thor and the Retroid Pocket Duo Lite (its
 4:3 1280x960 bottom screen: `DuoLiteCompanionScreenshotTest`; the original Duo
-should work too): an embedded **mGBA** core on the top screen + a live-data companion UI
-for Gen 3 Pokémon games and ROM hacks on the bottom screen, in one process.
+should work too): an embedded core on the top screen (**mGBA** for Game Boy and GBA, others for DS and 3DS) + a live-data
+companion UI on the bottom screen, in one process, for the Pokémon games from Red and Blue to Ultra Sun and Ultra Moon and
+their ROM hacks.
 RetroArch-style savestates and speed control on configurable shortcuts.
 
 **Bottom screens.** The companion goes on the first presentation display, or
