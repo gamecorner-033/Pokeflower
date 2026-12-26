@@ -148,15 +148,16 @@ enum { ASK_NONE, ASK_BUG, ASK_CRASH, ASK_SS }; // ... or SCREENSCRAPER's choices
 static int bugAsk;
 /* The support window (pd_support.h), over the list once enough was played (support_ask.h). */
 static struct pd_support_window supportWin;
+#include "pd_update.h" // its window: closed for good on the Switch
 #ifndef PD_SWITCH // the Switch build stays offline
 #define PD_UPDATES 1
 #include "update.h"
 #endif
 static struct pd_update_window updateWin;
 static int betaUpdates = -1; // BETA UPDATES; -1 = not picked: on while this is a beta
-static bool updateOffered, updateAsked, noBrowser;
 static bool betas_on(void);
 #ifdef PD_UPDATES
+static bool updateOffered, updateAsked, noBrowser;
 static void update_look(bool asked);
 #endif
 #define bugAskCrash (bugAsk == ASK_CRASH)
