@@ -220,8 +220,8 @@ object BuiltInCheats {
                         val wantPp = if (Kind.INFINITE_PP in on && sameMoves && (0 until 4).any { now.pp[it] < (kept[it].toInt() and 0xFF) })
                             ByteArray(4) { maxOf(now.pp[it], kept[it].toInt() and 0xFF).toByte() } else null
                         if (wantHp == null && wantPp == null) continue
-                        // Written back in the form it was found in (DsCenter.open: HG / SS keep a slot in plaintext).
-                        val open = DsCenter.open(rec, gen5 = false) ?: continue
+                        // Not while the game is reading it (a Bad Egg, DsCenter): the next frame does.
+                        val open = DsCenter.open(rec, gen5 = false)?.takeIf { it.atRest } ?: continue
                         if (wantHp != null) { open.party[6] = wantHp.toByte(); open.party[7] = (wantHp shr 8).toByte() }
                         wantPp?.copyInto(open.blocks, open.block('B') + 8, 0, 4)
                         if (write(recAddr, open.close())) writes++

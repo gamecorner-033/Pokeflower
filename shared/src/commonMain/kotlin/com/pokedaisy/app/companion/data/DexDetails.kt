@@ -226,7 +226,7 @@ object DexDetails {
             val table = runCatching { t.gen4?.let { Gen4Dex.evolutions(it) } ?: if (t.gameBoy) GbLearnsets.evolutions(t) else readEvolutions(t) }
                 .onFailure { Logs.w("evolutions failed", it) }
                 .getOrNull()
-                ?.takeIf { it.size >= 10 && it.values.flatten().all { l -> l.to in 1 until t.speciesCount } }
+                ?.takeIf { it.size >= 10 && it.values.flatten().all { l -> l.to in 1 until t.speciesCount || t.gen4?.boundless == true && BoundlessBlack2.isForm(l.to) } }
             parents = table?.values?.flatten()?.groupBy { it.to }
             evoTable = table
             // A DS cart's pages may still be on their way (the first run reads them in the background): asked again.

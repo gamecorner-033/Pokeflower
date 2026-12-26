@@ -1107,14 +1107,15 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         override fun hatch(slot: Int, personality: Long, done: (com.pokedaisy.app.companion.data.HatchResult) -> Unit) = when {
             // A 3DS game ([com.pokedaisy.app.n3ds.N3dsParty.hatch]): the window over the game goes, the player walks next.
             n3ds != null -> n3dsJob(com.pokedaisy.app.companion.data.HatchResult.FAILED, { r -> if (r == com.pokedaisy.app.companion.data.HatchResult.HATCHING) closeCompanionWindow(); done(r) }) { it.hatch(slot, personality) }
-            romIsNds -> dsHatch(slot, personality, done)
+            romIsNds -> dsHatch(slot, personality, done = done)
             romIsGameBoy -> gbHatch(slot, personality, done)
             else -> quickHatchUse.hatch(slot, personality, done)
         }
 
         /** A Gen 5 DS game (hatchGen5Soon): the Egg's record in RAM with no cycles left, on the emu thread with the field free
-         * by its own read; the game hatches it on the next step. */
-        private fun dsHatch(slot: Int, personality: Long, done: (com.pokedaisy.app.companion.data.HatchResult) -> Unit) {
+         * by its own read; the game hatches it on the next step. [tries]: frames to wait for one where the game isn't reading
+         * the party ([com.pokedaisy.app.companion.data.DsCenter.atRest]). */
+        private fun dsHatch(slot: Int, personality: Long, tries: Int = 30, done: (com.pokedaisy.app.companion.data.HatchResult) -> Unit) {
             val fail = com.pokedaisy.app.companion.data.HatchResult.FAILED
             if (!canHatch() || !::engine.isInitialized || !engine.running) return done(fail)
             val game = telemetry.snapshot.value.game
@@ -1124,6 +1125,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 val free = !busy && bits and com.pokedaisy.app.companion.data.GameField.SCREEN != 0 &&
                     bits and (com.pokedaisy.app.companion.data.GameField.LOCKED or com.pokedaisy.app.companion.data.GameField.MENU or
                         com.pokedaisy.app.companion.data.GameField.BATTLE) == 0
+                if (free && tries > 0 && !com.pokedaisy.app.companion.data.DsCenter.atRest(game, calls::read)) {
+                    dsHatch(slot, personality, tries - 1, done)
+                    return@requestFieldItemJob
+                }
                 val gen4 = dsGen4Hatch
                 val res = runCatching {
                     if (gen4 != null) {

@@ -304,7 +304,11 @@ bool pd_zip_close(struct pd_zip *z) {
 #define PD_PLATFORM "windows"
 #else
 #include <execinfo.h>
+#ifdef __APPLE__
+#include <sys/ucontext.h> // the type alone: <ucontext.h> there refuses to compile over its old makecontext calls
+#else
 #include <ucontext.h>
+#endif
 #include <poll.h>
 #include <spawn.h>
 #include <sys/utsname.h>

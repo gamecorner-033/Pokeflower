@@ -146,7 +146,7 @@ class Gen5BoxMon private constructor(
     override val isEgg: Boolean get() = (ivWord shr 30) and 1L == 1L
     /** It carries a nickname (the IV word's top bit): a trade evolution keeps it, else it takes the new species' name. */
     val nicknamed: Boolean get() = (ivWord shr 31) and 1L == 1L
-    val form: Int get() = (data[b + 0x18].toInt() and 0xFF) shr 3
+    override val form: Int get() = (data[b + 0x18].toInt() and 0xFF) shr 3
     override val gender: Gen3Gender get() = when (((data[b + 0x18].toInt() and 0xFF) shr 1) and 3) {
         0 -> Gen3Gender.MALE; 1 -> Gen3Gender.FEMALE; else -> Gen3Gender.GENDERLESS
     }
