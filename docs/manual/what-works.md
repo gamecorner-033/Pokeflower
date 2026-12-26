@@ -104,12 +104,11 @@ In part:
 - [SHADERS](screen.md#shaders): LCD only.
 - [OVERLAY](screen.md#overlay-a-frame-around-the-game): only in DS games.
 - [SIDE BARS](screen.md#side-bars): only in Game Boy and GBA games.
-- [SAVE EDITOR](save-trade.md#save-editor): only in Game Boy and GBA and DS games.
-- [JOURNEY](save-trade.md#journey): only in Game Boy and GBA and DS games.
-- [SETS AS TEXT AND CHECK](save-trade.md#sets-as-text): only in Game Boy and GBA and DS games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in Game Boy and GBA and DS games.
-- [MISSING](save-trade.md): only in Game Boy and GBA and DS games.
-- [COLLECTION](save-trade.md#collection): only in Game Boy and GBA and DS games.
+- [SAVE EDITOR](save-trade.md#save-editor): Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at.
+- [JOURNEY](save-trade.md#journey): Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire.
+- [SETS AS TEXT AND CHECK](save-trade.md#sets-as-text): Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed.
+- [TRADE SAVES](save-trade.md#trade-between-saves): X, Y, Omega Ruby and Alpha Sapphire.
+- [MISSING](save-trade.md): X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing.
 - [PATCH A ROM](library.md#patch-a-rom-hack): X Legacy and Y Legacy are built in the Android app.
 - [GAME KITS](game-kits.md): only in GBA games.
 - [CHEATS](cheats.md): only in GBA and DS games.
@@ -219,12 +218,11 @@ In part:
 - [SHADERS](screen.md#shaders): LCD only.
 - [OVERLAY](screen.md#overlay-a-frame-around-the-game): only in DS games.
 - [SIDE BARS](screen.md#side-bars): only in Game Boy and GBA games.
-- [SAVE EDITOR](save-trade.md#save-editor): only in Game Boy and GBA and DS games.
-- [JOURNEY](save-trade.md#journey): only in Game Boy and GBA and DS games.
-- [SETS AS TEXT AND CHECK](save-trade.md#sets-as-text): only in Game Boy and GBA and DS games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in Game Boy and GBA and DS games.
-- [MISSING](save-trade.md): only in Game Boy and GBA and DS games.
-- [COLLECTION](save-trade.md#collection): only in Game Boy and GBA and DS games.
+- [SAVE EDITOR](save-trade.md#save-editor): Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at.
+- [JOURNEY](save-trade.md#journey): Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire.
+- [SETS AS TEXT AND CHECK](save-trade.md#sets-as-text): Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed.
+- [TRADE SAVES](save-trade.md#trade-between-saves): X, Y, Omega Ruby and Alpha Sapphire.
+- [MISSING](save-trade.md): X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing.
 - [PATCH A ROM](library.md#patch-a-rom-hack): X Legacy and Y Legacy are built in the Android app.
 - [GAME KITS](game-kits.md): only in GBA games.
 - [CHEATS](cheats.md): only in GBA and DS games.
@@ -276,12 +274,11 @@ In part:
 - [SHADERS](screen.md#shaders): LCD only.
 - [OVERLAY](screen.md#overlay-a-frame-around-the-game): only in DS games.
 - [SIDE BARS](screen.md#side-bars): only in Game Boy and GBA games.
-- [SAVE EDITOR](save-trade.md#save-editor): only in Game Boy and GBA and DS games.
-- [JOURNEY](save-trade.md#journey): only in Game Boy and GBA and DS games.
-- [SETS AS TEXT AND CHECK](save-trade.md#sets-as-text): only in Game Boy and GBA and DS games.
-- [TRADE SAVES](save-trade.md#trade-between-saves): only in Game Boy and GBA and DS games.
-- [MISSING](save-trade.md): only in Game Boy and GBA and DS games.
-- [COLLECTION](save-trade.md#collection): only in Game Boy and GBA and DS games.
+- [SAVE EDITOR](save-trade.md#save-editor): Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at.
+- [JOURNEY](save-trade.md#journey): Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire.
+- [SETS AS TEXT AND CHECK](save-trade.md#sets-as-text): Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed.
+- [TRADE SAVES](save-trade.md#trade-between-saves): X, Y, Omega Ruby and Alpha Sapphire.
+- [MISSING](save-trade.md): X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing.
 - [PATCH A ROM](library.md#patch-a-rom-hack): X Legacy and Y Legacy are built in the Android app.
 - [GAME KITS](game-kits.md): only in GBA games.
 - [CHEATS](cheats.md): only in GBA and DS games.

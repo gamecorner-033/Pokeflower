@@ -517,7 +517,7 @@ The header's first button opens `SORT BY`: `NAME`, `LAST PLAYED` or `DATE ADDED`
 that turned up in the last day carries a green `NEW` tag (the games already there the first time aren't tagged). The
 third one switches between covers and a list.
 
-`IMPORT SAVE` puts another emulator's save into the game: pick a `.sav`, `.dsv` or `.srm` file. If the game already has a save, it asks first and keeps the old one in `saves/pokedaisy-backups`; the imported file becomes the game's own save, ready the next time you play it.
+`IMPORT SAVE` puts another emulator's save into the game: pick a `.sav`, `.dsv` or `.srm` file. A 3DS game's save is a file named `main`, so add `.sav` to a copy of it to pick it, and it has to be a save of that game. If the game already has a save, it asks first and keeps the old one in `saves/pokedaisy-backups`; the imported file becomes the game's own save, ready the next time you play it.
 
 `SAVE FOLDER` gives the game its own saves folder, such as another emulator's: `CHANGE FOLDER` picks it, `USE DEFAULT` goes back to the saves folder. The game's save is copied there if that folder has none yet; the old one stays where it was. If the folder isn't there when you start the game (a drive that's unplugged), PokeDaisy says so and doesn't open the game, rather than starting it without its save. Backups stay in `saves/pokedaisy-backups`.
 
@@ -543,9 +543,9 @@ legend: `RED A` (red A, green B, blue X, yellow Y) or `GREEN A` (green A, red B,
 `VERSION` says which version you have and looks for a newer one when you pick it, `BETA UPDATES` offers [beta versions](install.md#beta-versions) too, and `LICENSES` shows the open source licences of PokeDaisy and everything it's
 built from (L and R jump from one licence to the next; on Linux and Windows they're also in the `licenses`
 folder beside the program). `TOOLS` opens the
-save editor (GBA and Game Boy saves, and a DS game's party, boxes, bag and money) and the save trader; `PATCH A ROM` asks first for a `.bps` file, then for the ROM it goes on,
+save editor (Game Boy, GBA, DS and 3DS saves) and the save trader; `PATCH A ROM` asks first for a `.bps` file, then for the ROM it goes on,
 then for the folder to put the patched copy in (it is named after the patch, and an existing file gets a number);
-`COLLECTION` lists every Pokémon in your Game Boy, GBA, Gen 4 and Gen 5 saves; and `LINK PLAY` picks two to four GBA games,
+`COLLECTION` lists every Pokémon in your Game Boy, GBA, DS and 3DS saves; and `LINK PLAY` picks two to four GBA games,
 writes a link file and starts them together. Player 2 has `WASD`, `K` / `L`, `U` / `I` and `O` / `P`; player 3 the
 numpad (`8`, `5`, `4`, `6`, `0` for A, `.` for B, Enter and `+`); player 4 `T`, `G`, `H` and `J`,
 `B` for A, `N` for B, `,` and `.`, and `[` and `]`.

@@ -6,7 +6,7 @@ order: 8
 keywords: [game boy, gameboy, game boy color, gbc, red, blue, yellow, gold, silver, crystal, time capsule, dvs, stat experience, gen 1, gen 2, gen 6, gen 7, 3ds, nintendo 3ds, x, y, omega ruby, alpha sapphire, sun, moon, ultra sun, ultra moon, 3ds save, heartgold, soulsilver, platinum, diamond, pearl, ds save, nds save, save editor, edit save, editor, pc boxes, boxes, trade saves, trade, trading, transfer, move pokemon between games, bag, money, coins, held item, moves, save file, ivs, evs, nature, ability, shiny, gender, level, nickname, rename, friendship, pokedex, event, ticket, mystery gift, release, sort, search, party, pal park, migrate, migration, gba to ds, missing, what am i missing, complete pokedex, living dex, pokedex helper, trade back, trade and back, trade evolution, evolve by trade, collection, all my pokemon, every save, find a pokemon, poke transfer, poketransfer, black, white, black 2, white 2, gen 5, transfer lab]
 ---
 
-PokeDaisy can open a game's save file while the game is closed: you can tidy its PC, change your Pokémon, or move Pokémon between two of your games, the way a trade would. It works with FireRed, LeafGreen, Emerald, Ruby and Sapphire saves (and some ROM hacks, see [ROM hacks](#rom-hacks)), in English and the other Western languages, with HeartGold, SoulSilver, Platinum, Black, White, Black 2 and White 2 saves on the DS (see [On the DS](#on-the-ds)), and with Red, Blue, Yellow, Gold, Silver and Crystal saves (see [On the Game Boy](#on-the-game-boy)). On Android it opens the 3DS games' saves as well (see [3DS games](#3ds-games)). The 3DS app has it too (see [On the 3DS](#on-the-3ds)).
+PokeDaisy can open a game's save file while the game is closed: you can tidy its PC, change your Pokémon, or move Pokémon between two of your games, the way a trade would. It works with FireRed, LeafGreen, Emerald, Ruby and Sapphire saves (and some ROM hacks, see [ROM hacks](#rom-hacks)), in English and the other Western languages, with HeartGold, SoulSilver, Platinum, Black, White, Black 2 and White 2 saves on the DS (see [On the DS](#on-the-ds)), and with Red, Blue, Yellow, Gold, Silver and Crystal saves (see [On the Game Boy](#on-the-game-boy)). On Android, Linux, Windows and Mac it opens the 3DS games' saves as well (see [3DS games](#3ds-games)). The 3DS app has it too (see [On the 3DS](#on-the-3ds)).
 
 Everything the editor offers is something the game itself could have: a nature, a level or a move your Pokémon could really have, never a value the game would never make.
 
@@ -157,13 +157,15 @@ Black, White, Black 2 and White 2 saves open the same way too, in any language, 
 
 ## 3DS games
 
-On Android, the saves of X, Y, Omega Ruby and Alpha Sapphire open the same way (the carts PokeDaisy plays, see [3DS games](3ds-games.md)), with the same pages. `POKéMON` has your party and all 31 boxes. On a Pokémon's page, nature, gender, ability and shininess are each their own, so changing one leaves the others alone. EVs go up to 252 for one stat. A Pokémon with its hidden ability keeps it, and one that came from an older game keeps its nature, gender, ability and shininess. `BAG` shows the game's five pockets, and `TRAINER` your money (up to 9,999,999), your play time and the Pokédex.
+On Android, Linux, Windows and Mac, the saves of X, Y, Omega Ruby and Alpha Sapphire open the same way (the carts PokeDaisy plays, see [3DS games](3ds-games.md)), with the same pages. `POKéMON` has your party and all 31 boxes. On a Pokémon's page, nature, gender, ability and shininess are each their own, so changing one leaves the others alone. EVs go up to 252 for one stat. A Pokémon with its hidden ability keeps it, and one that came from an older game keeps its nature, gender, ability and shininess. `BAG` shows the game's five pockets, and `TRAINER` your money (up to 9,999,999), your play time and the Pokédex.
 
 These four trade with each other in `TRADE SAVES`, by the games' rules: a Pokémon that evolves by trading does, and what arrives goes into that Pokédex. One that knows a move, holds an item or has a form X and Y don't have can't go to them. They don't trade with the GBA and DS games.
 
 You can look at Sun, Moon, Ultra Sun and Ultra Moon saves, and they show up in `COLLECTION` and in each other's `MISSING`, but you can't change them or trade with them: these games refuse a save they didn't write themselves.
 
-The save it opens is the one the game would start from: its own `main` file, or [the copy you can edit](3ds-games.md#a-copy-you-can-edit) while a change you made there is waiting. The save as it was goes to the game's backups first, where `RESTORE BACKUP` finds it.
+The save it opens is the one the game would start from: its own `main` file or, on Android, [the copy you can edit](3ds-games.md#a-copy-you-can-edit) while a change you made there is waiting. The save as it was goes to the game's backups first, where `RESTORE BACKUP` in the game's menu finds it.
+
+On computers a 3DS game shows up in `SAVE EDITOR` and `TRADE SAVES` once you've played it in PokeDaisy and saved in the game. The pages work with the buttons as they do for the other games, and pictures and names come from your own copy of the game. If you left the game with a state to come back to, PokeDaisy starts it from the changed save instead, so the change stays.
 
 ## On the 3DS
 

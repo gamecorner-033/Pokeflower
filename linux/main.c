@@ -2363,12 +2363,15 @@ static bool link_saves_backup(const char *pair, const char *backups) {
  * game left them (<state>.save: their sizes and a hash of their bytes), and a state whose stamp no longer matches (the
  * save was played elsewhere, imported, synced, or the stamp is missing) is set aside as <ss>.resume.replaced and the
  * game boots from its save, as the app does (pkStateMatchesSave). */
+static uint64_t stampTitle; // the open 3DS game's title: its save is the core's own file (n3ds_save_main), not [sav]
 static unsigned long long save_stamp_hash(const char *sav, const char *pair, int *files) {
   unsigned long long h = 1469598103934665603ULL; // FNV-1a over each file's name, size and bytes
   struct link_save *list = calloc(LINK_SAVES_MAX, sizeof *list);
   int n = 0;
   if (list && pair)
     n = link_save_files(pair, list, LINK_SAVES_MAX);
+  else if (list && stampTitle)
+    n = n3ds_save_main(savesDir, stampTitle, list[0].path, sizeof list[0].path);
   else if (list)
     snprintf(list[n++].path, sizeof list[0].path, "%s", sav);
   *files = 0;
@@ -2414,7 +2417,13 @@ static bool resume_matches_save(const char *resume, const char *sav, const char 
   int files;
   const unsigned long long h = save_stamp_hash(sav, pair, &files);
   snprintf(want, sizeof want, "%d %016llx\n", files, h);
-  const bool same = n == strlen(want) && !memcmp(had, want, n);
+  bool same = n == strlen(want) && !memcmp(had, want, n);
+  if (!same && stampTitle && n == 19 && !memcmp(had, "0 14650fb0739d0383\n", 19)) {
+    // From before a 3DS game's stamp had its save: good while the save is no newer than it.
+    struct stat a, b;
+    char save[PATH_MAX * 2];
+    same = n3ds_save_main(savesDir, stampTitle, save, sizeof save) && !stat(save, &a) && !stat(stamp, &b) && a.st_mtime <= b.st_mtime;
+  }
   free(had);
   return same;
 }
@@ -6465,7 +6474,15 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
   coreIsDolphin = !strcmp(coreName, "dolphin_libretro" PD_CORE_EXT);
   coreIsN3ds = !strcmp(coreName, N3DS_CORE);
   n3dsTextures = false;
+  stampTitle = coreIsN3ds ? n3ds_title_id(path) : 0;
   if (coreIsN3ds) {
+    // A write of its save that a crash cut short leaves its new bytes there, and every file in there is the game's.
+    char save[PATH_MAX * 2], extra[PATH_MAX * 2 + 8];
+    if (!library_saves_waiting() && n3ds_save_main(savesDir, stampTitle, save, sizeof save))
+      for (int i = 0; i < 2; i++) {
+        snprintf(extra, sizeof extra, "%s.%s", save, i ? "undo" : "new");
+        unlink(extra);
+      }
     char azahar[PATH_MAX + 8];
     snprintf(azahar, sizeof azahar, "%s/Azahar", savesDir);
     const int textures = texture_pack_installed(azahar, n3ds_title_id(path), NULL);

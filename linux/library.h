@@ -173,6 +173,7 @@ void library_played(const char *path);
 const char *library_status_name(const char *path);
 /* SHARED SAVES changed: every game's save is looked for again. */
 void library_saves(void);
+bool library_saves_waiting(void); // a write of several saves is still to be finished or undone (save_journal.h)
 void library_close(void);
 
 #endif

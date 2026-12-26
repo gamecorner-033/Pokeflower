@@ -256,7 +256,7 @@ Xbox can't paste (its clipboard answers later). The names shown differ in letter
 
 ## 3DS games' saves in the save tools
 
-`Gen6Save` / `Gen6Editor` / `Gen6Trade` (shared), `N3dsSaveTables` (the cart's side, Android only: the 3DS cart readers are in `app/`).
+`Gen6Save` / `Gen6Editor` / `Gen6Trade` (shared), `N3dsSaveTables` (Android's cart side: the 3DS cart readers are in `app/`).
 `N3dsSaveEditorTest` runs them on real saves of every game but X / Y Legacy, which is why those two aren't in `N3dsSaveTables.layoutFor`.
 
 - **One copy, no fallback.** A `main` has a single block table at its end ("FEEB", each block's CRC); there's no older save for the game to
@@ -281,6 +281,21 @@ Xbox can't paste (its clipboard answers later). The names shown differ in letter
   `SavesLocation.saveFor`.
 - **Staging files land in the save archive's folder**, where every file is the game's: `N3dsSaves.prepare` deletes a crash's leftovers.
 - The states key is the title id, never the cart's CRC (a 3 GB read).
+
+**On the computers** it's a C twin: `3ds/core/pd_ctr_save.c` (the save), `pd_library_saves_ctr.c` (its side of the pages' `lib_dsed_*` calls),
+`linux/n3ds/save_cart.cpp` (the names, stats and moves out of the cart), all behind `PD_N3DS_SAVES`, which Linux, Windows and the Mac set and
+the Switch doesn't. A change to one side goes in the other.
+The game menu's IMPORT SAVE takes only a save that reads as that 3DS game's (every one is called `main`), and RESTORE BACKUP looks in the 3DS
+folders under `pokedaisy-backups/3DS` (`backups_of` in `linux/library.c`, the save tools' backups too). `pd_win_compat.h` is forced on Windows' C files
+alone, it isn't C++; and a cart is up to 4 GB, so a place in it is never a `long` (32 bits on Windows).
+
+- **Compare the two after any change**: `N3DS_SAVE_DUMP=<folder>` on `N3dsSaveDumpTest` writes what Android reads and what a long run of
+  edits and trades leaves, `linux/n3ds/test_saves.cpp` does it over. `<folder>/sets` is the same for sets as text and CHECK
+  (`3ds/test/set_text_test.c`, built with `PD_N3DS_SAVES` and the two cart files). The folder holds copies of real saves: never in the repo.
+- **The save** is `<saves>/Azahar/sdmc/.../<title>/data/00000001/main` (`n3ds_save_main`), its backups where main.c's boot backup puts them.
+- **RESUME would undo an edit**: its state holds the old save and the core writes it back. The stamp beside the state covers the game's own
+  `main` (`stampTitle` in main.c), so a changed one starts from the save. A stamp from before that counts only if `main` isn't newer.
+- The names are read in the language the save plays in, so a list of names can't be compared across two saves.
 
 ## The Vault
 

@@ -66,6 +66,9 @@
 #include "support_ask.h"
 #include "rom_zip.h"
 #include "texture_pack.h"
+#ifdef PD_N3DS_SAVES
+#include "n3ds/save_cart.h"
+#endif
 #ifdef PD_RETROACHIEVEMENTS
 #include "ra.h"
 #endif
@@ -529,7 +532,7 @@ static bool is_gb(const struct game *g) { return g->console == C_GB || g->consol
 
 /* COLLECTION: every Pokémon this host can read, from each Game Boy, GBA, Gen 4 and Gen 5 save's party and boxes. */
 struct collection_mon {
-  char game[42], name[28], where[10];
+  char game[42], name[40], where[10];
   int level;
   bool shiny;
 };
@@ -703,6 +706,52 @@ static void collection_gb(const struct game *g, const char *sav) {
 }
 
 /* Every game's save, wherever the game plays with it, then the DS saves in the folder that no game here goes with. */
+#ifdef PD_N3DS_SAVES
+/* The 3DS games whose saves the tools open: X to Alpha Sapphire, and Sun to Ultra Moon to look at. */
+static bool n3ds_kind(const struct game *g, enum pd_ctr_kind *kind, char *sav, size_t size) {
+  if (g->console != C_3DS)
+    return false;
+  const uint64_t title = n3ds_title_id(g->path);
+  struct stat st;
+  return pd_ctr_kind_of(title, kind) && n3ds_save_main(savesDir, title, sav, size) && !stat(sav, &st) && st.st_size > 0;
+}
+static bool is_n3ds_file(const char *path) {
+  const char *dot = strrchr(path, '.');
+  return dot && (!strcasecmp(dot, ".3ds") || !strcasecmp(dot, ".cci") || !strcasecmp(dot, ".cxi"));
+}
+
+static void collection_n3ds(const struct game *g, const char *sav) {
+  uint8_t *bytes = malloc(PD_CTR_MOST);
+  FILE *f = bytes ? fopen(sav, "rb") : NULL;
+  const size_t n = f ? fread(bytes, 1, PD_CTR_MOST, f) : 0;
+  if (f)
+    fclose(f);
+  struct pd_ctr_cart cart;
+  if (n && n3ds_save_cart(g->path, 0, &cart)) {
+    struct pd_ctr_save save;
+    if (!pd_ctr_parse(&save, &cart, bytes, n)) {
+      const int party = pd_ctr_party_count(&save), all = party + pd_ctr_boxes(&save) * PD_CTR_BOX_SLOTS;
+      for (int i = 0; i < all; i++) {
+        const int box = (i - party) / PD_CTR_BOX_SLOTS;
+        struct pd_ctr_mon m;
+        if (!pd_ctr_mon(&save, i < party ? PD_AT_PARTY(i) : PD_AT_BOX(box, (i - party) % PD_CTR_BOX_SLOTS), &m) || pd_ctm_bad(&m) || pd_ctm_egg(&m))
+          continue;
+        const char *species = pd_ctr_species_name(&cart, pd_ctm_species(&m));
+        char name[PD_CTR_NAME], where[10] = "PARTY";
+        pd_ctm_nickname(&m, name, sizeof name);
+        if (i >= party)
+          snprintf(where, sizeof where, "BOX %d", (box + 1) % 100);
+        if (species)
+          collection_add(g->title, name[0] ? name : species, pd_ctm_level(&cart, &m), pd_ctm_shiny(&m), where);
+      }
+      pd_ctr_close(&save);
+    }
+    pd_ctr_cart_free(&cart);
+  }
+  free(bytes);
+}
+#endif
+
 static void collection_read(void *unused) {
   (void)unused;
   collCount = 0;
@@ -712,7 +761,12 @@ static void collection_read(void *unused) {
     const struct game *g = &games[gi];
     char sav[PATH_MAX * 2];
     job_at(gi, gameCount);
+#ifdef PD_N3DS_SAVES
+    enum pd_ctr_kind kind;
+    if (g->console == C_3DS ? !n3ds_kind(g, &kind, sav, sizeof sav) : (g->console != C_GBA && g->console != C_DS && !is_gb(g)) || !save_path(g, sav, sizeof sav))
+#else
     if ((g->console != C_GBA && g->console != C_DS && !is_gb(g)) || !save_path(g, sav, sizeof sav))
+#endif
       continue;
     uint64_t key = 1469598103934665603ull;
     for (const char *k = sav; *k; k++)
@@ -730,6 +784,10 @@ static void collection_read(void *unused) {
       collection_gb(g, sav);
     else if (g->console == C_DS)
       collection_ds(sav, g->title);
+#ifdef PD_N3DS_SAVES
+    else if (g->console == C_3DS)
+      collection_n3ds(g, sav);
+#endif
   }
   DIR *d = opendir(savesDir);
   struct dirent *e;
@@ -793,7 +851,13 @@ static void collection_draw(struct pd_canvas *c) {
   const struct tool_button b[2] = {{ORDERS[collOrder], 1, false, false}, {"SHINY ONLY", 2, collShiny, false}};
   tool_page(c, "POKéMON IN YOUR SAVES", right, collShownCount, collection_row,
             collCount ? "No shiny Pokémon in your saves." : "None of your games has a save with Pokémon yet.",
-            collCount ? NULL : "Play a game and save, then come back. Game Boy, GBA, Gen 4 and Gen 5 saves are read.", NULL, false, b, 2);
+            collCount ? NULL
+#ifdef PD_N3DS_SAVES
+                      : "Play a game and save, then come back. Game Boy, GBA, DS and 3DS saves are read.",
+#else
+                      : "Play a game and save, then come back. Game Boy, GBA, Gen 4 and Gen 5 saves are read.",
+#endif
+            NULL, false, b, 2);
 }
 
 /* ---- TOOLS: the 3DS library's SAVE EDITOR and TRADE SAVES, drawn as a page of this window ----
@@ -935,6 +999,22 @@ static bool save_unchanged(const char *path) {
 
 static int newest_backup_first(const void *a, const void *b) { return -strcmp(*(char *const *)a, *(char *const *)b); }
 
+/* The folder [save]'s backups are in: SAVES/pokedaisy-backups. A 3DS game's save is a "main" in a folder of its game's, so its
+ * copies go where the host's do (main.c's n3ds_saves_backup), the same folders under 3DS. The length of the first part, 0 = too long. */
+static size_t backups_of(const char *save, char *dir, size_t size) {
+  const int root = snprintf(dir, size, "%s/pokedaisy-backups", savesDir);
+  if (root < 0 || (size_t)root >= size)
+    return 0;
+  char sd[PATH_MAX + 32];
+  const size_t sdLen = (size_t)snprintf(sd, sizeof sd, "%s/Azahar/sdmc/Nintendo 3DS/", savesDir);
+  if (!strncmp(save, sd, sdLen)) {
+    if ((size_t)snprintf(dir + root, size - root, "/3DS/%s", save + sdLen) >= size - root)
+      return 0;
+    *strrchr(dir, '/') = 0;
+  }
+  return (size_t)root;
+}
+
 /* [path]'s copy in SAVES/pokedaisy-backups before it's written, the way the host backs a save up before a game opens
  * (main.c's save_backup, Android's SaveBackups): STEM.backup-YYYYmmdd-HHMMSS.EXT, a new copy only when the bytes differ
  * from the newest one's, the newest 10 kept. No file yet = nothing to keep. false = the copy couldn't be made: then the
@@ -967,10 +1047,18 @@ static bool save_backup_before_write(const char *path) {
     free(data);
     return ok; // an empty file holds no progress to keep
   }
-  char dir[PATH_MAX];
-  snprintf(dir, sizeof dir, "%s/pokedaisy-backups", savesDir);
+  char dir[PATH_MAX * 2];
+  const size_t root = backups_of(path, dir, sizeof dir);
   struct stat st;
-  if (stat(dir, &st) && pd_mkdir(dir) && stat(dir, &st)) {
+  bool there = root > 0;
+  for (char *p = dir + root; there && *p; p++) // a 3DS game's folders in it
+    if (*p == '/') {
+      *p = 0;
+      there = !(stat(dir, &st) && pd_mkdir(dir) && stat(dir, &st));
+      *p = '/';
+    }
+  there = there && !(stat(dir, &st) && pd_mkdir(dir) && stat(dir, &st));
+  if (!there) {
     free(data);
     return false;
   }
@@ -989,7 +1077,7 @@ static bool save_backup_before_write(const char *path) {
     closedir(d);
   qsort(names, (size_t)count, sizeof *names, newest_backup_first);
   bool write = true;
-  char dst[PATH_MAX + 320], tmp[PATH_MAX + 330];
+  char dst[PATH_MAX * 2 + 320], tmp[PATH_MAX * 2 + 330];
   if (count) { // the newest copy already holds these bytes: nothing new to keep
     snprintf(dst, sizeof dst, "%s/%s", dir, names[0]);
     FILE *last = fopen(dst, "rb");
@@ -1042,6 +1130,12 @@ static bool save_backup_before_write(const char *path) {
 
 /* A write of several saves the power cut off, finished or undone (save_journal.h). Before anything reads a save. */
 static void journal_path(char out[PATH_MAX + 32]) { snprintf(out, PATH_MAX + 32, "%s/" SAVE_JOURNAL_NAME, dataDir); }
+bool library_saves_waiting(void) {
+  char journal[PATH_MAX + 32];
+  struct stat st;
+  journal_path(journal);
+  return !stat(journal, &st);
+}
 static void saves_recover(void) {
   char journal[PATH_MAX + 32];
   journal_path(journal);
@@ -1096,7 +1190,30 @@ static bool saves_write_all(int n, const char *const *paths, const uint8_t *cons
 
 /* The save the game itself plays with (library.c's save_path): PokeDaisy's own, a zip's by its ROM's name, else a shared
  * one; with none yet, the name the host would make. */
+#ifdef PD_N3DS_SAVES
+// Whether [bytes] are a save of the 3DS game at [rom].
+static bool n3ds_own_save(const char *rom, const uint8_t *bytes, size_t len) {
+  struct pd_ctr_cart cart;
+  if (!n3ds_save_cart(rom, 0, &cart))
+    return false;
+  struct pd_ctr_save *save = calloc(1, sizeof *save);
+  const bool own = save && !pd_ctr_parse(save, &cart, bytes, len);
+  if (own)
+    pd_ctr_close(save);
+  free(save);
+  pd_ctr_cart_free(&cart);
+  return own;
+}
+#endif
+
 static void tool_save_path(const char *romPath, char *out, size_t size) {
+#ifdef PD_N3DS_SAVES
+  if (is_n3ds_file(romPath)) {
+    if (!n3ds_save_main(savesDir, n3ds_title_id(romPath), out, size))
+      out[0] = 0; // the cart can't be read: no file by that name
+    return;
+  }
+#endif
   char name[256];
   if (!rom_save_name(romPath, savesDir, name, sizeof name))
     snprintf(name, sizeof name, "%s", file_name_of(romPath));
@@ -1792,11 +1909,23 @@ static bool tool_read_card(void *ctx, const char *file, struct pd_game_card *out
 static void tool_settings_changed(void *ctx) { (void)ctx; state_save(); }
 static void tool_cache_changed(void *ctx) { (void)ctx; }
 
+#ifdef PD_N3DS_SAVES
+static bool tool_ctr_cart(void *ctx, const char *file, int language, struct pd_ctr_cart *out) {
+  (void)ctx;
+  return n3ds_save_cart(file, language, out);
+}
+#endif
+
 static bool tool_has_save(void *ctx, const char *file) {
   (void)ctx;
   for (int i = 0; i < gameCount; i++)
     if (!strcmp(games[i].path, file)) {
       char path[PATH_MAX * 2];
+#ifdef PD_N3DS_SAVES
+      enum pd_ctr_kind kind;
+      if (games[i].console == C_3DS)
+        return n3ds_kind(&games[i], &kind, path, sizeof path);
+#endif
       return save_path(&games[i], path, sizeof path);
     }
   return false;
@@ -1966,6 +2095,9 @@ static const struct pd_library_host toolHost = {
     .version = "PokeDaisy",
     .edit_text = tool_edit_text,
     .dsSaves = true,
+#ifdef PD_N3DS_SAVES
+    .ctr_cart = tool_ctr_cart,
+#endif
     .has_save = tool_has_save,
     .vault_read = tool_vault_read,
     .vault_write = tool_vault_write,
@@ -1986,7 +2118,8 @@ static void tool_fill_game(struct pd_library_game *out, const struct game *g) {
   out->file = g->path;
   out->supported = true; // these lists only hold games whose save is read
   snprintf(out->title, sizeof out->title, "%s", g->title);
-  out->console = g->console == C_GBA ? PD_CONSOLE_GBA : g->console == C_GBC ? PD_CONSOLE_GBC : g->console == C_DS ? PD_CONSOLE_DS : PD_CONSOLE_GB;
+  out->console = g->console == C_GBA ? PD_CONSOLE_GBA : g->console == C_GBC ? PD_CONSOLE_GBC : g->console == C_DS ? PD_CONSOLE_DS
+                 : g->console == C_3DS ? PD_CONSOLE_3DS : PD_CONSOLE_GB;
   out->size = g->size;
   out->hack = g->hack;
   out->named = true;
@@ -2028,11 +2161,35 @@ static void tool_fill_game(struct pd_library_game *out, const struct game *g) {
   }
 }
 
+#ifdef PD_N3DS_SAVES
+static const char *const N3DS_CODES[PD_CTR_KINDS][2] = {{"EKJ", "EK2"}, {"ECR", "ECL"}, {"BND", "BNE"}, {"A2A", "A2B"}};
+static bool tool_fill_n3ds(struct pd_library_game *out, const struct game *g) {
+  char path[PATH_MAX * 2];
+  enum pd_ctr_kind kind;
+  if (!n3ds_kind(g, &kind, path, sizeof path))
+    return false;
+  tool_fill_game(out, g);
+  // The pairs' title ids go up by a hundred, the first of each the lower one.
+  const uint32_t id = (uint32_t)n3ds_title_id(g->path);
+  snprintf(out->code, sizeof out->code, "%s", N3DS_CODES[kind][id == 0x00055E00 || id == 0x0011C500 || id == 0x00175E00 || id == 0x001B5100]);
+  return true;
+}
+#endif
+
 static void tools_list(void *unused) { // the games with a save, which are all a tool has anything to open in
   (void)unused;
   for (int i = 0; i < gameCount && toolLib.count < PD_LIBRARY_MAX; i++) {
     char path[PATH_MAX * 2];
     job_at(i, gameCount);
+#ifdef PD_N3DS_SAVES
+    if (games[i].console == C_3DS) {
+      if ((toolNow == TOOL_EDITOR || toolNow == TOOL_TRADE) && tool_fill_n3ds(&toolLib.games[toolLib.count], &games[i])) {
+        toolLib.list.items[toolLib.count] = toolLib.count;
+        toolLib.count++;
+      }
+      continue;
+    }
+#endif
     if (toolNow == TOOL_VIEW ? games[i].console != C_DS
                              : (games[i].console != C_GBA && games[i].console != C_DS && !is_gb(&games[i])) || !save_path(&games[i], path, sizeof path))
       continue; // only a game with a save has anything to open (LOOK AT A SAVE: a DS game is there for its sprites)
@@ -6320,7 +6477,7 @@ static void play(void) {
 
 /* IMPORT SAVE: the picked file becomes the game's save (the one it plays with), the old one backed up first, only if it
  * is still the save the player was asked about. A source that can't be read whole is refused, never written cut short. */
-static bool import_write(const char *src, int gi) {
+static bool import_write(const char *src, int gi, bool ownBackup) {
   char dst[PATH_MAX];
   tool_save_path(games[gi].path, dst, sizeof dst);
   FILE *in = fopen(src, "rb");
@@ -6339,6 +6496,17 @@ static bool import_write(const char *src, int gi) {
     say("Can't read that save");
     return false;
   }
+#ifdef PD_N3DS_SAVES
+  // A 3DS game's "main" says nothing of whose it is by its name, and the game has no older one to fall back to: only one
+  // that reads as this game's goes in. (One of its own backups is.)
+  if (!ownBackup && is_n3ds_file(games[gi].path) && !n3ds_own_save(games[gi].path, data, got)) {
+    free(data);
+    say_for("It isn't this game's save.", 5000);
+    return false;
+  }
+#else
+  (void)ownBackup;
+#endif
   const char *paths[1] = {dst};
   const uint8_t *bytes[1] = {data};
   const size_t lens[1] = {got};
@@ -6659,7 +6827,7 @@ static void import_pick(void) {
     importAsk = true;
     return;
   }
-  import_write(importSrc, importGame);
+  import_write(importSrc, importGame, false);
 }
 
 
@@ -6839,7 +7007,7 @@ static int restore_newest_first(const void *a, const void *b) {
   return -strcmp(x ? x : (const char *)a, y ? y : (const char *)b);
 }
 static void restore_open(int gi) {
-  char save[PATH_MAX], dir[PATH_MAX], stem[2][300];
+  char save[PATH_MAX], dir[PATH_MAX * 2], stem[2][300];
   tool_save_path(games[gi].path, save, sizeof save);
   const char *file = strrchr(save, '/');
   file = file ? file + 1 : save;
@@ -6850,7 +7018,7 @@ static void restore_open(int gi) {
     snprintf(name, sizeof name, "%s", file_name_of(games[gi].path));
   const char *ndot = strrchr(name, '.');
   snprintf(stem[1], sizeof stem[1], "%.*s.backup-", ndot && ndot != name ? (int)(ndot - name) : (int)strlen(name), name);
-  snprintf(dir, sizeof dir, "%s/pokedaisy-backups", savesDir);
+  backups_of(save, dir, sizeof dir);
   restoreCount = 0;
   DIR *d = opendir(dir);
   for (struct dirent *e; d && (e = readdir(d)) && restoreCount < RESTORE_MAX;) {
@@ -6886,9 +7054,11 @@ static void restore_choose(int i) {
   restoreOpen = false;
   if (i < 0 || i >= restoreCount || restoreGame < 0 || restoreGame >= gameCount)
     return;
-  char src[PATH_MAX];
-  snprintf(src, sizeof src, "%s/pokedaisy-backups/%s", savesDir, restoreFiles[i]);
-  if (import_write(src, restoreGame))
+  char save[PATH_MAX], dir[PATH_MAX * 2], src[PATH_MAX * 2 + 260];
+  tool_save_path(games[restoreGame].path, save, sizeof save);
+  backups_of(save, dir, sizeof dir);
+  snprintf(src, sizeof src, "%s/%s", dir, restoreFiles[i]);
+  if (import_write(src, restoreGame, true))
     say("Backup restored");
 }
 /* REPLACE COVER: a PNG the player picks, kept as DATA/covers/<file>.own.png (it wins over the firmware's and
@@ -7407,7 +7577,7 @@ void library_keys(unsigned down) {
       menuCursor ^= 1;
     if (down & LIB_A) {
       if (menuCursor == 0)
-        import_write(importSrc, importGame);
+        import_write(importSrc, importGame, false);
       importAsk = false;
     }
     if (down & (LIB_B | LIB_START | LIB_MENU))
@@ -8717,7 +8887,12 @@ static int toolsTotal;
 static void draw_tools(struct pd_canvas *c) {
   static const char *const BLURBS[TOOL_COUNT] = {
       "Party, PC boxes, bag, money and the Pokédex.", "Trade Pokémon between two of your saves.",
-      "Pick a .bps, then its ROM, then where the patched copy goes.", "Every Pokémon across your Game Boy, GBA and DS saves.",
+      "Pick a .bps, then its ROM, then where the patched copy goes.",
+#ifdef PD_N3DS_SAVES
+      "Every Pokémon across your Game Boy, GBA, DS and 3DS saves.",
+#else
+      "Every Pokémon across your Game Boy, GBA and DS saves.",
+#endif
       "Move GBA Pokémon into a Gen 4 save.", "Move Gen 4 Pokémon into a Gen 5 save.",
       "Play two to four GBA games linked by a cable.", "Brilliant Diamond or Shining Pearl, from a file", "Keep Pokémon outside your games"};
   const struct pd_art *art[TOOL_COUNT] = {&LIB_ICON_EDIT, &LIB_ICON_TRADE, &LIB_ICON_GAMES, &LIB_ICON_SETTINGS,
@@ -10007,7 +10182,7 @@ void library_pointer(int x, int y, bool click, int wheel) {
       if (h && h->action == LIB_HIT_IMPORT) {
         menuCursor = h->arg;
         if (menuCursor == 0)
-          import_write(importSrc, importGame);
+          import_write(importSrc, importGame, false);
         importAsk = false;
       } else
         importAsk = false;

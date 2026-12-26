@@ -2123,7 +2123,7 @@ desktop = [
     { since = "1.6.2", systems = ["gba"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-desktop-3ds = "no"
+desktop-3ds = { since = "1.7.3", state = "part", note = "Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at." }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 homebrew = [
@@ -2172,7 +2172,7 @@ ds-melonds = "1.7.3"
 ds-dsperate = "1.7.3"
 homebrew = { since = "1.7.3", systems = ["gb", "gba"] }
 vita = { since = "1.7.3", systems = ["gb", "gba"] }
-desktop-3ds = "no"
+desktop-3ds = { since = "1.7.3", state = "part", note = "Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire." }
 
 [[feature]]
 id = "memory-link"
@@ -2212,7 +2212,7 @@ ds-melonds = "1.7.3"
 ds-dsperate = "1.7.3"
 homebrew = { since = "1.7.3", state = "part", systems = ["gb", "gba"], note = "CHECK only: there's no clipboard here to copy to or paste from." }
 vita = { since = "1.7.3", state = "part", systems = ["gb", "gba"], note = "CHECK only: there's no clipboard here to copy to or paste from." }
-desktop-3ds = "no"
+desktop-3ds = { since = "1.7.3", state = "part", note = "Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed." }
 
 [[feature]]
 id = "save-view"
@@ -2258,7 +2258,7 @@ desktop = [
     { since = "1.6.2", systems = ["gba"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-desktop-3ds = "no"
+desktop-3ds = { since = "1.7.3", state = "part", note = "X, Y, Omega Ruby and Alpha Sapphire." }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 homebrew = [
@@ -2295,7 +2295,7 @@ desktop = [
     { since = "1.6.2", systems = ["gba"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-desktop-3ds = "no"
+desktop-3ds = { since = "1.7.3", state = "part", note = "X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing." }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 homebrew = [
@@ -2352,7 +2352,7 @@ desktop = [
     { since = "1.7.1", systems = ["gba"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-desktop-3ds = "no"
+desktop-3ds = "1.7.3"
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 homebrew = [

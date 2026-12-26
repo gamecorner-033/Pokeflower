@@ -18,11 +18,13 @@
 struct pd_game;
 struct pd_snapshot;
 struct pd_settings;
+struct pd_ctr_cart;
 
 #define PD_LIBRARY_MAX 256
 
 // A DS game isn't played here: the host hands it to TWiLight Menu++.
-enum pd_console { PD_CONSOLE_GBA, PD_CONSOLE_GB, PD_CONSOLE_GBC, PD_CONSOLE_DS };
+// (a 3DS game is only listed for its save, by the computers' save tools)
+enum pd_console { PD_CONSOLE_GBA, PD_CONSOLE_GB, PD_CONSOLE_GBC, PD_CONSOLE_DS, PD_CONSOLE_3DS };
 // Which emulator plays a GBA game, picked per game (X on it in the library): AUTO is armGBA today; mGBA is slower but
 // the one to try when a game misbehaves on armGBA; gpSP (EXPERIMENTAL) is the fastest on an Old 3DS but can't call into
 // the game yet (no PC anywhere, FLY, bag USE, one-press picks there). A Game Boy game is always mGBA's.
@@ -104,6 +106,9 @@ struct pd_library_host {
     long (*read_ds_save)(void* ctx, const char* file, uint8_t* buf, long max);
     // read_save / write_saves take a DS game's save too (the desktop): SAVE EDITOR then lists the DS games.
     bool dsSaves;
+    // A 3DS game's cart, for its save (pd_ctr_save.h): the names in [language] (0 = English), its tables and icons, freed by the
+    // caller with pd_ctr_cart_free. false = not one it reads; NULL = no 3DS saves on this host.
+    bool (*ctr_cart)(void* ctx, const char* file, int language, struct pd_ctr_cart* out);
     // Whether the game has a save at all: the save tools then list only those (NULL = every game they know).
     bool (*has_save)(void* ctx, const char* file);
     // PATCH A ROM (SETTINGS): the folder its .bps files are listed from, where the patched game is written too (the

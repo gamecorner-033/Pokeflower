@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(pokedaisy_linux C)
+project(pokedaisy_linux C CXX)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 # Build only the pinned emulator library, never another platform frontend.
@@ -89,6 +89,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 endif()
 include(screenscraper.cmake)
 pd_screenscraper(pokedaisy-linux)
+# The save tools on the 3DS games' saves: what they need from a cart is read in C++ (n3ds/cart.cpp, the 3DS companion's too),
+# its library linked in, so the program asks for nothing it didn't before.
+target_sources(pokedaisy-linux PRIVATE n3ds/cart.cpp n3ds/save_cart.cpp)
+target_compile_definitions(pokedaisy-linux PRIVATE PD_N3DS_SAVES)
+set_target_properties(pokedaisy-linux PROPERTIES CXX_STANDARD 17 CXX_STANDARD_REQUIRED ON)
+if(NOT APPLE)
+  target_link_options(pokedaisy-linux PRIVATE -static-libstdc++ -static-libgcc)
+endif()
 # DISCORD STATUS (discord.h): another application id than discord.h's own, for a fork's build.
 set(POCKET_DISCORD_APP_ID "" CACHE STRING "PokeDaisy's Discord application id (discord.h's default when empty)")
 target_compile_definitions(pokedaisy-linux PRIVATE POCKET_DISCORD)

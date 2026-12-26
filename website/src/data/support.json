@@ -12331,7 +12331,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at."
      }
     },
     "linux-handheld": {
@@ -12362,7 +12364,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at."
      }
     },
     "mac": {
@@ -12379,7 +12383,9 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at."
      }
     },
     "switch": {
@@ -12568,7 +12574,9 @@
       "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "linux-handheld": {
@@ -12599,7 +12607,9 @@
       "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "mac": {
@@ -12616,7 +12626,9 @@
       "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "switch": {
@@ -12839,7 +12851,9 @@
       "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed."
      }
     },
     "linux-handheld": {
@@ -12870,7 +12884,9 @@
       "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed."
      }
     },
     "mac": {
@@ -12887,7 +12903,9 @@
       "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed."
      }
     },
     "switch": {
@@ -13199,7 +13217,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "linux-handheld": {
@@ -13230,7 +13250,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "mac": {
@@ -13247,7 +13269,9 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "switch": {
@@ -13410,7 +13434,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing."
      }
     },
     "linux-handheld": {
@@ -13441,7 +13467,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing."
      }
     },
     "mac": {
@@ -13458,7 +13486,9 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing."
      }
     },
     "switch": {
@@ -13758,7 +13788,8 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-handheld": {
@@ -13789,7 +13820,8 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "mac": {
@@ -13806,7 +13838,8 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "switch": {
