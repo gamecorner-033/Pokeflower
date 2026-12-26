@@ -1388,7 +1388,22 @@ fun dexShots(game: GameKind, live: ((SnapshotView) -> SnapshotView)?, w: Int, h:
         onAllNodesWithText("LV 1")[0].performClick()
         waitForIdle()
     }
-    return listShots + entries.map { (section, entry) -> entryShot("$g-dex-${section.name.lowercase()}", section, entry) } + abilityShot + moveShot + allGames
+    // MOVES scrolled to its last lists: the tutors' and the egg moves (EEVEE's; an evolved one shows its family's).
+    val eggShot = entryShot("$g-dex-moves-eggs", moves, 134) {
+        waitUntil(5_000) { onAllNodesWithText("LOADING...").fetchSemanticsNodes().isEmpty() }
+        // By swipes, a few at most: performScrollToNode never ends on this list.
+        fun shown(text: String) = onAllNodesWithText(text, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
+        for (n in 1..12) {
+            if (shown("EGG MOVES")) break
+            onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onLast().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.2f, durationMillis = 400) }
+            mainClock.advanceTimeBy(1_000)
+        }
+        onAllNodes(androidx.compose.ui.test.hasScrollToNodeAction()).onLast().performTouchInput { swipeUp(startY = height * 0.8f, endY = height * 0.2f, durationMillis = 400) }
+        mainClock.advanceTimeBy(1_000)
+        check(shown("EGG MOVES")) { "no egg moves on the page" }
+        waitForIdle()
+    }
+    return listShots + entries.map { (section, entry) -> entryShot("$g-dex-${section.name.lowercase()}", section, entry) } + abilityShot + moveShot + eggShot + allGames
 }
 
 /**

@@ -217,7 +217,7 @@ MORE on a Pokemon's page (`SaveMonMore`): COPY AS TEXT / COPY THE PARTY (`SetTex
   included, and pasting it back changes nothing (`SetTextRealTest` does it for every Pokemon in the saves here).
 - **English names go by number only in the retail games** (`SetNames.retail`). A hack's numbers may be other moves, so its own names are used.
 - Game Boy: DVs are written twice their size, stat experience as the EVs that raise a stat as much.
-- **CHECK says `?` for whatever an honest Pokemon can have** (egg moves, events, moves from older games) and `!` only for what the game
+- **CHECK says `?` for whatever an honest Pokemon can have** (events, moves from older games, and egg moves where the game's aren't read: the DS and 3DS games) and `!` only for what the game
   never makes. The nature / IV roll (Gen 3, and Gen 4 up to SoulSilver) is a `?`: eggs and every change made in our own editor break it. Where it was met
   isn't checked, and the page must go on saying so.
 

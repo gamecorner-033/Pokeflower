@@ -50,7 +50,7 @@ label = "DEX"
 says = "The game's own Pokédex, filled in by your save, with where each Pokémon lives and how it evolves."
 systems = ["gb", "gba", "ds", "3ds"]
 manual = "dex.md"
-new = ["SUMMARY_DEX"]
+new = ["SUMMARY_DEX", "DEX_EGG_MOVES"]
 tab = "Dex"
 [feature.on]
 android = "yes"
