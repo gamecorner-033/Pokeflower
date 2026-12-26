@@ -208,7 +208,17 @@ class SettingsActivity : ComponentActivity() {
             val step = groupStep.step
             if (step != null) {
                 if (event.action == KeyEvent.ACTION_DOWN && step(if (event.keyCode == KeyEvent.KEYCODE_BUTTON_L1) -1 else 1)) {
-                    com.pokedaisy.app.companion.ui.FocusJump.take()?.let { row -> leaveTouchMode(this); runCatching { row.requestFocus() } }
+                    com.pokedaisy.app.companion.ui.FocusJump.take()?.let { row ->
+                        leaveTouchMode(this)
+                        if (runCatching { row.requestFocus(); true }.getOrDefault(false)) return true
+                        // LazyColumn may still be composing the newly scrolled category's first row; retry on next frames.
+                        var attempts = 0
+                        fun retry() {
+                            if (runCatching { row.requestFocus(); true }.getOrDefault(false)) return
+                            if (++attempts < 6) window.decorView.postDelayed(::retry, 24L)
+                        }
+                        window.decorView.post(::retry)
+                    }
                 }
                 return true
             }

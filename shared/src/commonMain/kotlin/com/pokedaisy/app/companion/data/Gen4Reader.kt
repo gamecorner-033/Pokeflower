@@ -1452,7 +1452,7 @@ fun readGen4Telemetry(r: MemoryReader, cfg: Gen4Config): Telemetry {
     val trainer = r.readCoreMemory(body + cfg.trainerOff, 0x28)
     val trainerName = Gen4Text.name(trainer, 0, 8).trim().ifEmpty { null }
     val trainerId = u16(trainer, 0x10)
-    val badgesMask = u8(trainer, 0x1A) or (if (cfg.pokegear != null) u8(trainer, 0x1F) shl 8 else 0)
+    val badgesMask = cfg.badges.mask(trainer)
     val playHours = u16(trainer, 0x22)
     val playMins = u8(trainer, 0x24)
     val playMinutes = if (playHours in 0..999 && playMins in 0..59) playHours * 60 + playMins else 0

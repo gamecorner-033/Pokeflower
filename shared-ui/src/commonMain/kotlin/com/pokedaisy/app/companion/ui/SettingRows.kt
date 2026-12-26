@@ -611,11 +611,11 @@ fun GroupedRows(
         }
         val focused: (Int) -> Unit = { i -> follow = i; onFocused?.invoke(i) }
         val railHeight = maxHeight
-        // A tab tapped: its group's first row takes the cursor (the D-pad's focus), and the next D-pad press stays on it
-        // rather than moving past it (the user's call: as a tab switch starts on the page's first item elsewhere).
-        val jump = remember(rows.size) { RowJump(rows.size) }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
         val railFocusTarget = remember { arrayOfNulls<androidx.compose.ui.focus.FocusRequester>(1) }
         val listFocusTarget = remember { arrayOfNulls<androidx.compose.ui.focus.FocusRequester>(1) }
+        val pendingRightGroup = remember { intArrayOf(-1) }
+        val pendingRightRow = remember { intArrayOf(-1) }
         androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
             GroupTabs(
                 rows, groups, tops, scroll, list, follow, m,
@@ -624,16 +624,40 @@ fun GroupedRows(
                 focusable = true,
                 activeTabFocusOut = railFocusTarget,
                 onRightPressed = {
-                    val target = listFocusTarget[0] ?: jump.requesters.getOrNull(cursor.coerceIn(0, rows.lastIndex))
-                    if (target != null) {
-                        runCatching { target.requestFocus() }
+                    val targetIdx = pendingRightRow[0].takeIf { it in rows.indices } ?: cursor.coerceIn(0, rows.lastIndex)
+                    val target = listFocusTarget[0] ?: jump.requesters.getOrNull(targetIdx)
+                    val focusedNow = target != null && runCatching { target.requestFocus(); true }.getOrDefault(false)
+                    if (focusedNow) {
+                        focused(targetIdx)
                         true
-                    } else false
+                    } else {
+                        val gIdx = pendingRightGroup[0].takeIf { it in rows.indices } ?: groups.lastOrNull { it <= targetIdx } ?: 0
+                        scope.launch {
+                            if (list != null) {
+                                list.scrollToItem(gIdx)
+                            } else {
+                                tops[gIdx]?.let { top -> scroll.scrollTo(top.coerceAtMost(scroll.maxValue)) }
+                            }
+                            val req = jump.requesters.getOrNull(targetIdx)
+                            if (req != null) {
+                                repeat(6) {
+                                    androidx.compose.runtime.withFrameNanos { }
+                                    if (runCatching { req.requestFocus(); true }.getOrDefault(false)) {
+                                        focused(targetIdx)
+                                        return@launch
+                                    }
+                                }
+                            }
+                        }
+                        true
+                    }
                 },
             ) { g, fromFocus ->
                 // Update Right-press target to the group's first row; only set FocusJump on touch tap
                 // (never when navigating the left rail with D-pad, otherwise the next Down press steals focus right!).
                 val first = (g + 1 until rows.size).firstOrNull { !rows[it].header } ?: return@GroupTabs
+                pendingRightGroup[0] = g
+                pendingRightRow[0] = first
                 listFocusTarget[0] = jump.requesters[first]
                 if (fromFocus) {
                     FocusJump.target = null
@@ -647,8 +671,7 @@ fun GroupedRows(
                         val curRow = rows.getOrNull(cursor)
                         if (curRow?.slider == null) {
                             val railReq = railFocusTarget[0]
-                            if (railReq != null) {
-                                runCatching { railReq.requestFocus() }
+                            if (railReq != null && runCatching { railReq.requestFocus(); true }.getOrDefault(false)) {
                                 return@onPreviewKeyEvent true
                             }
                         }
@@ -860,29 +883,36 @@ fun TabRail(
         railScroll.animateScrollTo(to.toInt().coerceIn(0, railScroll.maxValue))
     }
     val tabRequesters = remember(labels.size) { List(labels.size) { androidx.compose.ui.focus.FocusRequester() } }
-    if (activeTabFocusOut != null && selected in tabRequesters.indices) {
-        activeTabFocusOut[0] = tabRequesters[selected]
+    var focusedIdx by remember(labels.size) { mutableStateOf(-1) }
+    androidx.compose.runtime.SideEffect {
+        if (activeTabFocusOut != null && selected in tabRequesters.indices) {
+            activeTabFocusOut[0] = tabRequesters[selected]
+        }
     }
     androidx.compose.foundation.layout.Column(
         Modifier
             .then(if (folder) Modifier.zIndex(1f) else Modifier)
             .onPreviewKeyEvent { ev ->
                 if (!focusable || ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val cur = focusedIdx.takeIf { it in tabRequesters.indices } ?: selected.coerceIn(0, tabRequesters.lastIndex.coerceAtLeast(0))
                 when (ev.key) {
-                    Key.DirectionRight -> onRightPressed?.invoke() ?: false
+                    Key.DirectionRight, Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> onRightPressed?.invoke() ?: false
                     Key.DirectionDown -> {
-                        val next = (selected + 1).coerceAtMost(tabRequesters.lastIndex)
-                        if (next != selected && next in tabRequesters.indices) {
+                        val next = cur + 1
+                        if (next in tabRequesters.indices) {
                             runCatching { tabRequesters[next].requestFocus() }
                         }
                         true
                     }
                     Key.DirectionUp -> {
-                        val prev = (selected - 1).coerceAtLeast(0)
-                        if (prev != selected && prev in tabRequesters.indices) {
+                        val prev = cur - 1
+                        if (prev in tabRequesters.indices) {
                             runCatching { tabRequesters[prev].requestFocus() }
+                            true
+                        } else {
+                            // Allow D-pad Up from the first category tab to reach search / header above.
+                            false
                         }
-                        true
                     }
                     else -> false
                 }
@@ -917,7 +947,10 @@ fun TabRail(
                 val y = at.positionInParent().y
                 spans[i] = androidx.compose.ui.geometry.Rect(0f, y, at.size.width.toFloat(), y + at.size.height)
             }) {
-                val focusSelect: () -> Unit = { (onFocusSelect ?: onSelect)(i) }
+                val focusSelect: () -> Unit = {
+                    focusedIdx = i
+                    (onFocusSelect ?: onSelect)(i)
+                }
                 if (buttons) ModernGroupTab(label, i == selected, small, tabMin, focusable, tabReq, focusSelect) { onSelect(i) }
                 else if (folder) FolderTab(label, i == selected, small, if (i == labels.lastIndex) lastMin else tabMin, focusable, tabReq, focusSelect) { onSelect(i) }
                 else GroupTab(label, i == selected, small, tabMin, focusable, tabReq, focusSelect) { onSelect(i) }
@@ -957,7 +990,7 @@ private fun FolderTab(
     val fill = if (selected) OptionColors.headerFill else if (OptionColors.contrast) OptionColors.listFill else androidx.compose.ui.graphics.lerp(OptionColors.listFill, OptionColors.tint(style.sectionFill), 0.35f)
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    LaunchedEffect(focused) { if (focused && !selected && focusable) (onFocusSelect ?: onClick)() }
+    LaunchedEffect(focused) { if (focused && focusable) (onFocusSelect ?: onClick)() }
     androidx.compose.foundation.layout.Box(
         contentAlignment = androidx.compose.ui.Alignment.CenterStart,
         modifier = Modifier
@@ -1003,7 +1036,7 @@ private fun ModernGroupTab(
     val u = m.u
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    LaunchedEffect(focused) { if (focused && !selected && focusable) (onFocusSelect ?: onClick)() }
+    LaunchedEffect(focused) { if (focused && focusable) (onFocusSelect ?: onClick)() }
     val corner = 14.dp
     androidx.compose.foundation.layout.Box(
         contentAlignment = androidx.compose.ui.Alignment.CenterStart,
@@ -1038,7 +1071,7 @@ private fun GroupTab(
     val u = m.u
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    LaunchedEffect(focused) { if (focused && !selected && focusable) (onFocusSelect ?: onClick)() }
+    LaunchedEffect(focused) { if (focused && focusable) (onFocusSelect ?: onClick)() }
     androidx.compose.foundation.layout.Box(
         contentAlignment = androidx.compose.ui.Alignment.Center,
         modifier = Modifier

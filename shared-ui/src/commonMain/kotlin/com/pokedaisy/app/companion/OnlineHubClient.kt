@@ -508,6 +508,61 @@ object OnlineHubClient {
         )
     }
 
+    /** Total shinies owned across live party and PC boxes (eggs excluded). */
+    fun totalShiniesFor(snapshot: SnapshotView): Int {
+        val partyShinies = snapshot.party.count { it.shiny }
+        val boxShinies = snapshot.pcBoxes?.boxes?.sumOf { box ->
+            box.mons.count { it?.shiny == true }
+        } ?: 0
+        return partyShinies + boxShinies
+    }
+
+    /**
+     * Build a [HubPlayer] from the live [SnapshotView], merged with any server-side [serverSelf]
+     * stats (battle W/L, streaks, trades, E4 clears, rank, card) so local stat comparisons always
+     * reflect up-to-the-second live badges, party, Pokédex, shinies, and playtime.
+     */
+    fun localPlayerFromSnapshot(snapshot: SnapshotView, serverSelf: HubPlayer? = null): HubPlayer {
+        val mask = badgesMaskFor(snapshot)
+        val count = mask.countOneBits()
+        val caught = snapshot.pokedex?.caught?.size ?: serverSelf?.pokedexCaught ?: 0
+        val seen = snapshot.pokedex?.seen?.size ?: serverSelf?.pokedexSeen ?: 0
+        val liveShinies = totalShiniesFor(snapshot)
+        val liveParty = partySummaries(snapshot.party)
+        return HubPlayer(
+            playerId = playerIdFor(snapshot),
+            gameId = gameIdFor(snapshot),
+            accountId = accountId.ifBlank { serverSelf?.accountId.orEmpty() },
+            trainerName = trainerNameFor(snapshot),
+            trainerId = snapshot.trainerId.takeIf { it != 0 } ?: (serverSelf?.trainerId ?: 0),
+            badgesMask = if (mask != 0) mask else (serverSelf?.badgesMask ?: 0),
+            badgeCount = maxOf(count, serverSelf?.badgeCount ?: 0),
+            pokedexCaught = maxOf(caught, serverSelf?.pokedexCaught ?: 0),
+            pokedexSeen = maxOf(seen, serverSelf?.pokedexSeen ?: 0),
+            playMinutes = maxOf(snapshot.playMinutes, serverSelf?.playMinutes ?: 0),
+            currentLocation = snapshot.location.mapSecName.ifBlank { serverSelf?.currentLocation.orEmpty() },
+            status = if (snapshot.inBattle) "IN_BATTLE" else (serverSelf?.status ?: "ONLINE"),
+            online = true,
+            battleWins = serverSelf?.battleWins ?: 0,
+            battleLosses = serverSelf?.battleLosses ?: 0,
+            winStreak = serverSelf?.winStreak ?: 0,
+            bestStreak = serverSelf?.bestStreak ?: 0,
+            tradesCompleted = serverSelf?.tradesCompleted ?: 0,
+            shiniesCaught = maxOf(liveShinies, serverSelf?.shiniesCaught ?: 0),
+            gymClearsRecorded = serverSelf?.gymClearsRecorded ?: 0,
+            e4Clears = serverSelf?.e4Clears ?: 0,
+            e4BestMoves = serverSelf?.e4BestMoves ?: 0,
+            friendCode = serverSelf?.friendCode.orEmpty(),
+            rank = serverSelf?.rank ?: 0,
+            gender = snapshot.playerGender.takeIf { it >= 0 } ?: (serverSelf?.gender ?: 0),
+            party = liveParty.ifEmpty { serverSelf?.party.orEmpty() },
+            card = serverSelf?.card ?: HubTrainerCard(
+                template = if (gameIdFor(snapshot) == HubGameId.BOUNDLESS_BLACK2) "MODERN_BW2" else "CLASSIC_HGSS",
+                theme = if (gameIdFor(snapshot) == HubGameId.BOUNDLESS_BLACK2) "BOUNDLESS" else "HEARTGOLD",
+            ),
+        )
+    }
+
     private fun JsonObject.str(k: String, d: String = ""): String =
         (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content ?: d
 
@@ -546,14 +601,17 @@ object OnlineHubClient {
 
     private fun parsePlayer(o: JsonObject): HubPlayer {
         val gId = o.str("game_id", HubGameId.HGRELOADED)
+        val mask = o.int("badges_mask") and 0xFFFF
+        val parsedBadgeCount = o.int("badge_count")
+        val resolvedBadgeCount = if (parsedBadgeCount > 0) parsedBadgeCount else mask.countOneBits()
         return HubPlayer(
             playerId = o.str("player_id"),
             gameId = gId,
             accountId = o.str("account_id"),
             trainerName = o.str("trainer_name", "Trainer"),
             trainerId = o.int("trainer_id"),
-            badgesMask = o.int("badges_mask"),
-            badgeCount = o.int("badge_count"),
+            badgesMask = mask,
+            badgeCount = resolvedBadgeCount,
             pokedexCaught = o.int("pokedex_caught"),
             pokedexSeen = o.int("pokedex_seen"),
             playMinutes = o.int("play_minutes"),
@@ -634,7 +692,7 @@ object OnlineHubClient {
         newElite4Clear: Pair<Int, List<HubMonSummary>>? = null,
     ): HubHeartbeatResult {
         val party = partySummaries(snapshot.party)
-        val shinies = snapshot.party.count { it.shiny }
+        val shinies = totalShiniesFor(snapshot)
         val gameId = gameIdFor(snapshot)
         val payload = buildJsonObject {
             put("player_id", playerIdFor(snapshot))

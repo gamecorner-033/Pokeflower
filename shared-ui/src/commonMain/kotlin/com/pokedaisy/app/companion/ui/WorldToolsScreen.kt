@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 
 private enum class WorldSubTab(val label: String) {
     DEXNAV("DEXNAV"),
-    CHARACTER("CHARACTER"),
+    CHARACTER("SPRITES"),
     MULTIPLAYER("CO-OP MP"),
 }
 
@@ -181,16 +181,16 @@ fun WorldToolsScreen(
         }
     }
 
-    // Controller X / Y cycles WORLD sub-tabs cleanly
+    // Controller X / Y or L2 / R2 cycles WORLD sub-tabs cleanly
     CompanionKeyHandler { key, repeat ->
         if (repeat) return@CompanionKeyHandler false
         when (key) {
-            MenuKey.X -> {
+            MenuKey.X, MenuKey.R2 -> {
                 val tabs = WorldSubTab.entries
                 subTab = tabs[(tabs.indexOf(subTab) + 1) % tabs.size]
                 true
             }
-            MenuKey.Y -> {
+            MenuKey.Y, MenuKey.L2 -> {
                 val tabs = WorldSubTab.entries
                 subTab = tabs[(tabs.indexOf(subTab) - 1 + tabs.size) % tabs.size]
                 true
@@ -478,6 +478,7 @@ private fun DexNavOfflinePane(
                     m = small,
                     emphasis = canBridge && !scanning,
                     enabled = canBridge && !scanning,
+                    modifier = Modifier.focusLanding("world-dexnav", take = true),
                     onClick = onScanNow,
                 )
                 OptionButton(
@@ -530,6 +531,7 @@ private fun CharacterPickerOfflinePane(
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberScrollState()
+    LaunchedEffect(category) { scroll.scrollTo(0) }
     val filtered = remember(category) {
         if (category == SpriteCategory.ALL) VERIFIED_PLAYER_SPRITES
         else VERIFIED_PLAYER_SPRITES.filter { it.category == category }
@@ -546,7 +548,7 @@ private fun CharacterPickerOfflinePane(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GbaText("CHARACTER SELECTOR (OFFLINE)", OptionColors.value, OptionColors.valueShadow, small)
+                GbaText("SPRITE PICKER (OFFLINE)", OptionColors.value, OptionColors.valueShadow, small)
                 GbaText("ACTIVE: ${activeLabel.uppercase()}", Color(0xFF7CFC00), OptionColors.mutedShadow, small)
             }
             GbaText(
@@ -558,15 +560,17 @@ private fun CharacterPickerOfflinePane(
             )
 
             // Category filter pills (4 per row)
-            SpriteCategory.entries.chunked(4).forEach { row ->
+            SpriteCategory.entries.chunked(4).forEachIndexed { rowIdx, row ->
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.u * 2)) {
-                    row.forEach { cat ->
+                    row.forEachIndexed { colIdx, cat ->
                         OptionButton(
                             label = cat.label,
                             m = small,
                             emphasis = category == cat,
                             onClick = { onSelectCategory(cat) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).then(
+                                if (rowIdx == 0 && colIdx == 0) Modifier.focusLanding("world-sprites", take = true) else Modifier
+                            ),
                         )
                     }
                     repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
@@ -608,9 +612,10 @@ private fun OverworldCoopPane(
     modifier: Modifier = Modifier,
 ) {
     val globalLabel = globalOnlineCount?.let { "$it" } ?: "—"
+    val scroll = rememberScrollState()
     OptionListWindow(m, modifier) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(m.u * 5),
+            modifier = Modifier.fillMaxSize().verticalScroll(scroll).padding(m.u * 5),
             verticalArrangement = Arrangement.spacedBy(m.u * 4),
         ) {
             Row(
@@ -618,7 +623,7 @@ private fun OverworldCoopPane(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GbaText("OVERWORLD MULTIPLAYER (EXP)", OptionColors.value, OptionColors.valueShadow, m)
+                GbaText("OVERWORLD CO-OP (ONLINE OPT-IN)", OptionColors.value, OptionColors.valueShadow, m)
                 GbaText(
                     if (owJoined) "GLOBAL: $globalLabel · NEARBY: $owNearbyCount" else "GLOBAL: $globalLabel · NOT JOINED",
                     if (owJoined) Color(0xFF7CFC00) else OptionColors.muted,
@@ -627,7 +632,7 @@ private fun OverworldCoopPane(
                 )
             }
             GbaText(
-                "Stats and Leaderboards stay online automatically. Tap JOIN below to see other online trainers exploring the same map with you.",
+                "Stats and Leaderboards stay online automatically. Press JOIN below to see other online trainers exploring the same map with you.",
                 OptionColors.muted,
                 OptionColors.mutedShadow,
                 small,
@@ -651,7 +656,7 @@ private fun OverworldCoopPane(
                 )
             }
             GbaText(
-                "Your Overworld Character: $selectedSpriteLabel (change anytime in the CHARACTER tab).",
+                "Your Overworld Sprite: $selectedSpriteLabel (change anytime offline in the SPRITES tab).",
                 OptionColors.label,
                 OptionColors.labelShadow,
                 small,
@@ -662,6 +667,7 @@ private fun OverworldCoopPane(
                 m = m,
                 emphasis = canBridge,
                 enabled = canBridge,
+                modifier = Modifier.focusLanding("world-coop", take = true),
                 onClick = onToggleJoin,
             )
         }

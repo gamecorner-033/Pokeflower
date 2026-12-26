@@ -161,13 +161,17 @@ fun readingFontFamily(context: Context): FontFamily {
 
 @Volatile private var readingFamily: FontFamily? = null
 
-/** Atkinson Hyperlegible alone, regular or bold (SETTINGS > FONT's SMOOTH / SMOOTH BOLD), one per process like the others. */
+/** Atkinson Hyperlegible, regular (with real Bold weight for headings/labels, matching iOS) or bold-only (SMOOTH / SMOOTH BOLD). */
 fun atkinsonFamily(context: Context, bold: Boolean): FontFamily {
     (if (bold) atkinsonBold else atkinsonRegular)?.let { return it }
     return synchronized(fontLock) {
         val assets = context.applicationContext.assets
         if (bold) atkinsonBold ?: FontFamily(ComposeFont("fonts/AtkinsonHyperlegible-Bold.ttf", assets)).also { atkinsonBold = it }
-        else atkinsonRegular ?: FontFamily(ComposeFont("fonts/AtkinsonHyperlegible-Regular.ttf", assets)).also { atkinsonRegular = it }
+        else atkinsonRegular ?: FontFamily(
+            ComposeFont("fonts/AtkinsonHyperlegible-Regular.ttf", assets, androidx.compose.ui.text.font.FontWeight.Normal),
+            ComposeFont("fonts/AtkinsonHyperlegible-Bold.ttf", assets, androidx.compose.ui.text.font.FontWeight.Bold),
+            ComposeFont("fonts/AtkinsonHyperlegible-Italic.ttf", assets, style = androidx.compose.ui.text.font.FontStyle.Italic),
+        ).also { atkinsonRegular = it }
     }
 }
 

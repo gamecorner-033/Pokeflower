@@ -92,10 +92,19 @@ class CustomizeActivity : ComponentActivity() {
         twoScreens = !Prefs(this).singleScreen && Screens.isOnMainDisplay(this) && second.show()
     }
 
+    /** Left-stick D-pad navigation for non-touchscreen handhelds. */
+    private val menuStick by lazy { MenuStickNavigator(::dispatchKeyEvent) }
+
     // Settings (or a game) resumes before this activity is destroyed: the invented game goes the moment it isn't in front.
     override fun onPause() {
         super.onPause()
+        menuStick.stop()
         InventedCompanion.uninstall()
+    }
+
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (menuStick.onMotion(event)) return true
+        return super.dispatchGenericMotionEvent(event)
     }
 
     override fun onStop() {
@@ -110,6 +119,12 @@ class CustomizeActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                if (!overlays.dismissTop() && !back.back()) finish()
+            }
+            return true
+        }
         val wizardKey = when (event.keyCode) {
             KeyEvent.KEYCODE_BUTTON_L1, KeyEvent.KEYCODE_BUTTON_R1, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y,
             KeyEvent.KEYCODE_BUTTON_START -> true

@@ -138,6 +138,19 @@ class SaveEditorActivity : ComponentActivity() {
     /** B / BACK closed a pop-up: its key up is the pop-up's too. */
     private var backTaken = false
 
+    /** Left-stick D-pad navigation for non-touchscreen handhelds. */
+    private val menuStick by lazy { MenuStickNavigator(::dispatchKeyEvent) }
+
+    override fun onPause() {
+        super.onPause()
+        menuStick.stop()
+    }
+
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (menuStick.onMotion(event)) return true
+        return super.dispatchGenericMotionEvent(event)
+    }
+
     /** A controller or keyboard steers the editor ([saveEditorKey], SaveEditorKeys.kt). */
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
         saveEditorKey(this, event, overlays, starts, composeHasFocus, { backTaken }, { backTaken = it }) ?: super.dispatchKeyEvent(event)

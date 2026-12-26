@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,8 @@ import com.pokedaisy.app.companion.data.isDsGame
 import com.pokedaisy.app.companion.data.speciesName
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -99,11 +102,13 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
         !snapshot.trainerName.isNullOrBlank() &&
         snapshot.trainerId != 0
     val playerId = if (active) OnlineHubClient.playerIdFor(snapshot) else ""
+    val latestSnapshot by rememberUpdatedState(snapshot)
     var lastBadges by remember(snapshot.game, playerId) { mutableIntStateOf(-1) }
     var lastSyncTick by remember(snapshot.game, playerId) { mutableIntStateOf(0) }
     var hadRecentBattle by remember(snapshot.game, playerId) { mutableStateOf(false) }
     var battleTeamSnapshot by remember(snapshot.game, playerId) { mutableStateOf<List<HubMonSummary>>(emptyList()) }
     var pendingGymClears by remember(snapshot.game, playerId) { mutableStateOf<Map<Int, List<HubMonSummary>>>(emptyMap()) }
+    var pendingE4Clears by remember(snapshot.game, playerId) { mutableStateOf<List<Pair<Int, List<HubMonSummary>>>>(emptyList()) }
 
     // Live Elite 4 Gauntlet & Move Counter (tracks PP decreases across E4 + Champion battles)
     var inE4Run by remember(snapshot.game, playerId) { mutableStateOf(false) }
@@ -119,7 +124,7 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
         if (!active || playerId.isEmpty()) return@LaunchedEffect
         if (snapshot.inBattle) {
             hadRecentBattle = true
-            battleTeamSnapshot = OnlineHubClient.partySummaries(snapshot.party)
+            battleTeamSnapshot = OnlineHubClient.partySummaries(latestSnapshot.party)
         } else if (hadRecentBattle) {
             delay(180_000)
             hadRecentBattle = false
@@ -139,7 +144,13 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
             locLower.contains("koga") ||
             locLower.contains("bruno") ||
             locLower.contains("karen") ||
-            locLower.contains("lance")
+            locLower.contains("lance") ||
+            locLower.contains("shauntal") ||
+            locLower.contains("grimsley") ||
+            locLower.contains("caitlin") ||
+            locLower.contains("marshal") ||
+            locLower.contains("iris") ||
+            locLower.contains("alder")
 
         if (isLeague && snapshot.inBattle && !inE4Run) {
             inE4Run = true
@@ -163,15 +174,24 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
         if (isHof && !e4ReportedInHof) {
             e4ReportedInHof = true
             val moves = e4MovesUsed.coerceAtLeast(1)
-            val team = OnlineHubClient.partySummaries(snapshot.party)
+            val liveTeam = OnlineHubClient.partySummaries(latestSnapshot.party)
+            val team = if (liveTeam.isNotEmpty()) liveTeam else battleTeamSnapshot
             inE4Run = false
             e4MovesUsed = 0
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    OnlineHubClient.heartbeat(
-                        snapshot = snapshot,
-                        newElite4Clear = moves to team,
-                    )
+            if (team.isNotEmpty()) {
+                val entry = moves to team
+                pendingE4Clears = pendingE4Clears + entry
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        OnlineHubClient.heartbeat(
+                            snapshot = latestSnapshot,
+                            newElite4Clear = entry,
+                        )
+                        true
+                    }.getOrDefault(false)
+                }
+                if (ok) {
+                    pendingE4Clears = pendingE4Clears.drop(1)
                 }
             }
         } else if (!isHof && !isLeague) {
@@ -188,22 +208,24 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
     LaunchedEffect(active, playerId, currentBadges) {
         if (!active || playerId.isEmpty() || currentBadges < 0) return@LaunchedEffect
         val prev = lastBadges
+        // Ignore transient zero reads after badges were already populated
+        if (prev > 0 && currentBadges == 0) return@LaunchedEffect
         lastBadges = currentBadges
         val livePlayEligible = hadRecentBattle || locLower.contains("gym") || lastSyncTick >= 1
-        if (prev >= 0 && livePlayEligible) {
+        if (prev >= 0 && currentBadges > 0 && livePlayEligible) {
             val newlyEarned = (0 until 16).filter { bit ->
                 ((prev shr bit) and 1) == 0 && ((currentBadges shr bit) and 1) == 1
             }
             if (newlyEarned.size == 1) {
                 val badgeIdx = newlyEarned.first()
-                val liveTeam = OnlineHubClient.partySummaries(snapshot.party)
+                val liveTeam = OnlineHubClient.partySummaries(latestSnapshot.party)
                 val team = if (liveTeam.isNotEmpty()) liveTeam else battleTeamSnapshot
                 if (team.isNotEmpty()) {
                     pendingGymClears = pendingGymClears + (badgeIdx to team)
                     val ok = withContext(Dispatchers.IO) {
                         runCatching {
                             OnlineHubClient.heartbeat(
-                                snapshot = snapshot,
+                                snapshot = latestSnapshot,
                                 newGymClears = pendingGymClears.entries.map { it.key to it.value },
                             )
                             true
@@ -229,22 +251,26 @@ fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
         }
     }
 
-    // Periodic lightweight heartbeat every 25s while playing (also flushes any pendingGymClears)
+    // Periodic lightweight heartbeat every 25s while playing (always uses latestSnapshot; flushes pendingGymClears & pendingE4Clears)
     LaunchedEffect(active, playerId) {
         if (!active || playerId.isEmpty()) return@LaunchedEffect
         while (true) {
+            val snap = latestSnapshot
             val toFlush = pendingGymClears
+            val nextE4 = pendingE4Clears.firstOrNull()
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     OnlineHubClient.heartbeat(
-                        snapshot = snapshot,
+                        snapshot = snap,
                         newGymClears = toFlush.entries.map { it.key to it.value },
+                        newElite4Clear = nextE4,
                     )
                     true
                 }.getOrDefault(false)
             }
-            if (ok && toFlush.isNotEmpty()) {
-                pendingGymClears = pendingGymClears - toFlush.keys
+            if (ok) {
+                if (toFlush.isNotEmpty()) pendingGymClears = pendingGymClears - toFlush.keys
+                if (nextE4 != null) pendingE4Clears = pendingE4Clears.drop(1)
             }
             lastSyncTick++
             delay(25_000)
@@ -350,8 +376,11 @@ fun OnlineScreen(
     var lobby by remember { mutableStateOf<HubLobbyState?>(null) }
     var boardSort by remember { mutableStateOf("badges") }
     var boardGame by remember(myGameId) { mutableStateOf(myGameId) }
+    var boardOnlineOnly by remember { mutableStateOf(false) }
     var leaderboard by remember { mutableStateOf<List<HubPlayer>>(emptyList()) }
     var openProfile by remember { mutableStateOf<HubPlayerProfile?>(null) }
+    var comparePair by remember { mutableStateOf<Pair<HubPlayerProfile, HubPlayerProfile>?>(null) }
+    var compareLoading by remember { mutableStateOf(false) }
     var editingCardPlayer by remember { mutableStateOf<HubPlayer?>(null) }
     var savingCard by remember { mutableStateOf(false) }
     var gtsListings by remember { mutableStateOf<List<HubGtsListing>>(emptyList()) }
@@ -390,6 +419,57 @@ fun OnlineScreen(
 
     fun showNotice(msg: String) {
         notice = msg
+    }
+
+    fun placeholderProfileFor(pid: String): HubPlayerProfile {
+        val fromBoard = leaderboard.firstOrNull { it.playerId == pid }
+            ?: lobby?.players?.firstOrNull { it.playerId == pid }
+        val player = if (pid == playerId && snapshot.hasData) {
+            OnlineHubClient.localPlayerFromSnapshot(snapshot, fromBoard)
+        } else {
+            fromBoard ?: HubPlayer(
+                playerId = pid,
+                gameId = myGameId,
+                trainerName = if (pid == playerId) trainerName else "Trainer",
+                trainerId = if (pid == playerId) snapshot.trainerId else 0,
+                badgesMask = 0,
+                badgeCount = 0,
+                pokedexCaught = 0,
+            )
+        }
+        return HubPlayerProfile(player = player, gymClears = emptyList(), elite4Clears = emptyList())
+    }
+
+    fun openCompare(leftPid: String, rightPid: String) {
+        comparePair = placeholderProfileFor(leftPid) to placeholderProfileFor(rightPid)
+        compareLoading = true
+        scope.launch {
+            val (leftFetched, rightFetched) = withContext(Dispatchers.IO) {
+                coroutineScope {
+                    val lDef = async { runCatching { OnlineHubClient.fetchPlayerProfile(leftPid) }.getOrNull() }
+                    val rDef = async { runCatching { OnlineHubClient.fetchPlayerProfile(rightPid) }.getOrNull() }
+                    lDef.await() to rDef.await()
+                }
+            }
+            val resolvedLeft = when {
+                leftPid == playerId && snapshot.hasData -> {
+                    val base = leftFetched ?: placeholderProfileFor(leftPid)
+                    base.copy(player = OnlineHubClient.localPlayerFromSnapshot(snapshot, base.player))
+                }
+                leftFetched != null -> leftFetched
+                else -> placeholderProfileFor(leftPid)
+            }
+            val resolvedRight = when {
+                rightPid == playerId && snapshot.hasData -> {
+                    val base = rightFetched ?: placeholderProfileFor(rightPid)
+                    base.copy(player = OnlineHubClient.localPlayerFromSnapshot(snapshot, base.player))
+                }
+                rightFetched != null -> rightFetched
+                else -> placeholderProfileFor(rightPid)
+            }
+            comparePair = resolvedLeft to resolvedRight
+            compareLoading = false
+        }
     }
 
     fun refreshAll() {
@@ -787,11 +867,12 @@ fun OnlineScreen(
         return
     }
 
-    // Controller B / BACK steps out of PC picker, Trainer profile, and GTS inbox before leaving the tab.
+    // Controller B / BACK steps out of compare view, PC picker, Trainer profile, and GTS inbox before leaving the tab.
     CompanionBackHandler(enabled = showAccountSheet) { showAccountSheet = false }
-    CompanionBackHandler(enabled = !showAccountSheet && pcPickPurpose != null) { pcPickPurpose = null }
-    CompanionBackHandler(enabled = !showAccountSheet && pcPickPurpose == null && openProfile != null) { openProfile = null }
-    CompanionBackHandler(enabled = !showAccountSheet && pcPickPurpose == null && openProfile == null && showInbox) { showInbox = false }
+    CompanionBackHandler(enabled = !showAccountSheet && comparePair != null) { comparePair = null }
+    CompanionBackHandler(enabled = !showAccountSheet && comparePair == null && pcPickPurpose != null) { pcPickPurpose = null }
+    CompanionBackHandler(enabled = !showAccountSheet && comparePair == null && pcPickPurpose == null && openProfile != null) { openProfile = null }
+    CompanionBackHandler(enabled = !showAccountSheet && comparePair == null && pcPickPurpose == null && openProfile == null && showInbox) { showInbox = false }
 
     if (showAccountSheet && openProfile == null && editingCardPlayer == null) {
         AccountProfileSheet(
@@ -819,17 +900,17 @@ fun OnlineScreen(
         return
     }
 
-    // Controller X / Y cycles Online Hub sub-tabs (LOBBY / GTS / TRADE / BOARD) without needing to scroll back up.
-    CompanionKeyHandler(enabled = pcPickPurpose == null && openProfile == null) { key, repeat ->
+    // Controller X / Y or L2 / R2 cycles Online Hub sub-tabs (LOBBY / GTS / TRADE / STORE / BOARD) cleanly.
+    CompanionKeyHandler(enabled = comparePair == null && pcPickPurpose == null && openProfile == null) { key, repeat ->
         if (repeat) return@CompanionKeyHandler false
         when (key) {
-            MenuKey.X -> {
+            MenuKey.X, MenuKey.R2 -> {
                 val tabs = OnlineSubTab.entries
                 subTab = tabs[(tabs.indexOf(subTab) + 1) % tabs.size]
                 showInbox = false
                 true
             }
-            MenuKey.Y -> {
+            MenuKey.Y, MenuKey.L2 -> {
                 val tabs = OnlineSubTab.entries
                 subTab = tabs[(tabs.indexOf(subTab) - 1 + tabs.size) % tabs.size]
                 showInbox = false
@@ -891,6 +972,45 @@ fun OnlineScreen(
         return
     }
 
+    if (comparePair != null) {
+        val (leftProf, rightProf) = comparePair!!
+        val candidates = remember(leaderboard, snapshot.hasData, playerId) {
+            val base = leaderboard.toMutableList()
+            if (snapshot.hasData && base.none { it.playerId == playerId }) {
+                base.add(0, OnlineHubClient.localPlayerFromSnapshot(snapshot))
+            }
+            base
+        }
+        PlayerCompareScreen(
+            leftProfile = leftProf,
+            rightProfile = rightProf,
+            myPlayerId = playerId,
+            candidates = candidates,
+            loading = compareLoading,
+            onSwap = { comparePair = rightProf to leftProf },
+            onPickLeft = { newPid -> openCompare(newPid, rightProf.player.playerId) },
+            onPickRight = { newPid -> openCompare(leftProf.player.playerId, newPid) },
+            onOpenProfile = { targetPid ->
+                scope.launch {
+                    val prof = withContext(Dispatchers.IO) {
+                        runCatching { OnlineHubClient.fetchPlayerProfile(targetPid) }.getOrNull()
+                    }
+                    if (prof != null) {
+                        comparePair = null
+                        openProfile = prof
+                    } else {
+                        showNotice("Could not load trainer card.")
+                    }
+                }
+            },
+            onBack = { comparePair = null },
+            m = m,
+            small = small,
+            modifier = modifier,
+        )
+        return
+    }
+
     if (openProfile != null) {
         TrainerProfileView(
             profile = openProfile!!,
@@ -899,6 +1019,13 @@ fun OnlineScreen(
             small = small,
             onBack = { openProfile = null },
             onEditCard = { p -> editingCardPlayer = p },
+            onCompare = if (openProfile!!.player.playerId != playerId && snapshot.hasData) {
+                {
+                    val targetPid = openProfile!!.player.playerId
+                    openProfile = null
+                    openCompare(playerId, targetPid)
+                }
+            } else null,
             onChallenge = if (openProfile!!.player.playerId != playerId) {
                 {
                     val target = openProfile!!.player
@@ -959,7 +1086,30 @@ fun OnlineScreen(
                     Modifier.weight(1f),
                     maxLines = 1,
                 )
-                OptionButton("LOGIN / PROFILE", small, emphasis = true, onClick = { showAccountSheet = true })
+                OptionButton("LOGIN", small, emphasis = true, onClick = { showAccountSheet = true })
+            }
+            OptionButton(
+                label = "CARD",
+                m = small,
+                emphasis = false,
+                onClick = {
+                    scope.launch {
+                        val prof = withContext(Dispatchers.IO) {
+                            if (snapshot.hasData) runCatching { OnlineHubClient.heartbeat(snapshot, status = myStatus) }
+                            runCatching { OnlineHubClient.fetchPlayerProfile(playerId) }.getOrNull()
+                        }
+                        if (prof != null) openProfile = prof
+                        else showNotice("Syncing trainer profile — try again in a moment.")
+                    }
+                },
+            )
+            if (onOpenGuide != null) {
+                OptionButton(
+                    label = "GUIDE",
+                    m = small,
+                    emphasis = false,
+                    onClick = onOpenGuide,
+                )
             }
         }
         if (!romBannerDismissed && !HubGameId.isGen5(myGameId) && detectedHgrRomVer >= 0 &&
@@ -988,7 +1138,7 @@ fun OnlineScreen(
         }
         Spacer(Modifier.height(m.u * 3))
 
-        // Sub-navigation bar matching PokeFlower's OPTION buttons
+        // Sub-navigation bar matching PokeFlower's OPTION buttons (5 clean tabs; CARD/GUIDE live in header above)
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(m.u * 2),
@@ -1001,29 +1151,6 @@ fun OnlineScreen(
                     emphasis = subTab == tab,
                     modifier = Modifier.weight(1f).focusStart(subTab == tab),
                     onClick = { subTab = tab; showInbox = false },
-                )
-            }
-            OptionButton(
-                label = "CARD",
-                m = small,
-                emphasis = false,
-                onClick = {
-                    scope.launch {
-                        val prof = withContext(Dispatchers.IO) {
-                            if (snapshot.hasData) runCatching { OnlineHubClient.heartbeat(snapshot, status = myStatus) }
-                            runCatching { OnlineHubClient.fetchPlayerProfile(playerId) }.getOrNull()
-                        }
-                        if (prof != null) openProfile = prof
-                        else showNotice("Syncing trainer profile — try again in a moment.")
-                    }
-                },
-            )
-            if (onOpenGuide != null) {
-                OptionButton(
-                    label = "GUIDE",
-                    m = small,
-                    emphasis = false,
-                    onClick = onOpenGuide,
                 )
             }
         }
@@ -1047,20 +1174,36 @@ fun OnlineScreen(
         Spacer(Modifier.height(m.u * 3))
 
         if (offlineError != null && health == null) {
+            val canLocalPc = itemUse?.canOnlinePc() == true
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f)) {
                 Column(
-                    Modifier.fillMaxSize().padding(m.u * 8),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(m.u * 6),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     GbaText("CAN'T REACH ONLINE HUB", OptionColors.value, OptionColors.valueShadow, m)
                     Spacer(Modifier.height(m.u * 3))
                     GbaText(offlineError ?: "", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
-                    Spacer(Modifier.height(m.u * 6))
+                    Spacer(Modifier.height(m.u * 5))
                     Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
-                        OptionButton("RETRY", m, emphasis = true, onClick = { refreshAll() })
+                        OptionButton(
+                            "RETRY",
+                            m,
+                            emphasis = true,
+                            modifier = Modifier.focusLanding("online-offline", take = true),
+                            onClick = { refreshAll() },
+                        )
                         if (onOpenWorld != null) {
                             OptionButton("WORLD TOOLS (OFFLINE)", m, onClick = onOpenWorld)
+                        }
+                    }
+                    if (canLocalPc) {
+                        Spacer(Modifier.height(m.u * 4))
+                        GbaText("OFFLINE PC TOOLS STILL AVAILABLE:", OptionColors.muted, OptionColors.mutedShadow, small)
+                        Spacer(Modifier.height(m.u * 2))
+                        Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
+                            OptionButton("POKELAB", small, onClick = { openPcPicker(PcPickPurpose.PokeLabPick) })
+                            OptionButton("GENERATOR (TO PC)", small, onClick = { showPokeGenerator = true })
                         }
                     }
                 }
@@ -1336,15 +1479,44 @@ fun OnlineScreen(
                 entries = leaderboard,
                 sort = boardSort,
                 gameFilter = boardGame,
+                onlineOnly = boardOnlineOnly,
                 myPlayerId = playerId,
+                localPlayer = if (snapshot.hasData) {
+                    OnlineHubClient.localPlayerFromSnapshot(
+                        snapshot,
+                        leaderboard.firstOrNull { it.playerId == playerId },
+                    )
+                } else null,
                 loading = loading,
                 onSort = { boardSort = it },
                 onGameFilter = { boardGame = it },
+                onToggleOnlineOnly = { boardOnlineOnly = !boardOnlineOnly },
                 onOpenProfile = { pid ->
                     scope.launch {
                         openProfile = withContext(Dispatchers.IO) {
                             runCatching { OnlineHubClient.fetchPlayerProfile(pid) }.getOrNull()
                         }
+                    }
+                },
+                onCompareWith = { targetPid ->
+                    if (targetPid == playerId) {
+                        val rival = leaderboard.firstOrNull { it.playerId != playerId }
+                        if (rival != null) {
+                            openCompare(playerId, rival.playerId)
+                        } else {
+                            showNotice("Need another ranked trainer to compare!")
+                        }
+                    } else {
+                        openCompare(playerId, targetPid)
+                    }
+                },
+                onCompareTopTwo = {
+                    if (leaderboard.size >= 2) {
+                        val first = leaderboard[0]
+                        val second = leaderboard[1]
+                        openCompare(first.playerId, second.playerId)
+                    } else {
+                        showNotice("Need at least 2 trainers on the leaderboard to compare.")
                     }
                 },
                 m = m,
@@ -1387,6 +1559,7 @@ private fun BankPane(
                     label = "+ GENERATE",
                     m = small,
                     emphasis = true,
+                    modifier = Modifier.focusLanding("bank-pane", take = true),
                     onClick = onOpenGenerator,
                 )
                 OptionButton(
@@ -1892,23 +2065,46 @@ private fun LeaderboardPane(
     entries: List<HubPlayer>,
     sort: String,
     gameFilter: String,
+    onlineOnly: Boolean,
     myPlayerId: String,
+    localPlayer: HubPlayer?,
     loading: Boolean,
     onSort: (String) -> Unit,
     onGameFilter: (String) -> Unit,
+    onToggleOnlineOnly: () -> Unit,
     onOpenProfile: (String) -> Unit,
+    onCompareWith: (String) -> Unit,
+    onCompareTopTwo: () -> Unit,
     m: GbaTextMetrics,
     small: GbaTextMetrics,
     modifier: Modifier = Modifier,
 ) {
     val u = m.u
+    val filteredEntries = remember(entries, onlineOnly, sort) {
+        val base = if (onlineOnly) entries.filter { it.online } else entries
+        val sorted = when (sort) {
+            "wins" -> base.sortedWith(compareByDescending<HubPlayer> { it.battleWins }.thenByDescending { it.badgeCount }.thenByDescending { it.pokedexCaught })
+            "e4" -> base.sortedWith(compareByDescending<HubPlayer> { it.e4Clears }.thenBy { if (it.e4BestMoves > 0) it.e4BestMoves else Int.MAX_VALUE }.thenByDescending { it.badgeCount })
+            "dex" -> base.sortedWith(compareByDescending<HubPlayer> { it.pokedexCaught }.thenByDescending { it.pokedexSeen }.thenByDescending { it.badgeCount })
+            "playtime" -> base.sortedWith(compareByDescending<HubPlayer> { it.playMinutes }.thenByDescending { it.badgeCount })
+            "trades" -> base.sortedWith(compareByDescending<HubPlayer> { it.tradesCompleted }.thenByDescending { it.badgeCount })
+            else -> base.sortedWith(compareByDescending<HubPlayer> { it.badgeCount }.thenByDescending { it.e4Clears }.thenByDescending { it.pokedexCaught })
+        }
+        sorted.mapIndexed { idx, p ->
+            if (p.rank > 0 && !onlineOnly) p else p.copy(rank = idx + 1)
+        }
+    }
+    val selfEntry = remember(entries, myPlayerId, localPlayer) {
+        entries.firstOrNull { it.playerId == myPlayerId } ?: localPlayer
+    }
+
     OptionListWindow(m, modifier) {
         LazyColumn(
             Modifier.fillMaxSize().padding(u * 3),
             verticalArrangement = Arrangement.spacedBy(u * 2),
         ) {
             item(key = "game_tabs") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.5f)) {
                     listOf(
                         HubGameId.HGRELOADED to "HGRL",
                         HubGameId.BOUNDLESS_BLACK2 to "BB2",
@@ -1920,6 +2116,19 @@ private fun LeaderboardPane(
                             emphasis = gameFilter == gKey,
                             modifier = Modifier.weight(1f),
                             onClick = { onGameFilter(gKey) },
+                        )
+                    }
+                    OptionButton(
+                        label = if (onlineOnly) "ONLINE ●" else "ONLINE",
+                        m = small,
+                        emphasis = onlineOnly,
+                        onClick = onToggleOnlineOnly,
+                    )
+                    if (entries.size >= 2) {
+                        OptionButton(
+                            label = "COMPARE",
+                            m = small,
+                            onClick = onCompareTopTwo,
                         )
                     }
                 }
@@ -1937,33 +2146,104 @@ private fun LeaderboardPane(
                     }
                 }
             }
+            if (selfEntry != null) {
+                item(key = "self_banner") {
+                    val rankText = if (selfEntry.rank > 0) "#${selfEntry.rank}" else "UNRANKED"
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(u * 2.5f))
+                            .background(Color(0x336BC5FF))
+                            .border(1.dp, Color(0xFF6BC5FF), RoundedCornerShape(u * 2.5f))
+                            .padding(horizontal = u * 3, vertical = u * 2),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(u * 2),
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            GbaText(
+                                "YOUR RANK: $rankText · ${selfEntry.trainerName}",
+                                Color(0xFF9BE4FF),
+                                OptionColors.labelShadow,
+                                small,
+                                maxLines = 1,
+                            )
+                            GbaText(
+                                "Badges ${selfEntry.badgeCount}/16 · Dex ${selfEntry.pokedexCaught} · ${selfEntry.battleWins}W-${selfEntry.battleLosses}L · E4 ${selfEntry.e4Clears}x · ${formatPlaytimeCompact(selfEntry.playMinutes)}",
+                                OptionColors.muted,
+                                OptionColors.mutedShadow,
+                                small,
+                                maxLines = 1,
+                            )
+                        }
+                        OptionButton("MY CARD", small, onClick = { onOpenProfile(myPlayerId) })
+                    }
+                }
+            }
             item(key = "hint") {
                 GbaText(
-                    if (loading) "LOADING LEADERBOARD..." else "TAP A TRAINER FOR CARD & GYM TEAMS",
+                    if (loading) "LOADING LEADERBOARD..." else "A: CARD & GYM TEAMS · VS: COMPARE SIDE-BY-SIDE",
                     OptionColors.muted,
                     OptionColors.mutedShadow,
                     small,
                     maxLines = 1,
                 )
             }
-            if (entries.isEmpty() && !loading) {
+            if (filteredEntries.isEmpty() && !loading) {
                 item(key = "empty") {
-                    GbaText("No trainers ranked yet. Sync your save to claim #1!", OptionColors.muted, OptionColors.mutedShadow, small, Modifier.padding(u * 4))
+                    GbaText(
+                        if (onlineOnly) "No trainers currently online in this view." else "No trainers ranked yet. Sync your save to claim #1!",
+                        OptionColors.muted,
+                        OptionColors.mutedShadow,
+                        small,
+                        Modifier.padding(u * 4),
+                    )
                 }
             } else {
-                items(entries, key = { it.playerId }) { e ->
+                items(filteredEntries, key = { it.playerId }) { e ->
                     val isMe = e.playerId == myPlayerId
+                    val medalBg = when (e.rank) {
+                        1 -> Color(0x44FFD84D)
+                        2 -> Color(0x38D0D8E8)
+                        3 -> Color(0x3CE09050)
+                        else -> Color.Transparent
+                    }
+                    val medalBorder = when (e.rank) {
+                        1 -> Color(0xFFFFD84D)
+                        2 -> Color(0xFFC8D4E6)
+                        3 -> Color(0xFFE09050)
+                        else -> OptionColors.divider
+                    }
+                    val medalText = when (e.rank) {
+                        1 -> Color(0xFFFFE87C)
+                        2 -> Color(0xFFEAF0FA)
+                        3 -> Color(0xFFFFBA82)
+                        else -> OptionColors.value
+                    }
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .clip(RoundedCornerShape(u * 2))
+                            .background(if (isMe) Color(0x286BC5FF) else Color.Transparent)
+                            .then(if (isMe) Modifier.border(1.dp, Color(0x886BC5FF), RoundedCornerShape(u * 2)) else Modifier)
                             .focusRow(selected = isMe)
                             .soundClickable { onOpenProfile(e.playerId) }
                             .menuFocusAction(true) { onOpenProfile(e.playerId) }
                             .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
-                            .padding(vertical = u * 3, horizontal = u * 2),
+                            .padding(vertical = u * 2.5f, horizontal = u * 2),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        GbaText("#${e.rank}", OptionColors.value, OptionColors.valueShadow, m, Modifier.width(u * 28))
+                        Box(
+                            Modifier
+                                .width(u * 26)
+                                .clip(RoundedCornerShape(u * 2))
+                                .background(medalBg)
+                                .border(if (e.rank in 1..3) 1.dp else 0.dp, medalBorder, RoundedCornerShape(u * 2))
+                                .padding(vertical = u * 1.5f),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            GbaText("#${e.rank}", medalText, OptionColors.valueShadow, small, maxLines = 1)
+                        }
+                        Spacer(Modifier.width(u * 2))
                         if (e.online) {
                             Box(Modifier.size(u * 4).clip(CircleShape).background(Color(0xFF38C858)))
                             Spacer(Modifier.width(u * 2))
@@ -1972,30 +2252,35 @@ private fun LeaderboardPane(
                             val gTag = if (gameFilter == "all") " [${HubGameId.shortTag(e.gameId)}]" else ""
                             GbaText(
                                 "${e.trainerName}$gTag${if (isMe) " (YOU)" else ""}",
-                                OptionColors.label,
+                                if (isMe) Color(0xFF9BE4FF) else OptionColors.label,
                                 OptionColors.labelShadow,
                                 small,
+                                maxLines = 1,
                             )
-                            val hours = e.playMinutes / 60
-                            val mins = e.playMinutes % 60
                             val e4Tag = if (e.e4Clears > 0) " · E4 ${e.e4Clears}x" else ""
+                            val dexTag = if (e.pokedexSeen > e.pokedexCaught) "${e.pokedexCaught}/${e.pokedexSeen}" else "${e.pokedexCaught}"
                             GbaText(
-                                "Badges ${e.badgeCount}/16 · ${e.battleWins}W-${e.battleLosses}L$e4Tag · Dex ${e.pokedexCaught} · ${hours}h${mins}m",
+                                "Bdg ${e.badgeCount}/16 · ${e.battleWins}W-${e.battleLosses}L$e4Tag · Dex $dexTag · ${formatPlaytimeCompact(e.playMinutes)}",
                                 OptionColors.muted,
                                 OptionColors.mutedShadow,
                                 small,
                                 maxLines = 1,
                             )
                         }
+                        Spacer(Modifier.width(u * 1.5f))
                         val metric = when (sort) {
                             "wins" -> "${e.battleWins}W"
                             "e4" -> if (e.e4BestMoves > 0) "${e.e4Clears}x/${e.e4BestMoves}m" else "${e.e4Clears}x"
                             "dex" -> "${e.pokedexCaught}"
                             "playtime" -> "${e.playMinutes / 60}h"
-                            "trades" -> "${e.tradesCompleted}"
+                            "trades" -> "${e.tradesCompleted}T"
                             else -> "${e.badgeCount}/16"
                         }
-                        GbaText(metric, OptionColors.value, OptionColors.valueShadow, small)
+                        GbaText(metric, OptionColors.value, OptionColors.valueShadow, small, maxLines = 1)
+                        if (!isMe) {
+                            Spacer(Modifier.width(u * 2))
+                            OptionButton("VS", small, onClick = { onCompareWith(e.playerId) })
+                        }
                     }
                 }
             }
@@ -2011,6 +2296,7 @@ private fun TrainerProfileView(
     small: GbaTextMetrics,
     onBack: () -> Unit,
     onEditCard: (HubPlayer) -> Unit,
+    onCompare: (() -> Unit)? = null,
     onChallenge: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -2032,12 +2318,17 @@ private fun TrainerProfileView(
             trailing = "${p.badgeCount}/${badgeDefs.size} BADGES",
         )
         Spacer(Modifier.height(u * 3))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 3)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
             OptionButton("BACK", small, onClick = onBack)
             if (isMyAccount) {
                 OptionButton("EDIT CARD", small, emphasis = true, onClick = { onEditCard(p) })
-            } else if (onChallenge != null) {
-                OptionButton("CHALLENGE TO BATTLE", small, emphasis = true, onClick = onChallenge)
+            } else {
+                if (onCompare != null) {
+                    OptionButton("COMPARE VS ME", small, emphasis = true, onClick = onCompare)
+                }
+                if (onChallenge != null) {
+                    OptionButton("CHALLENGE", small, onClick = onChallenge)
+                }
             }
         }
         if (trainers.size > 1) {
@@ -2194,7 +2485,12 @@ private fun PcBoxPickerView(
     Column(modifier.fillMaxSize()) {
         OptionTitleWindow(title = title, m = m, trailing = "${slots.size} IN PC")
         Spacer(Modifier.height(u * 3))
-        OptionButton("BACK", small, onClick = onBack)
+        OptionButton(
+            "BACK",
+            small,
+            modifier = if (slots.isEmpty()) Modifier.focusLanding("pcpicker-empty", take = true) else Modifier,
+            onClick = onBack,
+        )
         Spacer(Modifier.height(u * 3))
         OptionListWindow(m, Modifier.fillMaxWidth().weight(1f)) {
             if (loading) {
@@ -2210,12 +2506,14 @@ private fun PcBoxPickerView(
                 )
             } else {
                 LazyColumn(Modifier.fillMaxSize().padding(u * 4)) {
-                    items(slots, key = { "${it.box}_${it.slot}_${it.personality}" }) { mon ->
+                    items(slots.size, key = { idx -> val it = slots[idx]; "${it.box}_${it.slot}_${it.personality}" }) { idx ->
+                        val mon = slots[idx]
                         val name = mon.nickname.ifBlank { speciesName(mon.species) }
                         val star = if (mon.shiny) " ★" else ""
                         Row(
                             Modifier
                                 .fillMaxWidth()
+                                .then(if (idx == 0) Modifier.focusLanding("pcpicker-list", take = true) else Modifier)
                                 .focusRow()
                                 .soundClickable { onPick(mon) }
                                 .menuFocusAction(true) { onPick(mon) }
@@ -2227,7 +2525,7 @@ private fun PcBoxPickerView(
                                 GbaText("$name$star  Lv.${mon.level}", OptionColors.label, OptionColors.labelShadow, small)
                                 GbaText("Box ${mon.box + 1} · Slot ${mon.slot + 1}", OptionColors.muted, OptionColors.mutedShadow, small)
                             }
-                            OptionButton("PICK", small, emphasis = true, onClick = { onPick(mon) })
+                            GbaText("PICK ▶", OptionColors.value, OptionColors.valueShadow, small)
                         }
                     }
                 }

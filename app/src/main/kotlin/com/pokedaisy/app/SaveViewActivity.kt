@@ -56,6 +56,18 @@ class SaveViewActivity : ComponentActivity() {
     private var composeHasFocus = false
     private var backTaken = false
 
+    private val menuStick by lazy { MenuStickNavigator(::dispatchKeyEvent) }
+
+    override fun onPause() {
+        super.onPause()
+        menuStick.stop()
+    }
+
+    override fun dispatchGenericMotionEvent(event: android.view.MotionEvent): Boolean {
+        if (menuStick.onMotion(event)) return true
+        return super.dispatchGenericMotionEvent(event)
+    }
+
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean =
         saveEditorKey(this, event, overlays, starts, composeHasFocus, { backTaken }, { backTaken = it }) ?: super.dispatchKeyEvent(event)
 

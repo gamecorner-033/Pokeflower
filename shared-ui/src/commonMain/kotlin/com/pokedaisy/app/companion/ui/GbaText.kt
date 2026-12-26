@@ -119,11 +119,12 @@ fun rememberGbaTextMetrics(textScale: Float = 1.25f, wholePixels: Boolean = true
     val density = LocalDensity.current
     // A game font with smaller letters than Pixel Operator's (Gen 1's 7px caps vs 9) is set larger -
     // except where a layout is sized to the line ([gameScaled] false: the tab chips, battle INFO).
-    val gameScale = if (gameScaled && com.pokedaisy.app.companion.ui.theme.AppFonts.current.pixel) com.pokedaisy.app.companion.ui.theme.LocalGameTextScale.current else 1f
+    val currentFont = com.pokedaisy.app.companion.ui.theme.AppFonts.current
+    val gameScale = if (gameScaled && currentFont.pixel) com.pokedaisy.app.companion.ui.theme.LocalGameTextScale.current else 1f
     val step = LocalTextStep.current
     // FONT SIZE: the text a size down or up (paddings, in GBA pixels, stay).
     val sizeFactor = com.pokedaisy.app.companion.ui.theme.AppFonts.currentSize.factor
-    return remember(density, textScale, wholePixels, gameScale, step, sizeFactor) {
+    return remember(density, textScale, wholePixels, gameScale, step, sizeFactor, currentFont) {
         with(density) {
             val k = (20.dp.toPx() / 16f).roundToInt().coerceAtLeast(2)
             val scale = textScale * gameScale
@@ -138,7 +139,7 @@ fun rememberGbaTextMetrics(textScale: Float = 1.25f, wholePixels: Boolean = true
             if (sizeFactor < 1f && wholePixels) perPixel = maxOf(perPixel, minOf(base.roundToInt().toFloat(), k.toFloat()))
             // MODERN's smooth font needs no whole font pixels: sizes in dp, after Apple's and Google's (16 for a list, 13 for a
             // line under it, never below 11), where the pixel font's steps made every label a heading (the user's call, 2026-12-17).
-            if (com.pokedaisy.app.companion.ui.theme.AppFonts.current == com.pokedaisy.app.companion.ui.theme.AppFont.MODERN) {
+            if (currentFont == com.pokedaisy.app.companion.ui.theme.AppFont.MODERN) {
                 val dp = when {
                     textScale < 0.9f -> 11f
                     textScale <= 1.05f -> 13f
@@ -160,7 +161,8 @@ fun rememberGbaTextMetrics(textScale: Float = 1.25f, wholePixels: Boolean = true
  * fonts the places were made for, OpenDyslexic most. A pixel font is left as it is (it would blur). */
 fun Modifier.shrinkToFit(): Modifier = if (com.pokedaisy.app.companion.ui.theme.AppFonts.current.pixel) this else layout { measurable, constraints ->
     val whole = measurable.measure(constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity))
-    val k = if (whole.width <= constraints.maxWidth) 1f else constraints.maxWidth / whole.width.toFloat()
+    val room = constraints.maxWidth
+    val k = if (room <= 0 || whole.width <= 0 || whole.width <= room) 1f else room / whole.width.toFloat()
     val w = (whole.width * k).toInt().coerceAtLeast(constraints.minWidth)
     layout(w, whole.height) {
         if (k == 1f) whole.place(0, 0)
@@ -326,7 +328,7 @@ fun GbaRichText(
     val style = remember(appFont, fontFamily, m, scaleX, fontScale) {
         gbaTextStyle(fontFamily, m, scaleX, appFont)
     }
-    val k = m.fontPixel.roundToInt()
+    val k = if (appFont.pixel) m.fontPixel.roundToInt() else (m.fontPixel * 0.5f).roundToInt().coerceAtLeast(1)
     fun build(shadow: Boolean) = androidx.compose.ui.text.buildAnnotatedString {
         for ((text, color, shade) in parts) {
             pushStyle(androidx.compose.ui.text.SpanStyle(color = if (shadow) shade else color))
@@ -336,15 +338,74 @@ fun GbaRichText(
     }
     val shadow = remember(parts) { build(true) }
     val main = remember(parts) { build(false) }
+    val skinShadow = if (com.pokedaisy.app.companion.TextShadows.off) SkinShadow.NONE else CompanionSkins.current.shadow
     Box(modifier) {
-        if (CompanionSkins.current.shadow == SkinShadow.PIXEL && !com.pokedaisy.app.companion.TextShadows.off) {
-            Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, 0) })
-            Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(0, k) })
-            Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, k) })
+        when (skinShadow) {
+            SkinShadow.PIXEL -> {
+                Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, 0) })
+                Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(0, k) })
+                Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, k) })
+            }
+            SkinShadow.SOFT -> {
+                val soft = (k / 2).coerceAtLeast(1)
+                Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(soft, soft) })
+            }
+            SkinShadow.NONE -> Unit
         }
         Text(main, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
     }
 }
+
+/**
+ * Multi-line auto-formatted body text: smart paragraph wrapping (never awkward mid-word splits),
+ * slightly looser line height for smooth/dyslexic fonts, and clean ellipsis overflow when [maxLines] is hit.
+ */
+@Composable
+fun GbaBodyText(
+    text: String,
+    color: Color,
+    shadow: Color,
+    m: GbaTextMetrics,
+    modifier: Modifier = Modifier,
+    maxLines: Int = Int.MAX_VALUE,
+    align: androidx.compose.ui.text.style.TextAlign? = null,
+) {
+    @Suppress("NAME_SHADOWING")
+    val text = if (modernView && !LocalKeepCaps.current) com.pokedaisy.app.companion.i18n.ModernCase.of(text) else text
+    val appFont = com.pokedaisy.app.companion.ui.theme.AppFonts.current
+    val fontFamily = pixelFontFamily()
+    val scaleX = gameFontScaleX(m)
+    val fontScale = CompanionSkins.current.fontScale
+    val style = remember(appFont, fontFamily, m, scaleX, fontScale, align) {
+        val base = gbaTextStyle(fontFamily, m, scaleX, appFont)
+        base.copy(
+            lineHeight = if (appFont.pixel) m.fontSize * 1.12f else m.fontSize * 1.22f,
+            lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph,
+            hyphens = androidx.compose.ui.text.style.Hyphens.None,
+            textAlign = align ?: base.textAlign,
+        )
+    }
+    val k = if (appFont.pixel) m.fontPixel.roundToInt() else (m.fontPixel * 0.5f).roundToInt().coerceAtLeast(1)
+    val skinShadow = if (com.pokedaisy.app.companion.TextShadows.off) SkinShadow.NONE else CompanionSkins.current.shadow
+    Box(modifier) {
+        if (shadow.alpha > 0f) when (skinShadow) {
+            SkinShadow.PIXEL -> {
+                Text(text, color = shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, 0) })
+                Text(text, color = shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(0, k) })
+                Text(text, color = shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, k) })
+            }
+            SkinShadow.SOFT -> {
+                val soft = (k / 2).coerceAtLeast(1)
+                Text(text, color = shadow.copy(alpha = shadow.alpha * 0.6f), style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(soft, soft) })
+            }
+            SkinShadow.NONE -> Unit
+        }
+        Text(text, color = color, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Public wrapper around [narrowToFit]: keeps a one-line badge/pill/price/label inside its box without clipping. */
+fun Modifier.fitOneLine(m: GbaTextMetrics, start: Boolean = false): Modifier = narrowToFit(m, start)
 
 /** How far right [GbaText]'s bold copy goes: half a font pixel ([pixelWidthPx] screen pixels wide), at least one. */
 fun boldOffsetPx(pixelWidthPx: Float): Int = (pixelWidthPx * 0.5f).roundToInt().coerceAtLeast(1)
@@ -521,7 +582,7 @@ fun DrawScope.drawTwoTone(top: Color, low: Color, line: Float, paint: DrawScope.
 internal fun Modifier.narrowToFit(m: GbaTextMetrics, start: Boolean = false): Modifier = layout { measurable, constraints ->
     val p = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
     val room = constraints.maxWidth
-    val scale = if (p.width <= room) 1f else {
+    val scale = if (room <= 0 || p.width <= 0 || p.width <= room) 1f else {
         var found = room.toFloat() / p.width
         // Whole steps are the pixel font's; a smooth one takes just what it needs.
         if (com.pokedaisy.app.companion.ui.theme.AppFonts.current.pixel) for (step in m.fontPixel.toInt() - 1 downTo 1) {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -17,9 +18,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.launch
 import com.pokedaisy.app.companion.data.BoundlessBlack2
 import com.pokedaisy.app.companion.data.CrossGameMon
 import com.pokedaisy.app.companion.data.Gen4PcSlot
@@ -66,6 +72,18 @@ internal fun PokeLabSheet(
         mutableIntStateOf(idx)
     }
 
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val pagePx = with(LocalDensity.current) { (m.u * 48).toPx() }
+    CompanionKeyHandler { key, _ ->
+        when (key) {
+            MenuKey.L2 -> { scope.launch { scroll.animateScrollBy(-pagePx) }; true }
+            MenuKey.R2 -> { scope.launch { scroll.animateScrollBy(pagePx) }; true }
+            MenuKey.X -> { onPickAnother(); true }
+            else -> false
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(m.u * 4),
         verticalArrangement = Arrangement.spacedBy(m.u * 4),
@@ -86,7 +104,7 @@ internal fun PokeLabSheet(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
-                OptionButton("SWAP MON", small, onClick = onPickAnother)
+                OptionButton("SWAP MON", small, padKey = "X", onClick = onPickAnother)
                 OptionButton("BACK", small, onClick = onClose)
             }
         }
@@ -154,7 +172,7 @@ internal fun PokeLabSheet(
 
         // Scrollable services (Column + verticalScroll so touch AND D-pad smoothly reach the bottom)
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(m.u * 5),
         ) {
             // 1. Nature Mint
@@ -168,7 +186,12 @@ internal fun PokeLabSheet(
                         horizontalArrangement = Arrangement.spacedBy(m.u * 2),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        OptionButton("<", small, onClick = { selectedNature = (selectedNature + 24) % 25 })
+                        OptionButton(
+                            "<",
+                            small,
+                            modifier = Modifier.focusLanding(slot.personality, take = true),
+                            onClick = { selectedNature = (selectedNature + 24) % 25 },
+                        )
                         GbaText(
                             POKELAB_NATURES[selectedNature],
                             OptionColors.value,
@@ -343,7 +366,7 @@ internal fun PokeLabSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(m.u * 4))
+            Spacer(Modifier.height(m.u * 8))
         }
     }
 }
@@ -455,6 +478,27 @@ internal fun PokeGeneratorSheet(
     val natLabel = POKELAB_NATURES.getOrElse(nature) { "Hardy" }
     val legalLabel = if (previewResult.legality.legal) "LEGAL" else "FLAGGED"
 
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val pagePx = with(LocalDensity.current) { (m.u * 48).toPx() }
+    val pcBtnFocus = remember { FocusRequester() }
+    val storeBtnFocus = remember { FocusRequester() }
+    val pcReady = canPcPlace && canAfford && !busy && previewResult.legality.legal
+    val storeReady = canAfford && !busy && previewResult.legality.legal
+    CompanionKeyHandler { key, _ ->
+        when (key) {
+            MenuKey.L2 -> { scope.launch { scroll.animateScrollBy(-pagePx) }; true }
+            MenuKey.R2 -> { scope.launch { scroll.animateScrollBy(pagePx) }; true }
+            MenuKey.START -> {
+                if (pcReady) runCatching { pcBtnFocus.requestFocus() }
+                else if (storeReady) runCatching { storeBtnFocus.requestFocus() }
+                else scope.launch { scroll.animateScrollTo(scroll.maxValue) }
+                true
+            }
+            else -> false
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().padding(m.u * 4),
         verticalArrangement = Arrangement.spacedBy(m.u * 3),
@@ -486,9 +530,9 @@ internal fun PokeGeneratorSheet(
             }
         }
 
-        // Scrollable customization options (verticalScroll so touch AND D-pad scroll smoothly)
+        // Scrollable customization options (verticalScroll so touch AND D-pad scroll smoothly to the bottom)
         Column(
-            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(m.u * 3),
         ) {
             LabSection("SPECIES (#$speciesId $spLabel)", small, m) {
@@ -496,7 +540,7 @@ internal fun PokeGeneratorSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(m.u * 2),
                     ) {
-                        OptionButton("-100", small, onClick = { speciesId = (speciesId - 100).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
+                        OptionButton("-100", small, onClick = { speciesId = (speciesId - 100).coerceIn(1, 1025) }, modifier = Modifier.weight(1f).focusLanding("pokegen", take = true))
                         OptionButton("-10", small, onClick = { speciesId = (speciesId - 10).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
                         OptionButton("-1", small, onClick = { speciesId = (speciesId - 1).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
                         OptionButton("+1", small, onClick = { speciesId = (speciesId + 1).coerceIn(1, 1025) }, modifier = Modifier.weight(1f))
@@ -603,82 +647,95 @@ internal fun PokeGeneratorSheet(
                         )
                     }
             }
-            Spacer(Modifier.height(m.u * 2))
-        }
-
-        // Sticky bottom checkout bar: always visible so live Pokédollar cost & Generate buttons never require scrolling!
-        LabSection("GENERATE & DELIVER (COST: ₽$genCost)", small, m) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        GbaText(
-                            "YOU HAVE: ₽$money",
-                            if (canAfford) OptionColors.value else OptionColors.muted,
-                            OptionColors.valueShadow,
-                            small,
-                        )
-                        GbaText(
-                            if (canAfford) "COST: ₽$genCost" else "NEED ₽${genCost - money} MORE",
-                            if (canAfford) OptionColors.value else OptionColors.muted,
-                            OptionColors.mutedShadow,
-                            small,
-                        )
-                    }
+            // Cost breakdown & legality details live inside the scroll area (focusable row so D-pad can always scroll to inspect them)
+            LabSection("COST BREAKDOWN (₽$genCost)", small, m) {
+                Column(Modifier.fillMaxWidth().focusRow().padding(m.u)) {
                     GbaText(
                         costBreakdown,
                         OptionColors.muted,
                         OptionColors.mutedShadow,
                         small,
-                        maxLines = 2,
+                        maxLines = 3,
                     )
                     if (!previewResult.legality.legal) {
+                        Spacer(Modifier.height(m.u))
                         GbaText(
                             previewResult.legality.issues.joinToString(" · "),
-                            OptionColors.muted,
+                            OptionColors.value,
                             OptionColors.mutedShadow,
                             small,
-                            maxLines = 2,
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(m.u * 3),
-                    ) {
-                        OptionButton(
-                            label = when {
-                                !canPcPlace -> "PC UNAVAIL"
-                                !canAfford -> "NEED ₽$genCost"
-                                else -> "TO PC (₽$genCost)"
-                            },
-                            m = small,
-                            emphasis = canPcPlace && canAfford && !busy && previewResult.legality.legal,
-                            enabled = canPcPlace && canAfford && !busy && previewResult.legality.legal,
-                            onClick = {
-                                seedCounter++
-                                onGenerateToPc(
-                                    PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId),
-                                    genCost,
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
-                        )
-                        OptionButton(
-                            label = if (!canAfford) "NEED ₽$genCost" else "TO STORE (₽$genCost)",
-                            m = small,
-                            emphasis = canAfford && !busy && previewResult.legality.legal,
-                            enabled = canAfford && !busy && previewResult.legality.legal,
-                            onClick = {
-                                seedCounter++
-                                onGenerateToBank(
-                                    PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId),
-                                    genCost,
-                                )
-                            },
-                            modifier = Modifier.weight(1f),
+                            maxLines = 3,
                         )
                     }
                 }
             }
+            Spacer(Modifier.height(m.u * 4))
         }
+
+        // Compact sticky bottom checkout bar: leaves maximum room for the scrollable options above while keeping
+        // live balance, cost, and both Generate buttons immediately reachable by touch or controller (START jumps here).
+        Column(
+            modifier = Modifier.fillMaxWidth()
+                .background(OptionColors.rowSelected.copy(alpha = 0.45f))
+                .border(m.u, OptionColors.muted.copy(alpha = 0.4f))
+                .padding(horizontal = m.u * 3, vertical = m.u * 2),
+            verticalArrangement = Arrangement.spacedBy(m.u * 2),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GbaText(
+                    "YOU HAVE: ₽$money",
+                    if (canAfford) OptionColors.value else OptionColors.muted,
+                    OptionColors.valueShadow,
+                    small,
+                )
+                GbaText(
+                    if (canAfford) "COST: ₽$genCost" else "NEED ₽${genCost - money} MORE",
+                    if (canAfford) OptionColors.value else OptionColors.muted,
+                    OptionColors.mutedShadow,
+                    small,
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(m.u * 3),
+            ) {
+                OptionButton(
+                    label = when {
+                        !canPcPlace -> "PC UNAVAIL"
+                        !canAfford -> "NEED ₽$genCost"
+                        else -> "TO PC (₽$genCost)"
+                    },
+                    m = small,
+                    emphasis = pcReady,
+                    enabled = pcReady,
+                    onClick = {
+                        seedCounter++
+                        onGenerateToPc(
+                            PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId),
+                            genCost,
+                        )
+                    },
+                    modifier = Modifier.weight(1f).focusRequester(pcBtnFocus),
+                )
+                OptionButton(
+                    label = if (!canAfford) "NEED ₽$genCost" else "TO STORE (₽$genCost)",
+                    m = small,
+                    emphasis = storeReady,
+                    enabled = storeReady,
+                    onClick = {
+                        seedCounter++
+                        onGenerateToBank(
+                            PokeLabEngine.generateMon(previewSpec.copy(seed = 0x5046_4745L + seedCounter * 0x10203L), myGameId),
+                            genCost,
+                        )
+                    },
+                    modifier = Modifier.weight(1f).focusRequester(storeBtnFocus),
+                )
+            }
+        }
+    }
+}

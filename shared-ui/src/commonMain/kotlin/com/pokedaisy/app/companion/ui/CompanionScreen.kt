@@ -513,7 +513,14 @@ private fun CompanionScreenBody(
         // Fillers only stand in for chosen tabs this game lacks: a bar the player picked shorter stays shorter (the wizard's
         // ON THE BAR showed no change otherwise: a tab taken off came straight back as a filler; the user's report, 2026-11-29).
         val effectiveChosen = if (game.isDsGame && chosenTabs == DEFAULT_COMPANION_TABS && "ONLINE" in available) {
-            listOfNotNull(com.pokedaisy.app.companion.HomeTab.ID.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.homeTab }, "PARTY", "ONLINE", "DEX", "ITEMS")
+            listOfNotNull(
+                com.pokedaisy.app.companion.HomeTab.ID.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.homeTab },
+                "PARTY",
+                "WORLD".takeIf { it in available },
+                "ONLINE",
+                "DEX",
+                "ITEMS",
+            )
         } else chosenTabs
         val want = effectiveChosen.size.coerceAtMost(room)
         // In the player's order (TAB BAR's handles), the fillers after them in the tabs' own.

@@ -1,5 +1,9 @@
 package com.pokedaisy.app.companion
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.pokedaisy.app.companion.data.CrossGameMon
 import com.pokedaisy.app.companion.data.HubGameId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -37,11 +41,59 @@ object OnlineOverworldBridge {
     private const val PFO_SLOT_SIZE = 0x20
     private const val PFO_MAILBOX_SIZE = PFO_HEADER_SIZE + PFO_MAX_REMOTE * PFO_SLOT_SIZE // 288 B
 
+    // PFI1 — Overworld Multiplayer Interaction & Vanilla DS Textbox Bridge (0x023C74E0..0x023C751F, 64 B)
+    private const val PFOI_MAILBOX_ADDR = 0x023C74E0L
+    private const val PFOI_MAGIC = 0x50464931L // "PFI1"
+    private const val PFOI_VERSION = 1
+    private const val PFOI_MAILBOX_SIZE = 0x40
+
+    private const val PFOI_OUT_NONE = 0
+    private const val PFOI_OUT_BATTLE_SINGLE = 1
+    private const val PFOI_OUT_BATTLE_DOUBLE = 2
+    private const val PFOI_OUT_TRADE = 3
+
+    private const val PFOI_IN_NONE = 0
+    private const val PFOI_IN_BATTLE_INVITE = 1
+    private const val PFOI_IN_TRADE_INVITE = 2
+    private const val PFOI_IN_NOTICE = 3
+
+    private const val PFOI_NOTICE_BATTLE_SENT = 1
+    private const val PFOI_NOTICE_BATTLE_ACCEPTED = 2
+    private const val PFOI_NOTICE_BATTLE_DECLINED = 3
+    private const val PFOI_NOTICE_TRADE_SENT = 4
+    private const val PFOI_NOTICE_TRADE_READY = 5
+    private const val PFOI_NOTICE_TRADE_DECLINED = 6
+    private const val PFOI_NOTICE_CONNECT_FAILED = 7
+
+    private const val PFOI_RESP_NONE = 0
+    private const val PFOI_RESP_ACCEPTED = 1
+    private const val PFOI_RESP_DECLINED = 2
+
     private const val POLL_INTERVAL_MS = 650L
+    private const val LOBBY_POLL_INTERVAL_MS = 2_500L
     private const val KEEPALIVE_INTERVAL_MS = 6_000L
     private const val MAX_NET_ERRORS = 3
     private const val MAX_RAM_ERRORS = 6
     private const val MAX_SYNC_ERRORS = 4
+
+    /** Observable active overworld Link Trade room code (set when initiated/accepted in overworld). */
+    var activeOverworldTradeCode by mutableStateOf<String?>(null)
+        private set
+
+    var activeOverworldTradePartner by mutableStateOf("")
+        private set
+
+    fun clearOverworldTradeRoom() {
+        activeOverworldTradeCode = null
+        activeOverworldTradePartner = ""
+    }
+
+    private data class PendingPrompt(
+        val inSeq: Int,
+        val challenge: HubBattleChallenge,
+        val isTrade: Boolean,
+        val tradeRoomCode: String,
+    )
 
     private fun putLe32(buf: ByteArray, off: Int, v: Long) {
         buf[off] = (v and 0xFF).toByte()
@@ -109,9 +161,46 @@ object OnlineOverworldBridge {
     }
 
     suspend fun clearMailbox(itemUse: ItemUse) {
-        // Keep localSpriteOverride at 0x14 if user picked one; disable MP (byte 0x05 = 0) & wipe remote slots.
+        // Keep localSpriteOverride at 0x14 if user picked one; disable MP (byte 0x05 = 0) & wipe remote slots + PFOI.
         itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x05L, byteArrayOf(0, 0))
         itemUse.writeOwRam(PFO_MAILBOX_ADDR + PFO_HEADER_SIZE.toLong(), ByteArray(PFO_MAX_REMOTE * PFO_SLOT_SIZE))
+        itemUse.writeOwRam(PFOI_MAILBOX_ADDR, ByteArray(PFOI_MAILBOX_SIZE))
+    }
+
+    private suspend fun writeInboundPrompt(
+        itemUse: ItemUse,
+        inType: Int,
+        inNoticeId: Int,
+        inSubFormat: Int,
+        inSeq: Int,
+        challengeId: Int,
+        fromHash: Long,
+        trainerName: String,
+    ): Boolean {
+        // Write name + metadata first (+0x10..+0x27), then trigger bytes (+0x0C..+0x0F) last so ROM sees atomic data.
+        val body = ByteArray(0x18)
+        putLe32(body, 0x00, challengeId.toLong() and 0xFFFFFFFFL)
+        putLe32(body, 0x04, fromHash and 0xFFFFFFFFL)
+        val enc = encodeGen4Name(trainerName, maxChars = 7)
+        for (i in 0 until 8) {
+            putLe16(body, 0x08 + i * 2, enc[i])
+        }
+        val okBody = itemUse.writeOwRam(PFOI_MAILBOX_ADDR + 0x10L, body)
+        if (!okBody) return false
+        val trig = byteArrayOf(
+            (inType and 0xFF).toByte(),
+            (inNoticeId and 0xFF).toByte(),
+            (inSubFormat and 0xFF).toByte(),
+            (inSeq and 0xFF).toByte(),
+        )
+        return itemUse.writeOwRam(PFOI_MAILBOX_ADDR + 0x0CL, trig)
+    }
+
+    private fun isBattleBridgeIdle(): Boolean {
+        val phase = OnlineBattleBridge.state.phase
+        return phase == OnlineBattlePhase.IDLE ||
+            phase == OnlineBattlePhase.FINISHED ||
+            phase == OnlineBattlePhase.ERROR
     }
 
     suspend fun runSyncLoop(
@@ -139,6 +228,12 @@ object OnlineOverworldBridge {
                 return
             }
 
+            // Initialize PFI1 interaction mailbox cleanly so ROM can publish A-button ghost interactions.
+            val initPfoi = ByteArray(PFOI_MAILBOX_SIZE)
+            putLe32(initPfoi, 0x00, PFOI_MAGIC)
+            initPfoi[0x04] = PFOI_VERSION.toByte()
+            itemUse.writeOwRam(PFOI_MAILBOX_ADDR, initPfoi)
+
             var lastFrame = -1L
             var hasSeenValidFrame = false
             var consecutiveRamErrors = 0
@@ -146,6 +241,23 @@ object OnlineOverworldBridge {
             var consecutiveSyncErrors = 0
             var consecutiveCoordErrors = 0
             var lastNetCheckMark = TimeSource.Monotonic.markNow()
+            var lastLobbyPollMark = TimeSource.Monotonic.markNow()
+
+            var lastRemotePlayers: List<HubOverworldPlayer> = emptyList()
+            var lastOutSeq = 0
+            var nextInSeq = 1
+            var lastRespSeq = 0
+            var pendingPrompt: PendingPrompt? = null
+            val handledChallengeIds = mutableSetOf<Int>()
+            val autoLaunchedChallengeIds = mutableSetOf<Int>()
+            val watchedOutboundTargets = mutableSetOf<String>()
+            val completedTradeCodes = mutableSetOf<String>()
+
+            fun allocInSeq(): Int {
+                val v = nextInSeq
+                nextInSeq = if (nextInSeq >= 254) 1 else nextInSeq + 1
+                return v
+            }
 
             while (isEnabled()) {
                 val hdr = itemUse.readOwRam(PFO_MAILBOX_ADDR, PFO_HEADER_SIZE)
@@ -244,6 +356,7 @@ object OnlineOverworldBridge {
                     lastNetCheckMark = TimeSource.Monotonic.markNow()
 
                     val remote = syncRes.players
+                    lastRemotePlayers = remote
                     val count = minOf(remote.size, PFO_MAX_REMOTE)
                     val slotsBuf = ByteArray(PFO_MAX_REMOTE * PFO_SLOT_SIZE)
                     for (i in 0 until count) {
@@ -297,6 +410,341 @@ object OnlineOverworldBridge {
                 if (consecutiveSyncErrors >= MAX_SYNC_ERRORS) {
                     disconnectedReason = "Overworld sync error"
                     return
+                }
+
+                // ---- PFI1 Overworld Interaction Bridge (Battles & Trades via Vanilla DS Text Boxes) ----
+                if (hasSeenValidFrame && isBattleBridgeIdle()) {
+                    val imb = itemUse.readOwRam(PFOI_MAILBOX_ADDR, PFOI_MAILBOX_SIZE)
+                    if (imb != null && imb.size >= PFOI_MAILBOX_SIZE) {
+                        val imbMagicOk = getLe32(imb, 0x00) == PFOI_MAGIC
+                        if (!imbMagicOk) {
+                            val resetImb = ByteArray(PFOI_MAILBOX_SIZE)
+                            putLe32(resetImb, 0x00, PFOI_MAGIC)
+                            resetImb[0x04] = PFOI_VERSION.toByte()
+                            itemUse.writeOwRam(PFOI_MAILBOX_ADDR, resetImb)
+                        } else {
+                            val outAction = imb[0x05].toInt() and 0xFF
+                            val outSlot = imb[0x06].toInt() and 0xFF
+                            val outSeq = imb[0x07].toInt() and 0xFF
+                            val outTargetHash = getLe32(imb, 0x08)
+                            val respStatus = imb[0x38].toInt() and 0xFF
+                            val respSeq = imb[0x39].toInt() and 0xFF
+                            val romBusy = (imb[0x3A].toInt() and 0xFF) != 0
+
+                            // 1. Outbound interaction initiated by pressing A on a remote ghost in-game
+                            if (outAction != PFOI_OUT_NONE && outSeq != lastOutSeq) {
+                                lastOutSeq = outSeq
+                                itemUse.writeOwRam(PFOI_MAILBOX_ADDR + 0x05L, byteArrayOf(0))
+                                val target = lastRemotePlayers.firstOrNull {
+                                    stablePlayerHash(it.playerId) == outTargetHash
+                                } ?: lastRemotePlayers.getOrNull(outSlot)
+
+                                if (target == null) {
+                                    writeInboundPrompt(
+                                        itemUse = itemUse,
+                                        inType = PFOI_IN_NOTICE,
+                                        inNoticeId = PFOI_NOTICE_CONNECT_FAILED,
+                                        inSubFormat = 0,
+                                        inSeq = allocInSeq(),
+                                        challengeId = 0,
+                                        fromHash = 0L,
+                                        trainerName = "Player",
+                                    )
+                                } else if (outAction == PFOI_OUT_BATTLE_SINGLE || outAction == PFOI_OUT_BATTLE_DOUBLE) {
+                                    val fmt = if (outAction == PFOI_OUT_BATTLE_DOUBLE) "DOUBLES" else "SINGLES"
+                                    val ok = try {
+                                        withContext(Dispatchers.IO) {
+                                            hub.battleChallenge(playerId, target.playerId, fmt, "LV50")
+                                        }
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Throwable) {
+                                        false
+                                    }
+                                    if (ok) watchedOutboundTargets += target.playerId
+                                    writeInboundPrompt(
+                                        itemUse = itemUse,
+                                        inType = PFOI_IN_NOTICE,
+                                        inNoticeId = if (ok) PFOI_NOTICE_BATTLE_SENT else PFOI_NOTICE_CONNECT_FAILED,
+                                        inSubFormat = 0,
+                                        inSeq = allocInSeq(),
+                                        challengeId = 0,
+                                        fromHash = stablePlayerHash(target.playerId),
+                                        trainerName = target.trainerName,
+                                    )
+                                } else if (outAction == PFOI_OUT_TRADE) {
+                                    val code = try {
+                                        withContext(Dispatchers.IO) { hub.tradeCreate(playerId, trainerName) }
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Throwable) {
+                                        null
+                                    }
+                                    val ok = if (code != null) {
+                                        try {
+                                            withContext(Dispatchers.IO) {
+                                                hub.battleChallenge(playerId, target.playerId, "TRADE", code)
+                                            }
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (_: Throwable) {
+                                            false
+                                        }
+                                    } else {
+                                        false
+                                    }
+                                    if (ok && code != null) {
+                                        activeOverworldTradeCode = code
+                                        activeOverworldTradePartner = target.trainerName
+                                        watchedOutboundTargets += target.playerId
+                                    }
+                                    writeInboundPrompt(
+                                        itemUse = itemUse,
+                                        inType = PFOI_IN_NOTICE,
+                                        inNoticeId = if (ok) PFOI_NOTICE_TRADE_SENT else PFOI_NOTICE_CONNECT_FAILED,
+                                        inSubFormat = 0,
+                                        inSeq = allocInSeq(),
+                                        challengeId = 0,
+                                        fromHash = stablePlayerHash(target.playerId),
+                                        trainerName = target.trainerName,
+                                    )
+                                }
+                            }
+
+                            // 2. Inbound Yes/No response from vanilla DS script (2075 / 2076)
+                            val curPrompt = pendingPrompt
+                            if (curPrompt != null &&
+                                respStatus != PFOI_RESP_NONE &&
+                                respSeq == curPrompt.inSeq &&
+                                respSeq != lastRespSeq
+                            ) {
+                                lastRespSeq = respSeq
+                                pendingPrompt = null
+                                itemUse.writeOwRam(PFOI_MAILBOX_ADDR + 0x38L, byteArrayOf(0))
+                                val accepted = (respStatus == PFOI_RESP_ACCEPTED)
+                                handledChallengeIds += curPrompt.challenge.id
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        hub.battleRespond(curPrompt.challenge.id, playerId, accepted)
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Throwable) {
+                                }
+
+                                if (accepted) {
+                                    if (curPrompt.isTrade) {
+                                        val joined = try {
+                                            withContext(Dispatchers.IO) {
+                                                hub.tradeJoin(curPrompt.tradeRoomCode, playerId, trainerName)
+                                            }
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (_: Throwable) {
+                                            null
+                                        }
+                                        if (joined != null) {
+                                            activeOverworldTradeCode = curPrompt.tradeRoomCode
+                                            activeOverworldTradePartner = curPrompt.challenge.fromName
+                                        } else {
+                                            writeInboundPrompt(
+                                                itemUse = itemUse,
+                                                inType = PFOI_IN_NOTICE,
+                                                inNoticeId = PFOI_NOTICE_CONNECT_FAILED,
+                                                inSubFormat = 0,
+                                                inSeq = allocInSeq(),
+                                                challengeId = 0,
+                                                fromHash = stablePlayerHash(curPrompt.challenge.fromId),
+                                                trainerName = curPrompt.challenge.fromName,
+                                            )
+                                        }
+                                    } else {
+                                        autoLaunchedChallengeIds += curPrompt.challenge.id
+                                        val oppGender = lastRemotePlayers.firstOrNull {
+                                            it.playerId == curPrompt.challenge.fromId
+                                        }?.gender ?: 0
+                                        OnlineBattleBridge.startMatch(
+                                            challenge = curPrompt.challenge,
+                                            playerId = playerId,
+                                            trainerName = trainerName,
+                                            oppGender = oppGender,
+                                            itemUse = itemUse,
+                                        )
+                                    }
+                                }
+                            }
+
+                            // 3. Periodic Lobby & Trade Room poll for incoming invites / accepted outbound invites
+                            if (!romBusy &&
+                                pendingPrompt == null &&
+                                lastLobbyPollMark.elapsedNow().inWholeMilliseconds >= LOBBY_POLL_INTERVAL_MS
+                            ) {
+                                lastLobbyPollMark = TimeSource.Monotonic.markNow()
+                                val lobby = try {
+                                    withContext(Dispatchers.IO) { hub.fetchLobby(playerId) }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Throwable) {
+                                    null
+                                }
+                                if (lobby != null) {
+                                    // 3a. Incoming PENDING battle/trade invite addressed to us
+                                    val incoming = lobby.challenges.firstOrNull { ch ->
+                                        ch.toId == playerId &&
+                                            ch.status.equals("PENDING", ignoreCase = true) &&
+                                            ch.id !in handledChallengeIds
+                                    }
+                                    if (incoming != null) {
+                                        val isTrade = incoming.format.equals("TRADE", ignoreCase = true) &&
+                                            incoming.levelRule.length == 4
+                                        val seq = allocInSeq()
+                                        val subFmt = if (incoming.format.equals("DOUBLES", ignoreCase = true)) 1 else 0
+                                        val wrote = writeInboundPrompt(
+                                            itemUse = itemUse,
+                                            inType = if (isTrade) PFOI_IN_TRADE_INVITE else PFOI_IN_BATTLE_INVITE,
+                                            inNoticeId = 0,
+                                            inSubFormat = subFmt,
+                                            inSeq = seq,
+                                            challengeId = incoming.id,
+                                            fromHash = stablePlayerHash(incoming.fromId),
+                                            trainerName = incoming.fromName,
+                                        )
+                                        if (wrote) {
+                                            pendingPrompt = PendingPrompt(
+                                                inSeq = seq,
+                                                challenge = incoming,
+                                                isTrade = isTrade,
+                                                tradeRoomCode = if (isTrade) incoming.levelRule else "",
+                                            )
+                                        }
+                                    } else {
+                                        // 3b. Outbound challenge accepted by remote player
+                                        val acceptedOut = lobby.challenges.firstOrNull { ch ->
+                                            ch.fromId == playerId &&
+                                                ch.status.equals("ACCEPTED", ignoreCase = true) &&
+                                                ch.id !in autoLaunchedChallengeIds
+                                        }
+                                        if (acceptedOut != null) {
+                                            autoLaunchedChallengeIds += acceptedOut.id
+                                            handledChallengeIds += acceptedOut.id
+                                            val isTrade = acceptedOut.format.equals("TRADE", ignoreCase = true) &&
+                                                acceptedOut.levelRule.length == 4
+                                            if (isTrade) {
+                                                activeOverworldTradeCode = acceptedOut.levelRule
+                                                activeOverworldTradePartner = acceptedOut.toName
+                                                writeInboundPrompt(
+                                                    itemUse = itemUse,
+                                                    inType = PFOI_IN_NOTICE,
+                                                    inNoticeId = PFOI_NOTICE_TRADE_READY,
+                                                    inSubFormat = 0,
+                                                    inSeq = allocInSeq(),
+                                                    challengeId = acceptedOut.id,
+                                                    fromHash = stablePlayerHash(acceptedOut.toId),
+                                                    trainerName = acceptedOut.toName,
+                                                )
+                                            } else {
+                                                writeInboundPrompt(
+                                                    itemUse = itemUse,
+                                                    inType = PFOI_IN_NOTICE,
+                                                    inNoticeId = PFOI_NOTICE_BATTLE_ACCEPTED,
+                                                    inSubFormat = 0,
+                                                    inSeq = allocInSeq(),
+                                                    challengeId = acceptedOut.id,
+                                                    fromHash = stablePlayerHash(acceptedOut.toId),
+                                                    trainerName = acceptedOut.toName,
+                                                )
+                                                val oppGender = lastRemotePlayers.firstOrNull {
+                                                    it.playerId == acceptedOut.toId
+                                                }?.gender ?: lobby.players.firstOrNull {
+                                                    it.playerId == acceptedOut.toId
+                                                }?.gender ?: 0
+                                                OnlineBattleBridge.startMatch(
+                                                    challenge = acceptedOut,
+                                                    playerId = playerId,
+                                                    trainerName = trainerName,
+                                                    oppGender = oppGender,
+                                                    itemUse = itemUse,
+                                                )
+                                            }
+                                        } else {
+                                            // 3c. Outbound challenge declined by remote player
+                                            val declinedOut = lobby.challenges.firstOrNull { ch ->
+                                                ch.fromId == playerId &&
+                                                    ch.status.equals("DECLINED", ignoreCase = true) &&
+                                                    ch.id !in handledChallengeIds &&
+                                                    ch.toId in watchedOutboundTargets
+                                            }
+                                            if (declinedOut != null) {
+                                                handledChallengeIds += declinedOut.id
+                                                val isTrade = declinedOut.format.equals("TRADE", ignoreCase = true)
+                                                if (isTrade && activeOverworldTradeCode == declinedOut.levelRule) {
+                                                    clearOverworldTradeRoom()
+                                                }
+                                                writeInboundPrompt(
+                                                    itemUse = itemUse,
+                                                    inType = PFOI_IN_NOTICE,
+                                                    inNoticeId = if (isTrade) PFOI_NOTICE_TRADE_DECLINED else PFOI_NOTICE_BATTLE_DECLINED,
+                                                    inSubFormat = 0,
+                                                    inSeq = allocInSeq(),
+                                                    challengeId = declinedOut.id,
+                                                    fromHash = stablePlayerHash(declinedOut.toId),
+                                                    trainerName = declinedOut.toName,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // 3d. Watch active overworld trade room for completion -> trigger native PFT1 trade animation
+                                val tradeCode = activeOverworldTradeCode
+                                if (tradeCode != null && tradeCode !in completedTradeCodes) {
+                                    val room = try {
+                                        withContext(Dispatchers.IO) { hub.tradeState(tradeCode, playerId) }
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Throwable) {
+                                        null
+                                    }
+                                    if (room != null) {
+                                        if (room.status.equals("CANCELLED", ignoreCase = true)) {
+                                            val partner = activeOverworldTradePartner.ifBlank { "Trainer" }
+                                            clearOverworldTradeRoom()
+                                            writeInboundPrompt(
+                                                itemUse = itemUse,
+                                                inType = PFOI_IN_NOTICE,
+                                                inNoticeId = PFOI_NOTICE_TRADE_DECLINED,
+                                                inSubFormat = 0,
+                                                inSeq = allocInSeq(),
+                                                challengeId = 0,
+                                                fromHash = 0L,
+                                                trainerName = partner,
+                                            )
+                                        } else if (room.status.equals("COMPLETED", ignoreCase = true) &&
+                                            !room.receivedPk4B64.isNullOrBlank()
+                                        ) {
+                                            completedTradeCodes += tradeCode
+                                            val partner = activeOverworldTradePartner.ifBlank {
+                                                if (room.hostId == playerId) room.guestName.orEmpty() else room.hostName
+                                            }.ifBlank { "Trainer" }
+                                            val raw = hub.decodePk4(room.receivedPk4B64)
+                                            val srcGame = room.receivedSourceGame ?: HubGameId.HGRELOADED
+                                            val converted = raw?.let { CrossGameMon.convertForTarget(it, srcGame, gameId).first }
+                                            clearOverworldTradeRoom()
+                                            if (converted != null) {
+                                                OnlineTradeBridge.tryRunInGameTrade(
+                                                    itemUse = itemUse,
+                                                    sentPk4 = null,
+                                                    recvPk4 = converted,
+                                                    partnerName = partner,
+                                                    isWifiGts = false,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 delay(POLL_INTERVAL_MS)

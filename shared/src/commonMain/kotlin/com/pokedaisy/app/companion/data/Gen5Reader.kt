@@ -634,6 +634,11 @@ fun readGen5Telemetry(r: MemoryReader, cfg: Gen5Config): Telemetry {
         if (cfg.libertyPass != 0 && items.any { it.itemId == cfg.libertyPass }) bits = bits or (1L shl GEN5_LIBERTY_PASS_BIT)
         bits
     }
+    val trainerGlance = gen5TrainerGlance(trainer, r.readCoreMemory(img + cfg.moneyOff, 8))
+    val trainerName = trainerGlance?.name?.trim()?.ifEmpty { null }
+    val trainerId = trainerGlance?.trainerId ?: 0
+    val badgesMask = trainerGlance?.badges ?: 0
+    val playMinutes = trainerGlance?.let { it.hours * 60 + it.minutes } ?: 0
     return Telemetry(
         // The trainer block's play time (+0x24, Gen 4's layout): SHINY HUNT's RESETS sees the game's own reset by it.
         frameCounter = dsPlayFrames(trainer, 0x24),
@@ -671,7 +676,11 @@ fun readGen5Telemetry(r: MemoryReader, cfg: Gen5Config): Telemetry {
         regionMapTile = town?.let { it.x / GEN5_TOWN_MAP_TILE to it.y / GEN5_TOWN_MAP_TILE },
         townsVisited = if (townPlaces.isEmpty()) null else arrivals,
         pcBoxes = DsBoxes.gen5Boxes(r, img),
-        trainerGlance = gen5TrainerGlance(trainer, r.readCoreMemory(img + cfg.moneyOff, 8)),
+        trainerGlance = trainerGlance,
+        trainerName = trainerName,
+        trainerId = trainerId,
+        badgesMask = badgesMask,
+        playMinutes = playMinutes,
     )
 }
 

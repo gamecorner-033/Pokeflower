@@ -508,9 +508,16 @@ fun AppTheme(content: @Composable () -> Unit) {
     remember(systemDark) { DarkMode.systemDark = systemDark }
 
     val pixel = pixelFontFamily()
+    val appFont = AppFonts.current
+    val fontScale = (if (appFont.pixel) 1f else appFont.sizeScale) * AppFonts.currentSize.factor
     // lineHeight in em so a Text() that overrides fontSize keeps a
-    // proportional line height instead of the style's fixed one.
-    fun s(size: Int) = TextStyle(fontFamily = pixel, fontSize = size.sp, lineHeight = 1.2.em)
+    // proportional line height instead of the style's fixed one; scaled by
+    // AppFont.sizeScale and FONT SIZE so Material dialogs/sheets stay in sync with GbaText.
+    fun s(size: Int) = TextStyle(
+        fontFamily = pixel,
+        fontSize = (size * fontScale).sp,
+        lineHeight = if (appFont.pixel) 1.2.em else 1.28.em,
+    )
     val typography = Typography(
         displayLarge = s(30), displayMedium = s(27), displaySmall = s(24),
         headlineLarge = s(24), headlineMedium = s(21), headlineSmall = s(20),
@@ -808,6 +815,7 @@ fun OnSlotText(
     modifier: Modifier = Modifier,
     color: Color = AppColors.onSlot,
     weight: FontWeight = FontWeight.Normal,
+    maxLines: Int = 1,
 ) {
     // NOTE: `style = TextStyle(shadow = ...)` looked right but silently threw
     // away the ambient pixel-font Typography AppTheme sets — Text() merges its
@@ -816,12 +824,17 @@ fun OnSlotText(
     // screen rendered in the platform default font instead of the pixel font.
     // fontFamily as its own direct Text() param always wins over `style`, so
     // set it there explicitly instead of relying on the merge.
+    val appFont = AppFonts.current
+    val scaledSize = (fontSize * (if (appFont.pixel) 1f else appFont.sizeScale)).sp
     Text(
         text = text,
         modifier = modifier,
         color = color,
         fontWeight = weight,
-        fontSize = fontSize.sp,
+        fontSize = scaledSize,
+        lineHeight = 1.15.em,
+        maxLines = maxLines,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         fontFamily = pixelFontFamily(),
         style = TextStyle(
             shadow = if (com.pokedaisy.app.companion.TextShadows.off) null else Shadow(AppColors.onSlotOutline, Offset(1.5f, 1.5f), 0f),
@@ -863,14 +876,25 @@ fun GbaConfirmDialog(
             padding = PaddingValues(16.dp),
         ) {
             Column {
-                Text(title, color = AppColors.text, fontWeight = FontWeight.Bold, fontSize = 21.sp)
+                Text(
+                    title,
+                    color = AppColors.text,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 21.sp,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
                 Spacer(Modifier.padding(top = 8.dp))
-                Text(message, color = AppColors.muted, fontSize = 16.sp)
+                Text(message, color = AppColors.muted, fontSize = 16.sp, lineHeight = 1.28.em)
                 Spacer(Modifier.padding(top = 16.dp))
                 Row {
-                    GbaButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(dismissLabel) }
+                    GbaButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                        Text(dismissLabel, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                     Spacer(Modifier.padding(start = 8.dp))
-                    GbaButton(onClick = onConfirm, danger = danger, modifier = Modifier.weight(1f)) { Text(confirmLabel) }
+                    GbaButton(onClick = onConfirm, danger = danger, modifier = Modifier.weight(1f)) {
+                        Text(confirmLabel, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
