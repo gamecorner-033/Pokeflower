@@ -55,6 +55,15 @@ $(BUILD)/pd_support_test: core/pd_support.c core/pd_support.h test/support_test.
 test-support: $(BUILD)/pd_support_test
 	$(BUILD)/pd_support_test
 
+# The updater's shared parts (pd_update.c): versions, the site's list, the signed list of a release's files.
+UPDATE_SRC = core/pd_update.c core/pd_update_sign.c core/pd_update.h
+$(BUILD)/pd_update_test: $(UPDATE_SRC) test/update_test.c test/update_test_keys.h
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -Icore -DPD_UPDATE_TEST_KEYS='"../test/update_test_keys.h"' -o $@ $(filter %.c,$^)
+
+test-update: $(BUILD)/pd_update_test
+	$(BUILD)/pd_update_test
+
 test-card-scale: $(BUILD)/pd_card_scale_test
 	$(BUILD)/pd_card_scale_test
 
