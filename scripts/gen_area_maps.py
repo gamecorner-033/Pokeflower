@@ -62,6 +62,9 @@ OUTDOOR = {0, 1, 2, 3, 5, 6}
 GAME_CODES = ('BPR', 'BPG', 'BPE', 'AXV', 'AXP', 'PUV', 'MON')
 # Builds whose MapHeader keeps the map section as a u16 (the map type a byte on: +0x18), by name: SoulGold.
 MAPSEC_WIDE = ('SoulGold',)
+# Builds whose primary tileset loads another number of palettes than their family's, by name: SoulGold loads seven, as
+# FireRed does (v1.2.1's palette RAM: row 6, the water, is the primary's and row 7 the secondary's).
+PRIMARY_PALETTES = {'SoulGold': 7}
 
 # Marker keys, in the order a row writes them.
 MARKER_KEYS = ('itemBallScript', 'hiddenFlagBase', 'hiddenIdWide', 'hiddenPacked', 'groundBalls')
@@ -689,7 +692,7 @@ def scan(rom_dir, report):
                                   'are laid out its own way' % (split, share * 100, seen) if seen else
                                   'no LZ77 tilesets (another compression): the reader needs it first'))
             continue
-        t = dict(primaryTiles=split, primaryMetatiles=metas, primaryPalettes=FAMILIES[fam][1], floorNumOff=FAMILIES[fam][2],
+        t = dict(primaryTiles=split, primaryMetatiles=metas, primaryPalettes=primary_palettes(name, fam), floorNumOff=FAMILIES[fam][2],
                  metatileSize=msize, metatileMask=mask, mapSecWide=any(k in name for k in MAPSEC_WIDE), alt=alt)
         t['markers'], why = marker_numbers(r, headers, family_of(crc, rows), code, name, bool(alt),
                                         counts.get(groups, DEFAULT_FLAG_COUNT), items.get(groups))
@@ -717,6 +720,11 @@ def scan(rom_dir, report):
     for name, why in skipped:
         print('SKIPPED %s: %s' % (name, why))
     write_toml(out, skipped)
+
+
+def primary_palettes(name, fam):
+    """The palettes a ROM's primary tileset loads: its family's, unless PRIMARY_PALETTES says otherwise."""
+    return next((n for k, n in PRIMARY_PALETTES.items() if k in name), FAMILIES[fam][1])
 
 
 def write_toml(out, skipped):
