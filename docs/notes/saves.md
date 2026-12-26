@@ -152,7 +152,7 @@ species' stats). `make -C 3ds test-ds-art` with `PD_DS_ROM` / `PD_DS_GAME` check
 
 ## Wonder Cards in DS saves
 
-SAVE EDITOR > TRAINER > WONDER CARDS (`save/GiftCards.kt`, `ui/SaveGiftCards.kt`, NEW tag `GIFT_CARDS`, 1.7.3; Android and iOS): a card file the
+SAVE EDITOR > TRAINER > WONDER CARDS (`save/GiftCards.kt`, `ui/SaveGiftCards.kt`, NEW tag `GIFT_CARDS`, 1.7.3; every host that opens DS saves): a card file the
 player picks goes into the save as the game would have received it. **No card is ever bundled, linked or named**; the tests make up their own.
 - A save shows the window only when its block proves itself (`GiftCardEditor.gifts` is null otherwise): HG / SS and Platinum by the block's own
   CRC, Diamond / Pearl by the marker words, Gen 5 by its CRC. A hack that moved the block has no window.
@@ -160,10 +160,14 @@ player picks goes into the save as the game would have received it. **No card is
 - A gift's link to its card counts from 0 in Platinum / HG / SS (3: none) and from 1 in Diamond / Pearl (0: none).
 - Card numbers index the received flags. The last one (0x7FF) is the menu's own switch, so a card can't have it.
 - It needs the Pokédex (`pokedexObtained`, the byte before the National one). Platinum's National byte is at 0x31B of its Pokédex, not 0x319:
-  `recordedLanguages` is 496 long. `Gen4Layout.PLATINUM` had it wrong until this; the C save tools (`pd_ds_save.c`, `pd_save_ds.c`) still do.
+  `recordedLanguages` is 496 long. Both `Gen4Layout.PLATINUM` and the C save tools (`pd_ds_save.c`, `pd_save_ds.c`) had it wrong once.
 - Gen 5's block is encrypted with a seed the save keeps; a card copied out of a save says "picked up", which ADD A CARD clears.
 - Refused: kinds that aren't a gift to pick up (battle rules, photos, Pass Powers), another game's card, one already had, a full album.
   Nothing is thrown away to make room: that's the game's menu.
+- **The computers and the Switch have a C copy**, `3ds/core/pd_gifts.c` (names from the cart in `pd_library_saves_ds.c`, its rows in TRAINER in
+  `pd_library_saves.c` and the Vita's copy, the file from the host's `pick_card`). A change to what's read or written goes in both, then compare them:
+  `GiftCardsRealTest` with `GIFT_DUMP=<folder>` writes what the app answers for thousands of made-up cards on every retail cart here and the saves it
+  makes, `make -C 3ds test-gifts GIFTS=<folder>` does the same and compares byte for byte. The folder holds saves: never in the repo.
 
 ## JOURNEY in the save editor
 
@@ -202,10 +206,17 @@ player picks goes into the save as the game would have received it. **No card is
 - The rules in `plan` are the game's: flags only ever added, props only before the Prop Case and after a musical, the team only with the ending.
 - A damaged block is refused, not replaced: the game shuts its Key System then too.
 - The memories' titles and hints come from the cart (a/0/0/2 file 67). No titles (Boundless Black 2, or a hack without the list) = no MEMORY LINK.
+- **The computers and the Switch have a C copy**, `3ds/core/pd_memory_link.c` (the block is `struct pd_ds_save`'s `link`; the other game's save is read
+  through the editor's second side in `pd_library_saves_ds.c`; its rows on JOURNEY in `pd_library_saves.c` and the Vita's copy). A change to the rules goes in
+  both, then compare them: `SaveMemoryLinkRealTest` with `MEMORY_LINK_DUMP=<folder>`, then `make -C 3ds test-memory-link LINKS=<folder>`. The folder holds
+  saves: never in the repo.
+- A link alone writes only the block, on both: neither copy of the save proper is refreshed from the other.
 
 ## LOOK AT A SAVE (Brilliant Diamond / Shining Pearl)
 
 `Gen8Save` / `Gen8Names` (shared), `SaveViewActivity` (Android), `IosSaveView`; the pages are the SAVE EDITOR's own with `MonSaveEditor.readOnly`.
+The computers and the Switch have a C copy: `3ds/core/pd_gen8_save.c` (the reader; names from `gen_gen8_names.py`) and `pd_library_view.c`, a page
+of its own beside the Vault's rather than a mode of `pd_library_saves.c`, so nothing it reaches can write a save.
 
 - **Read only on purpose.** There's no writer and no path for one. A new control on the editor's pages has to hide itself when `readOnly`.
 - **Never tried on a real save** (none here, 2026-12-24): the layout comes from its public description and the tests from made-up saves
@@ -215,6 +226,10 @@ player picks goes into the save as the game would have received it. **No card is
 - The app has no cart to read here, so the names are ours (English) and there are no base stats or full PP: 0 there means "not known", shown as "-".
 - Its item numbers aren't the DS or 3DS games': never pass one to another editor. Species are National numbers, so a DS cart's icons fit.
 - The manual says where the feature is, never how to get a save off a console.
+- **A field read differently changes in both copies**, then compare them: `GEN8_DUMP=<folder>` on `Gen8SaveDumpTest` writes made-up saves and all
+  the app reads out of each, `make -C 3ds test-gen8-save GEN8=<folder>` reads them again. `test-view-page` drives the C page (`VIEW_PAGES`).
+- The host gives the C page its files (`pick_save`, `find_saves`, `found_save`): a host without them has no such page. The library lists every DS game
+  for it, saves or not (`tools_list`), since it only wants one for the sprites, and takes the first cart that has icons to give.
 
 ## Sets as text and CHECK
 
@@ -241,7 +256,7 @@ Xbox can't paste (its clipboard answers later). The names shown differ in letter
 
 ## 3DS games' saves in the save tools
 
-`Gen6Save` / `Gen6Editor` / `Gen6Trade` (shared), `N3dsSaveTables` (the cart's side, Android only: the 3DS cart readers are in `app/`).
+`Gen6Save` / `Gen6Editor` / `Gen6Trade` (shared), `N3dsSaveTables` (Android's cart side: the 3DS cart readers are in `app/`).
 `N3dsSaveEditorTest` runs them on real saves of every game but X / Y Legacy, which is why those two aren't in `N3dsSaveTables.layoutFor`.
 
 - **One copy, no fallback.** A `main` has a single block table at its end ("FEEB", each block's CRC); there's no older save for the game to
@@ -266,6 +281,21 @@ Xbox can't paste (its clipboard answers later). The names shown differ in letter
   `SavesLocation.saveFor`.
 - **Staging files land in the save archive's folder**, where every file is the game's: `N3dsSaves.prepare` deletes a crash's leftovers.
 - The states key is the title id, never the cart's CRC (a 3 GB read).
+
+**On the computers** it's a C twin: `3ds/core/pd_ctr_save.c` (the save), `pd_library_saves_ctr.c` (its side of the pages' `lib_dsed_*` calls),
+`linux/n3ds/save_cart.cpp` (the names, stats and moves out of the cart), all behind `PD_N3DS_SAVES`, which Linux, Windows and the Mac set and
+the Switch doesn't. A change to one side goes in the other.
+The game menu's IMPORT SAVE takes only a save that reads as that 3DS game's (every one is called `main`), and RESTORE BACKUP looks in the 3DS
+folders under `pokedaisy-backups/3DS` (`backups_of` in `linux/library.c`, the save tools' backups too). `pd_win_compat.h` is forced on Windows' C files
+alone, it isn't C++; and a cart is up to 4 GB, so a place in it is never a `long` (32 bits on Windows).
+
+- **Compare the two after any change**: `N3DS_SAVE_DUMP=<folder>` on `N3dsSaveDumpTest` writes what Android reads and what a long run of
+  edits and trades leaves, `linux/n3ds/test_saves.cpp` does it over. `<folder>/sets` is the same for sets as text and CHECK
+  (`3ds/test/set_text_test.c`, built with `PD_N3DS_SAVES` and the two cart files). The folder holds copies of real saves: never in the repo.
+- **The save** is `<saves>/Azahar/sdmc/.../<title>/data/00000001/main` (`n3ds_save_main`), its backups where main.c's boot backup puts them.
+- **RESUME would undo an edit**: its state holds the old save and the core writes it back. The stamp beside the state covers the game's own
+  `main` (`stampTitle` in main.c), so a changed one starts from the save. A stamp from before that counts only if `main` isn't newer.
+- The names are read in the language the save plays in, so a list of names can't be compared across two saves.
 
 ## The Vault
 

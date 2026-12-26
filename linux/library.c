@@ -54,6 +54,7 @@
 #include "pd_library.h"
 #include "pd_library_internal.h"
 #include "pd_library_vault.h"
+#include "pd_library_view.h"
 #include "pd_menu.h"
 #include "pd_romart.h"
 #include "pd_save.h"
@@ -65,6 +66,9 @@
 #include "support_ask.h"
 #include "rom_zip.h"
 #include "texture_pack.h"
+#ifdef PD_N3DS_SAVES
+#include "n3ds/save_cart.h"
+#endif
 #ifdef PD_RETROACHIEVEMENTS
 #include "ra.h"
 #endif
@@ -98,7 +102,7 @@ enum page {
   P_COUNT
 };
 enum focus { F_RAIL, F_HEADER, F_PILLS, F_GAMES };
-#define TOOL_COUNT 8 // TOOLS' cards: SAVE EDITOR, TRADE SAVES, PATCH A ROM, COLLECTION, PAL PARK, POKé TRANSFER, LINK PLAY, VAULT
+#define TOOL_COUNT 9 // TOOLS' cards: SAVE EDITOR, TRADE SAVES, PATCH A ROM, COLLECTION, PAL PARK, POKé TRANSFER, LINK PLAY, LOOK AT A SAVE, VAULT
 enum sort { S_NAME, S_RECENT, S_ADDED, S_COUNT }; // the app's NAME / LAST PLAYED / DATE ADDED
 enum { CS_NONE, CS_PATH, CS_READY, CS_FAILED };
 
@@ -234,7 +238,7 @@ static int contentY, contentH, contentX, contentW;
  * A tool (TOOLS' cards) opens as a page of the window: the rail and the header stay, the header's arrow (B) goes back, and
  * the page itself is a band saying what to pick, a list and a row of buttons, at a readable width on a wide screen. The
  * pages share one list (its cursor and scroll) and the buttons below; each tool says what its rows are and what they do. */
-enum { TOOL_NONE = -1, TOOL_EDITOR, TOOL_TRADE, TOOL_PATCH, TOOL_COLLECTION, TOOL_PAL, TOOL_TRANSFER, TOOL_LINK, TOOL_VAULT };
+enum { TOOL_NONE = -1, TOOL_EDITOR, TOOL_TRADE, TOOL_PATCH, TOOL_COLLECTION, TOOL_PAL, TOOL_TRANSFER, TOOL_LINK, TOOL_VIEW, TOOL_VAULT };
 static int toolNow = TOOL_NONE;
 struct tool_row {
   char text[112], side[96];
@@ -528,7 +532,7 @@ static bool is_gb(const struct game *g) { return g->console == C_GB || g->consol
 
 /* COLLECTION: every Pokémon this host can read, from each Game Boy, GBA, Gen 4 and Gen 5 save's party and boxes. */
 struct collection_mon {
-  char game[42], name[28], where[10];
+  char game[42], name[40], where[10];
   int level;
   bool shiny;
 };
@@ -702,6 +706,52 @@ static void collection_gb(const struct game *g, const char *sav) {
 }
 
 /* Every game's save, wherever the game plays with it, then the DS saves in the folder that no game here goes with. */
+#ifdef PD_N3DS_SAVES
+/* The 3DS games whose saves the tools open: X to Alpha Sapphire, and Sun to Ultra Moon to look at. */
+static bool n3ds_kind(const struct game *g, enum pd_ctr_kind *kind, char *sav, size_t size) {
+  if (g->console != C_3DS)
+    return false;
+  const uint64_t title = n3ds_title_id(g->path);
+  struct stat st;
+  return pd_ctr_kind_of(title, kind) && n3ds_save_main(savesDir, title, sav, size) && !stat(sav, &st) && st.st_size > 0;
+}
+static bool is_n3ds_file(const char *path) {
+  const char *dot = strrchr(path, '.');
+  return dot && (!strcasecmp(dot, ".3ds") || !strcasecmp(dot, ".cci") || !strcasecmp(dot, ".cxi"));
+}
+
+static void collection_n3ds(const struct game *g, const char *sav) {
+  uint8_t *bytes = malloc(PD_CTR_MOST);
+  FILE *f = bytes ? fopen(sav, "rb") : NULL;
+  const size_t n = f ? fread(bytes, 1, PD_CTR_MOST, f) : 0;
+  if (f)
+    fclose(f);
+  struct pd_ctr_cart cart;
+  if (n && n3ds_save_cart(g->path, 0, &cart)) {
+    struct pd_ctr_save save;
+    if (!pd_ctr_parse(&save, &cart, bytes, n)) {
+      const int party = pd_ctr_party_count(&save), all = party + pd_ctr_boxes(&save) * PD_CTR_BOX_SLOTS;
+      for (int i = 0; i < all; i++) {
+        const int box = (i - party) / PD_CTR_BOX_SLOTS;
+        struct pd_ctr_mon m;
+        if (!pd_ctr_mon(&save, i < party ? PD_AT_PARTY(i) : PD_AT_BOX(box, (i - party) % PD_CTR_BOX_SLOTS), &m) || pd_ctm_bad(&m) || pd_ctm_egg(&m))
+          continue;
+        const char *species = pd_ctr_species_name(&cart, pd_ctm_species(&m));
+        char name[PD_CTR_NAME], where[10] = "PARTY";
+        pd_ctm_nickname(&m, name, sizeof name);
+        if (i >= party)
+          snprintf(where, sizeof where, "BOX %d", (box + 1) % 100);
+        if (species)
+          collection_add(g->title, name[0] ? name : species, pd_ctm_level(&cart, &m), pd_ctm_shiny(&m), where);
+      }
+      pd_ctr_close(&save);
+    }
+    pd_ctr_cart_free(&cart);
+  }
+  free(bytes);
+}
+#endif
+
 static void collection_read(void *unused) {
   (void)unused;
   collCount = 0;
@@ -711,7 +761,12 @@ static void collection_read(void *unused) {
     const struct game *g = &games[gi];
     char sav[PATH_MAX * 2];
     job_at(gi, gameCount);
+#ifdef PD_N3DS_SAVES
+    enum pd_ctr_kind kind;
+    if (g->console == C_3DS ? !n3ds_kind(g, &kind, sav, sizeof sav) : (g->console != C_GBA && g->console != C_DS && !is_gb(g)) || !save_path(g, sav, sizeof sav))
+#else
     if ((g->console != C_GBA && g->console != C_DS && !is_gb(g)) || !save_path(g, sav, sizeof sav))
+#endif
       continue;
     uint64_t key = 1469598103934665603ull;
     for (const char *k = sav; *k; k++)
@@ -729,6 +784,10 @@ static void collection_read(void *unused) {
       collection_gb(g, sav);
     else if (g->console == C_DS)
       collection_ds(sav, g->title);
+#ifdef PD_N3DS_SAVES
+    else if (g->console == C_3DS)
+      collection_n3ds(g, sav);
+#endif
   }
   DIR *d = opendir(savesDir);
   struct dirent *e;
@@ -792,7 +851,13 @@ static void collection_draw(struct pd_canvas *c) {
   const struct tool_button b[2] = {{ORDERS[collOrder], 1, false, false}, {"SHINY ONLY", 2, collShiny, false}};
   tool_page(c, "POKéMON IN YOUR SAVES", right, collShownCount, collection_row,
             collCount ? "No shiny Pokémon in your saves." : "None of your games has a save with Pokémon yet.",
-            collCount ? NULL : "Play a game and save, then come back. Game Boy, GBA, Gen 4 and Gen 5 saves are read.", NULL, false, b, 2);
+            collCount ? NULL
+#ifdef PD_N3DS_SAVES
+                      : "Play a game and save, then come back. Game Boy, GBA, DS and 3DS saves are read.",
+#else
+                      : "Play a game and save, then come back. Game Boy, GBA, Gen 4 and Gen 5 saves are read.",
+#endif
+            NULL, false, b, 2);
 }
 
 /* ---- TOOLS: the 3DS library's SAVE EDITOR and TRADE SAVES, drawn as a page of this window ----
@@ -934,6 +999,22 @@ static bool save_unchanged(const char *path) {
 
 static int newest_backup_first(const void *a, const void *b) { return -strcmp(*(char *const *)a, *(char *const *)b); }
 
+/* The folder [save]'s backups are in: SAVES/pokedaisy-backups. A 3DS game's save is a "main" in a folder of its game's, so its
+ * copies go where the host's do (main.c's n3ds_saves_backup), the same folders under 3DS. The length of the first part, 0 = too long. */
+static size_t backups_of(const char *save, char *dir, size_t size) {
+  const int root = snprintf(dir, size, "%s/pokedaisy-backups", savesDir);
+  if (root < 0 || (size_t)root >= size)
+    return 0;
+  char sd[PATH_MAX + 32];
+  const size_t sdLen = (size_t)snprintf(sd, sizeof sd, "%s/Azahar/sdmc/Nintendo 3DS/", savesDir);
+  if (!strncmp(save, sd, sdLen)) {
+    if ((size_t)snprintf(dir + root, size - root, "/3DS/%s", save + sdLen) >= size - root)
+      return 0;
+    *strrchr(dir, '/') = 0;
+  }
+  return (size_t)root;
+}
+
 /* [path]'s copy in SAVES/pokedaisy-backups before it's written, the way the host backs a save up before a game opens
  * (main.c's save_backup, Android's SaveBackups): STEM.backup-YYYYmmdd-HHMMSS.EXT, a new copy only when the bytes differ
  * from the newest one's, the newest 10 kept. No file yet = nothing to keep. false = the copy couldn't be made: then the
@@ -966,10 +1047,18 @@ static bool save_backup_before_write(const char *path) {
     free(data);
     return ok; // an empty file holds no progress to keep
   }
-  char dir[PATH_MAX];
-  snprintf(dir, sizeof dir, "%s/pokedaisy-backups", savesDir);
+  char dir[PATH_MAX * 2];
+  const size_t root = backups_of(path, dir, sizeof dir);
   struct stat st;
-  if (stat(dir, &st) && pd_mkdir(dir) && stat(dir, &st)) {
+  bool there = root > 0;
+  for (char *p = dir + root; there && *p; p++) // a 3DS game's folders in it
+    if (*p == '/') {
+      *p = 0;
+      there = !(stat(dir, &st) && pd_mkdir(dir) && stat(dir, &st));
+      *p = '/';
+    }
+  there = there && !(stat(dir, &st) && pd_mkdir(dir) && stat(dir, &st));
+  if (!there) {
     free(data);
     return false;
   }
@@ -988,7 +1077,7 @@ static bool save_backup_before_write(const char *path) {
     closedir(d);
   qsort(names, (size_t)count, sizeof *names, newest_backup_first);
   bool write = true;
-  char dst[PATH_MAX + 320], tmp[PATH_MAX + 330];
+  char dst[PATH_MAX * 2 + 320], tmp[PATH_MAX * 2 + 330];
   if (count) { // the newest copy already holds these bytes: nothing new to keep
     snprintf(dst, sizeof dst, "%s/%s", dir, names[0]);
     FILE *last = fopen(dst, "rb");
@@ -1041,6 +1130,12 @@ static bool save_backup_before_write(const char *path) {
 
 /* A write of several saves the power cut off, finished or undone (save_journal.h). Before anything reads a save. */
 static void journal_path(char out[PATH_MAX + 32]) { snprintf(out, PATH_MAX + 32, "%s/" SAVE_JOURNAL_NAME, dataDir); }
+bool library_saves_waiting(void) {
+  char journal[PATH_MAX + 32];
+  struct stat st;
+  journal_path(journal);
+  return !stat(journal, &st);
+}
 static void saves_recover(void) {
   char journal[PATH_MAX + 32];
   journal_path(journal);
@@ -1095,7 +1190,30 @@ static bool saves_write_all(int n, const char *const *paths, const uint8_t *cons
 
 /* The save the game itself plays with (library.c's save_path): PokeDaisy's own, a zip's by its ROM's name, else a shared
  * one; with none yet, the name the host would make. */
+#ifdef PD_N3DS_SAVES
+// Whether [bytes] are a save of the 3DS game at [rom].
+static bool n3ds_own_save(const char *rom, const uint8_t *bytes, size_t len) {
+  struct pd_ctr_cart cart;
+  if (!n3ds_save_cart(rom, 0, &cart))
+    return false;
+  struct pd_ctr_save *save = calloc(1, sizeof *save);
+  const bool own = save && !pd_ctr_parse(save, &cart, bytes, len);
+  if (own)
+    pd_ctr_close(save);
+  free(save);
+  pd_ctr_cart_free(&cart);
+  return own;
+}
+#endif
+
 static void tool_save_path(const char *romPath, char *out, size_t size) {
+#ifdef PD_N3DS_SAVES
+  if (is_n3ds_file(romPath)) {
+    if (!n3ds_save_main(savesDir, n3ds_title_id(romPath), out, size))
+      out[0] = 0; // the cart can't be read: no file by that name
+    return;
+  }
+#endif
   char name[256];
   if (!rom_save_name(romPath, savesDir, name, sizeof name))
     snprintf(name, sizeof name, "%s", file_name_of(romPath));
@@ -1791,11 +1909,23 @@ static bool tool_read_card(void *ctx, const char *file, struct pd_game_card *out
 static void tool_settings_changed(void *ctx) { (void)ctx; state_save(); }
 static void tool_cache_changed(void *ctx) { (void)ctx; }
 
+#ifdef PD_N3DS_SAVES
+static bool tool_ctr_cart(void *ctx, const char *file, int language, struct pd_ctr_cart *out) {
+  (void)ctx;
+  return n3ds_save_cart(file, language, out);
+}
+#endif
+
 static bool tool_has_save(void *ctx, const char *file) {
   (void)ctx;
   for (int i = 0; i < gameCount; i++)
     if (!strcmp(games[i].path, file)) {
       char path[PATH_MAX * 2];
+#ifdef PD_N3DS_SAVES
+      enum pd_ctr_kind kind;
+      if (games[i].console == C_3DS)
+        return n3ds_kind(&games[i], &kind, path, sizeof path);
+#endif
       return save_path(&games[i], path, sizeof path);
     }
   return false;
@@ -1846,6 +1976,114 @@ static bool tool_paste_text(void *ctx, char *out, size_t len) {
 #endif
 #endif
 
+/* ADD A CARD: the player's own Wonder Card file, in the computer's window (or the host's browser on a controller). */
+static long tool_pick_card(void *ctx, uint8_t *buf, long max) {
+  (void)ctx;
+  const char *path = host && host->pickAny ? host->pickAny(pd_tr("Pick a Wonder Card (.pcd, .pgt or .pgf)"), LIB_PICK_CARD, NULL) : NULL;
+  if (!path || !*path)
+    return -1;
+  FILE *f = fopen(path, "rb");
+  const size_t n = f ? fread(buf, 1, (size_t)max, f) : 0;
+  if (f)
+    fclose(f);
+  return (long)n;
+}
+
+/* LOOK AT A SAVE's files: only ever read. */
+static long view_read(const char *path, uint8_t *buf, long max) {
+  FILE *f = fopen(path, "rb");
+  const size_t n = f ? fread(buf, 1, (size_t)max, f) : 0;
+  if (f)
+    fclose(f);
+  return (long)n;
+}
+static long tool_pick_save(void *ctx, uint8_t *buf, long max) {
+  (void)ctx;
+  const char *path = host && host->pickAny ? host->pickAny(pd_tr("Pick a save file (SaveData.bin)"), LIB_PICK_BIN, NULL) : NULL;
+  return path && *path ? view_read(path, buf, max) : -1;
+}
+
+/* LOOK IN A FOLDER: the folder and the ones in it, the near ones first, by the files' size alone. */
+#define VIEW_FOLDERS 2000
+#define VIEW_DEPTH 6
+#define VIEW_SAVES 60
+static char *viewFound[VIEW_SAVES];
+static int viewFoundCount;
+struct view_look {
+  char *dirs[VIEW_FOLDERS];
+  struct { dev_t dev; ino_t ino; } ids[VIEW_FOLDERS]; // a folder that links back to one before it is looked in once
+  unsigned char deep[VIEW_FOLDERS];
+  int count;
+  bool (*wanted)(long);
+};
+static void view_look_run(void *arg) {
+  struct view_look *k = arg;
+  for (int i = 0; i < k->count && viewFoundCount < VIEW_SAVES; i++) {
+    DIR *d = opendir(k->dirs[i]);
+    for (struct dirent *e; d && (e = readdir(d)) && viewFoundCount < VIEW_SAVES;) {
+      if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
+        continue;
+      char path[PATH_MAX];
+      struct stat st;
+      if (snprintf(path, sizeof path, "%s/%s", k->dirs[i], e->d_name) >= (int)sizeof path || stat(path, &st))
+        continue;
+      if (S_ISDIR(st.st_mode)) {
+        bool seen = false;
+        for (int n = 0; st.st_ino && !seen && n < k->count; n++) // Windows has no such numbers (0)
+          seen = k->ids[n].ino == st.st_ino && k->ids[n].dev == st.st_dev;
+        if (!seen && k->deep[i] < VIEW_DEPTH && k->count < VIEW_FOLDERS && (k->dirs[k->count] = strdup(path))) {
+          k->ids[k->count].dev = st.st_dev;
+          k->ids[k->count].ino = st.st_ino;
+          k->deep[k->count++] = k->deep[i] + 1;
+        }
+      } else if (S_ISREG(st.st_mode) && k->wanted((long)st.st_size) && (viewFound[viewFoundCount] = strdup(path)))
+        viewFoundCount++;
+    }
+    if (d)
+      closedir(d);
+  }
+}
+static int by_path(const void *a, const void *b) { return strcasecmp(*(char *const *)a, *(char *const *)b); }
+static int tool_find_saves(void *ctx, bool (*wanted)(long size), char (*places)[200], int max) {
+  (void)ctx;
+  const char *got = host && host->pickAny ? host->pickAny(pd_tr("LOOK IN A FOLDER"), LIB_PICK_FOLDER, NULL) : NULL;
+  if (!got || !*got)
+    return -1;
+  struct view_look *k = calloc(1, sizeof *k);
+  if (!k)
+    return -1;
+  while (viewFoundCount)
+    free(viewFound[--viewFoundCount]);
+  k->wanted = wanted;
+  struct stat st;
+  if ((k->dirs[0] = strdup(got)) && !stat(got, &st)) {
+    k->ids[0].dev = st.st_dev;
+    k->ids[0].ino = st.st_ino;
+    k->count = 1;
+  }
+  const size_t root = strlen(got);
+  run_job("Reading your saves...", view_look_run, k);
+  qsort(viewFound, (size_t)viewFoundCount, sizeof *viewFound, by_path);
+  const int n = viewFoundCount < max ? viewFoundCount : max;
+  for (int i = 0; i < n; i++) { // its place in the folder, a long one's end
+    const char *at = viewFound[i] + root;
+    while (*at == '/')
+      at++;
+    if (strlen(at) > 199)
+      for (at += strlen(at) - 199; (*at & 0xC0) == 0x80;)
+        at++;
+    snprintf(places[i], sizeof places[i], "%s", at);
+  }
+  for (int i = 0; i < VIEW_FOLDERS && k->dirs[i]; i++)
+    free(k->dirs[i]);
+  free(k);
+  return n;
+}
+static long tool_found_save(void *ctx, int i, uint8_t *buf, long max) {
+  (void)ctx;
+  return i >= 0 && i < viewFoundCount ? view_read(viewFound[i], buf, max) : 0;
+}
+
 static const struct pd_library_host toolHost = {
     .read_rom = tool_read_rom,
     .read_save = tool_read_save,
@@ -1857,9 +2095,16 @@ static const struct pd_library_host toolHost = {
     .version = "PokeDaisy",
     .edit_text = tool_edit_text,
     .dsSaves = true,
+#ifdef PD_N3DS_SAVES
+    .ctr_cart = tool_ctr_cart,
+#endif
     .has_save = tool_has_save,
     .vault_read = tool_vault_read,
     .vault_write = tool_vault_write,
+    .pick_card = tool_pick_card,
+    .pick_save = tool_pick_save,
+    .find_saves = tool_find_saves,
+    .found_save = tool_found_save,
 #ifndef PD_SWITCH
     .copy_text = tool_copy_text,
 #ifndef PD_UWP
@@ -1873,7 +2118,8 @@ static void tool_fill_game(struct pd_library_game *out, const struct game *g) {
   out->file = g->path;
   out->supported = true; // these lists only hold games whose save is read
   snprintf(out->title, sizeof out->title, "%s", g->title);
-  out->console = g->console == C_GBA ? PD_CONSOLE_GBA : g->console == C_GBC ? PD_CONSOLE_GBC : g->console == C_DS ? PD_CONSOLE_DS : PD_CONSOLE_GB;
+  out->console = g->console == C_GBA ? PD_CONSOLE_GBA : g->console == C_GBC ? PD_CONSOLE_GBC : g->console == C_DS ? PD_CONSOLE_DS
+                 : g->console == C_3DS ? PD_CONSOLE_3DS : PD_CONSOLE_GB;
   out->size = g->size;
   out->hack = g->hack;
   out->named = true;
@@ -1915,13 +2161,38 @@ static void tool_fill_game(struct pd_library_game *out, const struct game *g) {
   }
 }
 
+#ifdef PD_N3DS_SAVES
+static const char *const N3DS_CODES[PD_CTR_KINDS][2] = {{"EKJ", "EK2"}, {"ECR", "ECL"}, {"BND", "BNE"}, {"A2A", "A2B"}};
+static bool tool_fill_n3ds(struct pd_library_game *out, const struct game *g) {
+  char path[PATH_MAX * 2];
+  enum pd_ctr_kind kind;
+  if (!n3ds_kind(g, &kind, path, sizeof path))
+    return false;
+  tool_fill_game(out, g);
+  // The pairs' title ids go up by a hundred, the first of each the lower one.
+  const uint32_t id = (uint32_t)n3ds_title_id(g->path);
+  snprintf(out->code, sizeof out->code, "%s", N3DS_CODES[kind][id == 0x00055E00 || id == 0x0011C500 || id == 0x00175E00 || id == 0x001B5100]);
+  return true;
+}
+#endif
+
 static void tools_list(void *unused) { // the games with a save, which are all a tool has anything to open in
   (void)unused;
   for (int i = 0; i < gameCount && toolLib.count < PD_LIBRARY_MAX; i++) {
     char path[PATH_MAX * 2];
     job_at(i, gameCount);
-    if ((games[i].console != C_GBA && games[i].console != C_DS && !is_gb(&games[i])) || !save_path(&games[i], path, sizeof path))
-      continue; // only a game with a save has anything to open
+#ifdef PD_N3DS_SAVES
+    if (games[i].console == C_3DS) {
+      if ((toolNow == TOOL_EDITOR || toolNow == TOOL_TRADE) && tool_fill_n3ds(&toolLib.games[toolLib.count], &games[i])) {
+        toolLib.list.items[toolLib.count] = toolLib.count;
+        toolLib.count++;
+      }
+      continue;
+    }
+#endif
+    if (toolNow == TOOL_VIEW ? games[i].console != C_DS
+                             : (games[i].console != C_GBA && games[i].console != C_DS && !is_gb(&games[i])) || !save_path(&games[i], path, sizeof path))
+      continue; // only a game with a save has anything to open (LOOK AT A SAVE: a DS game is there for its sprites)
     tool_fill_game(&toolLib.games[toolLib.count], &games[i]);
     toolLib.list.items[toolLib.count] = toolLib.count;
     toolLib.count++;
@@ -2139,8 +2410,8 @@ static void pane_draw(struct pd_canvas *c, int x, int y, int w, int h, int m, vo
 }
 
 static void tools_draw(struct pd_canvas *c) {
-  const bool vault = toolNow == TOOL_VAULT;
-  void (*const top)(struct pd_library *, struct pd_canvas *) = vault ? lib_vault_draw_top : lib_saves_draw_top;
+  const bool vault = toolNow == TOOL_VAULT, view = toolNow == TOOL_VIEW;
+  void (*const top)(struct pd_library *, struct pd_canvas *) = view ? lib_view_draw_top : vault ? lib_vault_draw_top : lib_saves_draw_top;
   tool_area(860);
   int right = toolW * 45 / 100;
   right = right > 340 ? 340 : right < 230 ? 230 : right;
@@ -2166,18 +2437,18 @@ static void tools_draw(struct pd_canvas *c) {
       top(&toolLib, &p);
     }
   }
-  if (vault ? lib_vault_dialog() : lib_saves_dialog(&toolLib))
+  if (view ? false : vault ? lib_vault_dialog() : lib_saves_dialog(&toolLib))
     pd_dim(c, 150); // the whole window behind a question, as any other of the list's windows
   lib_hits_clear();
   paneX = toolX - 4;
   paneY = contentY - 4;
-  pane_draw(c, toolX, contentY, left, contentH, 4, vault ? lib_vault_draw : lib_saves_draw);
+  pane_draw(c, toolX, contentY, left, contentH, 4, view ? lib_view_draw : vault ? lib_vault_draw : lib_saves_draw);
 }
 
 /* ---- a tool opened, closed, its keys and the pointer ---- */
 
 static const char *const TOOL_NAMES[TOOL_COUNT] = {"SAVE EDITOR", "TRADE SAVES", "PATCH A ROM", "COLLECTION", "PAL PARK",
-                                                   "POKé TRANSFER", "LINK PLAY", "VAULT"};
+                                                   "POKé TRANSFER", "LINK PLAY", "LOOK AT A SAVE", "VAULT"};
 /* The VAULT isn't out yet: its card shows with PD_VAULT=1, or with a file named vault in the app folder's features/. */
 static bool tools_vault_on(void) {
   static int on = -1;
@@ -2191,6 +2462,8 @@ static bool tools_vault_on(void) {
   return on;
 }
 static bool tool_saves(void) { return toolNow == TOOL_EDITOR || toolNow == TOOL_TRADE; }
+/* The tools drawn by the pages of 3ds/core (pd_library_saves.c, _vault.c, _view.c) rather than by this file. */
+static bool tool_paged(void) { return tool_saves() || toolNow == TOOL_VAULT || toolNow == TOOL_VIEW; }
 /* How many cards TOOLS shows: the VAULT's, the last one, only once it's switched on (tools_vault_on). */
 static int tools_shown(void) { return tools_vault_on() ? TOOL_COUNT : TOOL_COUNT - 1; }
 
@@ -2211,6 +2484,10 @@ static void tool_open(int tool) {
     tools_start(PD_PAGE_EDITOR);
     if (!lib_vault_open(&toolLib))
       toolNow = TOOL_NONE;
+  } else if (tool == TOOL_VIEW) {
+    tools_start(PD_PAGE_EDITOR);
+    if (!lib_view_open(&toolLib))
+      toolNow = TOOL_NONE;
   }
 }
 
@@ -2219,6 +2496,8 @@ static void tool_close(void) {
     lib_saves_reset();
   if (toolNow == TOOL_VAULT)
     lib_vault_close();
+  if (toolNow == TOOL_VIEW)
+    lib_view_close();
   if (toolNow == TOOL_PAL || toolNow == TOOL_TRANSFER) {
     ds_close_saves();
     dsStage = DS_OFF;
@@ -2255,6 +2534,8 @@ static void tool_back(void) {
       tool_close();
     else
       lib_vault_keys(&toolLib, PD_LIB_B);
+  } else if (toolNow == TOOL_VIEW && lib_view_busy()) {
+    lib_view_keys(&toolLib, PD_LIB_B);
   } else if (toolNow == TOOL_PAL || toolNow == TOOL_TRANSFER)
     ds_back();
   else
@@ -2310,6 +2591,15 @@ static void tool_keys(unsigned down) {
       lib_vault_keys(&toolLib, down);
     return;
   }
+  if (toolNow == TOOL_VIEW) {
+    if (down & (LIB_START | LIB_MENU))
+      tool_close();
+    else if (down & LIB_B)
+      tool_back();
+    else
+      lib_view_keys(&toolLib, down);
+    return;
+  }
   if (down & LIB_MENU) {
     tool_close();
     return;
@@ -2339,20 +2629,24 @@ static void tool_keys(unsigned down) {
 static void tool_pointer(int x, int y, bool click, int wheel) {
   const int under = hit_under(x, y);
   const struct lib_hit *h = under >= 0 ? &libHits[under] : NULL;
-  if (tool_saves() || toolNow == TOOL_VAULT) {
-    const bool vault = toolNow == TOOL_VAULT;
-    if (wheel && vault)
+  if (tool_paged()) {
+    const bool vault = toolNow == TOOL_VAULT, view = toolNow == TOOL_VIEW;
+    if (wheel && view)
+      lib_view_wheel(-wheel);
+    else if (wheel && vault)
       lib_vault_wheel(&toolLib, -wheel);
     else if (wheel)
       lib_saves_wheel(&toolLib, -wheel);
     if (!click)
       return;
     const int at = lib_hit_at(x - paneX, y - paneY);
-    const bool dialog = vault ? lib_vault_dialog() : lib_saves_dialog(&toolLib);
+    const bool dialog = view ? false : vault ? lib_vault_dialog() : lib_saves_dialog(&toolLib);
     if (!dialog && h && h->action == LIB_HIT_BACK)
       tool_back();
     else if (at == HIT_SCROLL)
       lib_scroll_drag(y - paneY);
+    else if (at && view)
+      lib_view_tap(&toolLib, at);
     else if (at && vault)
       lib_vault_tap(&toolLib, at);
     else if (at)
@@ -2374,7 +2668,7 @@ static void tool_pointer(int x, int y, bool click, int wheel) {
 }
 
 static void tool_draw(struct pd_canvas *c) {
-  if (tool_saves() || toolNow == TOOL_VAULT)
+  if (tool_paged())
     tools_draw(c);
   else if (toolNow == TOOL_PATCH)
     patch_draw(c);
@@ -6183,7 +6477,7 @@ static void play(void) {
 
 /* IMPORT SAVE: the picked file becomes the game's save (the one it plays with), the old one backed up first, only if it
  * is still the save the player was asked about. A source that can't be read whole is refused, never written cut short. */
-static bool import_write(const char *src, int gi) {
+static bool import_write(const char *src, int gi, bool ownBackup) {
   char dst[PATH_MAX];
   tool_save_path(games[gi].path, dst, sizeof dst);
   FILE *in = fopen(src, "rb");
@@ -6202,6 +6496,17 @@ static bool import_write(const char *src, int gi) {
     say("Can't read that save");
     return false;
   }
+#ifdef PD_N3DS_SAVES
+  // A 3DS game's "main" says nothing of whose it is by its name, and the game has no older one to fall back to: only one
+  // that reads as this game's goes in. (One of its own backups is.)
+  if (!ownBackup && is_n3ds_file(games[gi].path) && !n3ds_own_save(games[gi].path, data, got)) {
+    free(data);
+    say_for("It isn't this game's save.", 5000);
+    return false;
+  }
+#else
+  (void)ownBackup;
+#endif
   const char *paths[1] = {dst};
   const uint8_t *bytes[1] = {data};
   const size_t lens[1] = {got};
@@ -6522,7 +6827,7 @@ static void import_pick(void) {
     importAsk = true;
     return;
   }
-  import_write(importSrc, importGame);
+  import_write(importSrc, importGame, false);
 }
 
 
@@ -6702,7 +7007,7 @@ static int restore_newest_first(const void *a, const void *b) {
   return -strcmp(x ? x : (const char *)a, y ? y : (const char *)b);
 }
 static void restore_open(int gi) {
-  char save[PATH_MAX], dir[PATH_MAX], stem[2][300];
+  char save[PATH_MAX], dir[PATH_MAX * 2], stem[2][300];
   tool_save_path(games[gi].path, save, sizeof save);
   const char *file = strrchr(save, '/');
   file = file ? file + 1 : save;
@@ -6713,7 +7018,7 @@ static void restore_open(int gi) {
     snprintf(name, sizeof name, "%s", file_name_of(games[gi].path));
   const char *ndot = strrchr(name, '.');
   snprintf(stem[1], sizeof stem[1], "%.*s.backup-", ndot && ndot != name ? (int)(ndot - name) : (int)strlen(name), name);
-  snprintf(dir, sizeof dir, "%s/pokedaisy-backups", savesDir);
+  backups_of(save, dir, sizeof dir);
   restoreCount = 0;
   DIR *d = opendir(dir);
   for (struct dirent *e; d && (e = readdir(d)) && restoreCount < RESTORE_MAX;) {
@@ -6749,9 +7054,11 @@ static void restore_choose(int i) {
   restoreOpen = false;
   if (i < 0 || i >= restoreCount || restoreGame < 0 || restoreGame >= gameCount)
     return;
-  char src[PATH_MAX];
-  snprintf(src, sizeof src, "%s/pokedaisy-backups/%s", savesDir, restoreFiles[i]);
-  if (import_write(src, restoreGame))
+  char save[PATH_MAX], dir[PATH_MAX * 2], src[PATH_MAX * 2 + 260];
+  tool_save_path(games[restoreGame].path, save, sizeof save);
+  backups_of(save, dir, sizeof dir);
+  snprintf(src, sizeof src, "%s/%s", dir, restoreFiles[i]);
+  if (import_write(src, restoreGame, true))
     say("Backup restored");
 }
 /* REPLACE COVER: a PNG the player picks, kept as DATA/covers/<file>.own.png (it wins over the firmware's and
@@ -7270,7 +7577,7 @@ void library_keys(unsigned down) {
       menuCursor ^= 1;
     if (down & LIB_A) {
       if (menuCursor == 0)
-        import_write(importSrc, importGame);
+        import_write(importSrc, importGame, false);
       importAsk = false;
     }
     if (down & (LIB_B | LIB_START | LIB_MENU))
@@ -8580,11 +8887,16 @@ static int toolsTotal;
 static void draw_tools(struct pd_canvas *c) {
   static const char *const BLURBS[TOOL_COUNT] = {
       "Party, PC boxes, bag, money and the Pokédex.", "Trade Pokémon between two of your saves.",
-      "Pick a .bps, then its ROM, then where the patched copy goes.", "Every Pokémon across your Game Boy, GBA and DS saves.",
+      "Pick a .bps, then its ROM, then where the patched copy goes.",
+#ifdef PD_N3DS_SAVES
+      "Every Pokémon across your Game Boy, GBA, DS and 3DS saves.",
+#else
+      "Every Pokémon across your Game Boy, GBA and DS saves.",
+#endif
       "Move GBA Pokémon into a Gen 4 save.", "Move Gen 4 Pokémon into a Gen 5 save.",
-      "Play two to four GBA games linked by a cable.", "Keep Pokémon outside your games"};
+      "Play two to four GBA games linked by a cable.", "Brilliant Diamond or Shining Pearl, from a file", "Keep Pokémon outside your games"};
   const struct pd_art *art[TOOL_COUNT] = {&LIB_ICON_EDIT, &LIB_ICON_TRADE, &LIB_ICON_GAMES, &LIB_ICON_SETTINGS,
-                                          &LIB_ICON_GAMES, &LIB_ICON_TRADE, &LIB_ICON_GAMES, &LIB_ICON_SETTINGS};
+                                          &LIB_ICON_GAMES, &LIB_ICON_TRADE, &LIB_ICON_GAMES, &LIB_ICON_EDIT, &LIB_ICON_SETTINGS};
   const int n = tools_shown(), h = 56, gap = 8, total = n * (h + gap) - gap;
   if (toolCursor < 0)
     toolCursor = 0;
@@ -8602,7 +8914,7 @@ static void draw_tools(struct pd_canvas *c) {
     // A card (ToolsPage's): the list window's frame in the style, the title window's without.
     int f = pd_style ? pd_layered_box(c, contentX, y, contentW, h, 3, pd_cur->list, pd_cur->listCount, cur ? PD_ROW_SELECTED : PD_LIST_FILL)
                      : pd_layered_box(c, contentX, y, contentW, h, 3, pd_cur->title, pd_cur->titleCount, cur ? PD_ROW_SELECTED : PD_TITLE_FILL);
-    static const int GLYPHS[TOOL_COUNT] = {PD_GLYPH_EDIT, PD_GLYPH_TRADE, PD_GLYPH_PATCH, PD_GLYPH_COLLECTION, PD_GLYPH_PALPARK, PD_GLYPH_TRANSFER, PD_GLYPH_LINK, PD_GLYPH_VAULT};
+    static const int GLYPHS[TOOL_COUNT] = {PD_GLYPH_EDIT, PD_GLYPH_TRADE, PD_GLYPH_PATCH, PD_GLYPH_COLLECTION, PD_GLYPH_PALPARK, PD_GLYPH_TRANSFER, PD_GLYPH_LINK, PD_GLYPH_VIEW, PD_GLYPH_VAULT};
     if (pd_modern)
       modern_tile(c, GLYPHS[i], contentX + f + 6, y + (h - 34) / 2, 34);
     else
@@ -8643,7 +8955,7 @@ void library_draw(struct pd_canvas *c) {
     setup_draw(c);
     return;
   }
-  if ((tool_saves() || toolNow == TOOL_VAULT) && c->h < 300) { // a 320x240 screen: the PC's boxes need all of it
+  if (tool_paged() && c->h < 300) { // a 320x240 screen: the PC's boxes need all of it
     contentX = contentY = M;
     contentW = c->w - 2 * M;
     contentH = c->h - 3 * M - 28;
@@ -9260,8 +9572,8 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
   if (!library_dimmed() && !setupOpen && !osk_up()) {
     static const struct legend { char key; const char *label; unsigned act; } GAMES_LEGEND[] = {{'A', "OPEN", LIB_A}, {'B', "OPTIONS", LIB_B}, {'Y', "SETTINGS", LIB_Y}},
       PAGE_LEGEND[] = {{'A', "CHOOSE", LIB_A}, {'B', "BACK", LIB_B}};
-    if (tool_saves()) { // the editor's keys change with what's open: its line, drawn as the legend
-      if (!lib_saves_dialog(&toolLib))
+    if (tool_saves() || toolNow == TOOL_VIEW) { // the editor's keys change with what's open: its line, drawn as the legend
+      if (toolNow == TOOL_VIEW || !lib_saves_dialog(&toolLib))
         hint_legend(c, pd_tr(lib_hint));
     } else {
       const bool gamesPage = page == P_GAMES && toolNow == TOOL_NONE;
@@ -9870,7 +10182,7 @@ void library_pointer(int x, int y, bool click, int wheel) {
       if (h && h->action == LIB_HIT_IMPORT) {
         menuCursor = h->arg;
         if (menuCursor == 0)
-          import_write(importSrc, importGame);
+          import_write(importSrc, importGame, false);
         importAsk = false;
       } else
         importAsk = false;

@@ -436,6 +436,7 @@ tables:
 	python3 tools/gen_save_tables.py
 	python3 tools/gen_ds_items.py
 	python3 tools/gen_set_names.py
+	python3 tools/gen_gen8_names.py
 	python3 tools/gen_area_maps.py
 
 # The repo is mounted whole: the build needs third_party/mgba next to 3ds/.
@@ -657,6 +658,64 @@ $(BUILD)/pd_journey_page_test: $(CORE_SRC) $(wildcard core/*.h) test/journey_pag
 .PHONY: test-journey-page
 test-journey-page: $(BUILD)/pd_journey_page_test
 	$(BUILD)/pd_journey_page_test $(SET_SHOTS) $(JOURNEY_PAGES)
+
+# WONDER CARDS (pd_gifts.c). GIFTS: the folder the app's GiftCardsRealTest wrote (GIFT_DUMP), to compare with.
+GIFTS ?=
+$(BUILD)/pd_gifts_test: $(CORE_SRC) $(wildcard core/*.h) test/gifts_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/gifts_test.c -lm
+
+.PHONY: test-gifts
+test-gifts: $(BUILD)/pd_gifts_test
+	$(BUILD)/pd_gifts_test $(if $(GIFTS),"$(GIFTS)"/*.txt)
+
+# Its page, by its keys: GIFT_PAGES="CODE=save=rom=card file ..." (SET_SHOTS: a folder for its pictures).
+$(BUILD)/pd_gifts_page_test: $(CORE_SRC) $(wildcard core/*.h) test/gifts_page_test.c desktop/pd_png.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/gifts_page_test.c desktop/pd_png.c -lm
+
+.PHONY: test-gifts-page
+test-gifts-page: $(BUILD)/pd_gifts_page_test
+	$(BUILD)/pd_gifts_page_test $(SET_SHOTS) $(GIFT_PAGES)
+
+# MEMORY LINK (pd_memory_link.c). LINKS: the folder the app's SaveMemoryLinkRealTest wrote (MEMORY_LINK_DUMP), to compare with.
+LINKS ?=
+$(BUILD)/pd_memory_link_test: $(CORE_SRC) $(wildcard core/*.h) test/memory_link_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/memory_link_test.c -lm
+
+.PHONY: test-memory-link
+test-memory-link: $(BUILD)/pd_memory_link_test
+	$(BUILD)/pd_memory_link_test $(if $(LINKS),"$(LINKS)")
+
+# Its rows, by their keys: LINK_PAGES="CODE=save=rom from=CODE=save=rom ..." (SET_SHOTS: a folder for the pictures).
+$(BUILD)/pd_memory_link_page_test: $(CORE_SRC) $(wildcard core/*.h) test/memory_link_page_test.c desktop/pd_png.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/memory_link_page_test.c desktop/pd_png.c -lm
+
+.PHONY: test-memory-link-page
+test-memory-link-page: $(BUILD)/pd_memory_link_page_test
+	$(BUILD)/pd_memory_link_page_test $(SET_SHOTS) $(LINK_PAGES)
+
+# LOOK AT A SAVE (pd_gen8_save.c). GEN8: the folder the app's Gen8SaveDumpTest wrote (GEN8_DUMP), to compare with.
+GEN8 ?=
+$(BUILD)/pd_gen8_save_test: $(CORE_SRC) $(wildcard core/*.h) test/gen8_save_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/gen8_save_test.c -lm
+
+.PHONY: test-gen8-save
+test-gen8-save: $(BUILD)/pd_gen8_save_test
+	python3 tools/gen_gen8_names.py --check
+	$(BUILD)/pd_gen8_save_test $(if $(GEN8),"$(GEN8)")
+
+# Its page, by its keys: VIEW_PAGES="save [other save] [ICONS=CODE=rom]" (SET_SHOTS: a folder for the pictures, "-" for none).
+$(BUILD)/pd_view_page_test: $(CORE_SRC) $(wildcard core/*.h) test/view_page_test.c desktop/pd_png.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/view_page_test.c desktop/pd_png.c -lm
+
+.PHONY: test-view-page
+test-view-page: $(BUILD)/pd_view_page_test
+	$(BUILD)/pd_view_page_test $(SET_SHOTS) $(VIEW_PAGES)
 
 # The page they're on, by its keys: SET_PAGES="CODE=save=rom ..." (SET_SHOTS: a folder for its pictures).
 SET_SHOTS ?= -

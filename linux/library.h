@@ -23,7 +23,8 @@ enum {
   LIB_DOWN = 1 << 7, LIB_LEFT = 1 << 8, LIB_RIGHT = 1 << 9, LIB_START = 1 << 10, LIB_SELECT = 1 << 11, LIB_MENU = 1 << 12,
 };
 
-enum { LIB_PICK_SAVE, LIB_PICK_PICTURE, LIB_PICK_ZIP, LIB_PICK_BPS, LIB_PICK_ROM, LIB_PICK_FOLDER, LIB_PICK_CHEATS, LIB_PICK_SETTINGS, LIB_PICK_KIT, LIB_PICK_GAME };
+enum { LIB_PICK_SAVE, LIB_PICK_PICTURE, LIB_PICK_ZIP, LIB_PICK_BPS, LIB_PICK_ROM, LIB_PICK_FOLDER, LIB_PICK_CHEATS, LIB_PICK_SETTINGS, LIB_PICK_KIT, LIB_PICK_GAME, LIB_PICK_CARD,
+       LIB_PICK_BIN };
 
 /* SETTINGS > FOLDERS: the ROMS FOLDERS (and single ROM files), GAME SAVES, ALSO LOOK IN, SAVE STATES, and a game's own SAVE
  * FOLDER; and what one of them is. */
@@ -172,6 +173,7 @@ void library_played(const char *path);
 const char *library_status_name(const char *path);
 /* SHARED SAVES changed: every game's save is looked for again. */
 void library_saves(void);
+bool library_saves_waiting(void); // a write of several saves is still to be finished or undone (save_journal.h)
 void library_close(void);
 
 #endif
