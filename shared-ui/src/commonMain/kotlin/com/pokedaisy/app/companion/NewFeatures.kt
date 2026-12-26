@@ -396,6 +396,8 @@ object NewFeatures {
     const val SAVE_JOURNEY = "save_journey"
     /** JOURNEY's MEMORY LINK in a Black 2 / White 2 save (save.SaveMemoryLink). */
     const val MEMORY_LINK = "memory_link"
+    /** The NUZLOCKE tab's COPY AS TEXT (data.NuzlockeReport). */
+    const val NUZLOCKE_REPORT = "nuzlocke_report"
     /** TOOLS > LOOK AT A SAVE: a Brilliant Diamond / Shining Pearl save, only shown (save.Gen8SaveViewer). */
     const val SAVE_VIEW = "save_view"
     /** The QUICK MENU's TURBO A tile: holding A mashes it until it's tapped again (GbaInput.turboLatch). */
@@ -678,7 +680,7 @@ object NewFeatures {
         CLOUD_SYNC, CLOUD_COVERS, CLOUD_LIVE_VIEW, BUG_REPORTS, DETAILED_LOG, RA_PROXY, PC_ITEMS, MAP_OPENS_ON, MAP_ITEMS, QUICK_SOFT_RESET, HUNT_STEP, PC_GAMES,
         SHINY_ODDS_GIFTS, MORE_SHINY_ODDS, EXPAND_MENUS, AUTO_ZOOM_SCREENS, EXPORT_SAVE, BATTLE_NUMBERS, BATTLE_COACH, HINTS_ON_GAME, HUD_WINGS, RANDOMIZER,
         N3DS_FOLDER, N3DS_ITEMS, N3DS_CENTER, N3DS_HATCH, N3DS_WILD, GAME_CLOCK, SUMMARY_DEX, EXPAND_HOTKEY, THROW_BALL, TYPES_TAB, SKIP_NICKNAMES, HUD_BARS, SPEED_ON_SCREEN, CAMERA_NOTCH, TOUCH_STICK, ACCESSIBILITY, HIGH_CONTRAST, REDUCE_MOTION, TEXT_COLORS, TEXT_SHADOWS, DIALOGUE_FONT, READ_ALOUD,
-        VAULT, DS_BORDER, N3DS_CHEATS, QUICK_HUD, FIND_NEW_GAMES, HUD_FADE,
+        VAULT, DS_BORDER, N3DS_CHEATS, QUICK_HUD, FIND_NEW_GAMES, HUD_FADE, NUZLOCKE_REPORT,
     )
 
     private const val DAYS = 7

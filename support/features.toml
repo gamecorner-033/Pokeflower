@@ -318,7 +318,7 @@ says = "Keeps score of a run: one catch per area, a faint is final."
 systems = ["gb", "gba", "ds", "3ds"]
 manual = "nuzlocke.md"
 labels = ["NUZLOCKE"]
-new = ["NUZLOCKE", "IOS_NUZLOCKE"]
+new = ["NUZLOCKE", "IOS_NUZLOCKE", "NUZLOCKE_REPORT"]
 flag = { app = "nuzlockeSupported", core = "nuzlockeSupported" }
 without = ["Emerald Rogue"]
 others = "yes"

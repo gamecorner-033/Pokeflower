@@ -3570,6 +3570,37 @@ fun main(args: Array<String>) {
             }
             seeded
         }),
+        Shot("$g-nuzlocke-copied", bw, bh, bd, {
+            val run = com.pokedaisy.app.companion.data.NuzlockeRun(
+                encounters = listOf(
+                    com.pokedaisy.app.companion.data.NuzlockeEncounter(88, "ROUTE 1", 16, com.pokedaisy.app.companion.data.NuzlockeOutcome.CAUGHT),
+                    com.pokedaisy.app.companion.data.NuzlockeEncounter(89, "ROUTE 2", 19, com.pokedaisy.app.companion.data.NuzlockeOutcome.MISSED),
+                    com.pokedaisy.app.companion.data.NuzlockeEncounter(90, "VIRIDIAN FOREST", 10, com.pokedaisy.app.companion.data.NuzlockeOutcome.CAUGHT),
+                ),
+                mons = listOf(
+                    com.pokedaisy.app.companion.data.NuzlockeMon(1L, 4, "EMBER", 14, "PALLET TOWN"),
+                    com.pokedaisy.app.companion.data.NuzlockeMon(2L, 16, "SKY", 11, "ROUTE 1"),
+                    com.pokedaisy.app.companion.data.NuzlockeMon(3L, 10, "BUGSY", 6, "VIRIDIAN FOREST", dead = true, diedIn = "ROUTE 2", diedLevel = 6),
+                ),
+            )
+            val content = companion("NUZLOCKE")()
+            val seeded: @Composable () -> Unit = {
+                DisposableEffect(Unit) {
+                    val game = com.pokedaisy.app.companion.Nuzlocke.preview(run)
+                    onDispose { com.pokedaisy.app.companion.Nuzlocke.close(game) }
+                }
+                content()
+            }
+            seeded
+        }) {
+            // COPY AS TEXT, at the page's end: the row says it was copied.
+            val row = onNodeWithText("COPY AS TEXT", ignoreCase = true)
+            row.performScrollTo()
+            mainClock.advanceTimeBy(300)
+            row.performSemanticsAction(SemanticsActions.OnClick)
+            mainClock.advanceTimeBy(300)
+            onNodeWithText("Copied").assertExists()
+        },
         // SHINY HUNT (behind its flag): no hunt yet, then one under way with a phase and earlier hunts.
         Shot("$g-hunt-none", bw, bh, bd, companion("HUNT")),
         Shot("$g-hunt", bw, bh, bd, { huntPreview(companion("HUNT")()) }),
