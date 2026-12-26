@@ -18,6 +18,8 @@ if(PK_NDS_MULTI_CORE)
     include("${CMAKE_CURRENT_SOURCE_DIR}/../../app/src/main/cpp/nds/dsperate.cmake")
     target_sources(pk_nds PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../app/src/main/cpp/nds/pk_nds_dsp.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../app/src/main/cpp/nds/pk_nds_dsp_wide.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../../app/src/main/cpp/nds/pk_nds_dsp_smooth.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/pk_nds_bnd_stub.cpp")
     target_include_directories(pk_nds PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/../../app/src/main/cpp/nds")

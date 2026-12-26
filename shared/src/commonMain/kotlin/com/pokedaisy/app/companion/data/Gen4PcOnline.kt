@@ -52,7 +52,7 @@ private fun pcRamLayoutFor(cfg: Gen4Config): HgssPcRamLayout? = when {
         boxCount = 30,
         modifiedFlagsOff = 0x1E004L,
     )
-    cfg.kantoBadgesOff >= 0 && cfg !== GEN4_ORIGIN_HEARTGOLD -> HgssPcRamLayout(
+    cfg.badges.kanto >= 0 && cfg !== GEN4_ORIGIN_HEARTGOLD -> HgssPcRamLayout(
         pcOff = 0xF700L,
         boxCount = 18,
         modifiedFlagsOff = 0x12004L,
