@@ -97,7 +97,7 @@ Flame Body / Magma Armor in the party), those after it nothing, and an Egg ahead
 counter at 0x386C that hatches past 255 (`FieldItemFns.daycareCounterU32`, by identity: `activeUnmarkedNativeConfig === NATIVE_HEART_AND_SOUL`, the config before the
 Poller's shiny mark, so not a kit or Hasep; its SHINY_ODDS goes by hash, `HACK_SHINY_BELOW`, never on the config, which kits copy);
 each checked headless (one step, the scene, IS_EGG 0). SoulGold v1.2.1 (2026-12-25): a u32 at 0x3114 that hatches past 127, FRIENDSHIP 40 and
-IS_EGG 55 on 96-byte records (`friendshipFieldOverride`, `monStride`), read off its ROM's code and not yet hatched in the game; its older
+IS_EGG 55 on 96-byte records (`friendshipFieldOverride`, `monStride`), read off its ROM's code and hatched headless the same way; its older
 builds wait for a ROM to read.
 
 **LEVEL UP ALL** (2026-11-08, Monomyth v1.0 / v1.1 / v1.2, companion QUALITY OF LIFE, NEW tag; `LevelUpAll.kt`, `ui/LevelUpAllFlow.kt`, the config's `levelUpAll` record): the party, the PC or both (`LevelUpScope`) raised to the highest level owned, the next unbeaten boss's strongest Pokémon or a level the player picks up to the higher of those two (`LevelUpOffer.pickable`: from one past the scope's lowest, stopping at LEVEL CAP's level while it's on), written to live RAM on a free field, all or nothing (every record re-read first, put back on a failed write); the game's own save keeps it. Level evolutions (and level + ATTACK vs DEFENSE) are silent: species, a still-default name, Pokédex bits. New moves are skipped unless the player picks ASK FOR EACH (`LevelUpSession`). A box record keeps only EXP, a party one also its level and stats. Monomyth's storage is vanilla's 14 x 30 x 80 under its own key, but its box names are 21 bytes apart, and `decodeBoxMon` still uses vanilla's key: the BOXES tab stays off there, and the DEX's PARTY + PC / box numbers read the PC through `boxSpecies` (`Telemetry.boxSpecies`).
@@ -148,7 +148,7 @@ the first boss NEXT BOSS has ahead (`LevelCap.next`: the guide's bosses and the 
 Task_GiveExpToMon, which hands the rest back) become `cmp r0, #cap` + `bcc` / `bcs`, a game-option patch re-applied as the cap moves.
 Both it and EXP SHARE take getexp from `ExpShare.getexp`, which wants its address in a command table the code loads: CFRU's hacks keep
 the old getexp but run their own (LEVEL CAP N/A there). SoulGold's gcc getexp keeps both checks in another shape (`findSoulGold`,
-v1.2.1, 2026-12-25); Wishes' and Dreamstone's aren't found. EXP SHARE also has `ExpShare.findNewer` (2026-12-02): in a game whose getexp
+v1.2.1, 2026-12-25; headless, a Lv7 at a cap of 7 won no EXP, at 8 it did); Wishes' and Dreamstone's aren't found. EXP SHARE also has `ExpShare.findNewer` (2026-12-02): in a game whose getexp
 was built from C with gcc (the expansion hacks, Recharged, Elite Redux, CFRU's own routine) gSentPokesToOpponent is the one byte array
 loaded by `(battler & 2) >> 1`; the bits alone, no patch, so the row is OFF / ON there (`Found.gameDivides`,
 `CompanionSettings.expShareGameDivides`) and the game's own setting divides the EXP. `QolCoverageReport` (opt-in) lists which GBA ROM
