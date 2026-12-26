@@ -73,7 +73,7 @@ In part:
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS RESOLUTION](screen.md#ds-resolution-sharper-3d), [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
 - **Speed and sound:** [FF SOUNDS](fast-forward.md#music-while-fast-forwarding-ff-music).
-- **Saves and tools:** [VAULT](vault.md), [GBA SLOT](save-trade.md#a-gba-game-in-the-dss-second-slot), [RANDOMIZE](library.md#randomize-a-game).
+- **Saves and tools:** [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game).
 - **Look and screens:** [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:
@@ -193,7 +193,7 @@ In part:
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
 - **Speed and sound:** [FF SOUNDS](fast-forward.md#music-while-fast-forwarding-ff-music).
-- **Saves and tools:** [VAULT](vault.md), [GBA SLOT](save-trade.md#a-gba-game-in-the-dss-second-slot), [RANDOMIZE](library.md#randomize-a-game).
+- **Saves and tools:** [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game).
 - **Look and screens:** [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:
@@ -252,7 +252,7 @@ In part:
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
 - **Speed and sound:** [FF SOUNDS](fast-forward.md#music-while-fast-forwarding-ff-music).
-- **Saves and tools:** [VAULT](vault.md), [GBA SLOT](save-trade.md#a-gba-game-in-the-dss-second-slot), [RANDOMIZE](library.md#randomize-a-game), [ADD TO STEAM](linux.md#add-a-game-to-steam).
+- **Saves and tools:** [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game), [ADD TO STEAM](linux.md#add-a-game-to-steam).
 - **Look and screens:** [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:
@@ -309,7 +309,7 @@ In part:
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music), [FF SOUNDS](fast-forward.md#music-while-fast-forwarding-ff-music).
-- **Saves and tools:** [VAULT](vault.md), [GBA SLOT](save-trade.md#a-gba-game-in-the-dss-second-slot), [RANDOMIZE](library.md#randomize-a-game), [COVERS AND GAME MEDIA](library.md#cover-art), [ADD TO STEAM](linux.md#add-a-game-to-steam), [DISCORD STATUS](discord-status.md).
+- **Saves and tools:** [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game), [COVERS AND GAME MEDIA](library.md#cover-art), [ADD TO STEAM](linux.md#add-a-game-to-steam), [DISCORD STATUS](discord-status.md).
 - **Look and screens:** [WEB COMPANION](companion.md#the-companion-in-a-browser), [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:

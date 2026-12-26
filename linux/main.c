@@ -243,6 +243,17 @@ static void notice(const char *s) {
   fprintf(stderr, "%s\n", s);
 }
 
+/* GBA SLOT: the GBA game in the DS's second slot (library_gba_slot_open), for the DS game that's open. */
+static char slotGame[256];                                  // the DS game's file, by the name its saves go by
+static uint8_t *slotRom, *slotChip;                         // the core copies them: freed at its next frame
+static bool slotIn, slotClosing;
+static bool gba_slot_store(const uint8_t *chip, size_t len);
+static void gba_slot_free(void) {
+  free(slotRom);
+  free(slotChip);
+  slotRom = slotChip = NULL;
+}
+
 /* ---- input ---- */
 enum {
   A,
@@ -3568,6 +3579,24 @@ static bool environment(unsigned cmd, void *data) {
       }
     }
     return true;
+  case PD_ENV_GET_GBA_SLOT: {
+    gba_slot_free();
+    slotIn = false;
+    struct pd_gba_slot *s = data;
+    if (!s || !slotGame[0] || !library_gba_slot_open(slotGame, &slotRom, &s->romSize, &slotChip, &s->saveSize))
+      return false;
+    s->rom = slotRom, s->save = slotChip;
+    return slotIn = true;
+  }
+  case PD_ENV_SET_GBA_SLOT_SAVE: {
+    const struct pd_gba_slot *s = data;
+    return s && gba_slot_store(s->save, s->saveSize);
+  }
+  case PD_ENV_GET_GBA_SLOT_CLOSING: // asked at every frame's start: the core has its own copy by then
+    gba_slot_free();
+    if (data)
+      *(bool *)data = slotClosing;
+    return true;
   case PD_ENV_SET_SPEED_CHIP:
     if (data)
       speedChipOn = *(const int *)data != 0;
@@ -5958,6 +5987,28 @@ static void sram_write(const char *sav, struct save_baseline *copy, bool closing
   copy->data = now;
   copy->size = n;
 }
+/* The GBA game's save as the DS game left it. The DS game's own goes to its file first, here and now: with the GBA one alone
+ * written, a crash would lose the Pokemon that moved; this way round they'd be in both. */
+static const char *slotSav;
+static struct save_baseline *slotSram;
+static bool gba_slot_store(const uint8_t *chip, size_t len) {
+  if (!slotSram)
+    return false;
+  sram_write(slotSav, slotSram, true);
+  const size_t n = save_image(NULL);
+  unsigned char *now = n ? malloc(n) : NULL;
+  if (now)
+    save_image(now);
+  const bool written = now && !saveUnread && n == slotSram->size && !memcmp(now, slotSram->data, n);
+  free(now);
+  if (!written)
+    return false;
+  char said[320];
+  library_gba_slot_store(chip, len, said, sizeof said);
+  notice(said);
+  messageUntil = SDL_GetTicks() + 6000;
+  return true;
+}
 // The settings the old host kept in DATA/settings.ini become the core's (SAVES/pokedaisy/settings.ini), once.
 static void settings_migrate(void) {
   char from[PATH_MAX + 16], dir[PATH_MAX + 16], to[PATH_MAX + 32];
@@ -6722,7 +6773,12 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
   sideBarsMode = PD_SIDE_BARS_DEFAULT; // the new game's core says its own (a core that never does: black)
   if (fromList && (coreIsN3ds || coreIsDolphin || dsGame)) // these take a few seconds
     lib_busy("Opening the game...");
+  slotIn = slotClosing = false;
+  slotSram = NULL;
+  snprintf(slotGame, sizeof slotGame, "%s", dsGame ? pd_base_name(path) : "");
   if (!core.load_game(&info)) {
+    gba_slot_free();
+    library_gba_slot_close();
     hw_close(); // a hardware core may have made its context before the disc failed
 #ifdef POCKET_VULKAN
     hwvk_stop();
@@ -6844,6 +6900,8 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     if (sramCopy.data)
       sramCopy.size = save_image(sramCopy.data);
   }
+  slotSav = sav;
+  slotSram = &sramCopy;
   bool resumePending = hostSet.resume && !maxFrames && exists(resumeState);
   if (resumePending && !resume_matches_save(resumeState, sav, pairFile ? path : NULL)) {
     resume_set_aside(resumeState); // never the state's older save over newer progress
@@ -7894,7 +7952,13 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
   }
   pacing_end();
   support_stop();
+  if (slotIn) { // GBA SLOT: a migration the game is still saving finishes, before either save's last write
+    slotClosing = true;
+    core.run();
+    slotClosing = false;
+  }
   sram_write(sav, &sramCopy, true);
+  slotSram = NULL;
   state_undo_clear(ss);
   const bool resumeSaved = hostSet.resume && !maxFrames && frames > 0 && state_file(resumeState, true);
   free(sramCopy.data);
@@ -7924,6 +7988,9 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
   secPtrPulse = secWheelSteps = 0;
   pendingDualSingle = pendingDualSwap = -1;
   core.unload_game();
+  gba_slot_free();
+  library_gba_slot_close();
+  slotIn = false;
   hw_close();
 #ifdef POCKET_VULKAN
   hwvk_stop(); // after the core has let go of its renderer, before its library goes
@@ -8632,11 +8699,21 @@ static bool lib_settings_imported(void) {
 }
 // SHARED SAVES only with folders to share, FULLSCREEN only on a desktop (windowedHost): lib_rows_build counts them.
 static void lib_rescan(void) { libraryReload = true; }
+/* GBA SLOT is melonDS's: the plain DS core is that one everywhere but in the aarch64 Linux packages (DSperate). */
+static int lib_gba_slot(void) {
+  if (ds_core_choice())
+    return hostSet.dsMelon ? LIB_SLOT_YES : LIB_SLOT_OTHER_CORE;
+#if defined(__linux__) && !defined(__x86_64__)
+  return core_beside(DS_CORE_MELON) ? LIB_SLOT_YES : LIB_SLOT_NONE;
+#else
+  return LIB_SLOT_YES;
+#endif
+}
 static struct lib_host libraryHost = {.settings = HR_CONTROLLER + 1, .label = lib_label, .group = lib_group, .value = lib_value, .step = lib_step, .choices = lib_choices,
                                       .pickSave = pick_save_file, .version = PD_DESKTOP_VERSION, .pickCover = pick_cover_file,
                                       .pickSaveFolder = host_pick_game_save_folder, .settingsImported = lib_settings_imported,
                                       .pickPack = pick_pack_file, .pickAny = pick_any, .dirAt = lib_dir_at, .dirAdd = lib_dir_add, .dirRemove = lib_dir_remove,
-                                      .rescan = lib_rescan, .run = busy_run, .progress = busy_progress, .openUrl = open_url, .restart = lib_settings_imported};
+                                      .rescan = lib_rescan, .gbaSlot = lib_gba_slot, .run = busy_run, .progress = busy_progress, .openUrl = open_url, .restart = lib_settings_imported};
 
 /* The game list's source: the ROM folder (or LocalState's roms), then POCKET_ROM_DIRS. */
 static int cmp(const void *a, const void *b);

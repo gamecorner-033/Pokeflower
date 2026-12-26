@@ -49,6 +49,7 @@
 #include "pd_bps.h"
 #include "pd_ds_save.h"
 #include "pd_fs.h"
+#include "pd_gba_slot.h"
 #include "pd_games.h"
 #include "pd_icons_gen.h"
 #include "pd_library.h"
@@ -1147,13 +1148,18 @@ static void saves_recover(void) {
 /* [n] files written together: each still what was read, backed up (the Vault's file has copies of its own, vault_open), its
  * new bytes written beside it and read back, then put in place: all or none, whatever stops it (save_journal.h). false =
  * refused, with why. */
+static bool saves_put(const struct save_write *files, int n, char *why, size_t whyLen);
 static bool saves_write_files(const struct save_write *files, int n, char *why, size_t whyLen) {
-  if (n < 1 || n > SAVE_JOURNAL_FILES) {
-    snprintf(why, whyLen, "Couldn't write the saves");
-    return false;
-  }
   if (gamePlaying) {
     snprintf(why, whyLen, "Close the game first");
+    return false;
+  }
+  return saves_put(files, n, why, whyLen);
+}
+/* The same with a game open, for a save no core has: GBA SLOT's alone. */
+static bool saves_put(const struct save_write *files, int n, char *why, size_t whyLen) {
+  if (n < 1 || n > SAVE_JOURNAL_FILES) {
+    snprintf(why, whyLen, "Couldn't write the saves");
     return false;
   }
   for (int i = 0; i < n; i++)
@@ -1244,6 +1250,93 @@ static bool tool_write_saves(void *ctx, int n, const char *const *files, const u
     sizes[i] = (size_t)lens[i];
   }
   return saves_write_all(n, names, bytes, sizes, why, whyLen);
+}
+
+/* ---- GBA SLOT (pd_gba_slot.h): the GBA game in the DS's second slot, picked in the DS game's menu ---- */
+static struct {
+  char rom[PATH_MAX], save[PATH_MAX];
+  const struct pd_save_layout *layout;
+  uint8_t *file; // the save as it was read or last written, NULL = not one the DS game may change
+  size_t len;
+} slot;
+
+struct slot_rom { uint8_t *bytes; size_t len, cap; };
+static bool slot_rom_take(void *user, const void *data, size_t n) {
+  struct slot_rom *r = user;
+  if (r->len + n > 32u << 20)
+    return false; // no GBA cart is bigger
+  if (r->len + n > r->cap) {
+    const size_t cap = r->len + n > 16u << 20 ? 32u << 20 : 16u << 20;
+    uint8_t *more = realloc(r->bytes, cap);
+    if (!more)
+      return false;
+    r->bytes = more, r->cap = cap;
+  }
+  memcpy(r->bytes + r->len, data, n);
+  r->len += n;
+  return true;
+}
+
+void library_gba_slot_close(void) {
+  free(slot.file);
+  memset(&slot, 0, sizeof slot);
+}
+
+bool library_gba_slot_open(const char *dsFile, uint8_t **rom, size_t *romLen, uint8_t **chip, size_t *chipLen) {
+  library_gba_slot_close();
+  struct stat st;
+  // A trade the program was stopped in the middle of, and not put right since: the save may be about to change.
+  if (!pd_game_gba_slot(savesDir, dsFile, slot.rom, sizeof slot.rom) || stat(slot.rom, &st) || library_saves_waiting())
+    return false;
+  struct slot_rom r = {0};
+  char code[5] = "";
+  if (rom_read(slot.rom, slot_rom_take, &r) && r.len > 0xC0)
+    memcpy(code, r.bytes + 0xAC, 4);
+  slot.layout = pd_save_layout_for(code);
+  uint8_t *out = slot.layout ? malloc(PD_GBA_SLOT_CHIP) : NULL;
+  if (!out) {
+    free(r.bytes);
+    return false;
+  }
+  tool_save_path(slot.rom, slot.save, sizeof slot.save);
+  save_seen(slot.save); // what the write checks it against
+  FILE *f = fopen(slot.save, "rb");
+  if (f) {
+    slot.file = malloc(PD_SAVE_MAX_SIZE + 1);
+    slot.len = slot.file ? fread(slot.file, 1, PD_SAVE_MAX_SIZE + 1, f) : 0;
+    if (ferror(f))
+      slot.len = 0;
+    fclose(f);
+  }
+  if (!pd_gba_slot_chip(slot.file, slot.len, slot.layout, out)) {
+    fprintf(stderr, "GBA SLOT: %s has no sound save: the DS game sees one never saved on\n", file_name_of(slot.rom));
+    free(slot.file);
+    slot.file = NULL;
+  }
+  fprintf(stderr, "GBA SLOT: %s is in\n", file_name_of(slot.rom));
+  *rom = r.bytes, *romLen = r.len, *chip = out, *chipLen = PD_GBA_SLOT_CHIP;
+  return true;
+}
+
+bool library_gba_slot_store(const uint8_t *chip, size_t len, char *said, size_t saidLen) {
+  char name[128], why[160] = "Can't write the save";
+  const char *known = library_status_name(slot.rom);
+  snprintf(name, sizeof name, "%s", known ? known : file_name_of(slot.rom));
+  uint8_t *now = slot.file ? malloc(slot.len) : NULL;
+  bool ok = now && pd_gba_slot_updated(slot.file, slot.len, slot.layout, chip, len, now);
+  if (ok) {
+    const struct save_write w = {slot.save, now, slot.len, false};
+    ok = saves_put(&w, 1, why, sizeof why);
+  }
+  if (ok) {
+    free(slot.file);
+    slot.file = now;
+    pd_trf(said, saidLen, "{0}'s save was updated too", name, NULL, NULL, NULL);
+  } else {
+    free(now);
+    pd_trf(said, saidLen, "{0}'s save wasn't changed: {1}", name, pd_tr(why), NULL, NULL);
+  }
+  return ok;
 }
 
 /* The Vault's folder: a folder of its own in the saves folder, and once it has been made it stays where it is whatever the
@@ -5021,7 +5114,7 @@ static void setting_step_of(int row, int dir) {
 
 /* ---- a pick-list: a choice of more than two is picked from a list, never cycled (the app's rule) ---- */
 #define CHOICE_MAX 64
-enum { CH_NONE, CH_SETTING, CH_COMPANION_BG, CH_ADD, CH_FOLDERS, CH_FOLDER, CH_KIT };
+enum { CH_NONE, CH_SETTING, CH_COMPANION_BG, CH_ADD, CH_FOLDERS, CH_FOLDER, CH_KIT, CH_SLOT };
 static int choiceKind, choiceArg, choiceCount, choiceNow, choiceCursor, choiceScroll;
 static bool choiceFollow;
 static int choiceId[64];               // what a row of ours does (CD_*, or a folder's place in its list)
@@ -5230,7 +5323,12 @@ static void kit_keep(void) {
   }
   say_for(ok ? "Kit added: its game is read with it from now on" : "Couldn't keep the kit", 4000);
 }
+static void slot_choose(int gi, int with);
 static void choice_act(int kind, int arg, int id) {
+  if (kind == CH_SLOT) {
+    slot_choose(arg, id);
+    return;
+  }
   if (id == CD_CLOSE) {
     if (kind == CH_FOLDER)
       library_folders(arg >> 8);
@@ -6478,6 +6576,17 @@ static void play(void) {
 
 /* A GBA game's save as another emulator keeps it (VisualBoyAdvance, My Boy!), made the plain one: [data] is replaced by it
  * (pd_save_import.h). False = it isn't a save of this game. A game of another console: the file as it is. */
+/* One of the original GBA games: by its hash, or by its file's name while it's being hashed (a RENAME says nothing). */
+static bool gba_retail(const struct game *g) {
+  bool hack = true, known = false;
+  char title[96];
+  const struct pd_game_entry *e = g->sha1Known ? pd_game_entry_for(g->sha1) : NULL;
+  if (e)
+    known = true, hack = strncmp(e->file, "Pokemon - ", 10) && strncmp(e->file, "Pocket Monsters - ", 18);
+  else if (!g->sha1Known)
+    pd_library_title(g->rom, title, sizeof title, &hack, &known);
+  return known && !hack;
+}
 static bool import_shape(const struct game *g, const char *src, uint8_t **data, size_t *len, bool *half) {
   if (g->console != C_GBA) {
     const char *dot = strrchr(src, '.'); // VisualBoyAdvance's GameShark exports: only a GBA game's save comes in one
@@ -6486,15 +6595,7 @@ static bool import_shape(const struct game *g, const char *src, uint8_t **data, 
   uint8_t head[0xB0];
   struct gb_rom r = {head, 0, 0, sizeof head};
   rom_read(g->path, gb_rom_take, &r); // out of its .zip too
-  // One of the original games: by its hash, or by its file's name while it's being hashed (a RENAME says nothing).
-  bool hack = true, known = false;
-  char title[96];
-  const struct pd_game_entry *e = g->sha1Known ? pd_game_entry_for(g->sha1) : NULL;
-  if (e)
-    known = true, hack = strncmp(e->file, "Pokemon - ", 10) && strncmp(e->file, "Pocket Monsters - ", 18);
-  else if (!g->sha1Known)
-    pd_library_title(g->rom, title, sizeof title, &hack, &known);
-  struct pd_save_import_rom rom = {"", known && !hack};
+  struct pd_save_import_rom rom = {"", gba_retail(g)};
   if (r.len == (long)sizeof head)
     memcpy(rom.code, head + 0xAC, 4);
   uint8_t *out = malloc(PD_SAVE_IMPORT_MAX);
@@ -6968,14 +7069,16 @@ static void steam_shortcut_add(const struct game *g) {
 }
 #endif
 
-/* The game menu's rows: TEXTURE PACK only for a 3DS game, ADD TO DESKTOP only where a desktop runs, ADD TO STEAM only
+/* The game menu's rows: GBA SLOT only for the DS games that look there, TEXTURE PACK only for a 3DS game, ADD TO DESKTOP only where a desktop runs, ADD TO STEAM only
  * where Steam is. */
-enum menu_row { M_PLAY, M_FAVORITE, M_CHEATS, M_IMPORT, M_RESTORE, M_SAVE_FOLDER, M_TEXTURES, M_RENAME, M_COVER, M_INFO, M_HIDE, M_DESKTOP, M_STEAM, M_CANCEL, M_COUNT };
+enum menu_row { M_PLAY, M_FAVORITE, M_CHEATS, M_IMPORT, M_RESTORE, M_SAVE_FOLDER, M_SLOT, M_TEXTURES, M_RENAME, M_COVER, M_INFO, M_HIDE, M_DESKTOP, M_STEAM, M_CANCEL, M_COUNT };
 static enum menu_row menuRows[M_COUNT];
+static bool slot_offered(const struct game *g);
 static int menu_rows(void) {
   int n = 0;
   for (int i = 0; i < M_COUNT; i++)
     if ((i != M_DESKTOP || desktop_entries()) && (i != M_STEAM || steam_there()) &&
+        (i != M_SLOT || (selected >= 0 && selected < shownCount && slot_offered(&games[shown[selected]]))) &&
         (i != M_TEXTURES || (selected >= 0 && selected < shownCount && games[shown[selected]].console == C_3DS && host && host->pickPack)))
       menuRows[n++] = (enum menu_row)i;
   return n;
@@ -7391,6 +7494,58 @@ static void rename_done(bool keep) {
   relist();
 }
 
+/* GBA SLOT's pick-list: the GBA games the DS game would see (a hack's save isn't laid out as it reads one). */
+static bool slot_offered(const struct game *g) {
+  return g->console == C_DS && pd_gba_slot_looks(g->code) && host && host->gbaSlot && host->gbaSlot();
+}
+static void slot_key(const struct game *g, char *out, size_t size) {
+  if (!rom_save_name(g->path, savesDir, out, size))
+    snprintf(out, size, "%s", file_name_of(g->path));
+}
+// What tells two games of one name apart: their files' "(USA, Europe) (Rev 1)", else the whole file name.
+static void slot_note(const struct game *g, char *out, size_t size) {
+  const char *at = strstr(g->rom, " ("), *dot = strrchr(g->rom, '.');
+  at = at ? at + 1 : g->rom;
+  snprintf(out, size, "%.*s", dot > at ? (int)(dot - at) : (int)strlen(at), at);
+}
+static void slot_open(int gi) {
+  if (host->gbaSlot() == LIB_SLOT_OTHER_CORE) {
+    say_for("GBA SLOT works with DS CORE on MELONDS", 5000);
+    return;
+  }
+  char key[256], now[PATH_MAX] = "";
+  slot_key(&games[gi], key, sizeof key);
+  pd_game_gba_slot(savesDir, key, now, sizeof now);
+  choice_begin(CH_SLOT, gi, "GBA SLOT");
+  choice_add("NONE", true);
+  choiceId[0] = -1;
+  for (int i = 0; i < gameCount && choiceCount < CHOICE_MAX; i++) {
+    const struct game *g = &games[i];
+    char code[5] = "", head[0xB0];
+    if (g->console != C_GBA || !gba_retail(g) || rom_head(g->path, head, sizeof head) != sizeof head)
+      continue;
+    memcpy(code, head + 0xAC, 4);
+    if (!pd_save_layout_for(code) || !pd_gba_slot_same_language(games[gi].code, code))
+      continue;
+    choice_add(g->title, !strcmp(g->path, now));
+    choiceId[choiceCount - 1] = i;
+  }
+  for (int i = 1; i < choiceCount; i++)
+    for (int k = 1; k < choiceCount; k++)
+      if (k != i && !strcmp(choiceNames[i], choiceNames[k]))
+        slot_note(&games[choiceId[i]], choiceNotes[i], sizeof choiceNotes[i]);
+  snprintf(choiceText, sizeof choiceText, "%s",
+           pd_tr(choiceCount > 1 ? "The GBA game in the DS's second slot, from the game's next start. Moving Pokémon over from the DS game's menu takes them out of the GBA game's save (a backup is kept)."
+                                 : "No GBA game for it here: FireRed, LeafGreen, Ruby, Sapphire or Emerald, in the DS game's language"));
+  choice_show();
+}
+static void slot_choose(int gi, int with) {
+  char key[256];
+  slot_key(&games[gi], key, sizeof key);
+  if (!pd_set_game_gba_slot(savesDir, key, with < 0 ? NULL : games[with].path))
+    say("Couldn't write the settings file");
+}
+
 static void menu_choose(void) {
   if (selected < 0 || selected >= shownCount) {
     menuOpen = false;
@@ -7428,6 +7583,10 @@ static void menu_choose(void) {
       host->pickSaveFolder(g->path);
     else
       say("Picking a folder isn't available here");
+    return;
+  case M_SLOT:
+    menuOpen = false;
+    slot_open(shown[selected]);
     return;
   case M_RENAME:
     menuOpen = false;
@@ -8186,6 +8345,8 @@ static bool look_picture(struct pd_canvas *c) {
 void library_data_dir(const char *data, const char *saves) {
   if (!dataDir[0] && data)
     snprintf(dataDir, sizeof dataDir, "%s", data);
+  if (!savesDir[0] && saves)
+    snprintf(savesDir, sizeof savesDir, "%s", saves); // GBA SLOT's game, for a DS game started on its own
   if (!settingsFile[0] && saves) {
     snprintf(settingsFile, sizeof settingsFile, "%s/pokedaisy/settings.ini", saves);
     pd_settings_load(&settings, settingsFile);
@@ -9699,7 +9860,7 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
     const struct game *g = &games[shown[selected]];
     const int rowsN = menu_rows();
     const char *const names[M_COUNT] = {"PLAY",   g->fav ? "UNFAVORITE" : "FAVORITE", "CHEATS", "IMPORT SAVE", "RESTORE BACKUP",
-                                        "SAVE FOLDER", "TEXTURE PACK", "RENAME", "REPLACE COVER", "INFO", "HIDE", "ADD TO DESKTOP", "ADD TO STEAM", "CANCEL"};
+                                        "SAVE FOLDER", "GBA SLOT", "TEXTURE PACK", "RENAME", "REPLACE COVER", "INFO", "HIDE", "ADD TO DESKTOP", "ADD TO STEAM", "CANCEL"};
     const char *rows[M_COUNT];
     for (int i = 0; i < rowsN; i++)
       rows[i] = names[menuRows[i]];

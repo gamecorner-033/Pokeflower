@@ -31,6 +31,8 @@ enum { LIB_PICK_SAVE, LIB_PICK_PICTURE, LIB_PICK_ZIP, LIB_PICK_BPS, LIB_PICK_ROM
 enum { LIB_DIR_ROMS, LIB_DIR_SAVES, LIB_DIR_ALSO, LIB_DIR_STATES, LIB_DIR_GAME };
 enum { LIB_DIR_FOLDER, LIB_DIR_FILE, LIB_DIR_DEFAULT };
 
+enum { LIB_SLOT_NONE, LIB_SLOT_YES, LIB_SLOT_OTHER_CORE }; // the last: the one DS CORE isn't on
+
 /* What the host adds to SETTINGS: its own rows (FF SPEED, REWIND, ...), each a label, its value now and a step. */
 struct lib_host {
   int settings; // how many rows
@@ -70,6 +72,8 @@ struct lib_host {
   void (*progress)(int done, int total);
   /* A web page in the device's browser; false (or NULL): it has none that opened. */
   bool (*openUrl)(const char *url);
+  /* Whether the DS core here takes a GBA game in its second slot (GBA SLOT): LIB_SLOT_*. NULL = none does. */
+  int (*gbaSlot)(void);
 };
 
 /* A cover's place this frame: canvas pixels, the clip it's drawn within, its square of pixels (size x size). */
@@ -175,5 +179,12 @@ const char *library_status_name(const char *path);
 void library_saves(void);
 bool library_saves_waiting(void); // a write of several saves is still to be finished or undone (save_journal.h)
 void library_close(void);
+
+/* GBA SLOT: the GBA game picked for the DS game whose file is [dsFile] (the name its saves go by), its ROM and its save's chip
+ * as the DS game may see it, the caller's to free. false = none, or it can't be read. The save's file is only written by
+ * library_gba_slot_store: a backup first, only over the file as it was read, read back. [said] = the line for the player. */
+bool library_gba_slot_open(const char *dsFile, uint8_t **rom, size_t *romLen, uint8_t **chip, size_t *chipLen);
+bool library_gba_slot_store(const uint8_t *chip, size_t len, char *said, size_t saidLen);
+void library_gba_slot_close(void);
 
 #endif

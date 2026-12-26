@@ -239,7 +239,9 @@ Each one arrives the way the real Pal Park makes it: the same Pokémon with its 
 
 ## A GBA game in the DS's second slot
 
-A real DS had a second slot for GBA games, and Diamond, Pearl, Platinum, HeartGold and SoulSilver look for one there. On Android, iPhone and iPad you can put one of your own in: open the DS game's menu in the library, pick `GBA SLOT`, then the GBA game. `NONE` takes it out again. It counts from the next time you start the DS game (`RESTART GAME` is enough), and each DS game remembers its own.
+A real DS had a second slot for GBA games, and Diamond, Pearl, Platinum, HeartGold and SoulSilver look for one there. You can put one of your own in: open the DS game's menu in the library (on computers, press B or right-click the game), pick `GBA SLOT`, then the GBA game. `NONE` takes it out again. It counts from the next time you start the DS game (on Android, iPhone and iPad `RESTART GAME` is enough), and each DS game remembers its own.
+
+On computers and the Switch it needs the melonDS core. Where there are two DS cores, as on Linux handhelds and the Switch, set [`DS CORE`](linux.md#the-menu) to `MELONDS` first.
 
 The list shows the games the DS game would see: FireRed, LeafGreen, Ruby, Sapphire and Emerald in the DS game's language. ROM hacks aren't there, as their saves are laid out in their own way.
 

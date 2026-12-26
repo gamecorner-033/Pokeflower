@@ -29,7 +29,7 @@ test-old3ds:
 	cmake --build $(BUILD)/old3ds-tests -j4
 	ctest --test-dir $(BUILD)/old3ds-tests --output-on-failure
 
-.PHONY: ds-bench-host preview library-preview docs-shots test-scroll test-save test-save-gb test-save-import test-missions test-lib-saves 3ds-dev cia test-shiny test-shiny-odds test-party-refill test-hunt test-roms test-gbguide test-gbdex test-dex test-font test-card-scale test-tr 3ds decomps fixture-roms azahar-test azahar-battle-test tables clean
+.PHONY: ds-bench-host preview library-preview docs-shots test-scroll test-save test-save-gb test-save-import test-gba-slot test-missions test-lib-saves 3ds-dev cia test-shiny test-shiny-odds test-party-refill test-hunt test-roms test-gbguide test-gbdex test-dex test-font test-card-scale test-tr 3ds decomps fixture-roms azahar-test azahar-battle-test tables clean
 
 $(BUILD)/pd_font_test: $(CORE_SRC) $(wildcard core/*.h) test/font_test.c
 	@mkdir -p $(BUILD)
@@ -357,6 +357,15 @@ test-save-import: $(BUILD)/pd_save_import_test
 		"BPEE:retail=$(LIBRARY_SAVES)/Pokemon - Emerald Version (USA, Europe).srm" "AXVE:retail=$(LIBRARY_SAVES)/Pokemon - Ruby Version (USA, Europe) (Rev 1).sav" \
 		"AXPE:retail=$(LIBRARY_SAVES)/Pokemon - Sapphire Version (USA, Europe) (Rev 1).sav" "BPRE:hack=$(LIBRARY_SAVES)/Pokemon - Unbound (v2.1.1.1).sav" \
 		$(if $(SAVE_IMPORT_CASES),"cases=$(SAVE_IMPORT_CASES)")
+
+# GBA SLOT's rules (pd_gba_slot.c): made-up saves, then a real migration's. GBA_SLOT_CASE: CODE=the GBA save before=after.
+GBA_SLOT_CASE ?=
+$(BUILD)/pd_gba_slot_test: core/pd_gba_slot.c core/pd_gba_slot.h $(CORE_SRC) test/gba_slot_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/gba_slot_test.c -lm
+
+test-gba-slot: $(BUILD)/pd_gba_slot_test
+	$(BUILD)/pd_gba_slot_test $(if $(GBA_SLOT_CASE),"$(GBA_SLOT_CASE)")
 
 # The Game Boy saves' core (pd_save_gb.c) on the player's own carts and saves (skipped where there are none). SAVE_GB_EDITED /
 # SAVE_GB_TRADED: folders the app's GbSaveRealTest wrote (GB_EDIT_OUT, GB_TRADE_OUT), to compare with byte for byte.

@@ -2437,7 +2437,7 @@ new = ["GBA_SLOT"]
 [feature.on]
 android = "1.7.3"
 ios = "1.7.3"
-ds-melonds = "no"
+ds-melonds = "1.7.3"
 ds-dsperate = "no"
 
 [[feature]]

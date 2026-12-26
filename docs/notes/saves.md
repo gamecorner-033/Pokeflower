@@ -41,6 +41,10 @@ parses it (checksums, party) before `SaveFileEdits.commit` / `commitIosSaveEdit`
 that isn't a sound save of that game is never shown to the DS game (it gets an erased chip, never written back). Loading a DS state keeps the slot's save as it is now
 (`slot2Restore`; DSperate's cart is moved over): a state must not bring the six back, so one from before a migration has them in neither game
 (the manual sends the player to RESTORE BACKUP).
+On the computers `3ds/core/pd_gba_slot.c` is `GbaSlot.kt` / `GbaSlotSave` in C (**change both**; `make -C 3ds test-gba-slot`) and the pick is a line in
+`<saves>/pokedaisy/gba-slot.txt`. The host writes the DS save on its own thread, so `gba_slot_store` (`linux/main.c`) writes it itself and checks it before
+the GBA game's file. Closing the program mid-save: `slotClosing` runs the core once more, and it finishes both saves with **several** `finish_save` calls,
+since one stops after 2 s of real time (a phone's limit) and on a busy computer that left the six in both games.
 
 **The SDL host writes the battery save on a thread of its own** (`linux/save_writer.c`, from `sram_write` in `linux/main.c`,
 every 120 frames when it changed): on a Switch the main thread's write, flush and rename held the picture for 80 to 265 ms at
