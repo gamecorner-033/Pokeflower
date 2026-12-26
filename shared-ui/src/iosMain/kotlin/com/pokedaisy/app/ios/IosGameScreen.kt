@@ -33,11 +33,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.CompanionShaders
@@ -703,6 +705,11 @@ internal class IosGameScreen(
                 // The picture ends at a docked side panel.
                 right = if (avoidNotch || state.side.sideShown && state.side.isDocked) 0 else pastStage.right)
 
+            // The effect's layer cuts off what's drawn past it, so a dim to the screen's edges needs one that reaches them.
+            val bledChrome = if (effect == null || edges == ScreenBleed.NONE) chrome else Modifier
+                .grown(edges.left, edges.top, edges.right, edges.bottom).then(chrome)
+                .grown(-edges.left, -edges.top, -edges.right, -edges.bottom)
+
             SideEffect {
                 bleed = edges
                 hasNotch = notched
@@ -760,8 +767,14 @@ internal class IosGameScreen(
             }
 
             val allowStylus = stylusEnabled
-            // The status bar over the game, its words clear of the notch.
-            val stripRoom = with(here) { PaddingValues(start = edges.left.toDp(), end = edges.right.toDp()) }
+            // The status bar over the game, its words clear of the notch where the picture (in the middle) goes under it.
+            val stripRoom = Modifier.layout { measurable, room ->
+                val beside = (((frames?.game?.width ?: 0f).roundToInt() - room.maxWidth) / 2).coerceAtLeast(0)
+                val left = (edges.left - beside).coerceAtLeast(0)
+                val right = (edges.right - beside).coerceAtLeast(0)
+                val bar = measurable.measure(room.offset(horizontal = -left - right))
+                layout(room.maxWidth, bar.height) { bar.place(left, 0) }
+            }
             CompositionLocalProvider(LocalScrimBleed provides with(here) {
                 PaddingValues.Absolute(edges.left.toDp(), edges.top.toDp(), edges.right.toDp(), edges.bottom.toDp())
             }) { GameScreen(
@@ -789,7 +802,7 @@ internal class IosGameScreen(
                             hideInlineTouch = dsWindowOpen,
                             fieldShot = dsShots.field.value,
                             latestShot = dsShots.latest.value,
-                            topStrip = statusBar?.let { bar -> { Box(chrome.padding(stripRoom)) { bar() } } },
+                            topStrip = statusBar?.let { bar -> { Box(chrome.then(stripRoom)) { bar() } } },
                             topScreen = stableGameContent,
                             bottomScreen = { mod, inlineInputAllowed ->
                                 NdsBottomScreen(
@@ -830,7 +843,7 @@ internal class IosGameScreen(
                                 .let { it.copy(top = it.top - barHeight) })
                             GamePicture(aspect, foldLayout.gameTopAligned, Modifier.fillMaxSize(), fill = expanded || (!nds && stretched),
                                 viewport = { pw, ph -> pictureViewport(pw, ph, under || foldLayout.controlsBelowGame) }, topStripHeight = barHeight,
-                                topStrip = statusBar?.let { bar -> { Box(chrome.padding(stripRoom)) { bar() } } }, content = stableGameContent)
+                                topStrip = statusBar?.let { bar -> { Box(chrome.then(stripRoom)) { bar() } } }, content = stableGameContent)
                             if (border != null) gameOverlays.Artwork(w, h, gameBoy, stretched, Modifier.fillMaxSize())
                         }
                     }
@@ -889,7 +902,7 @@ internal class IosGameScreen(
                         LocalCompanionKeys provides overlayKeys,
                         LocalTextInputFocus provides textInputFocus,
                     ) {
-                        Box(chrome, propagateMinConstraints = true) { gameOverlay() }
+                        Box(bledChrome, propagateMinConstraints = true) { gameOverlay() }
                     }
                 },
                 companion = {
@@ -901,7 +914,7 @@ internal class IosGameScreen(
                     ) {
                         // The same host/call site in either orientation keeps tab, scroll and navigation state.
                         val panelContent: @Composable () -> Unit = {
-                            Box(chrome, propagateMinConstraints = true) {
+                            Box(bledChrome, propagateMinConstraints = true) {
                                 SidePanelHost(window = !under && state.side.isWindow, onClose = state::hide, keys = keys,
                                     compactText = compactText, fullScreen = state.side.fullScreen, content = companion)
                             }
@@ -1387,6 +1400,12 @@ private fun DsStageUnderlay(
 
     // 4. Held transition shade when no floating window is up (e.g., side-by-side menu returning to field).
     DsHeldShade(holding && !open)
+}
+
+/** What follows is laid out this many pixels larger on each side (smaller with negative ones), its own size and place kept. */
+private fun Modifier.grown(left: Int, top: Int, right: Int, bottom: Int): Modifier = layout { measurable, constraints ->
+    val inner = measurable.measure(constraints.offset(left + right, top + bottom))
+    layout((inner.width - left - right).coerceAtLeast(0), (inner.height - top - bottom).coerceAtLeast(0)) { inner.place(-left, -top) }
 }
 
 private const val DS_COVER_FADE_MS = 150
