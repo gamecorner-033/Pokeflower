@@ -409,6 +409,7 @@ static const char* open_gen5(struct pd_ds_save* s) {
         if (!s->general) return "out of memory";
         memcpy(s->general, s->raw, (size_t) l.size);
         s->pc = s->general;
+        memcpy(s->link, s->raw + PD_DS_LINK, PD_DS_LINK_LEN);
         return NULL;
     }
     return "not a Gen 5 save";
@@ -446,9 +447,10 @@ static size_t blocks_size(const struct pd_ds_save* s, size_t* general) {
 
 void* pd_ds_keep(const struct pd_ds_save* s) {
     size_t general, all = blocks_size(s, &general);
-    uint8_t* k = malloc(all + 1);
+    uint8_t* k = malloc(1 + all + PD_DS_LINK_LEN);
     if (!k) return NULL;
     k[0] = s->dirty;
+    memcpy(k + 1 + all, s->link, PD_DS_LINK_LEN);
     memcpy(k + 1, s->general, general);
     if (all > general) memcpy(k + 1 + general, s->pc, all - general);
     return k;
@@ -461,6 +463,7 @@ void pd_ds_restore(struct pd_ds_save* s, void* kept, bool put) {
         s->dirty = k[0];
         memcpy(s->general, k + 1, general);
         if (all > general) memcpy(s->pc, k + 1 + general, all - general);
+        memcpy(s->link, k + 1 + all, PD_DS_LINK_LEN);
     }
     free(kept);
 }
@@ -472,6 +475,14 @@ const char* pd_ds_build(struct pd_ds_save* s, uint8_t** out, size_t* len) {
     if (!o) return "out of memory";
     memcpy(o, s->raw, s->rawLen);
     if (s->l.gen5) {
+        // A Memory Link alone leaves both copies of the save as they were (the app's withData).
+        const bool linked = s->l.kind == PD_DS_B2W2 && memcmp(o + PD_DS_LINK, s->link, PD_DS_LINK_LEN);
+        if (linked) memcpy(o + PD_DS_LINK, s->link, PD_DS_LINK_LEN);
+        if (linked && !memcmp(o, s->general, (size_t) s->l.size)) {
+            *out = o;
+            *len = s->rawLen;
+            return NULL;
+        }
         memcpy(o, s->general, (size_t) s->l.size);
         struct block { int off, len, idx; } blocks[31];
         int n = 0;

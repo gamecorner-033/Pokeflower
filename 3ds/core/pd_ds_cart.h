@@ -34,6 +34,8 @@ int pd_ds_cart_item_pocket(struct pd_ds_cart* c, int item);
 bool pd_ds_cart_abilities(struct pd_ds_cart* c, int species, int out[2]);
 // An ability's name in the cart's text ("" unknown).
 const char* pd_ds_cart_ability(struct pd_ds_cart* c, int ability);
+// Black 2 / White 2's MEMORY LIST (a [line] of its text file, pd_memory_link.h's PD_LINK_TITLE and PD_LINK_HINT on), its line breaks spaces ("" on the other carts).
+void pd_ds_cart_memory(struct pd_ds_cart* c, int line, char* out, size_t len);
 // GetMonEvolution with EVOCTX_TRADE: what [species] holding [heldItem] becomes when traded (for [partner] in Gen 5), 0
 // none; [itemUsed] when the item goes with it. An Everstone stops it.
 int pd_ds_cart_trade_evolution(struct pd_ds_cart* c, int species, int heldItem, int partner, bool* itemUsed);

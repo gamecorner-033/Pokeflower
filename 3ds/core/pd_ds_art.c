@@ -206,6 +206,8 @@ struct pd_ds_cart {
     int movesState;
     struct pd_msg abilities; // the ability names' bank, read on the first ask
     bool abilitiesLoaded;
+    struct pd_msg memories; // the MEMORY LIST's, read on the first ask
+    bool memoriesLoaded;
 };
 
 struct pd_ds_cart* pd_ds_cart_open(pd_nds_read_fn read, void* ctx, const char* code4) {
@@ -224,6 +226,7 @@ void pd_ds_cart_close(struct pd_ds_cart* c) {
     if (!c) return;
     pd_ds_art_close(&c->art);
     pd_msg_free(&c->abilities);
+    pd_msg_free(&c->memories);
     free(c);
 }
 
@@ -338,6 +341,28 @@ bool pd_ds_cart_abilities(struct pd_ds_cart* c, int species, int out[2]) {
     out[0] = b[0];
     out[1] = b[1] == b[0] ? 0 : b[1];
     return out[0] != 0;
+}
+
+void pd_ds_cart_memory(struct pd_ds_cart* c, int line, char* out, size_t len) {
+    *out = 0;
+    if (!c || (c->art.game != PD_DS_BLACK2 && c->art.game != PD_DS_WHITE2)) return;
+    if (!c->memoriesLoaded) {
+        c->memoriesLoaded = true;
+        pd_msg_load5(&c->memories, &c->art.msg, 67); // SaveMemoryLink.TEXT
+    }
+    size_t n = 0;
+    bool gap = false;
+    for (const char* t = pd_msg_line(&c->memories, (uint32_t) line); *t; t++) { // a line break and a page break each a space, one at most
+        if (*t == ' ' || (*t >= '\t' && *t <= '\r')) {
+            gap = n > 0;
+            continue;
+        }
+        if (n + 2 >= len && ((unsigned char) *t & 0xC0) != 0x80) break;
+        if (gap && n + 2 < len) out[n++] = ' ';
+        gap = false;
+        if (n + 1 < len) out[n++] = *t;
+    }
+    out[n] = 0;
 }
 
 const char* pd_ds_cart_ability(struct pd_ds_cart* c, int ability) {

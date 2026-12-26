@@ -677,6 +677,25 @@ $(BUILD)/pd_gifts_page_test: $(CORE_SRC) $(wildcard core/*.h) test/gifts_page_te
 test-gifts-page: $(BUILD)/pd_gifts_page_test
 	$(BUILD)/pd_gifts_page_test $(SET_SHOTS) $(GIFT_PAGES)
 
+# MEMORY LINK (pd_memory_link.c). LINKS: the folder the app's SaveMemoryLinkRealTest wrote (MEMORY_LINK_DUMP), to compare with.
+LINKS ?=
+$(BUILD)/pd_memory_link_test: $(CORE_SRC) $(wildcard core/*.h) test/memory_link_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/memory_link_test.c -lm
+
+.PHONY: test-memory-link
+test-memory-link: $(BUILD)/pd_memory_link_test
+	$(BUILD)/pd_memory_link_test $(if $(LINKS),"$(LINKS)")
+
+# Its rows, by their keys: LINK_PAGES="CODE=save=rom from=CODE=save=rom ..." (SET_SHOTS: a folder for the pictures).
+$(BUILD)/pd_memory_link_page_test: $(CORE_SRC) $(wildcard core/*.h) test/memory_link_page_test.c desktop/pd_png.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/memory_link_page_test.c desktop/pd_png.c -lm
+
+.PHONY: test-memory-link-page
+test-memory-link-page: $(BUILD)/pd_memory_link_page_test
+	$(BUILD)/pd_memory_link_page_test $(SET_SHOTS) $(LINK_PAGES)
+
 # The page they're on, by its keys: SET_PAGES="CODE=save=rom ..." (SET_SHOTS: a folder for its pictures).
 SET_SHOTS ?= -
 $(BUILD)/pd_set_text_page_test: $(CORE_SRC) $(wildcard core/*.h) test/set_text_page_test.c desktop/pd_png.c

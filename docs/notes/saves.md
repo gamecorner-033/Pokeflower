@@ -206,6 +206,11 @@ player picks goes into the save as the game would have received it. **No card is
 - The rules in `plan` are the game's: flags only ever added, props only before the Prop Case and after a musical, the team only with the ending.
 - A damaged block is refused, not replaced: the game shuts its Key System then too.
 - The memories' titles and hints come from the cart (a/0/0/2 file 67). No titles (Boundless Black 2, or a hack without the list) = no MEMORY LINK.
+- **The computers and the Switch have a C copy**, `3ds/core/pd_memory_link.c` (the block is `struct pd_ds_save`'s `link`; the other game's save is read
+  through the editor's second side in `pd_library_saves_ds.c`; its rows on JOURNEY in `pd_library_saves.c` and the Vita's copy). A change to the rules goes in
+  both, then compare them: `SaveMemoryLinkRealTest` with `MEMORY_LINK_DUMP=<folder>`, then `make -C 3ds test-memory-link LINKS=<folder>`. The folder holds
+  saves: never in the repo.
+- A link alone writes only the block, on both: neither copy of the save proper is refreshed from the other.
 
 ## LOOK AT A SAVE (Brilliant Diamond / Shining Pearl)
 

@@ -30,6 +30,7 @@
 #include "pd_library_saves_ds.h"
 #include "pd_library_saves_gb.h"
 #include "pd_library_saves_journey.h"
+#include "pd_memory_link.h"
 #include "pd_library_saves_text.h"
 #include "pd_save.h"
 #include "pd_stats.h"
@@ -39,9 +40,9 @@
 enum stage { PICK_A, PICK_B, LOADING, OPEN, COLLECTION };
 enum tab { TAB_MONS, TAB_BAG, TAB_TRAINER, TAB_JOURNEY, TABS };
 enum dialog { NONE, CONFIRM, MESSAGE, NUMBER, PICK };
-enum confirm_of { C_WRITE, C_EVOLVE, C_LEAVE, C_RELEASE, C_REGISTER, C_SEEN, C_CAUGHT, C_EVENT, C_QUIT, C_TRADE_BACK, C_BRING_BACK, C_PUT_BACK, C_ADD_CARD };
+enum confirm_of { C_WRITE, C_EVOLVE, C_LEAVE, C_RELEASE, C_REGISTER, C_SEEN, C_CAUGHT, C_EVENT, C_QUIT, C_TRADE_BACK, C_BRING_BACK, C_PUT_BACK, C_ADD_CARD, C_LINK };
 enum number_of { N_MONEY, N_COINS, N_LEVEL, N_FRIENDSHIP, N_IV, N_EV, N_QUANTITY, N_ADD };
-enum pick_of { P_NATURE, P_ITEM, P_MOVE, P_ADD_ITEM, P_BOX_MENU };
+enum pick_of { P_NATURE, P_ITEM, P_MOVE, P_ADD_ITEM, P_BOX_MENU, P_LINK };
 #define BOX_SLOTS PD_SAVE_BOX_SLOTS
 #define PARTY_VIEW (-1) // side->box: the party, then the boxes 0..13
 #define BUTTONS 3       // the row under the box
@@ -61,10 +62,11 @@ enum row {
 enum trainer_row { T_MONEY, T_COINS, TG_DEX, T_REGISTER, T_SEEN, T_CAUGHT, T_MISSING, TG_EVENTS, TG_GIFTS, TN_GIFTS, T_ADD_CARD, T_GIFT, T_EVENT = T_GIFT + PD_GIFTS_HELD };
 #define TRAINER_ROWS (T_EVENT + PD_EVENTS)
 #define MISSING_MAX 650 // a Gen 5 National Pokédex: 649
-// JOURNEY's rows: the Pokémon met once, three a Day Care (the last its egg), the ones roaming, the wins, the bosses, a window's
-// note where it has none, the titles.
+// JOURNEY's rows: the Pokémon met once, three a Day Care (the last its egg), the ones roaming, the wins, the bosses, MEMORY LINK's
+// LINK A SAVE and its memories, a window's note where it has none, the titles.
 enum journey_row { J_ITEMS, J_ONCE, J_CARE = J_ONCE + PD_JOURNEY_ONCE, J_ROAM = J_CARE + 6, J_FAME = J_ROAM + 6, J_BOSS = J_FAME + PD_JOURNEY_TEAMS,
-                   JN_CARE = J_BOSS + PD_JOURNEY_BOSSES, JN_ROAM, JN_FAME, JG_ITEMS, JG_ONCE, JG_CARE, JG_ROAM, JG_FAME, JG_BOSSES, J_ROWS };
+                   J_LINK = J_BOSS + PD_JOURNEY_BOSSES, J_MEMORY, JN_CARE = J_MEMORY + PD_LINK_MEMORIES, JN_ROAM, JN_FAME, JN_LINKED, JN_LINK_BAD,
+                   JG_ITEMS, JG_ONCE, JG_CARE, JG_ROAM, JG_FAME, JG_BOSSES, JG_LINK, J_ROWS };
 
 struct side {
     int game;
@@ -79,6 +81,7 @@ static void step_box(struct pd_library_saves* s, int step);
 static void leave(struct pd_library* l);
 static void ask_write(struct pd_library_saves* s);
 static int dy_of(unsigned down);
+static void ask_link(struct pd_library* l, int game);
 // COLLECTION (below).
 static void col_open(struct pd_library* l);
 static void col_back(struct pd_library* l);
@@ -117,7 +120,7 @@ struct pd_library_saves {
     struct pd_game names; // side 0's game, for its names and (with its ROM loaded) its icons
     bool icons;
     int dialog, confirmOf, confirmArg;
-    char title[PD_GIFT_TITLE], line1[240], line2[120];
+    char title[PD_GIFT_TITLE], line1[400], line2[240];
     const char *yes, *no; // the confirm's buttons
     char tradeNote[120];  // TRADE: what the last trade did (the top screen's status)
     // NUMBER: what for (and which IV / EV / stack), the digit, the value, its range.
@@ -1015,6 +1018,9 @@ static void pick_done(struct pd_library* l, bool ok) {
         else edit_number(s, N_ADD, id, 1, 1, most);
         break;
     }
+    case P_LINK:
+        ask_link(l, id);
+        break;
     case P_BOX_MENU:
         if (id == 0) type_name(l, true);
         else if (id == 4) confirm(s, C_LEAVE, 1, "UNDO ALL", "Drop every change since the last save?", NULL);
@@ -1531,10 +1537,21 @@ static void trainer_move(struct pd_library* l, int dy) {
 // --- JOURNEY (the app's page of it: pd_journey.h) ---
 
 static struct pd_journey journey;
+// MEMORY LINK, a Black 2 / White 2 save's: read with the page ([linkable] false: this save has none), and the link asked about.
+static struct lib_ds_link memoryLink;
+static bool linkable;
+static struct pd_link_plan linkPlan;
 static struct pd_save* journey_gba(struct pd_library_saves* s) { return s->sides[0].ds ? NULL : &s->sides[0].save; }
 
 static int journey_rows(int* ids) {
     int n = 0;
+    if (linkable) {
+        ids[n++] = JG_LINK;
+        if (memoryLink.damaged) ids[n++] = JN_LINK_BAD;
+        else ids[n++] = J_LINK;
+        for (int i = 0; i < PD_LINK_MEMORIES && !memoryLink.damaged; i++) ids[n++] = J_MEMORY + i;
+        if (memoryLink.names[0][0]) ids[n++] = JN_LINKED;
+    }
     if (journey.items) ids[n++] = JG_ITEMS, ids[n++] = J_ITEMS;
     if (journey.t && journey.t->onceCount) {
         ids[n++] = JG_ONCE;
@@ -1594,6 +1611,7 @@ static int journey_step(const int* ids, int n, int row, int by, bool wrap) {
 static void journey_read(struct pd_library_saves* s) {
     ds_use(&s->sides[0]);
     if (!lib_journey_read(journey_gba(s), &journey)) memset(&journey, 0, sizeof journey), journey.roamers = -1;
+    linkable = s->sides[0].ds && lib_dsed_link(&memoryLink);
 }
 
 static void open_tab(struct pd_library_saves* s, int tab) {
@@ -1617,7 +1635,53 @@ static const char* journey_item_text(struct pd_library_saves* s, int i, char* bu
     return lib_journey_item(journey_gba(s), &s->names, journey.t->items[journey.item[i]].item, buf, len);
 }
 
-static void journey_act(struct pd_library_saves* s) {
+// LINK A SAVE: the library's Black / White games with a save.
+static void pick_link(struct pd_library* l) {
+    struct pd_library_saves* s = S(l);
+    static const char poke[] = "Pokémon ";
+    s->pickCount = 0;
+    for (int i = 0; i < l->count; i++) {
+        const struct pd_library_game* g = &l->games[i];
+        if (g->console != PD_CONSOLE_DS || (strncmp(g->code, "IRB", 3) && strncmp(g->code, "IRA", 3)) || !lib_dsed_editable(l, g)) continue;
+        if (l->host->has_save && !l->host->has_save(l->host->ctx, g->file)) continue;
+        pick_add(s, i, strlen(g->title) >= LABEL_LEN && !strncmp(g->title, poke, sizeof poke - 1) ? g->title + sizeof poke - 1 : g->title);
+    }
+    if (s->pickCount) open_pick(s, P_LINK, 0, "LINK A SAVE", -1);
+    else message(s, "MEMORY LINK", "No Black or White game with a save in your library", NULL);
+}
+
+// The one picked: what its save would bring, asked about.
+static void ask_link(struct pd_library* l, int game) {
+    struct pd_library_saves* s = S(l);
+    ds_use(&s->sides[0]);
+    const char* why = lib_dsed_link_plan(l, game, &linkPlan);
+    ds_use(&s->sides[0]);
+    if (why) {
+        message(s, "MEMORY LINK", why, NULL);
+        return;
+    }
+    char line[400], more[240], n[12];
+    snprintf(n, sizeof n, "%d", linkPlan.opens);
+    if (linkPlan.opens) PD_TRF1(more, "Memories it opens: {0}.", n);
+    else snprintf(more, sizeof more, "%s", pd_tr("It opens no new memory, but brings the link up to date."));
+    snprintf(line, sizeof line, "%.60s · %s. %s", l->games[game].title, linkPlan.trainer.name, more);
+    if (linkPlan.replaces) PD_TRF1(more, "This game was linked with {0} before. This save takes over from it.", linkPlan.before.name);
+    confirm(s, C_LINK, 0, "LINK THIS SAVE?", line, linkPlan.replaces ? more : NULL);
+    s->yes = "LINK SAVES";
+    s->no = "CANCEL";
+}
+
+static void do_link(struct pd_library_saves* s) {
+    char line[120];
+    ds_use(&s->sides[0]);
+    lib_dsed_link_apply(&linkPlan);
+    journey_read(s);
+    PD_TRF1(line, "Linked with {0}", linkPlan.trainer.name);
+    message(s, "MEMORY LINK", line, "SAVE writes it into the save.");
+}
+
+static void journey_act(struct pd_library* l) {
+    struct pd_library_saves* s = S(l);
     char line[120], name[64];
     if (s->itemsOpen) {
         const int i = s->itemRow;
@@ -1633,6 +1697,11 @@ static void journey_act(struct pd_library_saves* s) {
         s->itemsLeft = false;
         s->itemScroll = 0;
         s->itemRow = item_rows(s, ids) ? ids[0] : -1;
+    } else if (r == J_LINK) {
+        pick_link(l);
+    } else if (r >= J_MEMORY && r < JN_CARE) {
+        const int i = r - J_MEMORY;
+        if (memoryLink.open[i] && memoryLink.hint[i][0]) message(s, memoryLink.title[i], memoryLink.hint[i], NULL);
     } else if (r >= J_ONCE && r < J_CARE && journey.canReturn[r - J_ONCE]) {
         PD_TRF1(line, "{0} will be where you first met it.", once_text(s, r - J_ONCE, name, sizeof name));
         confirm(s, C_BRING_BACK, r - J_ONCE, "BRING BACK?", line,
@@ -1677,7 +1746,7 @@ static void journey_keys(struct pd_library* l, unsigned down) {
         const int by = down & PD_LIB_L ? -8 : 8;
         *row = s->itemsOpen ? item_step(ids, n, *row, by, false) : journey_step(ids, n, *row, by, false);
     }
-    if (down & PD_LIB_A) journey_act(s);
+    if (down & PD_LIB_A) journey_act(l);
     if (s->itemsOpen && down & PD_LIB_Y) items_show(s, !s->itemsLeft);
     if (down & PD_LIB_B) {
         if (s->itemsOpen) s->itemsOpen = false;
@@ -1685,12 +1754,13 @@ static void journey_keys(struct pd_library* l, unsigned down) {
     }
 }
 
-static void journey_tap(struct pd_library_saves* s, int hit) {
+static void journey_tap(struct pd_library* l, int hit) {
+    struct pd_library_saves* s = S(l);
     if (hit >= HIT_EDIT_ROW && hit < HIT_EDIT_ROW + PD_JOURNEY_ITEMS) {
         int* row = s->itemsOpen ? &s->itemRow : &s->journeyRow;
         const int r = hit - HIT_EDIT_ROW, was = *row;
         *row = r;
-        if (r == was) journey_act(s);
+        if (r == was) journey_act(l);
     } else if (hit == HIT_WRITE) ask_write(s);
     else if (hit == HIT_DONE) s->itemsOpen = false;
     else if (hit == HIT_BUTTON || hit == HIT_BUTTON + 1) items_show(s, hit != HIT_BUTTON);
@@ -2091,6 +2161,8 @@ static void answer(struct pd_library* l, bool yes) {
             message(s, "GIVEN", "It's in the key items pocket.", pd_save_event_note(sv));
     } else if (d == C_ADD_CARD) {
         add_gift(s);
+    } else if (d == C_LINK) {
+        do_link(s);
     } else if (d == C_BRING_BACK || d == C_PUT_BACK) {
         journey_answer(s, d, s->confirmArg);
     }
@@ -2313,7 +2385,7 @@ void lib_saves_tap(struct pd_library* l, int hit) {
             return;
         }
         if (s->tab == TAB_JOURNEY) {
-            journey_tap(s, hit);
+            journey_tap(l, hit);
             return;
         }
         if (s->tab == TAB_BAG) {
@@ -2973,6 +3045,7 @@ static const char* missing_game(struct pd_library* l, const struct pd_missing* e
 static struct row_draw longRows[MISSING_MAX];
 static int longIds[MISSING_MAX];
 static char longLabels[MISSING_MAX][40];
+static char linkedWith[160];
 
 static void missing_tab(struct pd_library* l, struct pd_canvas* c) {
     struct pd_library_saves* s = S(l);
@@ -3158,13 +3231,30 @@ static void journey_tab(struct pd_library* l, struct pd_canvas* c) {
         r->label = longLabels[i];
         longLabels[i][0] = 0;
         if (id >= JG_ITEMS) {
-            static const char* const TITLES[] = { "ITEMS", "MET ONCE", "DAY CARE", "ROAMING", "HALL OF FAME", "BOSSES" };
+            static const char* const TITLES[] = { "ITEMS", "MET ONCE", "DAY CARE", "ROAMING", "HALL OF FAME", "BOSSES", "MEMORY LINK" };
             r->label = TITLES[id - JG_ITEMS];
             r->group = true;
             if (id == JG_BOSSES) snprintf(r->value, sizeof r->value, "%d/%d", journey.bossesDone, journey.t->bossCount);
         } else if (id >= JN_CARE) {
-            r->label = id == JN_CARE ? "No Pokémon there." : id == JN_ROAM ? "No Pokémon is roaming now." : "No wins at the League in this save.";
+            if (id == JN_LINKED) {
+                char names[100] = "";
+                for (int k = 0; k < 3 && memoryLink.names[k][0]; k++) {
+                    const size_t at = strlen(names);
+                    snprintf(names + at, sizeof names - at, "%s%s", at ? " · " : "", memoryLink.names[k]);
+                }
+                PD_TRF1(linkedWith, "Linked with {0}", names);
+            }
+            r->label = id == JN_LINKED ? linkedWith : id == JN_LINK_BAD ? "This save's Memory Link data is damaged" : id == JN_CARE ? "No Pokémon there." : id == JN_ROAM ? "No Pokémon is roaming now." : "No wins at the League in this save.";
             r->wide = true;
+        } else if (id >= J_MEMORY) {
+            r->label = memoryLink.title[id - J_MEMORY];
+            r->right = true;
+            snprintf(r->value, sizeof r->value, "%s", memoryLink.open[id - J_MEMORY] ? "UNLOCKED" : "-");
+            r->muted = !memoryLink.open[id - J_MEMORY];
+        } else if (id == J_LINK) {
+            r->label = "LINK A SAVE";
+            r->right = true;
+            snprintf(r->value, sizeof r->value, "%s", "From Black or White");
         } else if (id >= J_BOSS) {
             r->label = journey.t->bosses[id - J_BOSS].title;
             snprintf(r->value, sizeof r->value, "%s", journey.bossDone[id - J_BOSS] ? "BEATEN" : "-");
@@ -3867,9 +3957,23 @@ static void journey_top(struct pd_library_saves* s, struct pd_canvas* c) {
         return;
     }
     const int r = s->journeyRow;
-    const char* title = r >= JN_CARE ? NULL : r >= J_BOSS ? "BOSSES" : r >= J_FAME ? NULL : r >= J_ROAM ? "ROAMING" : r >= J_CARE ? "DAY CARE" : r >= J_ONCE ? "MET ONCE" : "ITEMS";
+    const char* title = r >= JN_CARE ? NULL : r >= J_LINK ? "MEMORY LINK" : r >= J_BOSS ? "BOSSES" : r >= J_FAME ? NULL : r >= J_ROAM ? "ROAMING" : r >= J_CARE ? "DAY CARE" : r >= J_ONCE ? "MET ONCE" : "ITEMS";
     if (title) pd_text(c, lx, ty, pd_tr(title), PD_MUTED, PD_MUTED_SHADOW);
     if (r >= JN_CARE) return;
+    if (r >= J_MEMORY) {
+        const int i = r - J_MEMORY;
+        const int lines = pd_text_wrap(c, lx, ty + 24, cw, 16, 3, memoryLink.title[i], PD_VALUE, PD_VALUE_SHADOW);
+        const int ny = ty + 24 + 16 * (lines > 0 ? lines : 1) + 2;
+        pd_text(c, lx, ny, memoryLink.open[i] ? pd_tr("UNLOCKED") : "-", PD_LABEL, PD_LABEL_SHADOW);
+        if (memoryLink.open[i]) pd_text_wrap(c, lx, ny + 22, cw, 16, 5, memoryLink.hint[i], PD_MUTED, PD_MUTED_SHADOW);
+        return;
+    }
+    if (r == J_LINK) {
+        pd_text_fit(c, lx, ty + 24, cw, pd_tr("LINK A SAVE"), PD_VALUE, PD_VALUE_SHADOW);
+        pd_text_fit(c, lx, ty + 42, cw, pd_tr("From Black or White"), PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_wrap(c, lx, ty + 66, cw, 16, 4, pd_tr("The game's save is only read, never changed."), PD_MUTED, PD_MUTED_SHADOW);
+        return;
+    }
     if (r >= J_BOSS) {
         const struct pd_journey_boss* b = &journey.t->bosses[r - J_BOSS];
         pd_text_fit(c, lx, ty + 24, cw, b->title, PD_VALUE, PD_VALUE_SHADOW);

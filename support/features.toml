@@ -2187,8 +2187,8 @@ new = ["MEMORY_LINK"]
 [feature.on]
 android = "1.7.3"
 ios = "1.7.3"
-ds-melonds = "no"
-ds-dsperate = "no"
+ds-melonds = "1.7.3"
+ds-dsperate = "1.7.3"
 
 [[feature]]
 id = "set-text"

@@ -116,13 +116,13 @@ Sun, Moon, Ultra Sun, Ultra Moon and GBA ROM hacks that moved their save around 
 
 ### Memory Link
 
-*Android, iPhone and iPad, for Black 2 and White 2.* These two games can link to a Black or White save and show flashbacks of what happened before them. On the consoles that takes two of them side by side. `MEMORY LINK`, at the top of `JOURNEY`, does it with the Black or White save in your library.
+*For Black 2 and White 2, wherever the editor opens DS saves: not on the 3DS and PS Vita.* These two games can link to a Black or White save and show flashbacks of what happened before them. On the consoles that takes two of them side by side. `MEMORY LINK`, at the top of `JOURNEY`, does it with the Black or White save in your library.
 
 1. Open the Black 2 or White 2 save in the save editor and tap `JOURNEY`, then `LINK A SAVE`.
 2. Pick your Black or White game. Its save is only read, never changed.
 3. PokeDaisy says how many memories the link opens. Tap `LINK SAVES`, then `SAVE`.
 
-In the game, the memories are in `MEMORY LIST`, under `UNOVA LINK` and `MEMORY LINK` on the first menu. The list in PokeDaisy uses the game's own words. `UNLOCKED` means the memory is in your save, and a tap says where in the game to go for it. Some of them also wait for you to get further in the story.
+In the game, the memories are in `MEMORY LIST`, under `UNOVA LINK` and `MEMORY LINK` on the first menu. The list in PokeDaisy uses the game's own words. `UNLOCKED` means the memory is in your save, and a tap (or `A`) says where in the game to go for it. Some of them also wait for you to get further in the story.
 
 What comes over is what the game's own link takes: the Gym badges, the ending, your Hall of Fame team and your Musical props. The props only come if you've been in a musical in the older game and haven't been given the case for them in the new one yet. You can link the same save again after playing on in it, and memories you already have stay. If you link a different save, PokeDaisy tells you which trainer was there before.
 

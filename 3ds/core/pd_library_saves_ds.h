@@ -153,6 +153,18 @@ struct pd_gift;
 struct pd_gifts;
 bool lib_dsed_gifts(struct pd_gifts* out);
 const char* lib_dsed_gift_text(const struct pd_gift* g, char* buf, size_t len);
+// MEMORY LINK (pd_memory_link.h) of the open Black 2 / White 2 save: false = it has none (another game, or a cart without the
+// MEMORY LIST). [damaged]: the save's block isn't sound, so there's nothing to link to.
+struct lib_ds_link {
+    bool damaged, open[8];
+    char title[8][96], hint[8][256];
+    char names[3][32]; // the trainers linked so far, none twice ("" past them)
+};
+bool lib_dsed_link(struct lib_ds_link* out);
+// What linking [game]'s save (a Black / White one, only read) would bring; NULL = [out] is it, else why it can't. Then the link done.
+struct pd_link_plan;
+const char* lib_dsed_link_plan(struct pd_library* l, int game, struct pd_link_plan* out);
+void lib_dsed_link_apply(const struct pd_link_plan* plan);
 // Back to the save as it was read (or last written).
 void lib_dsed_revert(void);
 // The whole file with the edits in it, the game's way (allocated: free it).

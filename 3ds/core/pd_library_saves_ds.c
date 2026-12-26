@@ -10,6 +10,7 @@
 #include "pd_ds_save.h"
 #include "pd_gifts.h"
 #include "pd_journey.h"
+#include "pd_memory_link.h"
 #include "pd_icon.h"
 #include "pd_library_internal.h"
 #include "pd_library_saves_gb.h"
@@ -1204,4 +1205,47 @@ const char* lib_dsed_gift_text(const struct pd_gift* g, char* buf, size_t len) {
     else if (g->kind == PD_GIFT_ITEM) lib_dsed_item_name(g->id, buf, len);
     else snprintf(buf, len, "%s", g->kind == PD_GIFT_POKETCH ? pd_tr("A Pokétch app") : g->kind == PD_GIFT_WALKER ? pd_tr("A Pokéwalker course") : "?");
     return buf;
+}
+
+// --- MEMORY LINK (pd_memory_link.c) ---
+
+bool lib_dsed_link(struct lib_ds_link* out) {
+    static struct pd_memory_link m;
+    memset(out, 0, sizeof *out);
+    if (lib_gbed_open() || !ed.open || !ed.cart || ed.save.l.kind != PD_DS_B2W2) return false;
+    bool list = false;
+    for (int i = 0; i < PD_LINK_MEMORIES; i++) {
+        pd_ds_cart_memory(ed.cart, PD_LINK_TITLE + i, out->title[i], sizeof out->title[i]);
+        pd_ds_cart_memory(ed.cart, PD_LINK_HINT + i, out->hint[i], sizeof out->hint[i]);
+        list |= out->title[i][0] != 0;
+    }
+    if (!list) return false;
+    out->damaged = !pd_memory_link_read(&m, &ed.save);
+    if (out->damaged) return true;
+    memcpy(out->open, m.open, sizeof out->open);
+    for (int k = 0, n = 0; k < PD_LINK_KINDS; k++) {
+        bool seen = !m.linked[k] || !m.trainer[k].name[strspn(m.trainer[k].name, " ")];
+        for (int i = 0; i < n; i++) seen |= !strcmp(out->names[i], m.trainer[k].name);
+        if (!seen) snprintf(out->names[n++], sizeof out->names[0], "%s", m.trainer[k].name);
+    }
+    return true;
+}
+
+const char* lib_dsed_link_plan(struct pd_library* l, int game, struct pd_link_plan* out) {
+    static struct pd_memory_link now;
+    static struct pd_link_source from;
+    const int was = edSide;
+    lib_dsed_use(1);
+    const char* why = lib_dsed_load(l, game);
+    if (!why) why = lib_gbed_open() ? "Memory Link reads Black and White saves" : pd_memory_link_source(&from, &ed.save);
+    lib_dsed_close();
+    lib_dsed_use(was);
+    if (why) return why;
+    if (!ed.open || !pd_memory_link_read(&now, &ed.save)) return "This save's Memory Link data is damaged";
+    pd_memory_link_plan(out, &now, &from, &ed.save);
+    return out->nothingNew ? "Nothing new to link in that save" : NULL;
+}
+
+void lib_dsed_link_apply(const struct pd_link_plan* plan) {
+    if (ed.open && !lib_gbed_open()) pd_memory_link_apply(&ed.save, plan);
 }
