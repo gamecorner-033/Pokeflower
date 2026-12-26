@@ -277,12 +277,13 @@ object NdsArt {
             val narc = Narc(file(f, header, "/a/0/2/0") ?: return@withRomFile null)
             return@withRomFile MonIcons(narc::member, palettes(narc.member(0)), pals, 7, 1, EGG, hg.lastSpecies)
         }
+        val forms = runCatching { readForms(rom) }.getOrNull()
         when {
             black || black2 -> {
                 val files = if (black2 && Black2Redux.matches(read)) reduxFiles(f, code == Black2Redux.CODE_WHITE2) ?: return@withRomFile null
                     else if (black2) GEN5_BLACK2_FILES else if (white) GEN5_WHITE_FILES else GEN5_BLACK_FILES
                 val narc = Narc(file(f, header, "/a/0/0/7") ?: return@withRomFile null)
-                MonIcons(narc::member, palettes(narc.member(0)), files.iconPalettes, files.iconBase, 2, BLACK_EGG)
+                MonIcons(narc::member, palettes(narc.member(0)), files.iconPalettes, files.iconBase, 2, BLACK_EGG, forms = forms)
             }
             platinum || heartGold || diamondPearl -> {
                 val path = when {
@@ -297,7 +298,7 @@ object NdsArt {
                     else -> iconPalettesHeartGold
                 }
                 val narc = Narc(file(f, header, path) ?: return@withRomFile null)
-                MonIcons(narc::member, palettes(narc.member(0)), iconPalettes, 7, 1, EGG)
+                MonIcons(narc::member, palettes(narc.member(0)), iconPalettes, 7, 1, EGG, forms = forms)
             }
             else -> null
         }
@@ -310,12 +311,20 @@ object NdsArt {
         private val base: Int, private val step: Int, private val egg: Int,
         /** The last icon past the egg's (Heartfelt Gold's species ids run past it). */
         private val last: Int = egg,
+        /** The cart's forms with a picture of their own ([readForms]); null for a hack that numbers them among its species. */
+        private val forms: DsForms.Data? = null,
     ) {
         private val cache = LockedMap<Int, RomArt.Image>()
         private val missing = LockedMap<Int, Unit>()
 
-        /** [species]' icon (national dex number; 32 x 64, both frames), or the egg's; null if the cart has none. */
-        fun get(species: Int, isEgg: Boolean = false): RomArt.Image? {
+        /** [species]' icon in its form [form] (national dex number; 32 x 64, both frames), or the egg's; null if the cart
+         * has none. A form without a picture of its own is drawn as the first. */
+        fun get(species: Int, isEgg: Boolean = false, form: Int = 0): RomArt.Image? {
+            val own = if (isEgg || form == 0) null else forms?.form(DsForms.idOf(species, form))
+            if (own != null) {
+                cache[own.id]?.let { return it }
+                palettes.getOrNull(own.palette)?.let { icon(member(base + step * own.icon), it) }?.let { cache[own.id] = it; return it }
+            }
             val n = if (isEgg) egg else species
             if (n !in 1..maxOf(egg, last) || n in missing) return null
             cache[n]?.let { return it }

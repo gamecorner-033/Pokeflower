@@ -575,6 +575,14 @@ private fun InfoPair(label: String, value: String, m: GbaTextMetrics) {
  * save's own id; an egg is [egg] (its species is the Pokémon inside, and each game keeps its egg's icon apart). */
 fun interface MonIconLoader {
     fun load(species: Int, egg: Boolean): ImageBitmap?
+    /** [mon]'s own: its form's (and a female's), where the game's icons are read by them ([FormIconLoader]). */
+    fun load(mon: SaveMon): ImageBitmap? = load(mon.species, mon.isEgg)
+}
+
+/** Icons that go by form and gender too: a DS or 3DS cart's. */
+class FormIconLoader(val icon: (species: Int, egg: Boolean, form: Int, female: Boolean) -> ImageBitmap?) : MonIconLoader {
+    override fun load(species: Int, egg: Boolean) = icon(species, egg, 0, false)
+    override fun load(mon: SaveMon) = icon(mon.species, mon.isEgg, mon.form, mon.gender == Gen3Gender.FEMALE)
 }
 
 /** 64x64 front pictures for the SAVE EDITOR's Pokémon page, from the player's own ROM (null = no known dex tables). */
@@ -710,12 +718,17 @@ private fun BoxArrow(left: Boolean, m: GbaTextMetrics, accent: Color, paper: Col
 
 /** A Pokémon's party icon from [loader], first frame, pixel-scaled to [size]. An egg is the egg's icon. */
 @Composable
-internal fun BoxMonIcon(loader: MonIconLoader, mon: SaveMon, size: Dp) = SpeciesIcon(loader, mon.species, size, mon.isEgg)
+internal fun BoxMonIcon(loader: MonIconLoader, mon: SaveMon, size: Dp) =
+    LoadedIcon(size, loader, listOf(mon.species, mon.isEgg, mon.form, mon.gender)) { loader.load(mon) }
 
 @Composable
-internal fun SpeciesIcon(loader: MonIconLoader, species: Int, size: Dp, egg: Boolean = false) {
-    val bmp by produceState<ImageBitmap?>(null, loader, species, egg) {
-        value = withContext(Dispatchers.IO) { runCatching { loader.load(species, egg) }.getOrNull()?.let { cropToFirstFrame(it) } }
+internal fun SpeciesIcon(loader: MonIconLoader, species: Int, size: Dp, egg: Boolean = false) =
+    LoadedIcon(size, loader, listOf(species, egg)) { loader.load(species, egg) }
+
+@Composable
+private fun LoadedIcon(size: Dp, loader: MonIconLoader, key: List<Any>, load: () -> ImageBitmap?) {
+    val bmp by produceState<ImageBitmap?>(null, loader, key) {
+        value = withContext(Dispatchers.IO) { runCatching(load).getOrNull()?.let { cropToFirstFrame(it) } }
     }
     Box(Modifier.size(size)) {
         bmp?.let { Image(it, contentDescription = null, modifier = Modifier.size(size), filterQuality = FilterQuality.None) }

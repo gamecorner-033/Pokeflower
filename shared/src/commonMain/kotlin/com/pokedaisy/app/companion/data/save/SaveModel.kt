@@ -11,6 +11,8 @@ interface SaveMon {
     /** A record the game would show as a Bad Egg (its checksum wrong): never changed or moved. */
     val isBadEgg: Boolean
     val species: Int
+    /** Which of the species' forms it is, as its game numbers them; 0 the first, or a game that keeps none in the record. */
+    val form: Int get() = 0
     val personality: Long
     val otTid: Int
     val otSid: Int

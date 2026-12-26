@@ -372,7 +372,7 @@ class Gen4BoxMon private constructor(
     val nicknamed: Boolean get() = (ivWord shr 31) and 1L == 1L
     private val bFlags: Int get() = data[b + 0x18].toInt() and 0xFF
     /** Block B's form (bits 3-7 of +0x18): Unown's letter, Burmy's cloak, Spiky-eared Pichu ... */
-    val form: Int get() = bFlags shr 3
+    override val form: Int get() = bFlags shr 3
     override val gender: Gen3Gender get() = when ((bFlags shr 1) and 3) { 0 -> Gen3Gender.MALE; 1 -> Gen3Gender.FEMALE; else -> Gen3Gender.GENDERLESS }
     val originGame: Int get() = data[c + 0x17].toInt() and 0xFF
     override val pokerus: Int get() = data[d + 0x1A].toInt() and 0xFF
