@@ -3031,7 +3031,7 @@ static void journey_items_tab(struct pd_library* l, struct pd_canvas* c) {
         struct row_draw* r = &longRows[i];
         memset(r, 0, sizeof *r);
         journey_item_text(s, longIds[i], name, sizeof name);
-        if (t->quantity > 1) snprintf(longLabels[i], sizeof longLabels[i], "%.30s x%d", name, t->quantity);
+        if (t->quantity > 1) snprintf(longLabels[i], sizeof longLabels[i], "%.30s x%d", name, t->quantity > 999 ? 999 : t->quantity);
         else snprintf(longLabels[i], sizeof longLabels[i], "%s", name);
         r->label = longLabels[i];
         snprintf(r->value, sizeof r->value, "%s", t->place);
