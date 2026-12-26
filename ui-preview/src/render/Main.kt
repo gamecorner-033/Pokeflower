@@ -5285,6 +5285,16 @@ fun main(args: Array<String>) {
                 saveImports.ready(pick, ByteArray(131072), "FireRed - Hall of Fame.sav")
             }
         }),
+        // The same over a file with half of the save missing: the longest text the window has, on a wide and a small screen.
+        *listOf(Triple(tw, th, td), Triple(640, 480, 1.5f)).map { (w, h, d) ->
+            Shot(if (w == 640) "library-load-save-half-rgds" else "library-load-save-half", w, h, d, activity {
+                LibraryActivity().apply {
+                    val ctx = android.content.Context()
+                    val pick = saveImports.begin(File(ctx.filesDir, "roms/firered-hack.gba"))!!
+                    saveImports.ready(pick, com.pokedaisy.app.companion.SaveImportFlow.Read(ByteArray(131072), half = true), "FireRed - Hall of Fame.sav")
+                }
+            })
+        }.toTypedArray(),
         // RESTORE BACKUP: the named backups over the dated ones, one's page, its name typed, and deleting it.
         Shot("library-backups", tw, th, td, activity { backupsLibrary() }),
         Shot("library-backups-rgds", 640, 480, 1.5f, activity { backupsLibrary() }),

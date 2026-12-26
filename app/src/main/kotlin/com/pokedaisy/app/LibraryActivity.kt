@@ -1332,7 +1332,7 @@ class LibraryActivity : ComponentActivity() {
                     name, what, current.takeIf { it.isFile }?.let {
                         if (n3dsId != null) "n3ds/backups/${java.lang.Long.toHexString(n3dsId)}/" else GameSaves.backupName(it)
                     }, m,
-                    warnAboutGbaSize = n3dsId == null && GameSaves.kind(size) == null, keptInFolder = n3dsId != null,
+                    warnAboutGbaSize = n3dsId == null && GameSaves.kind(size) == null, keptInFolder = n3dsId != null, half = p.half,
                     onDismiss = { saveImports.dismiss(p) },
                     onConfirm = { saveImports.confirm(p)?.let(::loadSave) },
                 )
@@ -2099,7 +2099,8 @@ class LibraryActivity : ComponentActivity() {
                 contentResolver.openInputStream(uri)?.let { GameSaves.readPicked(it.source()) }
             }.getOrNull()
             val name = RomUris.displayName(this, uri) ?: tr("the picked file")
-            runOnUiThread { reportSaveRead(saveImports.ready(pick, bytes, name)) }
+            val read = runCatching { GameSaves.readFor(pick.target, bytes) }.getOrElse { SaveImportFlow.Read(bytes) }
+            runOnUiThread { reportSaveRead(saveImports.ready(pick, read, name)) }
         }, "pokedaisy-read-save").apply { isDaemon = true; start() }
     }
 
@@ -2107,6 +2108,7 @@ class LibraryActivity : ComponentActivity() {
         if (problem == null) return
         val message = when (problem.failure) {
             SaveImportFlow.Failure.UNREADABLE -> tr("Couldn't read {0}", problem.fileName)
+            SaveImportFlow.Failure.OTHER_GAME -> tr("That isn't a save of this game")
             SaveImportFlow.Failure.TOO_LARGE -> tr("{0} is too big for a save file. Another emulator's save state can't be loaded: save inside the game there, then pick that save.", problem.fileName)
         }
         AppToast.show(this, message, long = true)

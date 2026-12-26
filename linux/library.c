@@ -58,6 +58,7 @@
 #include "pd_menu.h"
 #include "pd_romart.h"
 #include "pd_save.h"
+#include "pd_save_import.h"
 #include "pd_settings.h"
 #include "pd_tables.h"
 #include "bug_report.h"
@@ -2685,7 +2686,7 @@ static bool raPrompt, raPromptInput;
 static struct pd_menu raPageMenu;
 static const char *raRows[PD_RA_MAX_ROWS];
 #endif
-static char notice[96];
+static char notice[256]; // a whole sentence in any language
 static unsigned noticeUntil;
 static void say_for(const char *text, unsigned ms);
 static SDL_Thread *worker;
@@ -6475,6 +6476,41 @@ static void play(void) {
   searchOpen = false; // the field closes; what it found stays, as when it's left
 }
 
+/* A GBA game's save as another emulator keeps it (VisualBoyAdvance, My Boy!), made the plain one: [data] is replaced by it
+ * (pd_save_import.h). False = it isn't a save of this game. A game of another console: the file as it is. */
+static bool import_shape(const struct game *g, const char *src, uint8_t **data, size_t *len, bool *half) {
+  if (g->console != C_GBA) {
+    const char *dot = strrchr(src, '.'); // VisualBoyAdvance's GameShark exports: only a GBA game's save comes in one
+    return !dot || (strcasecmp(dot, ".sps") && strcasecmp(dot, ".xps") && strcasecmp(dot, ".gsv"));
+  }
+  uint8_t head[0xB0];
+  struct gb_rom r = {head, 0, 0, sizeof head};
+  rom_read(g->path, gb_rom_take, &r); // out of its .zip too
+  // One of the original games: by its hash, or by its file's name while it's being hashed (a RENAME says nothing).
+  bool hack = true, known = false;
+  char title[96];
+  const struct pd_game_entry *e = g->sha1Known ? pd_game_entry_for(g->sha1) : NULL;
+  if (e)
+    known = true, hack = strncmp(e->file, "Pokemon - ", 10) && strncmp(e->file, "Pocket Monsters - ", 18);
+  else if (!g->sha1Known)
+    pd_library_title(g->rom, title, sizeof title, &hack, &known);
+  struct pd_save_import_rom rom = {"", known && !hack};
+  if (r.len == (long)sizeof head)
+    memcpy(rom.code, head + 0xAC, 4);
+  uint8_t *out = malloc(PD_SAVE_IMPORT_MAX);
+  size_t n = 0;
+  enum pd_save_import got = out ? pd_save_import_gba(*data, *len, &rom, out, &n) : PD_SAVE_IMPORT_OTHER;
+  if (got == PD_SAVE_IMPORT_OTHER) {
+    free(out);
+    return false;
+  }
+  free(*data);
+  *data = out;
+  *len = n;
+  *half = got == PD_SAVE_IMPORT_HALF;
+  return true;
+}
+
 /* IMPORT SAVE: the picked file becomes the game's save (the one it plays with), the old one backed up first, only if it
  * is still the save the player was asked about. A source that can't be read whole is refused, never written cut short. */
 static bool import_write(const char *src, int gi, bool ownBackup) {
@@ -6507,6 +6543,12 @@ static bool import_write(const char *src, int gi, bool ownBackup) {
 #else
   (void)ownBackup;
 #endif
+  bool half = false;
+  if (!ownBackup && !import_shape(&games[gi], src, &data, &got, &half)) {
+    free(data);
+    say_for("It isn't this game's save.", 5000);
+    return false;
+  }
   const char *paths[1] = {dst};
   const uint8_t *bytes[1] = {data};
   const size_t lens[1] = {got};
@@ -6515,7 +6557,10 @@ static bool import_write(const char *src, int gi, bool ownBackup) {
   free(data);
   if (ok) {
     check_saves(&games[gi]);
-    say("Save imported");
+    if (half)
+      say_for("Save imported, but half of the file was missing: check that it's your latest save.", 8000);
+    else
+      say("Save imported");
   } else
     say_for(why, 5000);
   return ok;
@@ -9817,7 +9862,7 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
     const char *rows[2] = {"IMPORT", "CANCEL"};
     int w = 260, h = 2 * 6 + 24 + 2 * 24 + 4;
     int x = (c->w - w) / 2, y = (c->h - h) / 2;
-    int f = window(c, x, y, w, h, "REPLACE THIS SAVE?", rows, 2, menuCursor);
+    int f = window(c, x, y, w, h, pd_tr("REPLACE THIS SAVE?"), rows, 2, menuCursor);
     for (int i = 0; i < 2; i++)
       hit_add(x + f + 2, y + f + 4 + 24 + i * 24, w - 2 * f - 4, 22, LIB_HIT_IMPORT, i);
   }
@@ -9890,9 +9935,18 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
       hit_add(x + f + 2, y + f + 4 + 24 + i * 24, w - 2 * f - 4, 22, LIB_HIT_BUG, i);
   }
   if (SDL_GetTicks() < noticeUntil) {
-    int w = pd_text_width(notice) + 24, h = 28, x = (c->w - w) / 2, y = c->h - M - h - 36;
+    int w = pd_text_width(notice) + 24, h = 28;
+    const bool wraps = w > c->w - 2 * M; // a sentence in a small window: more lines, never past its edges
+    if (wraps) {
+      w = c->w - 2 * M;
+      h += 16 * (pd_text_wrap(NULL, 0, 0, w - 24, 16, 5, notice, 0, 0) - 1);
+    }
+    int x = (c->w - w) / 2, y = c->h - M - h - 36;
     int f = pd_style ? pd_list_box(c, x, y, w, h) : pd_title_box(c, x, y, w, h, PD_TITLE_FILL);
-    pd_text(c, x + f + 8, pd_text_y(y, h), notice, PD_LABEL, PD_LABEL_SHADOW);
+    if (wraps)
+      pd_text_wrap(c, x + 12, pd_text_y(y, 28), w - 24, 16, 5, notice, PD_LABEL, PD_LABEL_SHADOW);
+    else
+      pd_text(c, x + f + 8, pd_text_y(y, h), notice, PD_LABEL, PD_LABEL_SHADOW);
   }
   osk_draw(c);
 }

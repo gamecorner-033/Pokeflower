@@ -14,6 +14,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import com.pokedaisy.app.companion.SaveImportFlow
+import com.pokedaisy.app.companion.data.RomIdentityReader
 import com.pokedaisy.app.companion.SharedStatesBrowser
 import com.pokedaisy.app.companion.coop.CoopRelay
 import com.pokedaisy.app.companion.i18n.tk
@@ -482,7 +483,7 @@ internal class IosLibraryHost(
         if (category(game.id) == RomCategory.GBA) {
             LibraryMenuItem("LINK PLAY", LibraryIcons.Link, opens = true) { link = LinkRequest(game.id) }
         } else null,
-        LibraryMenuItem("LOAD SAVE", LibraryIcons.FileOpen, opens = true) { pickSave(game.id) },
+        LibraryMenuItem("LOAD SAVE", LibraryIcons.FileOpen, opens = true) { pickSave(game.id, scope) },
         LibraryMenuItem(
             tr("EXPORT SAVE"), LibraryIcons.Save, opens = true,
             badge = NewFeatures.badge(NewFeatures.EXPORT_SAVE),
@@ -1087,7 +1088,7 @@ internal class IosLibraryHost(
                     )
                 }
                 if (choosingSaveGame && paths.isNotEmpty()) OptionSelector(tr("LOAD SAVE"), paths, paths.first(), ::label, m,
-                    onPick = { choosingSaveGame = false; pickSave(it) }, onDismiss = { choosingSaveGame = false })
+                    onPick = { choosingSaveGame = false; pickSave(it, scope) }, onDismiss = { choosingSaveGame = false })
                 exportChoices?.let { games ->
                     OptionSelector(tr("EXPORT SAVE"), games, games.first(), ::label, m,
                         onPick = { exportChoices = null; exportSave(it, scope) },
@@ -1132,7 +1133,7 @@ internal class IosLibraryHost(
                                         val bytes = withContext(Dispatchers.Default) {
                                             runCatching { GameSaves.readPicked(FileSystem.SYSTEM.source(backup.source)) }.getOrNull()
                                         }
-                                        finishSaveRead(pick, bytes, backup.name ?: backup.source.name)
+                                        finishSaveRead(pick, SaveImportFlow.Read(bytes), backup.name ?: backup.source.name)
                                     }
                                 }
                             },
@@ -1162,7 +1163,7 @@ internal class IosLibraryHost(
                     val currentExists = remember(picked) { RomPicker.savePathFor(picked.target).toPath().isFile }
                     val backup = "saves/${iosRomTitle(picked.target)}.backup-*.sav".takeIf { currentExists }
                     val size = GameInfoDetails.sizeLabel(picked.bytes.size.toLong())
-                    LibraryLoadSaveDialog(label(picked.target), "${picked.fileName} ($size)", backup, m,
+                    LibraryLoadSaveDialog(label(picked.target), "${picked.fileName} ($size)", backup, m, half = picked.half,
                         onConfirm = { saveImports.confirm(picked) }, onDismiss = { saveImports.dismiss(picked) })
                 }
                 LibraryIntroModals(
@@ -1408,21 +1409,29 @@ internal class IosLibraryHost(
         refreshGames()
     }
 
-    private fun pickSave(rom: String) {
+    private fun pickSave(rom: String, scope: kotlinx.coroutines.CoroutineScope) {
         val pick = saveImports.begin(rom) ?: return
         RomPicker.pickSave(host) { picked ->
             if (picked == null) saveImports.cancel(pick)
             else {
+                // The picker's copy is only there during this call; what the bytes are is worked out off the main thread.
                 val bytes = runCatching { GameSaves.readPicked(FileSystem.SYSTEM.source(picked.toPath())) }.getOrNull()
-                finishSaveRead(pick, bytes, picked.substringAfterLast('/'))
+                scope.launch {
+                    val read = withContext(Dispatchers.Default) {
+                        runCatching { SaveImportFlow.read(RomIdentityReader.forPath(rom.toPath()), bytes, GameSaves.MAX_BYTES) }
+                            .getOrElse { SaveImportFlow.Read(bytes) }
+                    }
+                    finishSaveRead(pick, read, picked.substringAfterLast('/'))
+                }
             }
         }
     }
 
-    private fun finishSaveRead(pick: SaveImportFlow.Request<String>, bytes: ByteArray?, name: String) {
-        val problem = saveImports.ready(pick, bytes, name) ?: return
+    private fun finishSaveRead(pick: SaveImportFlow.Request<String>, read: SaveImportFlow.Read, name: String) {
+        val problem = saveImports.ready(pick, read, name) ?: return
         val message = when (problem.failure) {
             SaveImportFlow.Failure.UNREADABLE -> tr("Couldn't read {0}", name)
+            SaveImportFlow.Failure.OTHER_GAME -> tr("That isn't a save of this game")
             SaveImportFlow.Failure.TOO_LARGE -> tr("{0} is too big for a save file. Another emulator's save state can't be loaded: save inside the game there, then pick that save.", problem.fileName)
         }
         notice = tr("LOAD SAVE") to message
