@@ -171,8 +171,8 @@ static int gen4_units(const uint8_t* b, int chars, uint16_t* units) {
 
 // A Gen 4 name as UTF-8 text, for the tools' lists.
 static void decode_name4(const uint8_t* b, int off, int chars, char* out, size_t len) {
-    uint16_t units[16];
-    int count = gen4_units(b + off, chars < 16 ? chars : 16, units);
+    uint16_t units[40]; // a Wonder Card's title is the longest: 36
+    int count = gen4_units(b + off, chars < 40 ? chars : 40, units);
     size_t n = 0;
     if (len) out[0] = 0;
     for (int i = 0; i < count && len; i++) n = put_utf8(out, n, len, units[i]);
@@ -473,13 +473,14 @@ const char* pd_ds_build(struct pd_ds_save* s, uint8_t** out, size_t* len) {
     memcpy(o, s->raw, s->rawLen);
     if (s->l.gen5) {
         memcpy(o, s->general, (size_t) s->l.size);
-        struct block { int off, len, idx; } blocks[30];
+        struct block { int off, len, idx; } blocks[31];
         int n = 0;
         blocks[n++] = (struct block){0, 0x3E0, 0};
         for (int i = 0; i < s->l.boxes; i++) blocks[n++] = (struct block){0x400 + i * 0x1000, 0xFF0, i + 1};
         blocks[n++] = (struct block){0x18400, s->l.itemsLen, 25};
         blocks[n++] = (struct block){0x18E00, s->l.partyLen, 26};
         blocks[n++] = (struct block){0x19400, s->l.trainerLen, 27};
+        blocks[n++] = (struct block){0x1C800, 0xA94, 34}; // the Wonder Cards (pd_gifts.c)
         blocks[n++] = (struct block){s->l.money, s->l.moneyLen, 52};
         blocks[n++] = (struct block){s->l.dex, s->l.dexLen, s->l.dexIndex};
         for (int i = 0; i < n; i++) {

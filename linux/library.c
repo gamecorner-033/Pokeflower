@@ -1846,6 +1846,19 @@ static bool tool_paste_text(void *ctx, char *out, size_t len) {
 #endif
 #endif
 
+/* ADD A CARD: the player's own Wonder Card file, in the computer's window (or the host's browser on a controller). */
+static long tool_pick_card(void *ctx, uint8_t *buf, long max) {
+  (void)ctx;
+  const char *path = host && host->pickAny ? host->pickAny(pd_tr("Pick a Wonder Card (.pcd, .pgt or .pgf)"), LIB_PICK_CARD, NULL) : NULL;
+  if (!path || !*path)
+    return -1;
+  FILE *f = fopen(path, "rb");
+  const size_t n = f ? fread(buf, 1, (size_t)max, f) : 0;
+  if (f)
+    fclose(f);
+  return (long)n;
+}
+
 static const struct pd_library_host toolHost = {
     .read_rom = tool_read_rom,
     .read_save = tool_read_save,
@@ -1860,6 +1873,7 @@ static const struct pd_library_host toolHost = {
     .has_save = tool_has_save,
     .vault_read = tool_vault_read,
     .vault_write = tool_vault_write,
+    .pick_card = tool_pick_card,
 #ifndef PD_SWITCH
     .copy_text = tool_copy_text,
 #ifndef PD_UWP

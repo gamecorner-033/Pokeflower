@@ -71,7 +71,7 @@ In part:
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS RESOLUTION](screen.md#ds-resolution-sharper-3d), [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
-- **Saves and tools:** [WONDER CARDS](save-trade.md#wonder-cards), [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game).
+- **Saves and tools:** [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game).
 - **Look and screens:** [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:
@@ -128,7 +128,7 @@ In part:
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS RESOLUTION](screen.md#ds-resolution-sharper-3d), [DS CPU BOOST](screen.md#ds-cpu-boost-fewer-slowdowns), [DS 60 FPS](screen.md#ds-60-fps-smoother-3d), [BATTLE ZOOM](screen.md#battle-zoom-see-more-of-the-battle).
-- **Saves and tools:** [WONDER CARDS](save-trade.md#wonder-cards), [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game).
+- **Saves and tools:** [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game).
 - **Look and screens:** [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:
@@ -186,7 +186,7 @@ In part:
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
-- **Saves and tools:** [WONDER CARDS](save-trade.md#wonder-cards), [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game).
+- **Saves and tools:** [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game).
 - **Look and screens:** [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:
@@ -243,7 +243,7 @@ In part:
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
-- **Saves and tools:** [WONDER CARDS](save-trade.md#wonder-cards), [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game), [ADD TO STEAM](linux.md#add-a-game-to-steam).
+- **Saves and tools:** [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game), [ADD TO STEAM](linux.md#add-a-game-to-steam).
 - **Look and screens:** [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:
@@ -299,7 +299,7 @@ In part:
 - **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music).
-- **Saves and tools:** [WONDER CARDS](save-trade.md#wonder-cards), [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game), [COVERS AND GAME MEDIA](library.md#cover-art), [ADD TO STEAM](linux.md#add-a-game-to-steam), [DISCORD STATUS](discord-status.md).
+- **Saves and tools:** [MEMORY LINK](save-trade.md#memory-link), [LOOK AT A SAVE](save-trade.md#look-at-a-save), [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game), [COVERS AND GAME MEDIA](library.md#cover-art), [ADD TO STEAM](linux.md#add-a-game-to-steam), [DISCORD STATUS](discord-status.md).
 - **Look and screens:** [WEB COMPANION](companion.md#the-companion-in-a-browser), [FOLD LAYOUT](devices.md#folding-phones), [TOUCH CONTROLS](controls.md#touch-controls), [TOUCH SKINS](controls.md#skins).
 
 In part:

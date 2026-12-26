@@ -658,6 +658,25 @@ $(BUILD)/pd_journey_page_test: $(CORE_SRC) $(wildcard core/*.h) test/journey_pag
 test-journey-page: $(BUILD)/pd_journey_page_test
 	$(BUILD)/pd_journey_page_test $(SET_SHOTS) $(JOURNEY_PAGES)
 
+# WONDER CARDS (pd_gifts.c). GIFTS: the folder the app's GiftCardsRealTest wrote (GIFT_DUMP), to compare with.
+GIFTS ?=
+$(BUILD)/pd_gifts_test: $(CORE_SRC) $(wildcard core/*.h) test/gifts_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/gifts_test.c -lm
+
+.PHONY: test-gifts
+test-gifts: $(BUILD)/pd_gifts_test
+	$(BUILD)/pd_gifts_test $(if $(GIFTS),"$(GIFTS)"/*.txt)
+
+# Its page, by its keys: GIFT_PAGES="CODE=save=rom=card file ..." (SET_SHOTS: a folder for its pictures).
+$(BUILD)/pd_gifts_page_test: $(CORE_SRC) $(wildcard core/*.h) test/gifts_page_test.c desktop/pd_png.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -o $@ $(CORE_SRC) test/gifts_page_test.c desktop/pd_png.c -lm
+
+.PHONY: test-gifts-page
+test-gifts-page: $(BUILD)/pd_gifts_page_test
+	$(BUILD)/pd_gifts_page_test $(SET_SHOTS) $(GIFT_PAGES)
+
 # The page they're on, by its keys: SET_PAGES="CODE=save=rom ..." (SET_SHOTS: a folder for its pictures).
 SET_SHOTS ?= -
 $(BUILD)/pd_set_text_page_test: $(CORE_SRC) $(wildcard core/*.h) test/set_text_page_test.c desktop/pd_png.c

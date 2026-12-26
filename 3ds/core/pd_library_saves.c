@@ -17,8 +17,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <time.h>
 
 #include "pd_game.h"
+#include "pd_gifts.h"
 #include "pd_tr.h"
 #include "pd_icon.h"
 #include "pd_library_internal.h"
@@ -34,7 +36,7 @@
 enum stage { PICK_A, PICK_B, LOADING, OPEN, COLLECTION };
 enum tab { TAB_MONS, TAB_BAG, TAB_TRAINER, TAB_JOURNEY, TABS };
 enum dialog { NONE, CONFIRM, MESSAGE, NUMBER, PICK };
-enum confirm_of { C_WRITE, C_EVOLVE, C_LEAVE, C_RELEASE, C_REGISTER, C_SEEN, C_CAUGHT, C_EVENT, C_QUIT, C_TRADE_BACK, C_BRING_BACK, C_PUT_BACK };
+enum confirm_of { C_WRITE, C_EVOLVE, C_LEAVE, C_RELEASE, C_REGISTER, C_SEEN, C_CAUGHT, C_EVENT, C_QUIT, C_TRADE_BACK, C_BRING_BACK, C_PUT_BACK, C_ADD_CARD };
 enum number_of { N_MONEY, N_COINS, N_LEVEL, N_FRIENDSHIP, N_IV, N_EV, N_QUANTITY, N_ADD };
 enum pick_of { P_NATURE, P_ITEM, P_MOVE, P_ADD_ITEM, P_BOX_MENU };
 #define BOX_SLOTS PD_SAVE_BOX_SLOTS
@@ -44,8 +46,8 @@ enum pick_of { P_NATURE, P_ITEM, P_MOVE, P_ADD_ITEM, P_BOX_MENU };
 #define PICK_MAX 640 // the moves (Gen 3: 354) or a DS pocket's items (Gen 5's ITEMS: ~300)
 #define LABEL_LEN 28
 
-// A row of a list (row_list): [wide] its label takes the value's place too.
-struct row_draw { const char* label; char value[40]; bool group, muted, steps, wide; };
+// A row of a list (row_list): [wide] its label takes the value's place too, [right] the label takes all the value leaves.
+struct row_draw { const char* label; char value[40]; bool group, muted, steps, wide, right; };
 
 // A Pokémon's page: its rows (groups have no value and the cursor skips them).
 enum row {
@@ -53,7 +55,8 @@ enum row {
     G_MOVES = R_EV + 6, R_MOVE, G_MORE = R_MOVE + 4, R_CHECK, R_COPY, R_COPY_PARTY, R_PASTE, R_RELEASE, ROW_COUNT,
 };
 // TRAINER's rows.
-enum trainer_row { T_MONEY, T_COINS, TG_DEX, T_REGISTER, T_SEEN, T_CAUGHT, T_MISSING, TG_EVENTS, T_EVENT };
+enum trainer_row { T_MONEY, T_COINS, TG_DEX, T_REGISTER, T_SEEN, T_CAUGHT, T_MISSING, TG_EVENTS, TG_GIFTS, TN_GIFTS, T_ADD_CARD, T_GIFT, T_EVENT = T_GIFT + PD_GIFTS_HELD };
+#define TRAINER_ROWS (T_EVENT + PD_EVENTS)
 #define MISSING_MAX 650 // a Gen 5 National Pokédex: 649
 // JOURNEY's rows: the Pokémon met once, three a Day Care (the last its egg), the ones roaming, the wins, the bosses, a window's
 // note where it has none, the titles.
@@ -111,7 +114,7 @@ struct pd_library_saves {
     struct pd_game names; // side 0's game, for its names and (with its ROM loaded) its icons
     bool icons;
     int dialog, confirmOf, confirmArg;
-    char title[32], line1[120], line2[120];
+    char title[PD_GIFT_TITLE], line1[240], line2[120];
     const char *yes, *no; // the confirm's buttons
     char tradeNote[120];  // TRADE: what the last trade did (the top screen's status)
     // NUMBER: what for (and which IV / EV / stack), the digit, the value, its range.
@@ -131,6 +134,10 @@ static struct pd_missing missing[MISSING_MAX];
 static struct pd_save missingSave; // each other save in turn, read for MISSING
 static struct pd_set_lines setLines;
 static char pasteText[PD_SET_MAX_TEXT];
+// TRAINER's WONDER CARDS, read as the tab opens and after ADD A CARD ([giftCount] -1: none to show here); the card asked about.
+static struct pd_gift_held gifts[PD_GIFTS_HELD];
+static int giftCount = -1;
+static struct pd_gift_card giftCard;
 
 static struct pd_library_saves* S(struct pd_library* l) {
     if (!l->saves) l->saves = &state;
@@ -1333,7 +1340,54 @@ static void step_pocket(struct pd_library_saves* s, int step) {
 
 // --- TRAINER ---
 
-static int trainer_rows(const struct pd_library_saves* s, int* ids) {
+// WONDER CARDS (pd_gifts.h) of a DS save.
+static void gifts_read(struct pd_library_saves* s) {
+    struct pd_gifts g;
+    giftCount = -1;
+    if (!s->sides[0].ds) return;
+    ds_use(&s->sides[0]);
+    if (lib_dsed_gifts(&g)) giftCount = pd_gifts_held(&g, gifts);
+}
+
+static const char* gift_name(int i, char* buf, size_t len) {
+    return gifts[i].title[0] ? gifts[i].title : lib_dsed_gift_text(&gifts[i].gift, buf, len);
+}
+
+// ADD A CARD: a file picked, then its card asked about, or why the game can't have it.
+static void pick_gift(struct pd_library* l) {
+    struct pd_library_saves* s = S(l);
+    static uint8_t file[PD_GIFT_FILE_MAX];
+    struct pd_gifts g;
+    const long n = l->host->pick_card(l->host->ctx, file, sizeof file);
+    l->dirty = true;
+    if (n < 0 || !lib_dsed_gifts(&g)) return;
+    const char* why = n ? pd_gifts_read(&g, file, (size_t) n, &giftCard) : "Can't read that file";
+    if (!why) why = pd_gifts_refusal(&g, &giftCard);
+    if (why) {
+        message(s, "WONDER CARDS", why, NULL);
+        return;
+    }
+    char gift[96], line[240];
+    lib_dsed_gift_text(&giftCard.gift, gift, sizeof gift);
+    PD_TRF2(line, "The gift: {0}. {1}.", gift, pd_tr(pd_gifts_pick_up(&g)));
+    confirm(s, C_ADD_CARD, 0, giftCard.title[0] ? giftCard.title : gift, line, NULL);
+    s->yes = "ADD";
+    s->no = "CANCEL";
+}
+
+static void add_gift(struct pd_library_saves* s) {
+    struct pd_gifts g;
+    ds_use(&s->sides[0]);
+    if (!lib_dsed_gifts(&g)) return;
+    const time_t now = time(NULL);
+    const struct tm* t = localtime(&now);
+    const char* why = pd_gifts_add(&g, &giftCard, t->tm_year + 1900, t->tm_mon + 1, t->tm_mday);
+    message(s, "WONDER CARDS", why ? why : pd_gifts_pick_up(&g), NULL);
+    gifts_read(s);
+}
+
+static int trainer_rows(const struct pd_library* l, int* ids) {
+    const struct pd_library_saves* s = l->saves;
     int n = 0;
     ids[n++] = T_MONEY;
     if (s->sides[0].ds) { // a DS save: its money and REGISTER (the rest is the app's for now)
@@ -1342,6 +1396,11 @@ static int trainer_rows(const struct pd_library_saves* s, int* ids) {
         ids[n++] = T_SEEN;
         ids[n++] = T_CAUGHT;
         ids[n++] = T_MISSING;
+        if (giftCount < 0) return n;
+        ids[n++] = TG_GIFTS;
+        if (l->host && l->host->pick_card) ids[n++] = T_ADD_CARD;
+        for (int i = 0; i < giftCount; i++) ids[n++] = T_GIFT + i;
+        if (!giftCount) ids[n++] = TN_GIFTS;
         return n;
     }
     ids[n++] = T_COINS;
@@ -1401,7 +1460,16 @@ static void trainer_act(struct pd_library* l) {
         if (r == T_MONEY) edit_number(s, N_MONEY, 0, lib_dsed_money(), 0, 999999);
         else if (r == T_REGISTER) confirm(s, C_REGISTER, 0, "POKéDEX", "Mark every Pokémon in the party and the PC", "as caught?");
         else if (r == T_MISSING) open_missing(l);
-        else if (r == T_SEEN || r == T_CAUGHT) {
+        else if (r == T_ADD_CARD) pick_gift(l);
+        else if (r >= T_GIFT && r < T_GIFT + giftCount) {
+            char name[96], line[240];
+            const struct pd_gift_held* h = &gifts[r - T_GIFT];
+            struct pd_gifts g;
+            if (!lib_dsed_gifts(&g)) return;
+            lib_dsed_gift_text(&h->gift, name, sizeof name);
+            PD_TRF2(line, "The gift: {0}. {1}.", name, pd_tr(h->waiting ? pd_gifts_pick_up(&g) : "It's been picked up"));
+            message(s, h->title[0] ? h->title : name, line, NULL);
+        } else if (r == T_SEEN || r == T_CAUGHT) {
             int seen, caught, total;
             bool national = lib_dsed_dex_listed(&seen, &caught, &total);
             char line[96];
@@ -1435,13 +1503,14 @@ static void trainer_act(struct pd_library* l) {
     }
 }
 
-static void trainer_move(struct pd_library_saves* s, int dy) {
-    int ids[16], n = trainer_rows(s, ids), at = 0;
+static void trainer_move(struct pd_library* l, int dy) {
+    struct pd_library_saves* s = S(l);
+    int ids[TRAINER_ROWS], n = trainer_rows(l, ids), at = 0;
     for (int i = 0; i < n; i++)
         if (ids[i] == s->trainerRow) at = i;
     for (int k = 0; k < n; k++) {
         at = (at + dy + n) % n;
-        if (ids[at] != TG_DEX && ids[at] != TG_EVENTS) break;
+        if (ids[at] != TG_DEX && ids[at] != TG_EVENTS && ids[at] != TG_GIFTS && ids[at] != TN_GIFTS) break;
     }
     s->trainerRow = ids[at];
 }
@@ -1516,6 +1585,7 @@ static void journey_read(struct pd_library_saves* s) {
 
 static void open_tab(struct pd_library_saves* s, int tab) {
     s->tab = tab;
+    if (tab == TAB_TRAINER) gifts_read(s);
     s->monPage = s->missingOpen = s->itemsOpen = false;
     s->held = PD_AT_NONE;
     if (tab != TAB_JOURNEY) return;
@@ -1980,6 +2050,7 @@ static void answer(struct pd_library* l, bool yes) {
         if (write_sides(l, 1)) message(s, "SAVED", "The save is written.", "A backup is in pokedaisy-backups.");
     } else if (d == C_LEAVE && s->sides[0].ds && s->confirmArg == 1) {
         lib_dsed_revert(); // UNDO ALL
+        gifts_read(s);
     } else if (d == C_LEAVE) {
         if (!s->sides[0].ds) pd_save_revert(sv);
         lib_dsed_close_all();
@@ -2005,6 +2076,8 @@ static void answer(struct pd_library* l, bool yes) {
     } else if (d == C_EVENT) {
         if (done_or_why(s, pd_save_give_event(sv, (enum pd_save_event) s->confirmArg)))
             message(s, "GIVEN", "It's in the key items pocket.", pd_save_event_note(sv));
+    } else if (d == C_ADD_CARD) {
+        add_gift(s);
     } else if (d == C_BRING_BACK || d == C_PUT_BACK) {
         journey_answer(s, d, s->confirmArg);
     }
@@ -2131,7 +2204,7 @@ void lib_saves_keys(struct pd_library* l, unsigned down) {
             return;
         }
         if (s->tab == TAB_TRAINER) {
-            if (dy) trainer_move(s, dy);
+            if (dy) trainer_move(l, dy);
             if (down & PD_LIB_A) trainer_act(l);
             if (down & PD_LIB_B) leave(l);
             return;
@@ -2477,7 +2550,7 @@ static void editor_tabs(struct pd_library* l, struct pd_canvas* c) {
 // A list of rows (label, value) in a window, the cursor's row white, ◀ / ▶ where a value steps.
 
 static void row_list(struct pd_library* l, struct pd_canvas* c, int y, int h, const struct row_draw* rows, const int* ids, int n, int selected,
-                     int* scroll, int valueAt, bool follow) {
+                     int* scroll, int valuesAt, bool follow) {
     int x = PAGE_X, w = PAGE_W;
     int f = pd_list_box(c, x, y, w, h);
     int top = y + f + 2, view = h - 2 * f - 4, total = n * ROW_H;
@@ -2505,6 +2578,7 @@ static void row_list(struct pd_library* l, struct pd_canvas* c, int y, int h, co
         }
         bool on = i == sel || l->pressedHit == HIT_EDIT_ROW + ids[i];
         if (on) pd_fill(c, lx - 4, ry, lw + 8, ROW_H, PD_ROW_SELECTED);
+        const int valueAt = r->right ? lw - pd_text_width(pd_tr(r->value)) : valuesAt;
         pd_text_fit(c, lx, ty, r->wide ? lw : valueAt - 6, pd_tr(r->label), PD_LABEL, PD_LABEL_SHADOW);
         int vx = lx + valueAt, vw = lw - valueAt;
         int vy = ry < top ? top : ry, vh = (ry + ROW_H > top + view ? top + view : ry + ROW_H) - vy;
@@ -2927,11 +3001,12 @@ static void trainer_tab(struct pd_library* l, struct pd_canvas* c) {
     struct pd_library_saves* s = S(l);
     struct pd_save* sv = &s->sides[0].save;
     int y = TITLE_Y + TITLE_H + LIB_M;
-    int ids[16], n = trainer_rows(s, ids);
+    int ids[TRAINER_ROWS], n = trainer_rows(l, ids);
     struct pd_save_dex d;
     if (s->sides[0].ds) memset(&d, 0, sizeof d);
     else pd_save_dex_counts(sv, &d);
-    static struct row_draw rows[16];
+    static struct row_draw rows[TRAINER_ROWS];
+    static char giftNames[PD_GIFTS_HELD][PD_GIFT_TITLE];
     for (int i = 0; i < n; i++) {
         struct row_draw* r = &rows[i];
         memset(r, 0, sizeof *r);
@@ -2975,7 +3050,22 @@ static void trainer_tab(struct pd_library* l, struct pd_canvas* c) {
         } else if (id == TG_EVENTS) {
             r->label = "EVENTS";
             r->group = true;
-        } else if (id >= T_EVENT) {
+        } else if (id == TG_GIFTS) {
+            r->label = "WONDER CARDS";
+            r->group = true;
+        } else if (id == TN_GIFTS) {
+            r->label = "This save has no Wonder Cards";
+            r->wide = true;
+        } else if (id == T_ADD_CARD) {
+            r->label = "ADD A CARD";
+            r->wide = true;
+        } else if (id < T_EVENT) {
+            const int g = id - T_GIFT;
+            r->label = gift_name(g, giftNames[g], sizeof giftNames[g]);
+            snprintf(r->value, sizeof r->value, "%s", gifts[g].waiting ? "WAITING" : "PICKED UP");
+            r->muted = !gifts[g].waiting;
+            r->right = true;
+        } else {
             enum pd_save_event e = (enum pd_save_event) (id - T_EVENT);
             enum pd_event_state st = pd_save_event_state(sv, e);
             r->label = pd_save_event_name(e);

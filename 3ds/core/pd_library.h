@@ -124,6 +124,9 @@ struct pd_library_host {
     // NULL = no clipboard here, and COPY AS TEXT or PASTE A SET isn't offered.
     bool (*copy_text)(void* ctx, const char* text);
     bool (*paste_text)(void* ctx, char* out, size_t len);
+    // SAVE EDITOR's ADD A CARD: a Wonder Card file (.pcd, .pgt, .pgf) the player picks, read into [buf]: its length (no more than
+    // [max] of it), 0 = it couldn't be read, -1 = none picked. NULL = no way to pick a file here, and ADD A CARD isn't offered.
+    long (*pick_card)(void* ctx, uint8_t* buf, long max);
 };
 
 enum pd_library_page { PD_PAGE_GAMES, PD_PAGE_EDITOR, PD_PAGE_TRADE, PD_PAGE_SETTINGS, PD_PAGE_COUNT };

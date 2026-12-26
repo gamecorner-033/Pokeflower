@@ -152,7 +152,7 @@ species' stats). `make -C 3ds test-ds-art` with `PD_DS_ROM` / `PD_DS_GAME` check
 
 ## Wonder Cards in DS saves
 
-SAVE EDITOR > TRAINER > WONDER CARDS (`save/GiftCards.kt`, `ui/SaveGiftCards.kt`, NEW tag `GIFT_CARDS`, 1.7.3; Android and iOS): a card file the
+SAVE EDITOR > TRAINER > WONDER CARDS (`save/GiftCards.kt`, `ui/SaveGiftCards.kt`, NEW tag `GIFT_CARDS`, 1.7.3; every host that opens DS saves): a card file the
 player picks goes into the save as the game would have received it. **No card is ever bundled, linked or named**; the tests make up their own.
 - A save shows the window only when its block proves itself (`GiftCardEditor.gifts` is null otherwise): HG / SS and Platinum by the block's own
   CRC, Diamond / Pearl by the marker words, Gen 5 by its CRC. A hack that moved the block has no window.
@@ -160,10 +160,14 @@ player picks goes into the save as the game would have received it. **No card is
 - A gift's link to its card counts from 0 in Platinum / HG / SS (3: none) and from 1 in Diamond / Pearl (0: none).
 - Card numbers index the received flags. The last one (0x7FF) is the menu's own switch, so a card can't have it.
 - It needs the Pokédex (`pokedexObtained`, the byte before the National one). Platinum's National byte is at 0x31B of its Pokédex, not 0x319:
-  `recordedLanguages` is 496 long. `Gen4Layout.PLATINUM` had it wrong until this, and the C save tools (`pd_ds_save.c`, `pd_save_ds.c`) a little longer.
+  `recordedLanguages` is 496 long. Both `Gen4Layout.PLATINUM` and the C save tools (`pd_ds_save.c`, `pd_save_ds.c`) had it wrong once.
 - Gen 5's block is encrypted with a seed the save keeps; a card copied out of a save says "picked up", which ADD A CARD clears.
 - Refused: kinds that aren't a gift to pick up (battle rules, photos, Pass Powers), another game's card, one already had, a full album.
   Nothing is thrown away to make room: that's the game's menu.
+- **The computers and the Switch have a C copy**, `3ds/core/pd_gifts.c` (names from the cart in `pd_library_saves_ds.c`, its rows in TRAINER in
+  `pd_library_saves.c` and the Vita's copy, the file from the host's `pick_card`). A change to what's read or written goes in both, then compare them:
+  `GiftCardsRealTest` with `GIFT_DUMP=<folder>` writes what the app answers for thousands of made-up cards on every retail cart here and the saves it
+  makes, `make -C 3ds test-gifts GIFTS=<folder>` does the same and compares byte for byte. The folder holds saves: never in the repo.
 
 ## JOURNEY in the save editor
 

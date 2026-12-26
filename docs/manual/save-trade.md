@@ -85,9 +85,9 @@ On iPhone and iPad, `MISSING` scans your supported Game Boy, GBA, Gen 4 and Gen 
 
 ### Wonder Cards
 
-*Android, iPhone and iPad, for DS games.* `WONDER CARDS` on the `TRAINER` page lists the Mystery Gift cards a Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2 save holds, and whether each gift is `WAITING` or `PICKED UP`.
+*For DS games, wherever the editor opens their saves: not on the 3DS and PS Vita.* `WONDER CARDS` on the `TRAINER` page lists the Mystery Gift cards a Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2 save holds, and whether each gift is `WAITING` or `PICKED UP`.
 
-`ADD A CARD` puts one of your own card files in the save: `.pcd` or `.pgt` for Diamond to SoulSilver, `.pgf` for Black to White 2. PokeDaisy comes with no cards. After you save, the delivery person has the gift, in a Poké Mart in Diamond, Pearl, Platinum, HeartGold and SoulSilver, or a Pokémon Center in Black, White and their sequels.
+`ADD A CARD` puts one of your own card files in the save: `.pcd` or `.pgt` for Diamond to SoulSilver, `.pgf` for Black to White 2. On computers a window opens to pick the file, or PokeDaisy's own list of folders if you're on a controller, as on the Switch. PokeDaisy comes with no cards. After you save, the delivery person has the gift, in a Poké Mart in Diamond, Pearl, Platinum, HeartGold and SoulSilver, or a Pokémon Center in Black, White and their sequels.
 
 The game's own rules hold. A card made for another game isn't taken, nor one this save already had if the game gives it once. When the game's card album is full, throw a card away in its Mystery Gift menu first. In Diamond to SoulSilver you need the Pokédex before you can get gifts.
 

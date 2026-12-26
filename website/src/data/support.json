@@ -12452,27 +12452,32 @@
     },
     "linux-pc": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-handheld": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "windows": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "mac": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "switch": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     }
    }

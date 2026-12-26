@@ -313,13 +313,14 @@ void lib_dim(struct pd_canvas* c) {
 void lib_dialog(struct pd_canvas* c, const char* title, const char* line1, const char* line2, const char* yes, const char* no) {
     lib_dim(c);
     lib_hit(0, 0, LIB_W, LIB_H, HIT_MESSAGE); // a tap outside the buttons is the dialog's, not what's under it
-    int w = 260, x = (LIB_W - w) / 2, lines = (line1 ? 1 : 0) + (line2 ? 1 : 0);
+    int w = 260, x = (LIB_W - w) / 2, tw = w - 28; // (the frame and its margin) a line too long for the window goes on under itself
+    int n1 = line1 ? pd_text_wrap(NULL, 0, 0, tw, 16, 5, pd_tr(line1), 0, 0) : 0, n2 = line2 ? pd_text_wrap(NULL, 0, 0, tw, 16, 5, pd_tr(line2), 0, 0) : 0, lines = n1 + n2;
     int h = 30 + lines * 16 + ((yes || no) ? BUTTON_H + 12 : 8), y = (LIB_H - h) / 2;
     int f = pd_title_box(c, x, y, w, h, PD_TITLE_FILL);
-    pd_text(c, x + f + 6, y + f + 4, pd_tr(title), PD_VALUE, PD_VALUE_SHADOW);
+    pd_text_fit(c, x + f + 6, y + f + 4, w - 2 * f - 12, pd_tr(title), PD_VALUE, PD_VALUE_SHADOW);
     int ty = y + f + 22;
-    if (line1) pd_text_fit(c, x + f + 6, ty, w - 2 * f - 12, pd_tr(line1), PD_LABEL, PD_LABEL_SHADOW), ty += 16;
-    if (line2) pd_text_fit(c, x + f + 6, ty, w - 2 * f - 12, pd_tr(line2), PD_LABEL, PD_LABEL_SHADOW);
+    if (line1) pd_text_wrap(c, x + f + 6, ty, tw, 16, 5, pd_tr(line1), PD_LABEL, PD_LABEL_SHADOW), ty += 16 * n1;
+    if (line2) pd_text_wrap(c, x + f + 6, ty, tw, 16, 5, pd_tr(line2), PD_LABEL, PD_LABEL_SHADOW);
     int by = y + h - f - BUTTON_H - 4, bw = 84;
     if (yes && no) {
         lib_button(c, x + w / 2 - bw - 6, by, bw, BUTTON_H, yes, true, HIT_YES);

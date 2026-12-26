@@ -8,6 +8,7 @@
 
 #include "pd_ds_cart.h"
 #include "pd_ds_save.h"
+#include "pd_gifts.h"
 #include "pd_journey.h"
 #include "pd_icon.h"
 #include "pd_library_internal.h"
@@ -31,6 +32,7 @@ struct ds_side {
     size_t origLen;
     struct pd_ds_cart* cart;
     struct { const struct pd_library_host* host; char file[512]; } rom;
+    char code[5]; // the cart's game code
     struct { int key; bool ok; uint32_t px[32 * 32]; } icons[ICONS];
     int iconNext;
 };
@@ -112,6 +114,7 @@ void lib_dsed_cart(struct pd_library* l, int game) {
     if (lib_gbed_open()) return; // read with its save
     if (!ed.open || ed.cart || !ed.rom.host || !ed.rom.host->read_rom) return;
     ed.cart = pd_ds_cart_open(cart_read, &ed, l->games[game].code);
+    snprintf(ed.code, sizeof ed.code, "%s", l->games[game].code);
 }
 
 // --- what the views show ---
@@ -1176,4 +1179,29 @@ bool lib_dsed_journey(struct pd_journey* out) {
 
 void lib_dsed_touched(void) {
     if (!lib_gbed_open()) ed.save.dirty = true; // a Game Boy save is compared with the one read
+}
+
+// --- WONDER CARDS (pd_gifts.c) ---
+
+// (the names after the last Pokémon's are the eggs' and forms')
+static bool gift_species(void* ctx, int id) { (void) ctx; return id > 0 && id <= (ed.save.l.gen5 ? 649 : 493) && *pd_ds_cart_species(ed.cart, id); }
+static bool gift_move(void* ctx, int id) { (void) ctx; return *pd_ds_cart_move(ed.cart, id); }
+static int gift_pocket(void* ctx, int item) {
+    (void) ctx;
+    const char* n = pd_ds_cart_item(ed.cart, item);
+    return *n && !(ed.save.l.gen5 && !strcmp(n, "???")) ? pd_ds_cart_item_pocket(ed.cart, item) : -1;
+}
+
+bool lib_dsed_gifts(struct pd_gifts* out) {
+    static const struct pd_gift_cart CART = { NULL, gift_species, gift_move, gift_pocket };
+    return !lib_gbed_open() && ed.open && ed.cart && pd_gifts_open(out, &ed.save, &CART, ed.code);
+}
+
+const char* lib_dsed_gift_text(const struct pd_gift* g, char* buf, size_t len) {
+    char name[64];
+    if (g->kind == PD_GIFT_MON && g->egg) pd_trf(buf, len, "{0} (Egg)", species_name(g->id, name, sizeof name), NULL, NULL, NULL);
+    else if (g->kind == PD_GIFT_MON) species_name(g->id, buf, len);
+    else if (g->kind == PD_GIFT_ITEM) lib_dsed_item_name(g->id, buf, len);
+    else snprintf(buf, len, "%s", g->kind == PD_GIFT_POKETCH ? pd_tr("A Pokétch app") : g->kind == PD_GIFT_WALKER ? pd_tr("A Pokéwalker course") : "?");
+    return buf;
 }

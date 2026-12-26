@@ -147,6 +147,12 @@ bool lib_dsed_changed(void);
 struct pd_journey;
 bool lib_dsed_journey(struct pd_journey* out);
 void lib_dsed_touched(void);
+// WONDER CARDS (pd_gifts.h) of the open DS save, for its cart: false = none of it to show (a Game Boy save, no cart, a hack that
+// moved them). A gift's name as the cart writes it.
+struct pd_gift;
+struct pd_gifts;
+bool lib_dsed_gifts(struct pd_gifts* out);
+const char* lib_dsed_gift_text(const struct pd_gift* g, char* buf, size_t len);
 // Back to the save as it was read (or last written).
 void lib_dsed_revert(void);
 // The whole file with the edits in it, the game's way (allocated: free it).
