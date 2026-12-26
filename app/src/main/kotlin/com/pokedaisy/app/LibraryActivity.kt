@@ -1112,11 +1112,14 @@ class LibraryActivity : ComponentActivity() {
                     badge = { it?.badge },
                     labelIcon = { item ->
                         if (item == null) null
-                        else @Composable {
-                            val tint = if (item.danger) OptionColors.value else OptionColors.label
-                            val px = item.pixel
-                            if (px != null) com.pokedaisy.app.companion.ui.PixelIcon(px, tint, Modifier.fillMaxSize())
-                            else Icon(item.icon, null, Modifier.fillMaxSize(), tint = tint)
+                        else {
+                            val icon: @Composable () -> Unit = {
+                                val tint = if (item.danger) OptionColors.value else OptionColors.label
+                                val px = item.pixel
+                                if (px != null) com.pokedaisy.app.companion.ui.PixelIcon(px, tint, Modifier.fillMaxSize())
+                                else Icon(item.icon, null, Modifier.fillMaxSize(), tint = tint)
+                            }
+                            icon
                         }
                     },
                 )
