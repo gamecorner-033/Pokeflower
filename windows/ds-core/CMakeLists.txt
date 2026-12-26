@@ -47,6 +47,8 @@ target_include_directories(core PUBLIC "${MELONDS_DIR}/src")
 target_compile_definitions(core PUBLIC MELONDS_GL_HEADER=\"frontend/glad/glad.h\")
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 if(NINTENDO_SWITCH AND TARGET core)
+    # -O3 here, where the release build's -O2 is everywhere else: the DS itself is what a DS game waits for on the Switch.
+    target_compile_options(core PRIVATE -O3)
     # melonDS's ARM64 recompiler on libnx (docs/plans/switch-port.md): its global code memory replaced by
     # switch/melonds/ARMJIT_Global.cpp, and two of its sources built from checked copies (switch/melonds/melonds_switch.py),
     # the submodule untouched. Without the recompiler (PD_DS_JIT OFF) none of these files is built.
@@ -127,6 +129,7 @@ add_library(pd_ds_presentation STATIC
     ${ROOT}/linux/dsperate/map_view.cpp
     ${ROOT}/linux/dsperate/map_art.cpp
     ${ROOT}/linux/dsperate/battle_moves.cpp
+    ${ROOT}/linux/dsperate/boundless.cpp
     ${APP}/pk_nds_field.cpp)
 add_dependencies(pd_ds_presentation ds-app-data)
 # SIDE BARS' pictures (side_bars.c): zlib's puff, as the host's covers, without its warnings.

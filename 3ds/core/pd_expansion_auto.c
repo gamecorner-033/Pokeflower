@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "pd_engine_sites.h"
+#include "pd_romart.h"
 #include "pd_tables.h"
 #include "../../shared/src/commonMain/cpp/pk_rom_touch.h"
 
@@ -408,27 +409,51 @@ static bool read_u32(pd_read_fn read, void* ctx, uint32_t addr, uint32_t* v) {
     return true;
 }
 
-static bool is_pocket(const uint8_t* b, uint32_t sb1) {
-    uint32_t p = u32(b);
-    return p >= sb1 && p < sb1 + SAVE_BLOCK1_SPAN && b[4] >= 1;
+// A pocket's record in gBagPockets: { ItemSlot*, u8 capacity } 8 bytes apart, its slots in SaveBlock1; or from expansion 1.18
+// 12 bytes apart, with a second pointer in between, the first one's capacity as a u16 at +8 and at +10 both's together in the
+// low 10 bits, the pocket's own number above; 1.18's first builds have that u16 at +4 of the 8-byte record. A pocket can sit
+// outside SaveBlock1 there (the TMs), so the numbers in order are what tells the table.
+static bool pocket_numbered(const uint8_t* b, int index) { return u16(b + 4) >> 10 == index; }
+
+static int pocket_capacity(const uint8_t* b, int index, int stride) {
+    if (stride != 8) return u16(b + 8) & 0x3FF;
+    return pocket_numbered(b, index) ? u16(b + 4) & 0x3FF : b[4];
 }
 
-// gBagPockets in EWRAM by its shape: five or more { ItemSlot*, u8 capacity } in a row whose slots lie side by side in
-// SaveBlock1 without overlapping. 0 = not found.
-static uint32_t find_bag_pockets(pd_read_fn read, void* ctx, uint32_t sb1) {
+static bool is_pocket(const uint8_t* b, int index, int stride, uint32_t sb1) {
+    uint32_t p = u32(b);
+    bool inSave = p >= sb1 && p < sb1 + SAVE_BLOCK1_SPAN;
+    if (stride == 12 && (u16(b + 10) >> 10 != index || p % 4 || !ewram(p))) return false;
+    bool anywhere = index > 0 && (stride == 12 || (pocket_numbered(b, index) && p % 4 == 0 && ewram(p)));
+    return (inSave || anywhere) && pocket_capacity(b, index, stride) >= 1;
+}
+
+static int count_pockets(const uint8_t* b, int room, int stride, uint32_t sb1) {
+    int n = 0;
+    while (n < MAX_POCKETS && (n + 1) * stride <= room && is_pocket(b + n * stride, n, stride, sb1)) n++;
+    return n;
+}
+
+// gBagPockets in EWRAM by its shape: five or more such records in a row ([stride] bytes apart), the older ones' slots side by
+// side in SaveBlock1 without overlapping. 0 = not found.
+static uint32_t find_bag_pockets(pd_read_fn read, void* ctx, uint32_t sb1, int stride) {
     static uint8_t ram[0x40000];
     if (!read(ctx, 0x02000000u, ram, sizeof ram)) return 0;
-    for (int o = 0; o + 5 * 8 <= (int) sizeof ram; o += 4) {
-        int n = 0;
-        while (n < MAX_POCKETS && o + n * 8 + 8 <= (int) sizeof ram && is_pocket(ram + o + n * 8, sb1)) n++;
+    for (int o = 0; o + 5 * stride <= (int) sizeof ram; o += 4) {
+        int n = count_pockets(ram + o, (int) sizeof ram - o, stride, sb1);
         if (n < 5) continue;
+        bool numbered = true;
+        for (int i = 0; i < n && numbered; i++) numbered = pocket_numbered(ram + o + i * stride, i);
+        if (stride == 12 || numbered) return 0x02000000u + (uint32_t) o;
         uint32_t lo = 0xFFFFFFFFu, hi = 0;
         bool apart = true;
         for (int i = 0; i < n && apart; i++) {
-            uint32_t s = u32(ram + o + i * 8), e = s + ram[o + i * 8 + 4] * 4u;
+            const uint8_t* a = ram + o + i * stride;
+            uint32_t s = u32(a), e = s + (uint32_t) pocket_capacity(a, i, stride) * 4u;
             for (int j = 0; j < n; j++) {
                 if (j == i) continue;
-                uint32_t s2 = u32(ram + o + j * 8), e2 = s2 + ram[o + j * 8 + 4] * 4u;
+                const uint8_t* b = ram + o + j * stride;
+                uint32_t s2 = u32(b), e2 = s2 + (uint32_t) pocket_capacity(b, j, stride) * 4u;
                 if (s < e2 && s2 < e) apart = false;
             }
             if (s < lo) lo = s;
@@ -444,21 +469,32 @@ static uint32_t find_bag_pockets(pd_read_fn read, void* ctx, uint32_t sb1) {
 // anywhere in SaveBlock2's first 0x200 bytes when every place that fits holds the same value. Nothing from an empty bag and
 // no money.
 static bool key_bag(struct pd_config* c, const struct pd_xauto* x, pd_read_fn read, void* ctx, uint32_t sb1, uint32_t sb2) {
-    uint32_t table = c->bagPockets ? c->bagPockets : find_bag_pockets(read, ctx, sb1);
+    uint32_t table = c->bagPockets;
+    int stride = 8;
+    if (!table && !(table = find_bag_pockets(read, ctx, sb1, 8))) table = find_bag_pockets(read, ctx, sb1, stride = 12);
     if (!table) return false;
-    uint8_t pockets[MAX_POCKETS * 8];
+    uint8_t pockets[MAX_POCKETS * 12];
     if (!read(ctx, table, pockets, sizeof pockets)) return false;
-    int count = 0;
-    while (count < MAX_POCKETS && is_pocket(pockets + count * 8, sb1)) count++;
+    int count = count_pockets(pockets, MAX_POCKETS * 8, 8, sb1);
+    if (count < 5) { // the newer records, read 8 bytes apart, stop after the first
+        int wide = count_pockets(pockets, sizeof pockets, 12, sb1);
+        if (wide >= 5) {
+            count = wide;
+            stride = 12;
+        } else
+            stride = 8;
+    }
     if (!count) return false;
     static int slots[MAX_POCKETS * 64];
     int nSlots = 0;
     for (int p = 0; p < count; p++) {
-        int cap = pockets[p * 8 + 4] < 64 ? pockets[p * 8 + 4] : 64;
+        const uint8_t* at = pockets + p * stride;
+        int cap = pocket_capacity(at, p, stride) < 64 ? pocket_capacity(at, p, stride) : 64;
         uint8_t b[64 * 4];
-        if (!read(ctx, u32(pockets + p * 8), b, (size_t) cap * 4)) return false;
-        for (int i = 0; i < cap; i++)
-            if (u16(b + i * 4)) slots[nSlots++] = u16(b + i * 4 + 2);
+        if (!read(ctx, u32(at), b, (size_t) cap * 4)) return false;
+        // Up to the first empty slot: the games keep a pocket packed, and a retail save loaded in a hack whose pocket is
+        // longer leaves junk past its last item.
+        for (int i = 0; i < cap && u16(b + i * 4); i++) slots[nSlots++] = u16(b + i * 4 + 2);
     }
     uint32_t money = 0;
     if (!read_u32(read, ctx, sb1 + x->moneyOff, &money)) return false;
@@ -502,6 +538,7 @@ static bool key_bag(struct pd_config* c, const struct pd_xauto* x, pd_read_fn re
     }
     if (keyOff == -2) return false;
     c->bagPockets = table;
+    c->bagStride = stride;
     c->bagCount = count;
     // Past Emerald's five, a build's own pockets: under ITEMS until their kinds are known.
     static const uint8_t EMERALD[5] = { PD_POCKET_ITEMS, PD_POCKET_BALLS, PD_POCKET_TMHM, PD_POCKET_BERRIES, PD_POCKET_KEY };
@@ -535,4 +572,24 @@ bool pd_xauto_settle(struct pd_config* c, const struct pd_xauto* x, pd_read_fn r
         }
     }
     return c->bagCount > 0;
+}
+
+struct pd_config* pd_xauto_setup(struct pd_game* g, struct pd_xauto* x) {
+    if (g->cfg || g->blocked || !g->rom || !pd_xauto_describe(g->rom, g->romSize, x)) return NULL;
+    uint32_t kept[1 + PD_ES_COUNT] = { 0 }; // the search's version, then what it found
+    if (!pd_romart_facts_get(g, "sites", kept, 1 + PD_ES_COUNT) || kept[0] != pd_engine_sites_version()) {
+        kept[0] = pd_engine_sites_version();
+        pd_engine_sites_find(g->rom, g->romSize, kept + 1);
+        pd_romart_facts_set(g, "sites", kept, 1 + PD_ES_COUNT);
+    }
+    struct pd_config* c = pd_xauto_config(x, kept + 1, g->rom);
+    if (!c) return NULL;
+    g->cfg = c;
+    g->kind = PD_GAME_EMERALD;
+    g->unsupported = NULL;
+    g->guessed = true; // the ROM-side parts check themselves (icons)
+    g->guide = PD_GUIDE_NONE;
+    g->hackMaps = false;
+    g->entry = NULL;
+    return c;
 }

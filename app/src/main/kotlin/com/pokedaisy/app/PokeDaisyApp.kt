@@ -5,6 +5,32 @@ import okio.Path.Companion.toOkioPath
 
 /** Process start: counts the app open (for CrashReports' one-time ask) and applies the crash-report choice. */
 class PokeDaisyApp : Application() {
+    /** The marks on what L, R and the like do ([com.pokedaisy.app.companion.ui.PadHints]): while there's a controller, the device's own or not. */
+    private fun watchControllers() {
+        fun look() { com.pokedaisy.app.companion.ui.PadHints.shown = runCatching { Controllers.anyConnected() }.getOrDefault(false) }
+        look()
+        getSystemService(android.hardware.input.InputManager::class.java)?.registerInputDeviceListener(
+            object : android.hardware.input.InputManager.InputDeviceListener {
+                override fun onInputDeviceAdded(id: Int) = look()
+                override fun onInputDeviceRemoved(id: Int) = look()
+                override fun onInputDeviceChanged(id: Int) = look()
+            }, android.os.Handler(android.os.Looper.getMainLooper()))
+    }
+
+    /** REDUCE MOTION's AUTO: Android's Remove animations (which sets the animations' length to nothing), now and as it changes. */
+    private fun followRemoveAnimations() {
+        fun look() {
+            com.pokedaisy.app.companion.ReduceMotion.system = android.provider.Settings.Global.getFloat(
+                contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+        }
+        look()
+        contentResolver.registerContentObserver(
+            android.provider.Settings.Global.getUriFor(android.provider.Settings.Global.ANIMATOR_DURATION_SCALE), false,
+            object : android.database.ContentObserver(android.os.Handler(android.os.Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) = look()
+            })
+    }
+
     /**
      * The device's own controller has no L3 / R3 to press ([Hotkeys.noStickClicks]): the Retroid Pocket Classic by name
      * (no sticks, but its controller driver lists the stick buttons anyway), else a gamepad that says it has neither.
@@ -21,8 +47,22 @@ class PokeDaisyApp : Application() {
         }
     }.getOrDefault(false)
 
+    /** [CatchIndexService]'s process: which games are read, and how; no screens, no crash reports, no settings written. */
+    private fun startForReading() {
+        com.pokedaisy.app.companion.data.Logs.sink = com.pokedaisy.app.companion.data.Logs.Sink { tag, _, message, error ->
+            android.util.Log.i(tag, message, error)
+        }
+        FeatureFlags.applyBatches(this)
+        FeatureFlags.applyBlocked(this)
+        FeatureFlags.applyMysteryDungeon(this)
+        runCatching { GameKitFiles.load(this) }
+        com.pokedaisy.app.companion.data.BestEffortStore.dir = filesDir.toOkioPath()
+    }
+
     override fun onCreate() {
         super.onCreate()
+        com.pokedaisy.app.companion.WebCompanionControl.supported = true
+        if (CatchIndexService.isItsProcess()) return startForReading()
         // Bug reports' log (Diagnostics): this process's log kept on the device from its first line.
         Diagnostics.start(this)
         // A Game Boy helper's free-field check that said NOT NOW, with the RAM it read (beta reports: NOT NOW on the field).
@@ -67,6 +107,7 @@ class PokeDaisyApp : Application() {
             freshInstall = freshInstall,
             deviceWeak = DevicePerformance.looksWeak(this),
         )
+        followRemoveAnimations()
         com.pokedaisy.app.companion.ui.DocsSources.current = StoreDocsSource(this)
         // The screens' fonts (Pixel Operator and its fallbacks, the manual's, a game's own) from the app's assets.
         com.pokedaisy.app.companion.ui.theme.FontSource.current = AndroidFonts(this)
@@ -90,6 +131,7 @@ class PokeDaisyApp : Application() {
         com.pokedaisy.app.companion.ui.AreaMapChoice.onItemsChange = { prefs.mapItems = it }
         // No L3 / R3 on the device's controller: QUICK MENU on Y, COMPANION on X (read before any hotkeys file is).
         Hotkeys.noStickClicks = noStickClicks()
+        watchControllers()
         com.pokedaisy.app.companion.SharedStartup.countAppOpen(prefs)
         CrashReports.apply(prefs.crashReportsEnabled)
         // SOUND > GAME VOLUME / MUTE GAME: every player of the game's sound reads it from here.

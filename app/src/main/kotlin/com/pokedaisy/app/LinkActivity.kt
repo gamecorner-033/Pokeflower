@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.hardware.input.InputManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -33,6 +34,8 @@ import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.LinkPlayFlow
 import com.pokedaisy.app.companion.LinkPlayFlow.Phase
+import com.pokedaisy.app.companion.TouchButton
+import com.pokedaisy.app.companion.TouchShow
 import com.pokedaisy.app.companion.ui.LinkSetupScreen
 import com.pokedaisy.app.companion.ui.LinkPlayChrome
 import com.pokedaisy.app.companion.ui.LinkPlayMessage
@@ -41,6 +44,7 @@ import com.pokedaisy.app.companion.ui.linkGridShape
 import com.pokedaisy.app.companion.ui.GbaTextMetrics
 import com.pokedaisy.app.companion.ui.OptionColors
 import com.pokedaisy.app.companion.ui.OptionConfirm
+import com.pokedaisy.app.companion.ui.TouchGeometry
 import com.pokedaisy.app.companion.ui.rememberGbaTextMetrics
 import com.pokedaisy.app.companion.ui.theme.AppColors
 import com.pokedaisy.app.companion.ui.theme.AppTheme
@@ -57,7 +61,7 @@ import kotlin.concurrent.thread
  * ([LinkCore]), for the games' cable club - trades (trade evolutions included), battles, Ruby / Sapphire / Emerald's
  * record mixing - between different games or two copies of one. Only the games: no companion, EXPAND, HUD or
  * hotkeys. A tap on a game (or L2 / R2 on a controller) gives it the buttons and its sound; the others keep running,
- * unheard. With a second screen the games are split between the two.
+ * unheard. With no controller the player's on-screen controls are there ([LinkStage]), as over a game of its own. With a second screen the games are split between the two.
  *
  * Saves go the player's own way: each game's save is the one it plays ([SavesLocation.saveFor]), backed up first
  * ([SaveBackups]); a second copy of the same game plays a save of its own beside it, `<save> (link N)`. Leaving lets a
@@ -95,6 +99,17 @@ class LinkActivity : ComponentActivity() {
     private var ltDown = false
     private var rtDown = false
 
+    /** The on-screen controls are up (SETTINGS > TOUCH CONTROLS: AUTO = with no controller). */
+    private var padShown by mutableStateOf(false)
+    /** A key of a controller that doesn't call itself one was pressed (PokeDaisyActivity.physicalPadUsed). */
+    private var physicalPadUsed = false
+    private val inputManager by lazy { getSystemService(Context.INPUT_SERVICE) as InputManager }
+    private val padListener = object : InputManager.InputDeviceListener {
+        override fun onInputDeviceAdded(id: Int) = syncPad()
+        override fun onInputDeviceRemoved(id: Int) { physicalPadUsed = false; syncPad() }
+        override fun onInputDeviceChanged(id: Int) = syncPad()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
@@ -109,6 +124,8 @@ class LinkActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         OptionColors.inGame = false
+        inputManager.registerInputDeviceListener(padListener, null)
+        syncPad()
         session.resume()
     }
 
@@ -116,6 +133,7 @@ class LinkActivity : ComponentActivity() {
         super.onPause()
         // The games wait while the app is away (HOME, the screen off): nothing runs unseen.
         session.pause()
+        inputManager.unregisterInputDeviceListener(padListener)
         stopLoop()
         input.releaseAll()
         presentation?.dismiss()
@@ -225,6 +243,22 @@ class LinkActivity : ComponentActivity() {
         views.forEachIndexed { k, v -> v.focused = k == i }
     }
 
+    private fun syncPad() {
+        padShown = when (prefs.touchControlsStyle.show) {
+            TouchShow.ALWAYS -> true
+            TouchShow.NEVER -> false
+            TouchShow.AUTO -> !physicalPadUsed && !Controllers.anyConnected()
+        }
+        if (!padShown) input.setTouchBits(0)
+    }
+
+    /** The player's own controls, less what does nothing here: the game's buttons and FF are left. */
+    private fun touchPad() = TouchControlsView(this).apply {
+        style = prefs.touchControlsStyle.copy(xyButtons = false, extras = setOf(TouchButton.FF))
+        onMask = { gba, _ -> input.setTouchBits(gba) }
+        onAction = { button, down -> if (button == TouchButton.FF && down) setFf(!ffState) }
+    }
+
     private fun cycle(step: Int) {
         if (games.isEmpty()) return
         focus(Math.floorMod(focused + step, games.size))
@@ -287,7 +321,7 @@ class LinkActivity : ComponentActivity() {
                     if (fast) { track.pause(); track.flush() } else track.play()
                     next = System.nanoTime()
                 }
-                pump.prepare(focused, input.mask)
+                pump.prepare(focused, input.frameMask())
                 val t0 = System.nanoTime()
                 if (!LinkCore.pkLinkRunFrame()) {
                     Log.w(TAG, "link fault: ${LinkCore.pkLinkStatus()}")
@@ -353,11 +387,18 @@ class LinkActivity : ComponentActivity() {
             }
         }
         if (down && event.repeatCount > 0) return input.buttonFor(event.keyCode) != null || super.dispatchKeyEvent(event)
-        if (input.onKey(event.keyCode, down)) return true
+        if (input.onKey(event.keyCode, down)) {
+            if (down && !physicalPadUsed && event.device?.isVirtual == false) { physicalPadUsed = true; syncPad() }
+            return true
+        }
         return super.dispatchKeyEvent(event)
     }
 
-    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean = motionSteps.each(event, ::dispatchMotionStep)
+
+    private val motionSteps = MotionSteps()
+
+    private fun dispatchMotionStep(event: MotionEvent): Boolean {
         if (play.phase != Phase.PLAYING || play.confirmingLeave || !event.isFromSource(InputDevice.SOURCE_JOYSTICK)) return super.dispatchGenericMotionEvent(event)
         // Analog L2 / R2 (Retroid's triggers send no keys): past half way, as their keys.
         val lt = maxOf(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE))
@@ -396,10 +437,13 @@ class LinkActivity : ComponentActivity() {
     private fun Playing(m: GbaTextMetrics) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
-                factory = { ctx -> LinkGrid(ctx).apply { views.take(mainCount).forEach { (it.parent as? ViewGroup)?.removeView(it); addView(it) } } },
+                factory = { ctx ->
+                    LinkStage(ctx, LinkGrid(ctx).apply { views.take(mainCount).forEach { (it.parent as? ViewGroup)?.removeView(it); addView(it) } }, touchPad())
+                },
+                update = { it.showPad(padShown && !play.confirmingLeave); it.pad.ffOn = ffState },
                 modifier = Modifier.fillMaxSize(),
             )
-            LinkPlayChrome(m, fast = ffState, onFast = { setFf(!ffState) })
+            LinkPlayChrome(m, fast = ffState, onFast = { setFf(!ffState) }, fastButton = !padShown)
             if (play.confirmingLeave) LinkLeaveConfirmation(m, onLeave = ::leave, onDismiss = play::dismissLeave)
         }
     }
@@ -442,6 +486,46 @@ class LinkGrid(context: Context) : ViewGroup(context) {
             val y = (i / cols) * (h / rows)
             getChildAt(i).layout(x, y, x + w / cols, y + h / rows)
         }
+    }
+}
+
+/** The games and the on-screen controls ([TouchControlsView]). Upright the controls have a strip of their own under the
+ * games; held sideways they lie over them, and a touch on none of the buttons is the game's under it. */
+class LinkStage(context: Context, private val grid: LinkGrid, val pad: TouchControlsView) : ViewGroup(context) {
+    private var strip = 0
+
+    init {
+        addView(grid)
+        addView(pad)
+        pad.visibility = View.GONE
+    }
+
+    fun showPad(on: Boolean) {
+        val now = if (on) View.VISIBLE else View.GONE
+        if (pad.visibility == now) return
+        pad.visibility = now
+        requestLayout()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val w = MeasureSpec.getSize(widthMeasureSpec)
+        val h = MeasureSpec.getSize(heightMeasureSpec)
+        val upright = h > w
+        val shown = pad.visibility == View.VISIBLE
+        strip = if (shown && upright) TouchGeometry.naturalHeight(pad.style, w.toFloat(), resources.displayMetrics.density).coerceAtMost(h / 2) else 0
+        fun exactly(size: Int) = MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
+        grid.measure(exactly(w), exactly(h - strip))
+        if (shown) {
+            pad.portrait = upright
+            pad.passMisses = !upright
+            pad.measure(exactly(w), exactly(if (upright) strip else h))
+        }
+        setMeasuredDimension(w, h)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        grid.layout(0, 0, r - l, b - t - strip)
+        if (pad.visibility == View.VISIBLE) pad.layout(0, b - t - pad.measuredHeight, r - l, b - t)
     }
 }
 

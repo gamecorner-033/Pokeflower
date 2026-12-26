@@ -12,11 +12,14 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -153,6 +156,21 @@ fun rememberGbaTextMetrics(textScale: Float = 1.25f, wholePixels: Boolean = true
     }
 }
 
+/** One line of a smooth font that's too wide for its place is drawn smaller, whole, instead of cut: they run wider than the pixel
+ * fonts the places were made for, OpenDyslexic most. A pixel font is left as it is (it would blur). */
+fun Modifier.shrinkToFit(): Modifier = if (com.pokedaisy.app.companion.ui.theme.AppFonts.current.pixel) this else layout { measurable, constraints ->
+    val whole = measurable.measure(constraints.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity))
+    val k = if (whole.width <= constraints.maxWidth) 1f else constraints.maxWidth / whole.width.toFloat()
+    val w = (whole.width * k).toInt().coerceAtLeast(constraints.minWidth)
+    layout(w, whole.height) {
+        if (k == 1f) whole.place(0, 0)
+        else whole.placeWithLayer(0, 0) {
+            scaleX = k; scaleY = k
+            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+        }
+    }
+}
+
 fun gbaTextStyle(
     font: FontFamily, m: GbaTextMetrics, scaleX: Float = 1f,
     appFont: com.pokedaisy.app.companion.ui.theme.FontChoice = com.pokedaisy.app.companion.ui.theme.AppFonts.current,
@@ -221,6 +239,8 @@ fun GbaText(
     scaleX: Float? = null,
     /** This font instead of the app's (FONT TYPE's pick-list: each name in its own letters). */
     font: com.pokedaisy.app.companion.ui.theme.FontChoice? = null,
+    /** How its lines sit when it wraps (null: from the start). */
+    align: androidx.compose.ui.text.style.TextAlign? = null,
 ) {
     // VIEW MODERN: a label in capitals reads as a sentence below the top level ([KeepCaps]).
     @Suppress("NAME_SHADOWING")
@@ -239,10 +259,10 @@ fun GbaText(
         appFont == com.pokedaisy.app.companion.ui.theme.AppFont.MODERN -> androidx.compose.ui.text.font.FontWeight.SemiBold
         else -> androidx.compose.ui.text.font.FontWeight.Bold
     }
-    val style = remember(appFont, fontFamily, m, scaleX, weight, fontScale) {
+    val style = remember(appFont, fontFamily, m, scaleX, weight, fontScale, align) {
         gbaTextStyle(fontFamily, m, scaleX, appFont).let {
             if (weight != null) it.copy(fontWeight = weight) else it
-        }
+        }.let { if (align != null) it.copy(textAlign = align) else it }
     }
     // The GBA's shadow is a whole font pixel; under a smooth font (SETTINGS > FONT) half of one, so it stays a shadow.
     val k = if (pixel) m.fontPixel.roundToInt() else (m.fontPixel * 0.5f).roundToInt().coerceAtLeast(1)
@@ -266,7 +286,7 @@ fun GbaText(
                     text, style, overflow = TextOverflow.Ellipsis, maxLines = maxLines,
                     constraints = androidx.compose.ui.unit.Constraints(maxWidth = size.width.roundToInt().coerceAtLeast(0)),
                 ).also { laid[0] = it }
-                val skinShadow = CompanionSkins.current.shadow
+                val skinShadow = if (com.pokedaisy.app.companion.TextShadows.off) SkinShadow.NONE else CompanionSkins.current.shadow
                 val shadeColor = if (skinShadow == SkinShadow.SOFT) shadow.copy(alpha = shadow.alpha * 0.6f) else shadow
                 val under = if (shadow.alpha > 0f && skinShadow != SkinShadow.NONE) shade.of(layout, shadeColor) else layout
                 if (shadow.alpha > 0f) when (skinShadow) {
@@ -317,7 +337,7 @@ fun GbaRichText(
     val shadow = remember(parts) { build(true) }
     val main = remember(parts) { build(false) }
     Box(modifier) {
-        if (CompanionSkins.current.shadow == SkinShadow.PIXEL) {
+        if (CompanionSkins.current.shadow == SkinShadow.PIXEL && !com.pokedaisy.app.companion.TextShadows.off) {
             Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, 0) })
             Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(0, k) })
             Text(shadow, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset { IntOffset(k, k) })
@@ -388,6 +408,16 @@ fun DrawScope.drawLayeredBox(
     /** The two-tone face's lower colour, if not [twoToneLow]'s. */
     low: Color? = null,
 ) {
+    // RETRO's bordered boxes (CutBoxes.kt): a button...
+    if (twoTone && cutBoxes && !openRight && !openBottom && !openTop && !openLeft) {
+        drawCutButton(fill, low ?: androidx.compose.ui.graphics.lerp(fill, cutLine, if (OptionColors.dark) 0.3f else 0.12f), gbaPixelPx())
+        return
+    }
+    // ... and a window or a card. A frame in a colour of its own (the one on show, the foe's) keeps it.
+    if (!twoTone && cutBoxes && layers.isNotEmpty() && fill.alpha == 1f) {
+        drawCutPanel(fill, gbaPixelPx(), cutFrameColor(layers), cutFrameWidth(layers, gbaPixelPx()), openRight, openBottom, openTop, openLeft)
+        return
+    }
     val run = radius + layers.sumOf { it.second.toDouble() }.toFloat() + 1f
     // VIEW MODERN: a soft shadow under the box (a few widening, fading copies a little below it), on a closed box only.
     CompanionSkins.current.dropShadow?.let { shade ->
@@ -410,10 +440,26 @@ fun DrawScope.drawLayeredBox(
         }
         val at = Offset(inset - left, inset - top)
         val box = Size(size.width + extraW - 2 * inset, size.height + extraH - 2 * inset)
-        if (twoTone) {
+        val skin = CompanionSkins.current
+        if (twoTone && skin.smooth && skin.gradientFaces) {
+            drawSmoothGradientRect(fill, low ?: twoToneLow(fill), at, box, r.coerceAtLeast(0f), skin)
+        } else if (twoTone) {
             drawTwoTone(fill, low ?: twoToneLow(fill), layers.lastOrNull()?.second ?: 1f) { color -> drawPixelRoundRect(color, at, box, r.coerceAtLeast(0f)) }
         } else drawPixelRoundRect(fill, at, box, r.coerceAtLeast(0f))
     }
+}
+
+/** Smooth two-tone gradient in a single GPU drawRoundRect call instead of 16 clipped path passes. */
+private fun DrawScope.drawSmoothGradientRect(top: Color, low: Color, at: Offset, box: Size, radius: Float, skin: CompanionSkin) {
+    if (box.width <= 0f || box.height <= 0f) return
+    val lighter = lerp(top, Color.White, 0.35f)
+    val cr = (radius * skin.radiusScale).coerceAtMost(minOf(box.width, box.height) / 2f).coerceAtLeast(0f)
+    drawRoundRect(
+        brush = Brush.verticalGradient(listOf(lighter, low), startY = 0f, endY = size.height),
+        topLeft = at,
+        size = box,
+        cornerRadius = CornerRadius(cr),
+    )
 }
 
 /**
@@ -421,13 +467,19 @@ fun DrawScope.drawLayeredBox(
  * ([unit] px a GBA pixel; a pressed key's is one unit, else [depthUnits]) and the two-tone face over it. [radius] in px.
  */
 fun DrawScope.drawKey(k: com.pokedaisy.app.companion.ui.theme.KeyColors, unit: Float, radius: Float, depthUnits: Int = 2, face: Color = k.face) {
+    if (cutBoxes) { drawCutButton(face, k.low, unit); return }
     val d = (if (k.pressed) 1 else depthUnits) * unit
     drawPixelRoundRect(k.outline, radius = radius, step = unit)
     val inner = Size(size.width - 2 * unit, size.height - 2 * unit)
     val r = (radius - unit).coerceAtLeast(0f)
     drawPixelRoundRect(k.depth, Offset(unit, unit), inner, r, step = unit)
     val faceSize = Size(inner.width, inner.height - d)
-    drawTwoTone(face, k.low, unit) { c -> drawPixelRoundRect(c, Offset(unit, unit), faceSize, r, step = unit) }
+    val skin = CompanionSkins.current
+    if (skin.smooth && skin.gradientFaces) {
+        drawSmoothGradientRect(face, k.low, Offset(unit, unit), faceSize, r, skin)
+    } else {
+        drawTwoTone(face, k.low, unit) { c -> drawPixelRoundRect(c, Offset(unit, unit), faceSize, r, step = unit) }
+    }
     k.shine?.let { drawRect(it, Offset(unit + r, unit * 2), Size((inner.width - 2 * r).coerceAtLeast(0f), unit)) }
 }
 

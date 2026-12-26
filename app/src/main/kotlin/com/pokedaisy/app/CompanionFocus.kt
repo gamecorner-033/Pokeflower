@@ -2,15 +2,11 @@ package com.pokedaisy.app
 
 // Android views (LocalView, KeyEvent): app-side, outside the companion/** sources ui-preview compiles.
 
+import com.pokedaisy.app.companion.ui.unlessStill
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.StartOffset
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
@@ -53,8 +50,8 @@ import com.pokedaisy.app.companion.ui.LocalOverlayStack
 import com.pokedaisy.app.companion.ui.LocalShoulderHints
 import com.pokedaisy.app.companion.ui.MenuKey
 import com.pokedaisy.app.companion.ui.OverlayStack
+import com.pokedaisy.app.companion.ui.rememberSteps
 import com.pokedaisy.app.companion.ui.soundClickable
-import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
@@ -73,6 +70,8 @@ fun sendFocusKey(view: View, key: MenuKey, repeat: Boolean, start: () -> Unit): 
         else -> return false
     }
     if (key == MenuKey.A && repeat) return true
+    // [view] may be a ComposeView's outer view: never made focusable here. It then took the focus itself, before the
+    // Compose view in it, with Android's highlight washing the whole screen grey and the D-pad going nowhere (1.7.2-beta.5).
     if (view.isInTouchMode) view.requestFocusFromTouch() else if (!view.hasFocus()) view.requestFocus()
     // A group tab just tapped: this press lands on its first row ([com.pokedaisy.app.companion.ui.FocusJump]).
     if (key != MenuKey.A) com.pokedaisy.app.companion.ui.FocusJump.take()?.let { row ->
@@ -93,9 +92,10 @@ fun sendFocusKey(view: View, key: MenuKey, repeat: Boolean, start: () -> Unit): 
  * took move Compose's focus as in the one-screen window ([SidePanelHost]) - pop-ups keep it, the cursor row is where
  * it starts - and L / R hints slide in at the tab bar's ends ([LocalShoulderHints]). Not focused, it's the touch
  * companion it always was, and nothing in it stays lit.
+ * [onBattleMenu]: the battle's buttons on it, as they change ([com.pokedaisy.app.companion.LocalBattleMenu]).
  */
 @Composable
-fun CompanionFocusHost(focused: Boolean, keys: CompanionKeys, content: @Composable () -> Unit) {
+fun CompanionFocusHost(focused: Boolean, keys: CompanionKeys, onBattleMenu: ((Int) -> Unit)? = null, content: @Composable () -> Unit) {
     val view = LocalView.current
     val focusManager = LocalFocusManager.current
     val starts = remember { FocusStarts() }
@@ -103,17 +103,44 @@ fun CompanionFocusHost(focused: Boolean, keys: CompanionKeys, content: @Composab
     var hasFocus by remember { mutableStateOf(false) }
     // Registered before the companion's own handlers, so it gets only what they leave.
     keys.Handler(enabled = focused) { key, repeat ->
+        view.isFocusableInTouchMode = true   // off while it isn't steered (below), and a press can come before that's run
         sendFocusKey(view, key, repeat) { if (!hasFocus) starts.focusNewest() }
     }
-    LaunchedEffect(focused) { if (!focused) focusManager.clearFocus(force = true) }
+    // Not steered: nothing in it stays lit. Out of touch mode Android hands a cleared focus straight back to the window's
+    // first view (a ring on INFO while the game had the buttons), so the view takes none until it's steered again.
+    LaunchedEffect(focused) {
+        if (focused) view.isFocusableInTouchMode = true
+        else { focusManager.clearFocus(force = true); view.isFocusable = false }
+    }
+    // A battle's menu: its cursor shows from the press that brought the buttons here (out of touch mode, on FIGHT), and each
+    // menu that comes up starts on its own first button - Compose left to itself went to INFO as FIGHT gave way to the moves.
+    // After that, not under a finger: touch mode shows no cursor.
+    var battleMenu by remember { mutableStateOf(com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE) }
+    if (focused && battleMenu != com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE) {
+        val shown = remember { booleanArrayOf(false) }
+        LaunchedEffect(starts.newest) {
+            if (starts.newest == null || shown[0] && view.isInTouchMode) return@LaunchedEffect
+            repeat(BATTLE_START_FRAMES) {
+                if (view.isInTouchMode) view.requestFocusFromTouch() else if (!view.hasFocus()) view.requestFocus()
+                starts.focusNewest()
+                withFrameNanos { }
+                if (hasFocus) { shown[0] = true; return@LaunchedEffect }
+            }
+        }
+    }
+    val tellMenu = remember(onBattleMenu) { onBattleMenu?.let { tell -> { menu: Int -> battleMenu = menu; tell(menu) } } }
     CompositionLocalProvider(
         LocalOverlayStack provides overlays.takeIf { focused },
         LocalFocusStarts provides starts.takeIf { focused },
         LocalShoulderHints provides focused,
+        com.pokedaisy.app.companion.LocalBattleMenu provides tellMenu,
     ) {
         Box(Modifier.fillMaxSize().onFocusChanged { hasFocus = it.hasFocus }) { content() }
     }
 }
+
+/** How long a battle menu's first button may take to be there and enabled (the buttons slide in, a pick runs). */
+private const val BATTLE_START_FRAMES = 60
 
 /** The stripe's height in the game's own pixels. */
 private const val STRIPE_ROWS = 22
@@ -160,8 +187,8 @@ fun CompanionFocusStripe(shown: Boolean, frame: Rect?, gameRows: Int, onClose: (
         ) {
             AnimatedVisibility(
                 shown,
-                enter = slideInVertically(tween(STRIPE_MS)) { it } + fadeIn(tween(STRIPE_MS)),
-                exit = slideOutVertically(tween(STRIPE_MS)) { it } + fadeOut(tween(STRIPE_MS)),
+                enter = (slideInVertically(tween(STRIPE_MS)) { it } + fadeIn(tween(STRIPE_MS))).unlessStill(),
+                exit = (slideOutVertically(tween(STRIPE_MS)) { it } + fadeOut(tween(STRIPE_MS))).unlessStill(),
                 label = "companionFocusStripe",
             ) { Stripe(px, onClose) }
         }
@@ -170,29 +197,14 @@ fun CompanionFocusStripe(shown: Boolean, frame: Rect?, gameRows: Int, onClose: (
 
 private const val STRIPE_MS = 180
 
-/** One bob: down a pixel at a time to [ARROW_BOB], a pause, back up, then a rest. */
-private const val BOB_MS = 960
+/** One bob step (90 ms): down a pixel at a time to [ARROW_BOB], a pause, back up, then a rest (~990 ms cycle). */
+private const val BOB_STEP_MS = 90
+private val BOB_OFFSETS = intArrayOf(0, 1, 2, ARROW_BOB, ARROW_BOB, ARROW_BOB, 2, 1, 0, 0, 0)
 
 @Composable
 private fun Stripe(px: Float, onClose: () -> Unit) {
-    val bob by rememberInfiniteTransition(label = "stripeArrow").animateFloat(
-        0f, 0f,
-        infiniteRepeatable(
-            keyframes {
-                durationMillis = BOB_MS
-                0f at 0
-                1f at 90
-                2f at 180
-                ARROW_BOB.toFloat() at 270
-                ARROW_BOB.toFloat() at 450
-                2f at 540
-                1f at 630
-                0f at 720
-            },
-            initialStartOffset = StartOffset(0),
-        ),
-        label = "bob",
-    )
+    val steps by rememberSteps(BOB_STEP_MS)
+    val bob = BOB_OFFSETS[(steps % BOB_OFFSETS.size).toInt()]
     val noRipple = remember { MutableInteractionSource() }
     val description = tr("Back to the game")
     Canvas(
@@ -203,7 +215,7 @@ private fun Stripe(px: Float, onClose: () -> Unit) {
             .focusProperties { canFocus = false }
             .soundClickable(interactionSource = noRipple, indication = null, onClick = onClose),
     ) {
-        drawStripe(px, floor(bob).toInt())
+        drawStripe(px, if (com.pokedaisy.app.companion.ReduceMotion.on) 0 else bob)
     }
 }
 

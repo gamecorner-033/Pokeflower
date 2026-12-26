@@ -20,6 +20,7 @@ class ExpansionAutoTest {
     private val crestfall = Game("Pokemon Crestfall (v2.1.0).gba", "crestfall", NATIVE_CRESTFALL_V2_1_0, "crestfall_battle")
     private val homestead = Game("Pokemon Homestead (v1.0.1).gba", "homestead_party", NATIVE_HOMESTEAD, "homestead_battle")
     private val rougeRogue = Game("Pokemon RougeRogue (v1.0.2).gba", "rougerogue_trainer", NATIVE_ROUGEROGUE, "rougerogue_battle")
+    private val superEmerald = Game("Pokemon Super Emerald (v1.8).gba", "super_emerald", NATIVE_SUPER_EMERALD, "super_emerald_battle")
 
     private class Loaded(val bytes: ByteArray, val rom: ExpansionAuto.Rom?, val globals: Map<String, Long>)
 
@@ -59,6 +60,7 @@ class ExpansionAutoTest {
             assertEquals(g.rom, theirs.regionMapSectionId, mine.regionMapSectionId)
             assertEquals(g.rom, g.own.encryptionKeyOff, settled.cfg.encryptionKeyOff)
             assertEquals(g.rom, g.own.bagPocketCount, settled.cfg.bagPocketCount)
+            assertEquals(g.rom, g.own.bagPocketStride, settled.cfg.bagPocketStride)
             assertEquals(g.rom, g.own.moneyOff, settled.cfg.moneyOff)
             assertEquals(g.rom, g.own.saveBlock1PosOff, settled.cfg.saveBlock1PosOff)
             assertEquals(g.rom, g.own.playerGenderOff, settled.cfg.playerGenderOff)
@@ -85,7 +87,8 @@ class ExpansionAutoTest {
                 assertNotNull("${g.rom}: species ${m.species}", text.species[m.species])
                 for (mv in m.moves.filter { it != 0 }) assertNotNull("${g.rom}: move $mv", text.moves[mv])
             }
-            for (i in mine.items) assertNotNull("${g.rom}: item ${i.itemId}", text.items[i.itemId])
+            // (Super Emerald's save is retail Emerald's: past its key items, its longer pocket holds junk ids.)
+            for (i in mine.items.filter { it.itemId < rom.itemCount }) assertNotNull("${g.rom}: item ${i.itemId}", text.items[i.itemId])
             assertNotNull("${g.rom}: place ${mine.regionMapSectionId}", text.mapSecs[mine.regionMapSectionId])
 
             // In a battle, the layout the game's own config has (the foe a real Pokémon one record on).
@@ -100,11 +103,40 @@ class ExpansionAutoTest {
         }
     }
 
+    /** A build nobody mapped (Super Emerald's of 2026-12-13, older than v1.8: every address moved) with v1.8's save: the same party,
+     * money and place as v1.8's own config reads in v1.8. Players send in a new build of this hack every few days. */
+    @Test fun anUnmappedBuildOfSuperEmerald() {
+        val l = load("Pokemon Super Emerald (2026-12-13 build).gba")
+        val rom = l.rom
+        assertNotNull("not read as an expansion game (${ExpansionAuto.why})", rom)
+        val reader = RomFileReader(l.bytes).withRam(FixtureMemoryReader.load("super_emerald_older"))
+        val settled = ExpansionAuto.settle(reader, rom!!, ExpansionAuto.config(rom, l.globals)!!)
+        assertTrue("the save key wasn't found", settled.keyed)
+        val saved = activeGame
+        try {
+            activeGame = GameKind.CRESTFALL
+            val mine = read(reader, settled.cfg)
+            val v18 = read(RomFileReader(load(superEmerald.rom).bytes).withRam(FixtureMemoryReader.load(superEmerald.fixture)), superEmerald.own)
+            assertEquals(6, mine.partyCount)
+            assertEquals(v18.party.take(6).map { listOf(it.species, it.level, it.maxHp) + it.moves.toList() },
+                mine.party.take(6).map { listOf(it.species, it.level, it.maxHp) + it.moves.toList() })
+            assertEquals(v18.money, mine.money)
+            assertEquals(v18.items.map { it.itemId to it.quantity }.sortedBy { it.first }, mine.items.map { it.itemId to it.quantity }.sortedBy { it.first })
+            assertEquals(v18.regionMapSectionId, mine.regionMapSectionId)
+            assertEquals("Bulbasaur", rom.text().read(reader).species[1])
+        } finally {
+            activeGame = saved
+        }
+    }
+
     @Test fun wishesOfTomorrow() = sameAsItsOwnConfig(wishes)
     @Test fun generation3Evolved() = sameAsItsOwnConfig(evolved)
     @Test fun crestfall() = sameAsItsOwnConfig(crestfall)
     @Test fun homestead() = sameAsItsOwnConfig(homestead)
     @Test fun rougeRogue() = sameAsItsOwnConfig(rougeRogue)
+
+    /** Expansion 1.18's 12-byte pocket records, the TMs' slots outside SaveBlock1. */
+    @Test fun superEmerald() = sameAsItsOwnConfig(superEmerald)
 
     /** Two games read with no config (Homestead and Crestfall 2.1.0, both mapped since, kept as second shapes): their
      * tables are found, and every global a config needs. */

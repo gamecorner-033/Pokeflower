@@ -18,14 +18,14 @@ object ModernCase {
         "PKMN", "BGM", "SHA", "IPS", "UPS", "BPS", "TV", "LED", "OLED", "GPU", "SOC",
     )
 
-    /** German short forms with a vowel: experience points and a move's PP ("EP-Teiler", "AP-Plus"). */
-    private val GERMAN_KEEP = setOf("EP", "AP")
+    /** German short forms with a vowel: experience points, a move's PP ("EP-Teiler", "AP-Plus") and paralysis ([statusTag]). */
+    private val GERMAN_KEEP = setOf("EP", "AP", "PAR")
 
     /** Names spelled their own way, by their capitals. */
     private val NAMES = mapOf(
-        "POKéDAISY" to "PokéDaisy", "POKEDAISY" to "PokeDaisy", "POKéMON" to "Pokémon", "POKéDEX" to "Pokédex",
+        "POKEDAISY" to "PokeDaisy", "POKéMON" to "Pokémon", "POKéDEX" to "Pokédex",
         "POKé" to "Poké", "IVS" to "IVs", "EVS" to "EVs", "TMS" to "TMs", "HMS" to "HMs", "ROMS" to "ROMs", "NPCS" to "NPCs", "POKéNAV" to "PokéNav", "POKéGEAR" to "PokéGear", "POKéMART" to "PokéMart",
-        "RETROACHIEVEMENTS" to "RetroAchievements", "SCREENSCRAPER" to "ScreenScraper", "STEAMGRIDDB" to "SteamGridDB",
+        "RETROACHIEVEMENTS" to "RetroAchievements", "OPENDYSLEXIC" to "OpenDyslexic", "SCREENSCRAPER" to "ScreenScraper", "STEAMGRIDDB" to "SteamGridDB", "STEAM" to "Steam",
         "DISCORD" to "Discord", "ANDROID" to "Android", "BOOTMII" to "BootMii", "KEYS.BIN" to "keys.bin", "WII" to "Wii",
         "NINTENDO" to "Nintendo", "MGBA" to "mGBA", "MELONDS" to "melonDS", "DSPERATE" to "DSperate", "BANANADS" to "BananaDS",
         "AZAHAR" to "Azahar", "DOLPHIN" to "Dolphin", "RETROARCH" to "RetroArch", "GAMESHARK" to "GameShark",
@@ -61,9 +61,16 @@ object ModernCase {
     }
 
     /** The labels with blanks ("{0} IS") in [language], as patterns: their filled-in words are a game's names. */
-    private val templates = HashMap<AppLanguage, List<Regex>>()
+    private val templates = HashMap<AppLanguage, List<Template>>()
 
-    private fun templatesOf(language: AppLanguage): List<Regex> = templates.getOrPut(language) {
+    /** One of them: the words before its first blank and after its last decide nearly every text without the pattern
+     * (hundreds of patterns on every new text held the first draw of a page: Crashlytics, slow phones, 1.7.0 and 1.7.1). */
+    private class Template(private val head: String, private val tail: String, private val pattern: Regex) {
+        fun match(text: String): MatchResult? =
+            if (text.length > head.length + tail.length && text.startsWith(head) && text.endsWith(tail)) pattern.matchEntire(text) else null
+    }
+
+    private fun templatesOf(language: AppLanguage): List<Template> = templates.getOrPut(language) {
         val texts = if (language == AppLanguage.EN) translations.keys.map { it.substringBefore('|') }
             else translations.values.mapNotNull { it.of(language) }
         // Android's regex wants both braces escaped (the JVM takes a bare closing one: a crash on every start, 2026-11-29).
@@ -71,7 +78,7 @@ object ModernCase {
         texts.filter { '{' in it && it.any(Char::isLetter) }.mapNotNull { t ->
             val parts = blank.split(t)
             if (parts.all { it.isEmpty() }) null
-            else runCatching { Regex(parts.joinToString("(.+?)") { Regex.escape(it) }) }.getOrNull()
+            else runCatching { Template(parts.first(), parts.last(), Regex(parts.joinToString("(.+?)") { Regex.escape(it) })) }.getOrNull()
         }
     }
 
@@ -90,7 +97,7 @@ object ModernCase {
 
     private fun work(text: String, language: AppLanguage): String {
         if (language != AppLanguage.JA && language != AppLanguage.KO && language != AppLanguage.ZH && text !in labelsOf(language)) {
-            templatesOf(language).firstNotNullOfOrNull { it.matchEntire(text) }?.let { match -> return filled(text, match, language) }
+            templatesOf(language).firstNotNullOfOrNull { it.match(text) }?.let { match -> return filled(text, match, language) }
         }
         return plain(text, language)
     }
@@ -118,7 +125,8 @@ object ModernCase {
         // (a multiplier's x, "ROCK 2x" / "ICE ½x", is a number's, not a word's).
         val small = text.indices.count { i -> text[i].isLowerCase() && text[i] != 'é' && !(text[i] == 'x' && i > 0 && (text[i - 1].isDigit() || text[i - 1] in "½¼")) }
         val big = text.count { it.isUpperCase() }
-        if (big < 2 || small * 4 >= big) return text
+        if (big < 2) return text
+        if (small * 4 >= big) return paths(text, language)
         val title = forceTitle || !forceLabel && text !in labelsOf(language)
         val out = StringBuilder(text.length)
         var sentenceStart = true
@@ -141,13 +149,26 @@ object ModernCase {
                 while (j < text.length && isWordChar(text[j])) j++
             }
             val word = text.substring(i, j)
-            out.append(word(word, sentenceStart, title, previous, language, atEnd = j >= text.length))
+            // A plural's ending in brackets ("GAME(S)", "JEU(X)") is part of its word: "game(s)".
+            val ending = i >= 2 && text[i - 1] == '(' && text[i - 2].isLetter() && word.length <= 3 && text.getOrNull(j) == ')'
+            out.append(if (ending) word.lowercase() else word(word, sentenceStart, title, previous, language, atEnd = j >= text.length))
             previous = word
             sentenceStart = false
             i = j
         }
         return out.toString()
     }
+
+    /** Where a sentence says where a setting is ("in SETTINGS > SETTINGS FILE."), each step reads as that label does on its own
+     * screen ("in Settings > Settings file."); the rest of the sentence is left as written. */
+    private fun paths(text: String, language: AppLanguage): String {
+        if (" > " !in text) return text
+        return PATH.replace(text) { m -> m.value.split(" > ").joinToString(" > ") { plain(it, language, forceLabel = true) } }
+    }
+
+    private const val PATH_WORD = """\p{Lu}[\p{Lu}é\d'’/-]*"""
+    private const val PATH_STEP = "$PATH_WORD(?: $PATH_WORD)*"
+    private val PATH = Regex("$PATH_STEP(?: > $PATH_STEP)+")
 
     private fun isWordChar(c: Char) = c.isLetterOrDigit() || c == '\'' || c == '-' || c == '’'
 

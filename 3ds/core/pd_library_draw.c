@@ -136,6 +136,19 @@ static void make_smalls(void) {
 }
 
 static void draw_small(struct pd_canvas* c, const struct small_art* art, int x0, int y0) {
+    if (c->s > 1) { // a finer canvas: each of its pixels a square
+        const int s = c->s;
+        for (int i = 0; i < SMALL * SMALL; i++) {
+            const int px = x0 + i % SMALL, py = y0 + i / SMALL;
+            const uint32_t v = art->argb[i];
+            if (!(v >> 24) || px < c->cx0 || px >= c->cx1 || py < c->cy0 || py >= c->cy1) continue;
+            for (int k = 0; k < s * s; k++) {
+                uint32_t* d = &c->px[(py * s + k / s) * c->w * s + px * s + k % s];
+                *d = pd_mix(*d, v & 0xFFFFFF, (int) (v >> 24));
+            }
+        }
+        return;
+    }
     for (int y = 0; y < SMALL; y++) {
         int py = y0 + y;
         if (py < c->cy0 || py >= c->cy1) continue;
@@ -159,7 +172,7 @@ void lib_draw_logo_24(struct pd_canvas* c, int x, int y) {
     draw_small(c, &smallLogo, x, y);
 }
 
-// --- the PokéDaisy page (the app's DaisyBackdrop, still): its light page, three soft blobs, a faint dot grid and the mark
+// --- the PokeDaisy page (the app's DaisyBackdrop, still): its light page, three soft blobs, a faint dot grid and the mark
 // floating faintly where the site's petals are; at night the blobs glow plum, amber and indigo on ink. Worked out once a
 // size and kept: per pixel it's too slow to redraw. ---
 
@@ -578,7 +591,7 @@ static void view_chip(struct pd_canvas* c, int x, int y, int w, int h, int view,
 }
 
 static void games_page(struct pd_library* l, struct pd_canvas* c) {
-    lib_title(c, "POKéDAISY", NULL, true);
+    lib_title(c, "POKEDAISY", NULL, true);
     // The views as chips under the title, sharing its width (L / R step them).
     int y = TITLE_Y + TITLE_H + LIB_M, h = 20, gap = 3, x = PAGE_X;
     int room = PAGE_W - gap * (PD_VIEW_COUNT - 1);

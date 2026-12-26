@@ -12,6 +12,7 @@ import com.pokedaisy.app.companion.data.GameField
 import com.pokedaisy.app.companion.data.DsInstantText
 import com.pokedaisy.app.companion.data.DsReusableTms
 import com.pokedaisy.app.companion.data.InProcessReader
+import com.pokedaisy.app.companion.data.Logs
 import com.pokedaisy.app.companion.data.RewindPolicy
 import com.pokedaisy.app.core.PkApiCore
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +35,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSize
+import platform.CoreGraphics.CGSizeMake
 import platform.Foundation.NSLog
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
@@ -95,6 +97,7 @@ class GameViewController(
     internal val frameBuffer = IosFrameBuffer()
     /** Double-buffered 256x192 RGBA bottom screen staged on the emulator thread for Compose [NdsBottomScreen]. */
     val ndsBottomBuffer = IosNdsBottomBuffer()
+    private var ndsBottomTaken = UInt.MAX_VALUE   // the core's bottom change count when the buffer last took a frame
     /** True while the active native core is running a Nintendo DS cart (melonDS). */
     @Volatile var ndsActive: Boolean = false
         private set
@@ -410,7 +413,16 @@ class GameViewController(
             }
             staged = if (stagedWide) true else publishFallback()
         }
-        PkApiCore.ndsBottom()?.let { ndsBottomBuffer.publish(it) }
+        // The core counts the touch screen's changes: an unchanged count is the picture the buffer already has (unless it
+        // was cleared since), so no copy and no hash.
+        val bottomChanges = PkApiCore.ndsBottomChanges()
+        if (bottomChanges != ndsBottomTaken || ndsBottomBuffer.publishedFrames == 0L) {
+            val px = PkApiCore.ndsBottom()
+            if (px != null && !ndsBottomBuffer.held) {
+                ndsBottomBuffer.publish(px)
+                ndsBottomTaken = bottomChanges
+            }
+        }
         return staged
     }
 
@@ -597,6 +609,23 @@ class GameViewController(
         if (keys and reset != reset) { resetHeldSaid = false; return keys }
         if (!resetHeld()) return keys
         if (!resetHeldSaid) { resetHeldSaid = true; onResetHeld() }
+        return keys and (com.pokedaisy.app.companion.data.CoreKey.START or com.pokedaisy.app.companion.data.CoreKey.SELECT).inv()
+    }
+
+    /** The game was asked for a soft reset that would crash it ([BoundlessBlack2.softResetCrashes]), by SOFT RESET or its own
+     * buttons: it's restarted from its save instead. Once a press, emulator thread. */
+    @Volatile var onResetRestarts: () -> Unit = {}
+    private var resetRestartSaid = true   // buttons still held from the press that restarted the game don't restart it again
+
+    /** [keys] without START and SELECT where the game's own soft reset crashes it. */
+    private fun withoutCrashingReset(keys: Int): Int {
+        if (!ndsActive || keys and DS_SOFT_RESET_KEYS != DS_SOFT_RESET_KEYS ||
+            !com.pokedaisy.app.companion.data.BoundlessBlack2.softResetCrashes) {
+            if (keys and DS_SOFT_RESET_KEYS != DS_SOFT_RESET_KEYS) resetRestartSaid = false
+            return keys
+        }
+        softResetFrames = 0
+        if (!resetRestartSaid) { resetRestartSaid = true; onResetRestarts() }
         return keys and (com.pokedaisy.app.companion.data.CoreKey.START or com.pokedaisy.app.companion.data.CoreKey.SELECT).inv()
     }
 
@@ -834,13 +863,35 @@ class GameViewController(
     private val drawer = object : NSObject(), MTKViewDelegateProtocol {
         override fun drawInMTKView(view: MTKView) {
             pollInputOnMain()
-            view.drawableSize.useContents { publishDrawableSize(width.toInt(), height.toInt()) }
+            sizeLayer(view.drawableSize)
             renderFrame(CACurrentMediaTime())
         }
 
-        override fun mtkView(view: MTKView, drawableSizeWillChange: CValue<CGSize>) {
-            drawableSizeWillChange.useContents { publishDrawableSize(width.toInt(), height.toInt()) }
+        override fun mtkView(view: MTKView, drawableSizeWillChange: CValue<CGSize>) = sizeLayer(drawableSizeWillChange)
+    }
+
+    /**
+     * Gives the view's layer its size in pixels. MTKView keeps the size to itself until its own `currentDrawable` is asked
+     * for, which never happens here ([draw] takes the layer's drawables): the layer stayed at 0 x 0, had no drawable to
+     * give, and every game was a white screen (1.7.2's betas). Main thread.
+     */
+    private fun sizeLayer(size: CValue<CGSize>) {
+        val (w, h) = size.useContents { width to height }
+        if (w < 1.0 || h < 1.0) return
+        metalLayer?.let { layer ->
+            if (layer.drawableSize.useContents { width != w || height != h }) layer.drawableSize = CGSizeMake(w, h)
         }
+        publishDrawableSize(w.toInt(), h.toInt())
+    }
+
+    override fun viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if (!this::gameView.isInitialized) return
+        val known = gameView.drawableSize.useContents { width >= 1.0 && height >= 1.0 }
+        if (known) return sizeLayer(gameView.drawableSize)
+        // Not worked out by MTKView (yet): the view's own size in pixels.
+        val scale = gameView.contentScaleFactor
+        sizeLayer(gameView.bounds.useContents { CGSizeMake(size.width * scale, size.height * scale) })
     }
 
     /** Ticks the emulator and draws, off the main thread, on the display's own vsync timestamps. */
@@ -1357,7 +1408,7 @@ class GameViewController(
                 0
             } else {
                 val reset = if (softResetFrames > 0) { softResetFrames--; if (ndsActive) DS_SOFT_RESET_KEYS else SOFT_RESET_KEYS } else 0
-                if (reset != 0) frameKeys(held) or reset else withoutHeldReset(frameKeys(held))
+                withoutCrashingReset(if (reset != 0) frameKeys(held) or reset else withoutHeldReset(frameKeys(held)))
             }
             if (shouldYield() || !active || uiPaused) break
             val window = computeWideWindowOnEmuThread(
@@ -1463,9 +1514,24 @@ class GameViewController(
         return if (ndsActive && raw > 0.0 && raw < MIN_DS_SPEED) MIN_DS_SPEED else raw
     }
 
+    /** Draws in a row the layer had nothing to draw into; under [renderLock]. */
+    private var missedDrawables = 0
+
+    /** A game running with no picture shows nothing else in a bug report: one line once it's lasted a second. */
+    private fun noteNoDrawable(layer: CAMetalLayer) {
+        if (++missedDrawables != MISSED_DRAWABLES_LOGGED) return
+        val size = layer.drawableSize.useContents { "${width.toInt()}x${height.toInt()}" }
+        Logs.w("!! the game's picture can't be shown: no drawable $missedDrawables times in a row, layer $size, device ${layer.device != null}", tag = "pokedaisy/diag")
+    }
+
     private fun draw(layer: CAMetalLayer, renderer: GameRenderer): Boolean {
         val buffer = queue?.commandBuffer() ?: return false
-        val drawable = layer.nextDrawable() ?: return false
+        val drawable = layer.nextDrawable()
+        if (drawable == null) {
+            noteNoDrawable(layer)
+            return false
+        }
+        missedDrawables = 0
         // QuartzCore only forward-declares Metal's texture protocol; the object is the real one.
         val target = (drawable.texture as Any) as MTLTextureProtocol
         val width = target.width.toDouble()
@@ -1495,6 +1561,9 @@ class GameViewController(
         return true
     }
 }
+
+/** Draws in a row without a drawable before it's logged (a second at 60 Hz). */
+private const val MISSED_DRAWABLES_LOGGED = 60
 
 /** Minimum slow-motion speed for DS: melonDS's 2048-frame SPU buffer caps clean resampling at 96 kHz (0.5x). */
 internal const val MIN_DS_SPEED = 0.5

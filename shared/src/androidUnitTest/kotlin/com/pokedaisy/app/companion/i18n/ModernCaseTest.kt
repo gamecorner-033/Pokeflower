@@ -31,6 +31,7 @@ class ModernCaseTest {
     @Test fun namesKeepTheirSpelling() {
         assertEquals("Pokédex", en("POKéDEX"))
         assertEquals("RetroAchievements", en("RETROACHIEVEMENTS"))
+        assertEquals("OpenDyslexic bold", en("OPENDYSLEXIC BOLD"))
         assertEquals("Pick keys.bin", en("PICK KEYS.BIN"))
         assertEquals("Plays as", en("PLAYS AS"))
         assertEquals("FireRed", en("FIRERED"))
@@ -55,6 +56,15 @@ class ModernCaseTest {
         assertEquals("Pokemon Unbound", en("Pokemon Unbound"))
         assertEquals("The grey line under each setting", en("The grey line under each setting"))
         assertEquals("2×", en("2×"))
+    }
+
+    @Test fun aSettingsPathInASentenceReadsAsItsLabels() {
+        assertEquals("You can change this later in Settings > Folders.", en("You can change this later in SETTINGS > FOLDERS."))
+        assertEquals("Export one any time in Settings > Settings file.", en("Export one any time in SETTINGS > SETTINGS FILE."))
+        assertEquals("Add to Steam", en("ADD TO STEAM"))
+        assertEquals("Sign in any time in Settings > ScreenScraper.", en("Sign in any time in SETTINGS > SCREENSCRAPER."))
+        assertEquals("Turn on the HUD in Settings > HUD", en("Turn on the HUD in SETTINGS > HUD"))
+        assertEquals("Puoi cambiarlo più tardi in Opzioni > Cartelle.", ModernCase.of("Puoi cambiarlo più tardi in OPZIONI > CARTELLE.", AppLanguage.IT))
     }
 
     @Test fun germanKeepsItsNounsCapitalised() {
@@ -89,5 +99,11 @@ class ModernCaseTest {
     @org.junit.Test fun namesKeepSmallWordsSmall() {
         org.junit.Assert.assertEquals("Pokémon Heart and Soul", ModernCase.of("POKéMON HEART AND SOUL", AppLanguage.EN))
         org.junit.Assert.assertEquals("Ruins of Alph", ModernCase.of("RUINS OF ALPH", AppLanguage.EN))
+    }
+
+    @Test
+    fun aPluralsEndingInBracketsStaysSmall() {
+        assertEquals("5 state(s) · 1.9 MB", ModernCase.of("5 STATE(S) · 1.9 MB", AppLanguage.EN))
+        assertEquals("2 game(s)", ModernCase.of("2 GAME(S)", AppLanguage.EN))
     }
 }

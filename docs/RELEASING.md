@@ -78,7 +78,7 @@ deploy would show this one without them.
 >    `cd website && node scripts/release-files.mjs v<x.y.z> --upload`: it puts them in the R2 bucket `pokedaisy-downloads`
 >    (served at dl.pokedaisy.com; `npx wrangler login` once) and records names and sizes in `src/data/release-files.json`,
 >    which the site lists (`website/src/lib/releases.js`).
-> 2. A release's notes are at the top of `website/src/data/releases.json` (`"prerelease": true` for a beta, with its
+> 2. A release's notes (start from `python3 scripts/support_changes.py <x.y.z>`) are at the top of `website/src/data/releases.json` (`"prerelease": true` for a beta, with its
 >    `compat.json` and `ROM_FEATURES.md` beside its files), and `/downloads/latest/` and `/releases/latest` in
 >    `website/firebase.json`'s `redirects` point at the newest release. Each release gets its own page, `/releases/<tag>/` (notes and
 >    files, `src/views/ReleasePage.astro`); GitHub's URL shapes (`/releases/tag/<tag>`, `/releases/download/<tag>/<file>`)
@@ -165,6 +165,9 @@ testers hear about a build and report back.
 **Branches.** `main` is where a version settles: merge dev into main, tag `beta.1` there, and from then on
 only fixes land on main (each merged back into dev). New work keeps landing on dev for the version after.
 A hotfix (`1.6.3`, `1.6.2.1`) goes on main too; one that can wait a day gets an `rc.1` first.
+One for some platforms only (1.7.2.4, Windows) has `"hotfixOf": "v<release>"` in `releases.json`: the site then lists the
+mended release alone, with the hotfix's files in place of the broken ones (`website/src/lib/releases.js`); say so in that
+release's notes. `firebase.json`'s latest links stay on the full release.
 
 **Versions.** Every beta, every rc and the release get their own `make bump` (versionCode + 1), so each
 build installs over the one before and the release always beats the last rc:
@@ -502,6 +505,11 @@ This setup keeps that narrow:
   `scripts/ci/ios_release.sh` finds it. `scripts/ios_project.sh` then adds Firebase to the
   Xcode project (`iosApp/firebase.yml`), and the release script sends the app's symbols. Without
   it Firebase isn't in the app at all. With it, Firebase starts only after the player's yes.
+- **The iOS app is opened before it's packed:** `scripts/ci/ios_release.sh` first builds it for the simulator and runs
+  `scripts/ci/ios_launch_check.sh` on it (no crash in 30 seconds, and the picture of a game, our own diagnostic ROM, on
+  the screen). When that fails it makes no IPA, so the release goes without iOS and the other platforms don't wait: on
+  GitLab `ios-release` shows a warning, with a screenshot or the crash report in its `ios-launch/` artifact. Fix it and
+  run the job or the script again. It's the simulator's build, so a try on a real iPhone or iPad is still worth it.
 - **Linux, Windows and the Mac** have no Crashlytics: the app keeps a note of its crash and asks at
   the next start whether to send a bug report (`docs/plans/desktop-bug-reports.md`).
 - **Collection is off by default.** The manifest turns it off, and only the player's yes

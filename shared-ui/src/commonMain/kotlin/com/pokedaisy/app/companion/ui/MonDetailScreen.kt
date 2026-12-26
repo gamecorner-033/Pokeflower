@@ -270,8 +270,8 @@ fun MonDetailScreen(
             transitionSpec = {
                 // Down the party slides the next one up from below, like a list.
                 val down = targetState > initialState
-                (fadeIn(tween(180)) + slideInVertically(tween(200)) { h -> if (down) h / 8 else -h / 8 }) togetherWith
-                    (fadeOut(tween(120)) + slideOutVertically(tween(160)) { h -> if (down) -h / 8 else h / 8 })
+                ((fadeIn(tween(180)) + slideInVertically(tween(200)) { h -> if (down) h / 8 else -h / 8 }) togetherWith
+                    (fadeOut(tween(120)) + slideOutVertically(tween(160)) { h -> if (down) -h / 8 else h / 8 })).unlessStill()
             },
             modifier = Modifier.weight(1f).fillMaxWidth(),
             label = "mon-detail",
@@ -654,6 +654,7 @@ internal fun NavButton(
     onClick: () -> Unit,
 ) {
     PlatinumButton(
+        bordered = true,
         fill = fill, frame = frame,
         modifier = Modifier.size(size).semantics { contentDescription = description },
         enabled = enabled,
@@ -1397,6 +1398,7 @@ internal fun TextNavButton(
 ) {
     val scale = size / NavButtonSize
     PlatinumButton(
+        bordered = true,
         fill = fill, frame = frame,
         modifier = Modifier.height(size),
         contentPadding = PaddingValues(horizontal = (if (squeeze == 0) 20.dp else 10.dp) * scale),

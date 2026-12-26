@@ -56,7 +56,7 @@ fun CategoryArt(category: RomCategory, modifier: Modifier = Modifier) {
 private fun ModernCategoryArt(category: RomCategory, look: CategoryLook, modifier: Modifier) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
         val side = minOf(maxWidth, maxHeight)
-        Canvas(androidx.compose.ui.Modifier.matchParentSize()) {
+        Canvas(androidx.compose.ui.Modifier.matchParentSize()) { clipRect {
             drawRect(androidx.compose.ui.graphics.Brush.linearGradient(
                 listOf(androidx.compose.ui.graphics.lerp(look.back, Color.White, 0.22f), look.back, androidx.compose.ui.graphics.lerp(look.back, Color.Black, 0.12f)),
                 start = Offset.Zero, end = Offset(size.width, size.height),
@@ -64,13 +64,13 @@ private fun ModernCategoryArt(category: RomCategory, look: CategoryLook, modifie
             val r = size.minDimension
             drawCircle(Color.White.copy(alpha = 0.10f), r * 0.62f, Offset(size.width * 0.95f, size.height * 0.05f))
             drawCircle(Color.White.copy(alpha = 0.08f), r * 0.42f, Offset(size.width * 0.05f, size.height * 1.0f))
-        }
+        } }
         val sp = with(androidx.compose.ui.platform.LocalDensity.current) { (side * if (category.label.length > 3) 0.27f else 0.33f).toSp() }
         androidx.compose.material3.Text(
             category.label, color = Color.White, fontSize = sp, maxLines = 1,
             fontFamily = com.pokedaisy.app.companion.ui.theme.FontSource.get().modern(),
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(look.shadow.copy(alpha = look.shadowAlpha), Offset(0f, 2f), 6f)),
+            style = androidx.compose.ui.text.TextStyle(shadow = if (com.pokedaisy.app.companion.TextShadows.off) null else androidx.compose.ui.graphics.Shadow(look.shadow.copy(alpha = look.shadowAlpha), Offset(0f, 2f), 6f)),
         )
     }
 }
@@ -116,6 +116,10 @@ fun DrawScope.drawRandomBadge(inset: Int = 2) {
     val px = maxOf(2f, kotlin.math.floor(size.width * share / n))
     val left = size.width - (n + inset) * px
     val top = size.height - (n + inset) * px
+    if (modernView) {
+        with(ModernArt) { die(left, top, n * px, RandomLook.shadow, RandomLook.back, RandomLook.text) }
+        return
+    }
     for ((y, row) in RANDOM_DIE.withIndex()) for ((x, ch) in row.withIndex()) {
         val c = when (ch) { 'D' -> RandomLook.shadow; 'G' -> RandomLook.back; 'W' -> RandomLook.text; else -> continue }
         drawRect(c, Offset(left + x * px, top + y * px), Size(px, px))

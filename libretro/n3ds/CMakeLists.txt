@@ -57,6 +57,15 @@ endif()
 
 add_subdirectory("${AZAHAR_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/azahar" EXCLUDE_FROM_ALL)
 
+# Vulkan-Hpp hands its own structs over as the C ones by reinterpret_cast, which breaks C++'s aliasing rules: GCC 14 read an
+# image's queue list before the struct was cleared, and AMD's Windows driver, which hashes that list even when it doesn't
+# count, crashed on the garbage (PD-3YVWTU, PD-JXKSHH). The validation layer and llvmpipe don't look at it.
+foreach(pd_vk video_core citra_libretro_common citra_libretro)
+    if(TARGET ${pd_vk})
+        target_compile_options(${pd_vk} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fno-strict-aliasing>)
+    endif()
+endforeach()
+
 if(ENABLE_BUILTIN_KEYBLOB)
     message(FATAL_ERROR "ENABLE_BUILTIN_KEYBLOB is on: PokeDaisy never ships console keys")
 endif()
@@ -86,7 +95,7 @@ add_library(pk_n3ds_companion STATIC pk_n3ds_overlay.cpp
     ${PD_APP_CORE} ${PD_ROOT}/linux/hud.c ${PD_ROOT}/linux/quick_menu.c ${PD_ROOT}/linux/side_bars.c
     ${PD_ROOT}/linux/cover_png.c ${PD_ROOT}/third_party/zlib/contrib/puff/puff.c
     ${PD_VIEWS}/companion.cpp ${PD_VIEWS}/party_view.cpp ${PD_VIEWS}/bag_view.cpp ${PD_VIEWS}/dex_view.cpp
-    ${PD_VIEWS}/guide_view.cpp ${PD_VIEWS}/map_view.cpp ${PD_VIEWS}/map_art.cpp ${PD_VIEWS}/battle_moves.cpp
+    ${PD_VIEWS}/guide_view.cpp ${PD_VIEWS}/map_view.cpp ${PD_VIEWS}/map_art.cpp ${PD_VIEWS}/battle_moves.cpp ${PD_VIEWS}/boundless.cpp
     ${PD_ROOT}/shared/src/commonMain/cpp/nds/pk_nds_field.cpp)
 add_dependencies(pk_n3ds_companion pk-n3ds-data)
 set_source_files_properties(${PD_ROOT}/third_party/zlib/contrib/puff/puff.c PROPERTIES COMPILE_OPTIONS -w)

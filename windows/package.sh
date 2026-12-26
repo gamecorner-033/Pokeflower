@@ -13,7 +13,7 @@ build=$(cd "$1" && pwd)
 mkdir -p "$2"
 out=$(cd "$2" && pwd) # absolute: the zip is made from inside the staging folder
 root=$(cd "$(dirname "$0")/.." && pwd)
-version=${3:-$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' "$root/app/build.gradle.kts")}
+version=${3:-$(if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then echo "${GITHUB_REF_NAME#v}"; else sed -n 's/^ *versionName =.*"\(.*\)"/\1/p' "$root/app/build.gradle.kts"; fi)}
 commit=${4:-$(git -C "$root" rev-parse HEAD)}
 name="PokeFlower-${version}-windows-x86_64"
 mingw=/usr/x86_64-w64-mingw32/sys-root/mingw/bin
@@ -27,6 +27,21 @@ mkdir -p "$dest/licenses" "$out"
 cp "$build/host/PokeFlower.exe" "$build/host/SDL2.dll" \
    "$build/gba/pokedaisy_gba_libretro.dll" "$build/gbc/pokedaisy_gbc_libretro.dll" "$build/ds/pokedaisy_ds_libretro.dll" \
    "$dest/"
+# The cores in RetroArch: the files for its info folder (its GET_STATUS command crashes on a core with none).
+mkdir -p "$dest/info"
+cp "$root"/libretro/info/*.info "$dest/info/"
+# The 3DS core (libretro/n3ds), when it was built: Azahar's tree for its licenses ($AZAHAR_DIR, else the submodule).
+azahar=${AZAHAR_DIR:-$root/third_party/azahar}
+n3ds=0
+if [ -f "$build/n3ds/pokedaisy_3ds_libretro.dll" ]; then
+  cp "$build/n3ds/pokedaisy_3ds_libretro.dll" "$dest/"
+  x86_64-w64-mingw32-strip "$dest/pokedaisy_3ds_libretro.dll" # its symbol table: 89 MB to 35
+  n3ds=1
+  # The host draws its games with Vulkan: one built without it (no headers at configure time) still starts them, but on
+  # the processor, too slow to play. 1.7.2 went out like that.
+  grep -qaF vkGetInstanceProcAddr "$dest/PokeFlower.exe" ||
+    { echo "PokeFlower.exe has no Vulkan: its CMake didn't find Vulkan's headers" >&2; exit 1; }
+fi
 
 # The MinGW runtime: whatever the exe and the cores import from it (libgcc's unwinder, winpthreads, zlib so far).
 # (objdump's output read whole first: `grep -q` stopping early would SIGPIPE it, which pipefail counts as a failure.)
@@ -36,6 +51,7 @@ for dll in libgcc_s_seh-1.dll libwinpthread-1.dll zlib1.dll libstdc++-6.dll; do
 done
 
 cp "$root/LICENSE" "$root/NOTICE" "$dest/"
+cp "$root/linux/icon.png" "$dest/" # ADD TO STEAM's picture for PokeDaisy itself
 l="$dest/licenses"
 cp "$root/third_party/mgba/LICENSE" "$l/mGBA-MPL-2.0.txt"
 cp "$root/third_party/mgba/src/third-party/blip_buf/license.txt" "$l/blip_buf-LGPL-2.1.txt"

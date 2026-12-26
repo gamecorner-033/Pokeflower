@@ -47,6 +47,7 @@ import com.pokedaisy.app.companion.TouchStage
 import com.pokedaisy.app.companion.data.GameField
 import com.pokedaisy.app.companion.i18n.tr
 import com.pokedaisy.app.companion.ui.*
+import com.pokedaisy.app.companion.ui.theme.CustomLook
 import com.pokedaisy.app.core.PkApiCore
 import com.pokedaisy.app.game.GameViewController
 import com.pokedaisy.app.game.IosNdsBottomBuffer
@@ -76,7 +77,25 @@ internal data class DsStagePlan(
     val modalRect: Rect?,
     /** The empty corner over LARGE + SMALL's touch screen, for the HUD ([DsArrangement.room]). */
     val room: Rect? = null,
-)
+) {
+    /** The touch screen, as [topRect] is placed. */
+    val touchRect: Rect? get() {
+        val top = topRect ?: return null
+        val a = arrangement ?: return null
+        val strip = top.top - a.top.top
+        return a.touch?.let { Rect(it.left.toFloat(), it.top + strip, it.right.toFloat(), it.bottom + strip) }
+    }
+
+    /** Both screens together, as the top screen's rect: what SIDE BARS leaves free. */
+    val contentRect: Rect? get() {
+        val top = topRect ?: return null
+        val a = arrangement ?: return top
+        val touch = a.touch ?: return top
+        val strip = top.top - a.top.top
+        return Rect(minOf(top.left, touch.left.toFloat()), minOf(top.top, touch.top + strip),
+            maxOf(top.right, touch.right.toFloat()), maxOf(top.bottom, touch.bottom + strip))
+    }
+}
 
 /** Computes landscape DS layout geometry and flags for any container size (iPhone, iPad, Split View, Stage Manager). */
 internal fun computeDsStagePlan(
@@ -263,6 +282,9 @@ internal class IosGameScreen(
     val dsBattleMenu = DsBattleMenuState()
     var dsLayout by mutableStateOf(prefs.dsLayout)
         private set
+    /** TOUCH SCREEN BORDER ([com.pokedaisy.app.Prefs.dsBorder]). */
+    var dsBorder by mutableStateOf(prefs.dsBorder)
+        private set
     var dsWindowManual by mutableStateOf(false)
     private var dsMenuUp by mutableStateOf(false)
     private var dsMenuApp by mutableStateOf(false)
@@ -276,13 +298,19 @@ internal class IosGameScreen(
         private set
     private var dsTopRect by mutableStateOf<Rect?>(null)
     private var dsRoomRect by mutableStateOf<Rect?>(null)
+    private var dsTouchRect by mutableStateOf<Rect?>(null)
+    /** The DS layout's touch screen, which no part of the HUD in the bar covers. */
+    val dsTouch: Rect? get() = dsTouchRect?.takeIf { dsStageOn }
     /** The corner the HUD may take beside a DS game, only with no touch controls over it. */
     val dsRoom: Rect? get() = dsRoomRect?.takeIf { dsStageOn && !IosTouchPreferences.visible }
     var isSettledOnField: () -> Boolean = { false }
     var isInBattle: () -> Boolean = { false }
 
     val dsStageOn: Boolean get() = nds && !portrait
-    val dsFollowed: Boolean get() = DsLayout.followed(romCode) || com.pokedaisy.app.companion.data.originHeartGold
+    // Pokemon Conquest is played on the lower screen, which Android makes the main picture (pk_nds_main_first) and iOS doesn't
+    // yet: both screens stay up, never ONE SCREEN's upper one alone.
+    val dsFollowed: Boolean get() = romCode !in com.pokedaisy.app.companion.data.Conquest.CODES &&
+        (DsLayout.followed(romCode) || com.pokedaisy.app.companion.data.originHeartGold)
     val dsChosenLayout: DsLayout get() = dsLayout.forGame(dsFollowed)
     val dsEffectiveLayout: DsLayout get() = if (dsMenuUp && dsChosenLayout.floats) DsLayout.SIDE_BY_SIDE else dsChosenLayout
     val dsFloats: Boolean get() = dsStageOn && dsEffectiveLayout.floats
@@ -301,6 +329,7 @@ internal class IosGameScreen(
 
     fun refreshDsLayout() {
         dsLayout = prefs.dsLayout
+        dsBorder = prefs.dsBorder
         if (!dsFloats) dsWindowManual = false
         syncDsGameFlags()
         if (nds) releaseNdsTouch()
@@ -380,7 +409,16 @@ internal class IosGameScreen(
         val up = dsBattleMenu.mode != 0
         val modal = modalInputCaptured
         val upright = portrait
-        LaunchedEffect(up, modal, upright) { syncDsBattleCapture(up) }
+        LaunchedEffect(up, modal, upright) {
+            syncDsBattleCapture(up)
+            // The game paused, a key being bound or the stage not on yet aren't Compose state: a strip that came up while
+            // one of them held never got the buttons until a modal opened and closed (Discord, HeartGold on an iPhone,
+            // ONE SCREEN: the D-pad moved nothing until the companion was opened). Asked again until it has them.
+            while (up && !dsBattleCaptured) {
+                delay(250)
+                syncDsBattleCapture(true)
+            }
+        }
     }
 
     /** Clears hidden DS battle strip ownership, mode, tab elevation, and touch cover (e.g. on portrait rotation or dispose). */
@@ -620,7 +658,7 @@ internal class IosGameScreen(
             val compactText = minOf(maxWidth, maxHeight) >= 600.dp
             val visible = IosTouchPreferences.visible
             val barHeight = if (statusBar == null) 0 else with(LocalDensity.current) { statusBarHeight().roundToPx() }
-            val pipFramePx = with(LocalDensity.current) { 2.dp.roundToPx() }
+            val pipFramePx = with(LocalDensity.current) { if (dsBorder) 2.dp.roundToPx() else 0 }
             val foldLayout = computeIosFoldLayout(
                 hinge = hinge,
                 stageX = stageOrigin.x.roundToInt(),
@@ -694,6 +732,12 @@ internal class IosGameScreen(
             GameScreen(
                 state,
                 gameHeight = { (it / aspect).roundToInt() + barHeight },
+                // HUD > FADE WHILE WALKING: a tap anywhere but on a touch control brings the HUD back.
+                modifier = Modifier.hudFadeTaps { at ->
+                    val f = frames
+                    val p = touch.placed?.takeIf { IosTouchPreferences.visible }
+                    f != null && p != null && TouchGeometry.hits(p, at.x - f.controls.left, at.y - f.controls.top, 10 * p.dp).isNotEmpty()
+                },
                 game = {
                     if (nds && !under && game != null) {
                         DsLandscapeStage(
@@ -706,6 +750,7 @@ internal class IosGameScreen(
                             topStripHeight = barHeight,
                             pipFramePx = pipFramePx,
                             topAligned = foldLayout.controlsBelowGame,
+                            border = dsBorder,
                             hideInlineTouch = dsWindowOpen,
                             fieldShot = dsShots.field.value,
                             latestShot = dsShots.latest.value,
@@ -727,6 +772,7 @@ internal class IosGameScreen(
                                 dsTopRect = plan.topRect
                                 dsHudClear = plan.hudClear
                                 dsRoomRect = plan.room
+                                dsTouchRect = plan.touchRect
                             },
                         )
                     } else {
@@ -734,12 +780,19 @@ internal class IosGameScreen(
                             dsTopRect = null
                             dsHudClear = 0f
                             dsRoomRect = null
+                            dsTouchRect = null
                         }
                         BoxWithConstraints(Modifier.fillMaxSize()) {
                             val w = constraints.maxWidth; val h = constraints.maxHeight
                             if (!nds) gameOverlays.Prepare(w, h, IosOverlays.revision)
                             val border = if (!nds && !under && !foldLayout.controlsBelowGame && !expanded && skinViewport(w, h, under) == null)
                                 gameOverlays.placement(w, h, gameBoy, stretched) else null
+                            // SIDE BARS, behind the game (an OVERLAY frame has that room to itself).
+                            val bars = CustomLook.bars
+                            if (bars != null && border == null) SideBarsFill(bars, fittedGamePicture(w.toFloat(), h.toFloat(), aspect,
+                                foldLayout.gameTopAligned, fill = expanded || (!nds && stretched),
+                                viewport = pictureViewport(w, h, under || foldLayout.controlsBelowGame), topStripHeight = barHeight)
+                                .let { it.copy(top = it.top - barHeight) })
                             GamePicture(aspect, foldLayout.gameTopAligned, Modifier.fillMaxSize(), fill = expanded || (!nds && stretched),
                                 viewport = { pw, ph -> pictureViewport(pw, ph, under || foldLayout.controlsBelowGame) }, topStripHeight = barHeight,
                                 topStrip = statusBar?.let { bar -> { Box(chrome) { bar() } } }, content = stableGameContent)
@@ -753,6 +806,7 @@ internal class IosGameScreen(
                             game = game,
                             floats = dsFloats,
                             wanted = wanted,
+                            border = dsBorder,
                             manual = dsWindowManual,
                             menu = menu,
                             menuApp = menuApp,
@@ -783,8 +837,7 @@ internal class IosGameScreen(
                 },
                 controls = {
                     val tabletopMargin = if (foldLayout.tabletop && prefs.tabletopControlsBottom) {
-                        val max = (constraints.maxWidth * 0.3f).toInt()
-                        (constraints.maxWidth * 0.22f).toInt().coerceIn(minOf(120, max), max).toFloat()
+                        tabletopSideMargin(constraints.maxWidth).toFloat()
                     } else 0f
                     if (visible) touch.Controls(
                         gameBoy,
@@ -862,6 +915,7 @@ internal class IosGameScreen(
                     }
                 },
                 dismissSideOnGameTap = { !visible }, chromeModifier = chromeTabs,
+                tabletopPanelUnderControls = true,
                 onFrames = { measured, _ -> frames = measured; touch.stage = stage(measured, visible, upright = foldLayout.touchUpright) })
         }
     }
@@ -889,7 +943,8 @@ internal class IosGameScreen(
         }
         val area = if (visible) f.controls else Rect(0f, h.toFloat(), w.toFloat(), h.toFloat())
         val companion = f.companion.takeIf { f.companionShown && (state.portrait.enabled || !state.side.isWindow) }
-        return TouchStage(w.toFloat(), h.toFloat(), density, upright, picture, area, companion, aspect, gameBoy, nds)
+        return TouchStage(w.toFloat(), h.toFloat(), density, upright, picture, area, companion, aspect, gameBoy, nds,
+            sideMargin = if (state.portrait.hinge != null && state.portrait.controlsBelowHinge) tabletopSideMargin(w).toFloat() else 0f)
     }
 
     fun hudFrame(): Rect? = if (dsStageOn && dsTopRect != null) {
@@ -929,6 +984,9 @@ internal class IosGameScreen(
             else picture
         }
     }
+
+    /** EXPAND: the view showing the game's frame and its margins, as [coreFrame]; null without EXPAND. */
+    fun wideFrame(): Rect? = if (nds || !expanded) null else frames?.let { pictureFrame(it, lastGameTopAligned) }
 
     private fun hudTouchInsets(): HudTouchInsets {
         val f = frames ?: return HudTouchInsets()
@@ -1069,6 +1127,8 @@ private fun DsLandscapeStage(
     topStripHeight: Int,
     pipFramePx: Int,
     topAligned: Boolean = false,
+    /** TOUCH SCREEN BORDER: the frame round a menu page's two screens. */
+    border: Boolean,
     hideInlineTouch: Boolean,
     fieldShot: ImageBitmap?,
     latestShot: ImageBitmap?,
@@ -1097,11 +1157,14 @@ private fun DsLandscapeStage(
         )
         SideEffect { onPlan(plan) }
 
-        // Layer 0: Game backdrop (overworld for menus, else blurred latest top frame).
-        if (menuApp && fieldShot != null) {
-            DsShotBackdrop(fieldShot, blurred = false, modal = plan.modalRect)
+        // Layer 0: SIDE BARS' black or pictures, else the game's backdrop (overworld for menus, else blurred latest top frame).
+        val bars = CustomLook.bars
+        if (bars != null) {
+            SideBarsFill(bars, plan.contentRect)
+        } else if (menuApp && fieldShot != null) {
+            DsShotBackdrop(fieldShot, blurred = false, modal = plan.modalRect.takeIf { border })
         } else {
-            DsShotBackdrop(latestShot, blurred = true, modal = plan.modalRect)
+            DsShotBackdrop(latestShot, blurred = true, modal = plan.modalRect.takeIf { border })
         }
 
         val arr = plan.arrangement
@@ -1115,7 +1178,7 @@ private fun DsLandscapeStage(
                 Box(
                     Modifier
                         .alpha(if (showInlineTouch) 1f else 0f)
-                        .background(if (plan.pip) Color.White else Color.Transparent)
+                        .background(if (pipFrame > 0) Color.White else Color.Transparent)
                         .padding(with(LocalDensity.current) { pipFrame.toDp() }),
                     propagateMinConstraints = true,
                 ) {
@@ -1175,6 +1238,7 @@ private fun DsStageUnderlay(
     onDismiss: () -> Unit,
     onWindowOpenChanged: (Boolean) -> Unit,
     onDisposeUnderlay: () -> Unit,
+    border: Boolean,
     bottomScreenEffect: Modifier,
     battleOverlay: @Composable () -> Unit,
 ) {
@@ -1257,6 +1321,7 @@ private fun DsStageUnderlay(
 
     DsTouchWindow(
         open = open,
+        border = border,
         onClose = if (manual && !wanted) onCloseManual else null,
         clearFor = clearFor,
         onDismiss = onDismiss,

@@ -33,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -118,6 +120,8 @@ internal fun Gen5BattleControls(
     numbersFoe: MonView? = null,
     /** Hold to preview's card as if move / party slot [previewHeld] were held (screenshot tests). */
     previewHeld: Int? = null,
+    /** A double battle's second Pokémon is choosing: RUN is the game's way back to the first one's command. */
+    runIsBack: Boolean = false,
 ) {
     val busy = rememberBattleInputBusy(battleInput)
     var choosingMon by remember { mutableStateOf(false) }
@@ -148,9 +152,9 @@ internal fun Gen5BattleControls(
     val actionCursor = if (menuOnCompanion && !busy && battleInputState == BATTLE_INPUT_ACTION_SELECT) gameCursor else -1
     val moveCursor = if (menuOnCompanion && !busy && battleInputState == BATTLE_INPUT_MOVE_SELECT) gameCursor else -1
     // FIGHT grows the band's lens into the move plates' field, as the game does.
-    val open by animateFloatAsState(if (page == Gen5Page.MOVES || page == Gen5Page.ONE_TAP) 1f else 0f, tween(200), label = "gen5-open")
+    val open by animateFloatAsState(if (page == Gen5Page.MOVES || page == Gen5Page.ONE_TAP) 1f else 0f, tween<Float>(200).unlessStill(), label = "gen5-open")
     val dark by animateFloatAsState(if (page == Gen5Page.WAIT || page == Gen5Page.BACK) 1f else 0f, tween(240), label = "gen5-dark")
-    val partyShown by animateFloatAsState(if (page == Gen5Page.PARTY) 1f else 0f, tween(200), label = "gen5-party")
+    val partyShown by animateFloatAsState(if (page == Gen5Page.PARTY) 1f else 0f, tween<Float>(200).unlessStill(), label = "gen5-party")
     var fightLit by remember { mutableStateOf(false) }
     // BATTLE COACH: each plate's turn result and the coach's line ([oneTapNumbers]).
     val oneTap = rememberOneTapNumbers(activeMon, numbersFoe, party, active, battleCoach)
@@ -212,7 +216,7 @@ internal fun Gen5BattleControls(
                             onPokemon = { if (canSwitch && !menuOnCompanion) choosingMon = true else battleInput?.selectAction(2) },
                             pokemonPressesGame = !canSwitch || menuOnCompanion,
                             onBag = { battleInput?.selectAction(1) },
-                            onRun = { battleInput?.selectAction(3) },
+                            onRun = { battleInput?.selectAction(3) }, runIsBack = runIsBack,
                         )
                         if (battleInfo) InfoPlates(g, onShowInfo, onShowSuggestions, oneTap = p == Gen5Page.ONE_TAP)
                         // UNDO TURN: a small plate, how many turns it can go back on it: between INFO and SUGGESTIONS, or with
@@ -493,8 +497,11 @@ private fun DrawScope.drawPartyScreen(g: G5, alpha: Float) {
  */
 @Composable
 internal fun Gen5BattleBackdrop(modifier: Modifier = Modifier) {
+    if (PlainBackdrop(modifier)) return
     // Already the night's colours: no DARK MODE scrim, like the controls themselves.
-    androidx.compose.foundation.Canvas(modifier) { drawClosedBall(G5.of(size.width, size.height), 1f) }
+    androidx.compose.foundation.Canvas(
+        modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
+    ) { drawClosedBall(G5.of(size.width, size.height), 1f) }
 }
 
 private fun DrawScope.drawClosedBall(g: G5, alpha: Float) {
@@ -635,9 +642,10 @@ private fun ActionDiscs(
     pokemonPressesGame: Boolean,
     onBag: () -> Unit,
     onRun: () -> Unit,
+    runIsBack: Boolean = false,
 ) {
     Disc(g, cxDs = 39.5f, cyDs = 154f, bar = -1, label = tr("BAG"), colors = BagColors, available = live, enabled = enabled, pressesGame = true, highlighted = cursor == 1, onClick = onBag)
-    Disc(g, cxDs = 127.5f, cyDs = 170f, bar = 0, label = tr("RUN"), colors = RunColors, available = live, enabled = enabled, pressesGame = true, highlighted = cursor == 3, cursorTop = 138f, onClick = onRun)
+    Disc(g, cxDs = 127.5f, cyDs = 170f, bar = 0, label = if (runIsBack) tr("BACK") else tr("RUN"), colors = RunColors, available = live, enabled = enabled, pressesGame = true, highlighted = cursor == 3, cursorTop = 138f, onClick = onRun)
     Disc(
         g, cxDs = 215.5f, cyDs = 154f, bar = 1, label = tr("POKéMON"), colors = MonColors,
         available = live, enabled = enabled, pressesGame = pokemonPressesGame, highlighted = cursor == 2, onClick = onPokemon,
@@ -878,27 +886,27 @@ private fun MovePlate(
                     // Two rows: the name, then PP, the turn's result (else the verdicts) and BEST; the rim carries the type.
                     FitText(g, mv.name, PlateText, PlateTextShadow, 0.8f)
                     Spacer(Modifier.size(gap))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spaced) {
+                    Row(Modifier.shrinkToFit(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spaced) {
                         GbaText(tr("PP {0}", mv.pp), PlateText, PlateTextShadow, small)
                         if (outcome != null) Gen5Tag(outcomeTagWords(outcome), outcomeColor(outcome), small, d, padY = 0f)
-                        else if (showHints) mv.vs.forEach { v -> MultiplierChip(v.label, v.pct, fontSize = 16.sp) }
+                        else if (showHints) mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp) }
                         if (best) Gen5Tag(tr("BEST"), SuggestGold, small, d)
                     }
                 } else {
                     FitText(g, mv.name, PlateText, PlateTextShadow, 1f)
                     Spacer(Modifier.size(gap))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.shrinkToFit(), verticalAlignment = Alignment.CenterVertically) {
                         TypeTag(mv.type, small, d)
                         Spacer(Modifier.width(with(LocalDensity.current) { (d * 4).toDp() }))
                         GbaText(tr("PP {0}", mv.pp), PlateText, PlateTextShadow, m)
                         if (best) { Spacer(Modifier.width(with(LocalDensity.current) { (d * 4).toDp() })); Gen5Tag(tr("BEST"), SuggestGold, small, d) }
                     }
                     Spacer(Modifier.size(gap))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spaced) {
+                    Row(Modifier.shrinkToFit(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spaced) {
                         if (damage != null) GbaText(damageWords(damage), PlateText, PlateTextShadow, small, maxLines = 1)
                         else GbaText(tr("PWR {0}", powerLabel(mv.power)), PlateMuted, PlateTextShadow, small)
                         if (outcome != null) Gen5Tag(outcomeTagWords(outcome), outcomeColor(outcome), small, d, padY = 0f)
-                        else if (showHints) mv.vs.forEach { v -> MultiplierChip(v.label, v.pct, fontSize = 16.sp) }
+                        else if (showHints) mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp) }
                     }
                 }
             }
@@ -916,7 +924,7 @@ private fun TypeTag(type: String, m: GbaTextMetrics, d: Float) {
             drawRect(lerp(c, Color.Black, 0.45f))
             drawRect(c, Offset(d, d), Size(size.width - 2 * d, size.height - 2 * d))
         }.padding(horizontal = with(density) { (d * 3).toDp() }, vertical = with(density) { d.toDp() }),
-    ) { GbaText(typeLabel(type), Color.White, TagShadow, m) }
+    ) { GbaText(typeLabel(type), com.pokedaisy.app.companion.TextShadows.ink(Color.White, c), TagShadow, m) }
 }
 
 /** A font pixel [k] game pixels across ([G5.d] screen pixels each). */
@@ -1012,7 +1020,7 @@ private fun Gen5PartyPicker(
 ) {
     CompanionBackHandler(enabled = !busy, onBack = onBack)
     val best = remember(party, foe, active, showHints) { if (showHints) recommendedSwitch(party, foe, active) else null }
-    val cursor = party.indexOfFirst { it == best }.takeIf { it >= 0 } ?: party.indexOfFirst { isOut(it, active) }
+    val cursor = party.indexOfFirst { it == best }.takeIf { it >= 0 } ?: party.indexOfFirst { isOut(it, active, party) }
     val enabled = battleInput != null && !busy
     val canPreview = showHints && numbersFoe != null
     val (held, shown) = rememberHeldRow(canPreview, previewHeld)
@@ -1025,8 +1033,8 @@ private fun Gen5PartyPicker(
     for (i in 0 until 6) {
         val l = g.snap(gap + (i % 2) * (slotW + gap))
         val t = g.snap(gap + (i / 2) * (slotH + gap))
-        PartySlot(g, Rect(l, t, l + slotW, t + slotH), party.getOrNull(i), i == cursor, best, active, enabled,
-            hold = Modifier.holdRow(canPreview && party.getOrNull(i)?.let { canSendIn(it, active) } == true, i, held)) { mon ->
+        PartySlot(g, Rect(l, t, l + slotW, t + slotH), party.getOrNull(i), i == cursor, best, active, party, enabled,
+            hold = Modifier.holdRow(canPreview && party.getOrNull(i)?.let { canSendIn(it, active, party) } == true, i, held)) { mon ->
             battleInput?.switchTo(mon.personality, i)
         }
     }
@@ -1058,7 +1066,7 @@ private fun Gen5PartyPicker(
 
 @Composable
 private fun PartySlot(
-    g: G5, rect: Rect, mon: MonView?, selected: Boolean, best: MonView?, active: List<MonView>, enabled: Boolean,
+    g: G5, rect: Rect, mon: MonView?, selected: Boolean, best: MonView?, active: List<MonView>, party: List<MonView>, enabled: Boolean,
     hold: Modifier = Modifier, onPick: (MonView) -> Unit,
 ) {
     val d = g.d
@@ -1071,7 +1079,7 @@ private fun PartySlot(
         fainted -> FaintRim
         else -> GreenRim
     }
-    val canPick = mon != null && canSendIn(mon, active)
+    val canPick = mon != null && canSendIn(mon, active, party)
     Gen5Button(
         g, rect, enabled = enabled && canPick, pressesGame = true, focusFirst = selected, hold = hold,
         draw = { pressed ->
@@ -1104,13 +1112,13 @@ private fun PartySlot(
         },
         onClick = { mon?.let(onPick) },
     ) {
-        if (mon != null) SlotWords(g, rect, mon, best, active)
+        if (mon != null) SlotWords(g, rect, mon, best, active, party)
     }
 }
 
 /** A slot's icon and words, where the game puts them: the name beside the icon, HP in the strip, level and HP under. */
 @Composable
-private fun SlotWords(g: G5, rect: Rect, mon: MonView, best: MonView?, active: List<MonView>) {
+private fun SlotWords(g: G5, rect: Rect, mon: MonView, best: MonView?, active: List<MonView>, party: List<MonView>) {
     val d = g.d
     val m = g5Metrics(g, 1f)
     val density = LocalDensity.current
@@ -1132,7 +1140,7 @@ private fun SlotWords(g: G5, rect: Rect, mon: MonView, best: MonView?, active: L
         // Ours: BEST (BATTLE HINTS' pick) / OUT on the rim's top right.
         val tag = when {
             mon == best -> tr("BEST") to SuggestGold
-            isOut(mon, active) -> tr("OUT") to VerdictGrey
+            isOut(mon, active, party) -> tr("OUT") to VerdictGrey
             else -> null
         }
         tag?.let { (text, color) -> Box(Modifier.align(Alignment.TopEnd).offset(x = dp(-d * 10), y = dp(-d))) { VerdictPill(text, color) } }
@@ -1166,12 +1174,13 @@ private fun FitText(g: G5, text: String, color: Color, shadow: Color, k: Float) 
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val font = pixelFontFamily()
+    val tall = com.pokedaisy.app.companion.ui.theme.AppFonts.plainScale
     BoxWithConstraints {
         val maxW = constraints.maxWidth
         val start = (g.d * k).roundToInt().coerceAtLeast(1)
         val per = remember(text, maxW, start, density, font) {
             (start downTo 1).firstOrNull { p ->
-                val style = TextStyle(fontFamily = font, fontSize = with(density) { (16f * p).toSp() })
+                val style = TextStyle(fontFamily = font, fontSize = with(density) { (16f * p * tall).toSp() })
                 measurer.measure(text, style, maxLines = 1, softWrap = false).size.width + p <= maxW
             } ?: 1
         }
@@ -1201,6 +1210,7 @@ private fun Gen5Label(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val family = pixelFontFamily()
+    val tall = com.pokedaisy.app.companion.ui.theme.AppFonts.plainScale
     BoxWithConstraints(Modifier.semantics { this.text = AnnotatedString(text) }) {
         val maxW = constraints.maxWidth
         val (layout, k) = remember(text, maxW, fp, density, family, shrink, narrow) {
@@ -1208,7 +1218,7 @@ private fun Gen5Label(
             val tries = (fp downTo 1).flatMap { k -> listOf(k to k, k to 0) }
             var pick: Pair<TextLayoutResult, Int>? = null
             for ((k, spacing) in tries) {
-                val style = with(density) { TextStyle(fontFamily = family, fontSize = (16f * k).toSp(), letterSpacing = spacing.toFloat().toSp()) }
+                val style = with(density) { TextStyle(fontFamily = family, fontSize = (16f * k * tall).toSp(), letterSpacing = spacing.toFloat().toSp()) }
                 pick = measurer.measure(text, style, maxLines = 1, softWrap = false) to k
                 val wide = pick.first.size.width + 3 * k
                 if (!shrink || wide <= maxW || narrow && spacing == 0 && wide <= maxW * 2) break
@@ -1465,6 +1475,20 @@ internal fun Gen5ActionButton(
     }
 }
 
+/** The same plate with [content] in it (LAST BALL's key: an icon and a count, no word). */
+@Composable
+internal fun Gen5PlateButton(
+    u: Dp, h: Dp, enabled: Boolean, edge: Dp, modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable () -> Unit,
+) {
+    val d = hudD(u)
+    Gen5HudButton(
+        modifier.fillMaxWidth().height(h), d, enabled, true, onClick,
+        draw = { pressed -> drawHudPlate(d, if (enabled) RimBands else DimRimBands, dim = !enabled, lit = pressed) },
+    ) {
+        Box(Modifier.fillMaxSize().padding(start = u * 5, end = u * 4 + edge, top = u * 4, bottom = u * 4).alpha(if (enabled) 1f else 0.5f)) { content() }
+    }
+}
+
 /**
  * A move as one row in the move plates' look: black outline, the type's colour lit over the top half and a shade
  * darker under it, the charcoal face; the name and PP on top, the type tag and power under them, and with BATTLE
@@ -1540,7 +1564,7 @@ private fun Gen5Tag(text: String, c: Color, m: GbaTextMetrics, d: Float, padY: F
             drawRect(lerp(c, Color.Black, 0.45f))
             drawRect(c, Offset(d, d), Size(size.width - 2 * d, size.height - 2 * d))
         }.padding(horizontal = with(density) { (d * 3).toDp() }, vertical = with(density) { (d * padY).toDp() }),
-    ) { GbaText(text, Color.White, TagShadow, m) }
+    ) { GbaText(text, com.pokedaisy.app.companion.TextShadows.ink(Color.White, c), TagShadow, m) }
 }
 
 /**

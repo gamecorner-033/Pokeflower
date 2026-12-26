@@ -68,7 +68,7 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
                     error = null
                     release = found
                 } else if (manual) {
-                    Toast.makeText(activity, "PokeFlower ${BuildConfig.VERSION_NAME} is the newest version", Toast.LENGTH_SHORT).show()
+                    AppToast.show(activity, tr("PokeFlower {0} is the newest version", BuildConfig.VERSION_NAME))
                 }
             }
         }, "pokedaisy-update-check").apply { isDaemon = true; start() }
@@ -101,7 +101,7 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
                     !ok -> error = tr("THE DOWNLOAD FAILED - CHECK THE CONNECTION AND TRY AGAIN")
                     !isOurUpdate(apk) -> {
                         apk.delete()
-                        error = "THE DOWNLOAD ISN'T A POKEFLOWER UPDATE - NOT INSTALLED"
+                        error = tr("THE DOWNLOAD ISN'T A POKEFLOWER UPDATE - NOT INSTALLED")
                     }
                     else -> install(apk)
                 }
@@ -165,7 +165,7 @@ class AppUpdateFlow(private val activity: ComponentActivity) {
             }.isSuccess
             if (opened) {
                 pendingApk = apk
-                Toast.makeText(activity, "Allow PokeFlower to install apps, then come back", Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, tr("Allow PokeFlower to install apps, then come back"), Toast.LENGTH_LONG).show()
                 return
             }
             // A device without that page (it failed silently once, leaving UPDATE to download again and again):
@@ -218,12 +218,12 @@ fun UpdateDialog(flow: AppUpdateFlow, m: GbaTextMetrics, small: GbaTextMetrics) 
                     // On a small screen everything above the buttons scrolls, so the buttons stay on screen.
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         GbaText(
-                            "PokeFlower ${r.version} is out - you have ${BuildConfig.VERSION_NAME}.",
+                            tr("PokeFlower {0} is out - you have {1}.", r.version, BuildConfig.VERSION_NAME),
                             OptionColors.label, OptionColors.labelShadow, m, maxLines = Int.MAX_VALUE,
                         )
                         if (r.notes.isNotEmpty()) {
                             Spacer(Modifier.height(m.u * 4))
-                            GbaText(r.notes, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = Int.MAX_VALUE)
+                            com.pokedaisy.app.companion.ui.MarkdownText(r.notes, m, small)
                         }
                         flow.error?.let {
                             Spacer(Modifier.height(m.u * 4))

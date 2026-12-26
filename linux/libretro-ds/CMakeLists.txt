@@ -22,7 +22,17 @@ endif()
 foreach(feature DSPERATE_SDL DSPERATE_HEADLESS DSPERATE_TESTS DSPERATE_CHEEVOS DSPERATE_NET DSPERATE_VULKAN DSPERATE_GLES)
   set(${feature} OFF CACHE BOOL "" FORCE)
 endforeach()
+# The Switch's recompiler is DSperate's with that console's memory (switch/dsperate): added below, DSperate's own
+# build has it off. Kept in the cache: configuring again finds DSPERATE_JIT already off.
+set(PD_SWITCH_JIT OFF CACHE BOOL "DSperate's recompiler as the Switch runs it")
+if(NINTENDO_SWITCH AND DSPERATE_JIT)
+  set(PD_SWITCH_JIT ON CACHE BOOL "" FORCE)
+  set(DSPERATE_JIT OFF CACHE BOOL "" FORCE)
+endif()
 add_subdirectory(${DS} dsperate EXCLUDE_FROM_ALL)
+if(PD_SWITCH_JIT)
+  include(${ROOT}/switch/dsperate/dsperate_switch.cmake)
+endif()
 # The TrimUI SDK has no lto1; this path deliberately uses no release PGO.
 set_property(TARGET dsperate_core PROPERTY INTERPROCEDURAL_OPTIMIZATION FALSE)
 if(WIN32)
@@ -74,6 +84,7 @@ add_library(pd_ds_presentation STATIC companion_ui.cpp layout.cpp battle_strip.c
   ${ROOT}/linux/dsperate/guide_view.cpp
   ${ROOT}/linux/dsperate/map_art.cpp
   ${ROOT}/linux/dsperate/battle_moves.cpp
+  ${ROOT}/linux/dsperate/boundless.cpp
   ${ROOT}/linux/dsperate/map_view.cpp
   ${APP}/pk_nds_field.cpp)
 add_dependencies(pd_ds_presentation ds-app-data)
@@ -114,9 +125,12 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU" AND CMAKE_CXX_COMPILER_VERSION VERSION_L
   target_link_libraries(pokedaisy_ds_libretro PRIVATE stdc++fs)
 endif()
 if(PD_CORE_OBJECT)
-  # pokedaisy_ds_core.o, its entry points pd_ds_retro_*; the host that links it brings the C++ runtime.
+  # pokedaisy_ds_core.o, its entry points pd_ds_retro_* (a host with two DS cores names them); the host that links it
+  # brings the C++ runtime.
   include(${ROOT}/libretro/core_object.cmake)
-  pd_core_object(pokedaisy_ds_core pd_ds_ pokedaisy_ds_libretro pd_ds_presentation dsperate_core)
+  set(PD_DS_OBJECT pokedaisy_ds_core CACHE STRING "The object's name")
+  set(PD_DS_PREFIX pd_ds_ CACHE STRING "Its entry points' prefix")
+  pd_core_object(${PD_DS_OBJECT} ${PD_DS_PREFIX} pokedaisy_ds_libretro pd_ds_presentation dsperate_core)
 else()
   if(NOT WIN32)
     target_link_options(pokedaisy_ds_libretro PRIVATE -Wl,--version-script=${LR}/src/link.T -Wl,--no-undefined)
@@ -206,6 +220,13 @@ if(BUILD_TESTING)
   pd_add_fixture_test(ds-settings ds-settings-test ${ROOT}/test-fixtures/resources/fixtures/platinum/mainram.bin ${CMAKE_CURRENT_BINARY_DIR}/validation)
   pd_add_fixture_test(ds-companion-fixture ds-companion-fixture ${ROOT}/test-fixtures/resources/fixtures/platinum/mainram.bin)
   set(DS_FIXTURES ${ROOT}/test-fixtures/resources/fixtures)
+  # Boundless Black 2: the player's carts (the ROM folder) and its captures; what isn't there is left out.
+  set(DS_ROMS "$ENV{HOME}/Downloads/Game ROMs & Emulation/nds" CACHE PATH "Where the DS carts the tests read are")
+  add_executable(ds-boundless-test test/boundless.cpp)
+  target_include_directories(ds-boundless-test PRIVATE .)
+  target_compile_options(ds-boundless-test PRIVATE -UNDEBUG)
+  target_link_libraries(ds-boundless-test PRIVATE pd_ds_presentation)
+  add_test(NAME ds-boundless COMMAND ds-boundless-test ${DS_FIXTURES} ${DS_ROMS})
   pd_add_fixture_test(ds-companion-parity ds-companion-parity
     ${DS_FIXTURES}/heartgold/mainram.bin ${DS_FIXTURES}/soulsilver/mainram.bin ${DS_FIXTURES}/black/mainram.bin
     ${DS_FIXTURES}/white/mainram.bin ${DS_FIXTURES}/black2/mainram.bin ${DS_FIXTURES}/white2/mainram.bin)

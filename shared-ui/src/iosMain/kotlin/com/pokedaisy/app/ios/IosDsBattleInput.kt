@@ -24,11 +24,12 @@ import com.pokedaisy.app.companion.data.renegadePlatinum
 internal fun iosDsSwitchBattle(game: GameKind?): Gen4Battle? {
     if (!game.isHgss && game != GameKind.PLATINUM) return null
     if (game == GameKind.PLATINUM && renegadePlatinum) return null
-    return gen4ConfigFor(game)?.battle?.takeIf { it.offBattleInput != 0 && !originHeartGold }
+    return gen4ConfigFor(game)?.takeIf { it.gen5Battle == null }?.battle?.takeIf { it.offBattleInput != 0 && !originHeartGold }
 }
 
 /** Black 2 / White 2's and their hacks', and Black / White's (matching Android's PokeDaisyActivity.dsSwitchBattle5). */
 internal fun iosDsSwitchBattle5(game: GameKind?): Gen5Battle? {
+    gen4ConfigFor(game)?.gen5Battle?.let { return it }
     if (!game.isGen5 || (!game.isBw2 && blazeBlack)) return null
     return gen5ConfigFor(game)?.battle?.takeIf { it.offView != 0 }
 }
@@ -41,13 +42,15 @@ internal fun createIosDsBattleInput(
     taps: NdsBattleTaps,
     audioSilent: () -> Boolean,
     snapshot: () -> SnapshotView,
+    readTargetScreen: () -> com.pokedaisy.app.companion.data.TargetScreen? = { null },
     closeCompanionWindow: () -> Unit,
     reader: MemoryReader = InProcessReader,
 ): BattleInput = object : BattleInput {
     override val menuCursor: Int get() = -1
     override val busy: Boolean get() = taps.busy
     override val gameSilent: Boolean get() = audioSilent()
-    override val canSwitch: Boolean get() = taps.layout.partySlots != null &&
+    // A single battle's alone, as Android's dsSwitchWorks: a double's party is the game's own screen.
+    override val canSwitch: Boolean get() = taps.layout.partySlots != null && !snapshot().isDoubleBattle &&
         snapshot().game.let { iosDsSwitchBattle(it) != null || iosDsSwitchBattle5(it) != null }
 
     override fun selectAction(actionIndex: Int) {
@@ -56,12 +59,21 @@ internal fun createIosDsBattleInput(
     }
 
     override fun selectMove(moveIndex: Int) {
-        closeCompanionWindow()
+        // A double battle asks who to hit next, on the companion: it stays the player's.
+        if (!(doubles && snapshot().isDoubleBattle)) closeCompanionWindow()
         taps.selectMove(moveIndex)
     }
 
     override fun back() {
         taps.back()
+    }
+
+    override val doubles: Boolean get() = taps.layout.targets != null
+    override val targetScreen: com.pokedaisy.app.companion.data.TargetScreen? get() = if (doubles) readTargetScreen() else null
+
+    override fun selectTarget(box: Int) {
+        closeCompanionWindow()
+        taps.selectTarget(box)
     }
 
     override fun switchTo(personality: Long) = switchTo(personality, -1)

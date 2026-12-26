@@ -5,6 +5,7 @@ import com.pokedaisy.app.companion.data.RETAIL_PORT_TITLES
 import com.pokedaisy.app.companion.data.RomCategory
 import com.pokedaisy.app.companion.data.TelemetrySampler
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -21,6 +22,26 @@ class GameTitlesTest {
         assertEquals("Pokémon FireRed (Randomized)", GameTitleCatalog.shown("Pokémon FireRed (Randomized)", null))
         // Not randomized: the seed-looking part of a file name is never added.
         assertEquals("Pokémon FireRed", GameTitleCatalog.shown("Pokémon FireRed", "874812"))
+    }
+
+    /** A DS game whose header couldn't be read was kept as a GBA one for good (PD-S4KNJR). */
+    @Test
+    fun `a DS file that can't be read is a DS game still`() {
+        val cut = File.createTempFile("cut", ".nds").apply { writeBytes(ByteArray(64)); deleteOnExit() }
+        assertFalse(RomIdentity.headerReadable(cut))
+        assertTrue(RomIdentity.isNds(cut))
+        assertEquals(RomCategory.NDS, GameTitles.platformOf(cut) { null })
+        val gone = File(cut.parentFile, "not-here-${System.nanoTime()}.nds")
+        assertTrue(RomIdentity.isNds(gone))
+        // One read whole goes by its header, whatever its name.
+        val gba = File.createTempFile("gba", ".nds").apply { writeBytes(ByteArray(0x400)); deleteOnExit() }
+        assertTrue(RomIdentity.headerReadable(gba))
+        assertFalse(RomIdentity.isNds(gba))
+        assertFalse(RomIdentity.isNds(File.createTempFile("cut", ".gba").apply { writeBytes(ByteArray(64)); deleteOnExit() }))
+        // The answers kept before are asked again.
+        assertTrue(GameTitles.misread("/roms/White.nds", RomCategory.GBA))
+        assertFalse(GameTitles.misread("/roms/White.nds", RomCategory.NDS))
+        assertFalse(GameTitles.misread("/roms/Emerald.gba", RomCategory.GBA))
     }
 
     /** What RANDOMIZE makes from a GBA cart is named and supported as that game (every setting on: CHAOS and the rest). */
@@ -64,6 +85,34 @@ class GameTitlesTest {
             assertTrue(name, GameTitles.randomizedTitle(f, null)?.endsWith("(Randomized)") == true)
             assertTrue(name, CompanionSupport.isSupported(f))
         }
+    }
+
+    /** A collection's copy (saving patched, its own title screen) is the original still; a hack on the same game isn't. */
+    @Test
+    fun `a repacked original is no hack, and a hack is`() {
+        val dir = File(com.pokedaisy.app.companion.data.RETAIL_ROM_DIR)
+        val retail = listOf(
+            "Pokemon - Ruby Version (USA, Europe) (Rev 2).gba", "Pokemon - LeafGreen Version (USA, Europe) (Rev 1).gba",
+            "Pokemon - Emerald Version (USA, Europe).gba", "Pokemon Mystery Dungeon - Red Rescue Team (USA, Australia).gba",
+        ).map { File(dir, it) }.filter { it.isFile }
+        assumeTrue("no GBA carts here", retail.isNotEmpty())
+        fun kind(f: File) = GameTitles.categoryOf(f, com.pokedaisy.app.companion.data.GbRandomizer.sha1(f.readBytes()), hashed = true, randomized = false)
+        for (rom in retail) {
+            val bytes = rom.readBytes()
+            for (i in 0x200 until 0x240) bytes[i] = 0   // a byte of the code changed: no hash knows it
+            val f = File.createTempFile("repacked", ".gba").apply { writeBytes(bytes); deleteOnExit() }
+            assertEquals(rom.name, RomCategory.GBA, kind(f))
+        }
+        val hacks = dir.listFiles().orEmpty().filter { it.name.startsWith("Pokemon ") && !it.name.startsWith("Pokemon - ") && it.extension == "gba" &&
+            "Mystery Dungeon" !in it.name && !GameTitleCatalog.isRetail(com.pokedaisy.app.companion.data.GbRandomizer.sha1(it.readBytes())) }
+        for (f in hacks) assertFalse(f.name, com.pokedaisy.app.companion.data.RetailCopies.matches(RomIdentity.gameCode(f), RomIdentity.revision(f)) { at, n -> RomArchive.readAt(f, at, n) })
+    }
+
+    @Test
+    fun `only a main game's cart can be a Game Boy hack`() {
+        val main = com.pokedaisy.app.companion.data.RetailCopies::isGameBoyMainGame
+        for (t in listOf("POKEMON RED", "POKEMON YEL", "POKEMON_GLD", "PM_CRYSTAL")) assertTrue(t, main(t))
+        for (t in listOf("POKEPINBALL", "POKEMONPC\u0000", "POKECARD\u0000", "TETRIS")) assertFalse(t, main(t))
     }
 
     @Test

@@ -366,6 +366,8 @@ object Gen6Personal {
         val heightCm: Int = 0, val weightHg: Int = 0,
         /** The catch rate (+0x08), gender ratio (+0x12: 0-254 female, 255 none) and two egg groups (+0x16, Gen 3's numbers). */
         val catchRate: Int = 0, val genderRatio: Int = 255, val eggGroups: IntArray = IntArray(0),
+        /** The friendship it starts with (+0x14). */
+        val friendship: Int = 70,
     )
 
     fun load(cart: File, layout: N3dsLayout = N3dsLayout.XY): List<IntArray>? = synchronized(cache) {
@@ -389,6 +391,7 @@ object Gen6Personal {
             machines = ByteArray(16) { u8(0x28 + it).toByte() },
             heightCm = u8(0x24) or (u8(0x25) shl 8), weightHg = u8(0x26) or (u8(0x27) shl 8),
             catchRate = u8(0x08), genderRatio = u8(0x12), eggGroups = intArrayOf(u8(0x16), u8(0x17)),
+            friendship = u8(0x14),
         )
     }
 
@@ -533,8 +536,14 @@ object Gen6Wild {
             val slots = rates.map { slot(it) }.filterNotNull()
             if (method != null && slots.isNotEmpty()) out += Table(method, slots)
         }
-        // A horde is 5 Pokemon met together; its 60 / 35 / 5 is the horde's (as the rods'), each of its five carries it.
-        val hordes = (0 until HORDES).flatMap { h -> (0 until HORDE_SIZE).mapNotNull { slot(ROD[h]) } }
+        // A horde is 5 Pokemon met together; its 60 / 35 / 5 is the horde's (as the rods'), so each species in it carries
+        // it once (the rates of a species' slots are added up: five of one in a horde read 5 x its rate).
+        val hordes = (0 until HORDES).flatMap { h ->
+            val five = (0 until HORDE_SIZE).mapNotNull { slot(ROD[h]) }
+            five.mapIndexed { i, s ->
+                if (five.indexOfFirst { it.species == s.species } == i) s else Slot(s.species, s.form, s.minLevel, s.maxLevel, 0)
+            }
+        }
         if (hordes.isNotEmpty()) out += Table("HORDES", hordes)
         return out
     }

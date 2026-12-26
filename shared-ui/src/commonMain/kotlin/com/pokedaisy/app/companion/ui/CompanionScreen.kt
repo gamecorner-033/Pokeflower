@@ -2,6 +2,8 @@ package com.pokedaisy.app.companion.ui
 
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
+import com.pokedaisy.app.companion.secondGoesBack
+import com.pokedaisy.app.companion.takenMons
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
 import androidx.compose.animation.AnimatedContent
@@ -92,7 +94,9 @@ import com.pokedaisy.app.companion.data.isDsGame
 import com.pokedaisy.app.companion.data.isN3ds
 import com.pokedaisy.app.companion.data.isPcGame
 import com.pokedaisy.app.companion.data.isPmd
+import com.pokedaisy.app.companion.data.isConquest
 import com.pokedaisy.app.companion.data.SnapshotView
+import com.pokedaisy.app.companion.data.BATTLE_POS_PLAYER_RIGHT
 import com.pokedaisy.app.companion.data.showsBattle
 import com.pokedaisy.app.companion.data.hasData
 import com.pokedaisy.app.companion.AchievementPopup
@@ -269,17 +273,25 @@ private fun CompanionScreenBody(
     // A Game Boy menu read held through a busy one (below): the buttons stay up, but the game may already be playing the
     // pick, so taps meanwhile are dropped (a second one would be steered into the turn's text or the next menu).
     var tapsHeld by remember { mutableStateOf(false) }
+    // A double battle's second Pokémon is choosing: the game's RUN is its way back to the first one's command.
+    // Between two of its menus the battle reads busy, with no battler: the last one asked holds through that.
+    val lastAsked = remember { IntArray(1) }
+    if (!snapshot.inBattle) lastAsked[0] = 0
+    else if (snapshot.battleInputState != BATTLE_INPUT_BUSY) lastAsked[0] = snapshot.battleActiveBattler
+    val askedBattler = lastAsked[0]
+    val secondChoosing by androidx.compose.runtime.rememberUpdatedState(snapshot.secondGoesBack(askedBattler))
     @Suppress("NAME_SHADOWING")
     val battleInput = remember(battleInput) {
         battleInput?.let { b ->
             object : com.pokedaisy.app.companion.BattleInput by b {
                 override fun selectAction(actionIndex: Int) {
                     if (tapsHeld) return
-                    if (actionIndex == 3) ranAway = true
+                    if (actionIndex == 3 && !secondChoosing) ranAway = true
                     b.selectAction(actionIndex)
                 }
                 override fun selectMove(moveIndex: Int) { if (!tapsHeld) b.selectMove(moveIndex) }
                 override fun back() { if (!tapsHeld) b.back() }
+                override fun selectTarget(box: Int) { if (!tapsHeld) b.selectTarget(box) }
                 override fun throwBall() { if (!tapsHeld) b.throwBall() }
                 override fun switchTo(personality: Long) { if (!tapsHeld) b.switchTo(personality) }
                 override fun switchTo(personality: Long, slot: Int) { if (!tapsHeld) b.switchTo(personality, slot) }
@@ -460,7 +472,9 @@ private fun CompanionScreenBody(
             // Mystery Dungeon: its own TEAM / DUNGEON over the toolbox, no main-series tabs.
             // (JOBS: Red's and Sky's so far - Time / Darkness keep their missions in a layout not read yet.)
             if (game.isPmd) return@filter id in PMD_TABS && (id != "JOBS" || game == GameKind.PMD_RED || game == GameKind.PMD_SKY)
-            if (id == "DUNGEON" || id == "JOBS") return@filter false
+            // Conquest: its army, Ransei, the links, its goals (GUIDE's place), its items (ConquestScreens.kt).
+            if (game.isConquest) return@filter id in CONQUEST_TABS
+            if (id == "DUNGEON" || id == "JOBS" || id == "LINKS") return@filter false
             when (id) {
                 "DEX" -> dex != null || id in cachedTabs
                 "GUIDE" -> guide != null || id in cachedTabs
@@ -486,15 +500,15 @@ private fun CompanionScreenBody(
         val battle = snapshot.showsBattle
         val room = if (battle) MAX_BAR_TABS - 1 else MAX_BAR_TABS
         // The chosen tabs this game has, then - while there's room - its others: a game without a DEX or GUIDE still
-        // fills the bar. In the tabs' own order.
+        // fills the bar. In the player's order, then the tabs' own.
         // NUZLOCKE switched off isn't a filler: it waits under MORE unless the player put it on the bar.
         // Mystery Dungeon's STATES / ACHIEVEMENTS wait under MORE too: its four own tabs fill the bar (six chips, none squeezed).
         // ACHIEVEMENTS never fills a gap (the user's call: many games have no set, and the tab is there for every one):
-        // it waits under MORE unless the player put it on the bar.
+        // it waits under MORE unless the player put it on the bar. TYPES the same: a page to look things up in.
         val fillers = available.filter {
             (it != "NUZLOCKE" || com.pokedaisy.app.companion.Nuzlocke.on) && (it != "HUNT" || com.pokedaisy.app.companion.ShinyHunts.active != null) &&
-                it != "ACHIEVEMENTS" &&
-                !(game.isPmd && it in PMD_UNDER_MORE)
+                it != "ACHIEVEMENTS" && it != "TYPES" &&
+                !((game.isPmd || game.isConquest) && it in PMD_UNDER_MORE)
         }
         // Fillers only stand in for chosen tabs this game lacks: a bar the player picked shorter stays shorter (the wizard's
         // ON THE BAR showed no change otherwise: a tab taken off came straight back as a filler; the user's report, 2026-11-29).
@@ -502,8 +516,9 @@ private fun CompanionScreenBody(
             listOfNotNull(com.pokedaisy.app.companion.HomeTab.ID.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.homeTab }, "PARTY", "ONLINE", "DEX", "ITEMS")
         } else chosenTabs
         val want = effectiveChosen.size.coerceAtMost(room)
-        val picked = available.filter { it in effectiveChosen }.take(room).let { c -> c + fillers.filter { it !in c }.take(want - c.size) }
-        val bar = available.filter { it in picked }
+        // In the player's order (TAB BAR's handles), the fillers after them in the tabs' own.
+        val picked = effectiveChosen.filter { it in available }.distinct().take(room).let { c -> c + fillers.filter { it !in c }.take(want - c.size) }
+        val bar = picked
         // The rest open from MORE, left of the gear (still tabs, just without a chip); no MORE chip with none.
         // Tabs go by id ("ITEMS"); the bar shows each game's own word (companionTabLabel).
         val hiddenTabs = available.filter { it !in bar }
@@ -542,8 +557,8 @@ private fun CompanionScreenBody(
             }
             seenInBattle = battle
         }
-        // Doubles' battler-id-to-position mapping isn't handled yet (see
-        // PLAN.md) - touch control is single-battle only for v1.
+        // A double battle gets the buttons where they can play it (BattleInput.doubles: a DS game whose target screen is
+        // mapped, a GBA game whose target cursor was found), acting for the Pokémon the game is asking about.
         // "My turn" = there's something for the player to actually do right
         // now via touch - the action/move menus, or the Bag/Party screen
         // that was opened from them (so BACK stays reachable) - not the
@@ -572,7 +587,7 @@ private fun CompanionScreenBody(
             else -> false
         }
         // The window over the game (one screen): no battle controls, the game's own menu is right there.
-        val canUseControls = battleInput != null && !snapshot.isDoubleBattle && isMyTurn && !LocalCompanionWindow.current
+        val canUseControls = battleInput != null && snapshot.controlsFit(battleInput) && isMyTurn && !LocalCompanionWindow.current
         // RUN's hold ends with the battle, or when the menu is back after the turn (the escape failed).
         var ranWaited by remember { mutableStateOf(false) }
         LaunchedEffect(battle, isMyTurn, ranAway) {
@@ -582,12 +597,14 @@ private fun CompanionScreenBody(
                 ranWaited -> { ranAway = false; ranWaited = false }
             }
         }
-        val holdControls = ranAway && battleInput != null && !snapshot.isDoubleBattle && !LocalCompanionWindow.current
+        val holdControls = ranAway && battleInput != null && snapshot.controlsFit(battleInput) && !LocalCompanionWindow.current
         val hintsOn = settings?.showHints ?: true
         val showHints = hintsOn && battleInfo
         val showFoeIvs = settings?.showFoeIvs ?: false
         // A 3DS game's DEX: the entry on show and the list's place, kept across tabs.
         val xyDexUi = remember { XyDexUiState() }
+        // Pokemon Conquest's tabs: the Warrior, kingdom and links picked in them.
+        val conquestUi = remember { ConquestUiState() }
         // The move advice (PARTY > LEARN, a TM's party row on ITEMS): the original games for now.
         val learnContext = snapshot.pokedex?.tables
             ?.takeIf { com.pokedaisy.app.companion.data.MoveLearning.available(it, snapshot.guideTables) }
@@ -674,7 +691,7 @@ private fun CompanionScreenBody(
         // when a tab opened from MORE is up. Under everything a tab registers, so a page of its own can take them.
         val stepTab: (Int) -> Unit = { step ->
             // A blocked game's tabs all open its notice: they stay in the round.
-            val usable = tabs.filter { !snapshot.unsupported || snapshot.blocked != null || it == "ACHIEVEMENTS" || it == "SETTINGS" || it == "MORE" }
+            val usable = tabs.filter { !snapshot.unsupported || snapshot.blocked != null || it in WITHOUT_GAME_DATA || it == "SETTINGS" || it == "MORE" }
             val at = usable.indexOf(tabs.getOrNull(selectedIdx)).coerceAtLeast(0)
             openTab(usable[(at + step).mod(usable.size)])
         }
@@ -700,12 +717,14 @@ private fun CompanionScreenBody(
             // crossfade dimmed both halfway and showed the dark fill between them (a
             // flicker on every BAG visit, plainest on Yellow's white on white).
             if (snapshot.blocked != null) {
-                // A game its makers asked PokéDaisy not to read: plain black, no art of the app's or the game's.
+                // A game its makers asked PokeDaisy not to read: plain black, no art of the app's or the game's.
                 Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black))
             } else if (game == null) {
                 AppBackdrop()
             } else if (game.isPmd) {
                 PmdBackdrop()
+            } else if (game.isConquest) {
+                ConquestBackdrop()
             } else {
                 // The game's party art only behind the game's own screens (party, bag, boxes, battle, map, card, the waiting
                 // party); the app's own screens (HOME, SETTINGS, DEX, GUIDE, STATES, MORE...) sit on the theme's backdrop
@@ -755,8 +774,8 @@ private fun CompanionScreenBody(
             val barCompact = com.pokedaisy.app.companion.ui.theme.CustomLook.tabBarCompact
             val sideRail: @Composable () -> Unit = {
                 val tight = OptionColors.joined
-                val icons = com.pokedaisy.app.companion.ui.theme.CustomLook.tabIcons
-                // As wide as an icon chip with icons; with names, room for the longest (they narrow their letters past it).
+                val icons = com.pokedaisy.app.companion.ui.theme.CustomLook.tabIcons && !com.pokedaisy.app.companion.ui.theme.CustomLook.tabIconsNamed
+                // As wide as an icon chip with icons; with names (ICONS + NAMES too), room for the longest (they narrow their letters past it).
                 val railW = if (icons) (if (barCompact) 44.dp else 56.dp) else (if (barCompact) 92.dp else 112.dp)
                 val gap = if (tight) 3.dp else 4.dp
                 CompositionLocalProvider(LocalTabBarCompact provides barCompact) {
@@ -775,7 +794,7 @@ private fun CompanionScreenBody(
                                 "MORE" -> IconTabChip(PixelIcons.more, tr("MORE"), selectedIdx == i, open, cell.testTag("tab-MORE"), slot = i, side = true)
                                 com.pokedaisy.app.companion.HomeTab.ID -> IconTabChip(PixelIcons.home, tr("HOME"), selectedIdx == i, open, cell.testTag("tab-HOME"), slot = i, side = true)
                                 else -> {
-                                    val usable = !snapshot.unsupported || snapshot.blocked != null || title == "ACHIEVEMENTS"
+                                    val usable = !snapshot.unsupported || snapshot.blocked != null || title in WITHOUT_GAME_DATA
                                     TabChip(companionTabLabel(title), selectedIdx == i && usable, cell.testTag("tab-$title"), enabled = usable, slot = i, id = title, onClick = open)
                                 }
                             }
@@ -811,7 +830,7 @@ private fun CompanionScreenBody(
                             IconTabChip(PixelIcons.home, tr("HOME"), selectedIdx == i, open, Modifier.testTag("tab-HOME"), slot = i)
                         } else {
                             // A blocked game's tabs can be opened: each shows its notice (the reason and its link).
-                            val usable = !snapshot.unsupported || snapshot.blocked != null || title == "ACHIEVEMENTS"
+                            val usable = !snapshot.unsupported || snapshot.blocked != null || title in WITHOUT_GAME_DATA
                             TabChip(companionTabLabel(title), selectedIdx == i && usable, Modifier.weight(1f).testTag("tab-$title"), enabled = usable, slot = i, id = title, onClick = open)
                         }
                     }
@@ -825,7 +844,7 @@ private fun CompanionScreenBody(
             // bar sits on a dark dock under them (only while they're up - INFO / SUGGESTIONS keep the usual frame). The margin
             // itself never changes: easing it away resized every other tab sliding in or out with them (the user's report).
             // (The same test as the BATTLE tab's pane picking "CONTROLS" below.)
-            val controlsPane = if (!battleInfo) battleInput != null && !snapshot.isDoubleBattle && !LocalCompanionWindow.current
+            val controlsPane = if (!battleInfo) battleInput != null && snapshot.controlsFit(battleInput) && !LocalCompanionWindow.current
             else !showSuggestions && !showBattleStats && ((canUseControls && battleShowControls) || holdControls)
             val gen5Full = current == "BATTLE" && controlsPane &&
                 settings?.battleStyle == com.pokedaisy.app.companion.BattleStyle.GEN5 && !gen1Buttons
@@ -836,12 +855,15 @@ private fun CompanionScreenBody(
                 LocalShortCompanion.current -> 8.dp
                 else -> 12.dp
             }
-            val dock by androidx.compose.animation.core.animateFloatAsState(if (gen5Full) 1f else 0f, tween(220), label = "gen5-dock")
+            val dock by androidx.compose.animation.core.animateFloatAsState(if (gen5Full) 1f else 0f, tween<Float>(220).unlessStill(), label = "gen5-dock")
             // Nothing over the tab area: the controls spill over the top margin too.
             val nothingAbove = topStrip == null && statusBar == null && !(loaded && !snapshot.connected)
             // The window's X (no room beside it): at the end of the companion's top bar - the status bar, else SETTINGS' title.
             val barClose = LocalTopBarClose.current.takeIf { topStrip == null }
-            Column(modifier = Modifier.fillMaxSize().padding(top = topInset).padding(margin)) {
+            val offscreenForeground = if (!modernView && !com.pokedaisy.app.companion.LightCompanion.on) {
+                Modifier.graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+            } else Modifier
+            Column(modifier = Modifier.fillMaxSize().then(offscreenForeground).padding(top = topInset).padding(margin)) {
                 if (topStrip != null) {
                     Box { topStrip() }
                     Spacer(Modifier.height(8.dp))
@@ -872,9 +894,9 @@ private fun CompanionScreenBody(
                 dexUi.open?.let { lastDexEntry.value = it }
                 val pane = when {
                     // A ROM the companion can't read: only SETTINGS stays usable.
-                    snapshot.unsupported && current != "SETTINGS" && current != "ACHIEVEMENTS" && current != "MORE" -> "UNSUPPORTED"
+                    snapshot.unsupported && current != "SETTINGS" && !(current in WITHOUT_GAME_DATA && (snapshot.blocked == null || current != "TYPES")) && current != "MORE" -> "UNSUPPORTED"
                     // STATES / SETTINGS / ACHIEVEMENTS / MORE work before the game's data does.
-                    !loaded && current != "STATES" && current != "SETTINGS" && current != "ACHIEVEMENTS" && current != "MORE" -> "LOADING"
+                    !loaded && current != "STATES" && current != "SETTINGS" && current !in WITHOUT_GAME_DATA && current != "MORE" -> "LOADING"
                     current in cachedTabs -> "LOADING"
                     GameStart.waiting && current in WAITING_TABS -> "WAITING"
                     current == "PARTY" && openDetail != null -> "PARTY/DETAIL"
@@ -1065,7 +1087,7 @@ private fun CompanionScreenBody(
                             )
                             if (startBoxSort != null) BoxSortConfirm(boxesUi, startBoxSort)
                             if (startBoxChange != null) BoxChangeConfirm(boxesUi, pcBoxes, startBoxChange)
-                            boxesUi.swapAnim?.let { BoxSwapAnimation(it, snapshot.pokedex?.tables, onDone = { boxesUi.swapAnim = null }) }
+                            BoxSwapOverlay(boxesUi, snapshot.pokedex?.tables)
                             BoxSwapNotice(boxesUi)
                         } else if (tab == "DEX" && dex != null) {
                             val holdings = remember(snapshot.party, pcBoxes, snapshot.boxSpecies) { com.pokedaisy.app.companion.data.dexHoldings(snapshot.party, pcBoxes, snapshot.boxSpecies) }
@@ -1081,7 +1103,9 @@ private fun CompanionScreenBody(
                                         }
                                     },
                                 )
-                            } else PokedexScreen(dex, dexUi, holdings = holdings)
+                            } else PokedexScreen(dex, dexUi, holdings = holdings, guide = snapshot.guideTables)
+                        } else if (game.isConquest && (tab in CONQUEST_OWN_TABS || tab == "BATTLE")) {
+                            ConquestTab(tab, snapshot.conquest, conquestUi) { w -> conquestUi.warrior = w; conquestUi.mon = -1; openTab("PARTY") }
                         } else if (tab == "GUIDE" && guide != null) {
                             if (noticeAccepted) GuideScreen(guide, guideUi, snapshot)
                             else GuideNotice(
@@ -1151,7 +1175,7 @@ private fun CompanionScreenBody(
                                 ItemNoticeHost(swapNotice, rememberGbaTextMetrics(), Modifier.padding(top = 12.dp)) { swapNotice = null }
                             }
                             // A DEPOSIT that went through plays over the party, then says so.
-                            boxesUi.swapAnim?.let { BoxSwapAnimation(it, snapshot.pokedex?.tables, onDone = { boxesUi.swapAnim = null }) }
+                            BoxSwapOverlay(boxesUi, snapshot.pokedex?.tables)
                             BoxSwapNotice(boxesUi)
                         } else if (tab == "SETTINGS") {
                             // Draws its own OPTION-screen windows, no cream card behind them.
@@ -1176,10 +1200,12 @@ private fun CompanionScreenBody(
                                 onOpen = { backTab = "MORE"; popupReturn = null; selectedLabel = it },
                                 // The link to SETTINGS > TAB BAR; its BACK returns to SETTINGS' options, like any page.
                                 onConfigure = { settingsUi.page = Page.TABS; openTab("SETTINGS") },
-                                usable = { !snapshot.unsupported || snapshot.blocked != null || it == "ACHIEVEMENTS" },
+                                usable = { !snapshot.unsupported || snapshot.blocked != null || it in WITHOUT_GAME_DATA },
                             )
                         } else if (tab == "MISSIONS") {
                             MissionsScreen(snapshot.missions)
+                        } else if (tab == "TYPES") {
+                            TypesScreen(snapshot.unsupported, settings)
                         } else if (tab == "HUNT") {
                             HuntScreen(snapshot, slots, restart = settings?.let { s -> { s.restartGame() } })
                         } else if (tab == "NUZLOCKE") {
@@ -1259,7 +1285,7 @@ private fun CompanionScreenBody(
                             val battlePane = when {
                                 // No INFO to fall back on: the buttons, waiting between turns, or - where there are none
                                 // (a double battle, the window over the game) - a word to use the game's own menu.
-                                !battleInfo -> if (battleInput != null && !snapshot.isDoubleBattle && !LocalCompanionWindow.current) "CONTROLS" else "PLAIN"
+                                !battleInfo -> if (battleInput != null && snapshot.controlsFit(battleInput) && !LocalCompanionWindow.current) "CONTROLS" else "PLAIN"
                                 showSuggestions -> "SUGGESTIONS"
                                 showBattleStats -> "STATS"
                                 canUseControls && battleShowControls -> "CONTROLS"
@@ -1270,14 +1296,17 @@ private fun CompanionScreenBody(
                                 targetState = battlePane,
                                 transitionSpec = {
                                     ((fadeIn(tween(220)) + scaleIn(tween(220), initialScale = 0.96f)) togetherWith
-                                        fadeOut(tween(140))).using(SizeTransform(clip = false))
+                                        fadeOut(tween(140))).unlessStill().using(SizeTransform(clip = false))
                                 },
                                 modifier = Modifier.fillMaxSize(),
                                 label = "battle-pane",
                             ) { p ->
                                 when (p) {
                                     "CONTROLS" -> BattleControlsScreen(
-                                        activeMon = snapshot.battlePlayer.getOrNull(0),
+                                        // A double's second Pokémon choosing: its moves, its BACK.
+                                        activeMon = snapshot.battlePlayer.getOrNull(askingIndex(snapshot, askedBattler)),
+                                        secondChoosing = secondChoosing,
+                                        foesOut = snapshot.battleOpponent,
                                         party = snapshot.party,
                                         battleInput = battleInput,
                                         battleInputState = inputState,
@@ -1294,11 +1323,12 @@ private fun CompanionScreenBody(
                                         onShowSuggestions = { showSuggestions = true },
                                         foeParty = snapshot.enemyParty,
                                         foe = fieldFoe,
-                                        active = snapshot.battlePlayer,
+                                        // A double: the two out and the one the first makes way for can't be picked.
+                                        active = snapshot.takenMons,
                                         singleBattle = snapshot.battlePlayer.size == 1 && snapshot.battleOpponent.size == 1,
                                     )
                                     "PLAIN" -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                        Text(tr("Use the game's own menu"), color = AppColors.muted, fontSize = 22.sp)
+                                        Text(tr("Use the game's own menu"), color = cardMuted, fontSize = 22.sp)
                                     }
                                     "SUGGESTIONS" -> SuggestionsScreen(
                                         party = snapshot.party,
@@ -1334,7 +1364,7 @@ private fun CompanionScreenBody(
                                         dexTables = snapshot.pokedex?.tables,
                                         isDouble = snapshot.isDoubleBattle,
                                         foesOut = snapshot.battleOpponent,
-                                        asking = if (snapshot.battleActiveBattler == com.pokedaisy.app.companion.data.BATTLE_POS_PLAYER_RIGHT) 1 else 0,
+                                        asking = askingIndex(snapshot, askedBattler),
                                     )
                                     // Back only while there are controls to go back to.
                                     else BattleInfoScreen(
@@ -1357,6 +1387,7 @@ private fun CompanionScreenBody(
                                         dexTables = snapshot.pokedex?.tables,
                                         // The foe that's out, not a FOE TEAM pick (a wild battle has no team anyway).
                                         catchChances = if (selectedFoe == null) com.pokedaisy.app.companion.data.CatchChance.forSnapshot(snapshot) else emptyList(),
+                                        asking = askingIndex(snapshot, askedBattler),
                                     ) }
                                 }
                             }
@@ -1524,14 +1555,16 @@ internal fun companionTabLabel(id: String): String = when (id) {
     "ACHIEVEMENTS" -> tr("CHEEVOS")
     "HOME" -> tr("HOME")
     // Mystery Dungeon: its menu's own words (Team, Items) and the floor.
-    "PARTY" -> if (activeGame.isPmd) tr("TEAM") else tr("PARTY")
+    "PARTY" -> if (activeGame.isPmd) tr("TEAM") else if (activeGame.isConquest) tr("ARMY") else tr("PARTY")
+    "LINKS" -> tr("LINKS")
     "DUNGEON" -> tr("DUNGEON")
     "JOBS" -> tr("JOBS")
     "DEX" -> tr("DEX")
     "MAP" -> tr("MAP")
-    "GUIDE" -> tr("GUIDE")
+    "GUIDE" -> if (activeGame.isConquest) tr("GOALS") else tr("GUIDE")
     "NUZLOCKE" -> tr("NUZLOCKE")
     "HUNT" -> tr("HUNT")
+    "TYPES" -> tr("TYPES")
     // The game's own log, in its own word: Unbound's START menu MISSION LOG (its entries Missions), Odyssey's QUESTS, Rhythm's Quest Menu.
     "MISSIONS" -> if (activeGame == GameKind.ODYSSEY || activeGame == GameKind.RHYTHM) tr("QUESTS") else tr("MISSIONS")
     "CARD" -> tr("CARD")
@@ -1543,7 +1576,7 @@ internal fun companionTabLabel(id: String): String = when (id) {
     "SETTINGS" -> tr("SETTINGS")
     // The hacks' own words for the bag stay theirs.
     "ITEMS" -> when (activeGame) {
-        GameKind.PMD_RED, GameKind.PMD_SKY, GameKind.PMD_TIME, GameKind.PMD_DARKNESS -> tr("ITEMS")
+        GameKind.PMD_RED, GameKind.PMD_SKY, GameKind.PMD_TIME, GameKind.PMD_DARKNESS, GameKind.CONQUEST -> tr("ITEMS")
         GameKind.UNBOUND -> "CUBE"
         GameKind.ROWE -> "INVENTORY"
         GameKind.MARIOMON -> "POCKETS"
@@ -1576,7 +1609,8 @@ internal val LocalTabBarCompact = androidx.compose.runtime.compositionLocalOf { 
 
 /** The gear and MORE chips' fixed width (narrower on a short screen, which is narrow too: the text tabs keep their words). */
 internal val SETTINGS_CHIP_WIDTH: androidx.compose.ui.unit.Dp
-    @Composable get() = if (LocalShortCompanion.current) 40.dp else 52.dp
+    // The bar is as tall as these are wide: 52.dp was a little too tall (the user's call, 2026-12-20).
+    @Composable get() = if (LocalShortCompanion.current || LocalTabBarCompact.current) 36.dp else 43.dp
 
 /** VIEW MODERN's: the open tab's height inside the white bar, which is twice [MODERN_BAR_PAD] more. */
 private val MODERN_CHIP_WIDTH: androidx.compose.ui.unit.Dp
@@ -1676,28 +1710,7 @@ private fun ShoulderHint(letter: String, shown: Float, onClick: () -> Unit) {
             modifier = Modifier
                 .wrapContentWidth(if (left) Alignment.End else Alignment.Start, unbounded = true)
                 .requiredSize(SHOULDER_HINT_WIDTH, m.lineHeight + u * 6)
-                .drawBehind {
-                    val px = u.toPx()
-                    // As round as the key allows (half its narrower side), like a shoulder button's top.
-                    val big = minOf(size.width, size.height) / 2f
-                    val small = 2 * px
-                    // The chip's own layers, then its idle fill, each a layer's width in.
-                    var inset = 0f
-                    val layers = OptionColors.chipLayers.inPx(px)
-                    for ((color, width) in layers + (OptionColors.tabIdleFill to 0f)) {
-                        val r = { r: Float -> (r - inset).coerceAtLeast(0f) }
-                        drawPath(
-                            pixelCornersPath(
-                                androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * inset),
-                                topLeft = r(if (left) big else small), topRight = r(if (left) small else big),
-                                bottomRight = r(small), bottomLeft = r(small),
-                                step = px, offset = androidx.compose.ui.geometry.Offset(inset, inset),
-                            ),
-                            color,
-                        )
-                        inset += width
-                    }
-                },
+                .shoulderKey(left, u),
         ) { GbaText(letter, OptionColors.label, OptionColors.labelShadow, m, bold = gameBoldLabels()) }
     }
 }
@@ -1721,17 +1734,34 @@ internal fun TabChip(label: String, selected: Boolean, modifier: Modifier = Modi
         val pixel = if (!modern) TabIcons.forTab(id) else null
         if (glyph != null || pixel != null) {
             val tint = tabTextColor(selected, nav, rainbow)
+            // ICONS + NAMES (PLAIN ICONS + NAMES: the icon in the word's colour): the icon a step smaller, its name beside
+            // it (narrowed, never cut, on a full bar).
+            val named = com.pokedaisy.app.companion.ui.theme.CustomLook.tabIconsNamed
+            val compact = LocalTabBarCompact.current
             TabChipShell(selected, m, modifier.fillMaxHeight().alpha(if (enabled) 1f else 0.4f).semantics { contentDescription = label }, onClick, enabled, rainbow, nav) {
                 // A GBA pixel an icon pixel in RETRO (crisp); MODERN's glyph a little larger than a capital, in its own colours
                 // with no tile behind it, or PLAIN ICONS: the glyph / the pixel drawing in the label's one colour.
-                val side = m.u * if (LocalTabBarCompact.current) 15 else 22
+                val side = m.u * if (named) (if (compact) 12 else 16) else if (compact) 15 else 22
+                val pixelSide = m.u * if (compact) 12 else if (named) 14 else TabIcons.SIZE
                 // The open tab's icon in its chip's own text colour (white on the blue key): the colours turned over, so it
                 // stands out of the coloured chip (the user's call, 2026-11-29).
-                when {
-                    glyph != null && (plain || selected) -> ModernIcon(glyph, tint, Modifier.size(side))
-                    glyph != null -> ModernColorIcon(glyph, Modifier.size(side))
-                    plain || selected -> PixelArt(pixel!!.bitmap, plainPalette(pixel.palette, tint), Modifier.size(m.u * if (LocalTabBarCompact.current) 12 else TabIcons.SIZE))
-                    else -> PixelArt(pixel!!.bitmap, pixel.palette, Modifier.size(m.u * if (LocalTabBarCompact.current) 12 else TabIcons.SIZE))
+                val icon = @Composable {
+                    when {
+                        glyph != null && (plain || selected) -> ModernIcon(glyph, tint, Modifier.size(side))
+                        glyph != null -> ModernColorIcon(glyph, Modifier.size(side))
+                        plain || selected -> PixelArt(pixel!!.bitmap, plainPalette(pixel.palette, tint), Modifier.size(pixelSide))
+                        else -> PixelArt(pixel!!.bitmap, pixel.palette, Modifier.size(pixelSide))
+                    }
+                }
+                if (!named) icon()
+                else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                    icon()
+                    Spacer(Modifier.width(m.u * 3))
+                    GbaText(
+                        label, tint,
+                        if (nav != null) NAV_SHADOW else if (modernButtons) Color.Transparent else if (rainbow != null) rainbow.shadow else key?.shadow ?: if (selected) OptionColors.valueShadow else OptionColors.labelShadow,
+                        m, bold = gameBoldLabels(), modifier = Modifier.weight(1f, fill = false).narrowToFit(m, start = true),
+                    )
                 }
             }
             return@KeepCaps
@@ -1795,7 +1825,7 @@ private fun IconTabChip(icon: List<String>, description: String, selected: Boole
         PixelIcon(
             icon,
             color = tabTextColor(selected, nav, rainbow),
-            modifier = Modifier.size(if (modernTabs) (if (LocalTabBarCompact.current) 18.dp else 22.dp) else m.u * if (LocalTabBarCompact.current) 15 else 20),
+            modifier = Modifier.size(if (modernTabs) (if (LocalTabBarCompact.current) 18.dp else 22.dp) else m.u * if (LocalTabBarCompact.current) 15 else 17),
         )
     }
 }
@@ -1841,7 +1871,7 @@ private fun TabChipShell(
             .soundClickable(interactionSource = noRipple, indication = null, enabled = enabled, onClick = onClick)
             .padding(horizontal = if (LocalGameFont.current != null) u else u * 2)
             // TAB BAR > SIZE COMPACT: half the room above and below the label.
-            .let { val pad = if (modernTabs) (if (LocalTabBarCompact.current) 1 else 3) else if (LocalTabBarCompact.current) 3 else 6; it.padding(top = u * (pad + sink), bottom = u * (pad + edge - sink)) },
+            .let { val pad = if (modernTabs) (if (LocalTabBarCompact.current) 1 else 3) else if (LocalTabBarCompact.current) 3 else 4; it.padding(top = u * (pad + sink), bottom = u * (pad + edge - sink)) },
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -1872,8 +1902,8 @@ private fun UnsupportedView(
                 )
                 Spacer(Modifier.height(m.u * 6))
                 GbaText(
-                    if (pickGame == null) tr("SETTINGS (the gear below) still works.")
-                    else tr("You said it's none of the games PokéDaisy knows. If it's a version of one, pick it."),
+                    if (pickGame == null) tr("SETTINGS (the gear below) and the type chart (TYPES, under MORE) still work.")
+                    else tr("You said it's none of the games PokeDaisy knows. If it's a version of one, pick it."),
                     OptionColors.label, OptionColors.labelShadow, if (pickGame == null) m else small, maxLines = 3,
                 )
                 Spacer(Modifier.height(m.u * 6))
@@ -1897,7 +1927,7 @@ private fun UnsupportedView(
     }
 }
 
-/** Every tab but SETTINGS while the running ROM is one its makers asked PokéDaisy not to read
+/** Every tab but SETTINGS while the running ROM is one its makers asked PokeDaisy not to read
  * ([SnapshotView.blocked], [com.pokedaisy.app.companion.data.BlockedGames]): their reason and its one button. */
 @Composable
 private fun BlockedView(
@@ -1934,16 +1964,23 @@ private fun BlockedView(
 }
 
 /** The tabs a 3DS game always has: its party, its bag and Azahar's states (MAP comes with the cart's Town Map). */
-private val N3DS_TABS = setOf("HOME", "PARTY", "ITEMS", "STATES")
+private val N3DS_TABS = setOf("HOME", "PARTY", "ITEMS", "TYPES", "STATES")
 
 /** A PC fan game's tabs (PcGameActivity): the party with its summaries, and the bag. */
-private val PC_GAME_TABS = setOf("HOME", "PARTY", "ITEMS")
-private val PBR_TABS = setOf("PARTY")
+private val PC_GAME_TABS = setOf("HOME", "PARTY", "ITEMS", "TYPES")
+private val PBR_TABS = setOf("PARTY", "TYPES")
+
+/** The tabs that need nothing read from the game: open while it loads, and in a ROM the companion can't read. */
+private val WITHOUT_GAME_DATA = setOf("ACHIEVEMENTS", "TYPES")
 
 /** A Mystery Dungeon game's tabs: its team, the floor, its jobs (Red's so far), the toolbox, states and achievements. */
 private val PMD_TABS = setOf("PARTY", "DUNGEON", "JOBS", "ITEMS", "STATES", "ACHIEVEMENTS")
 
-/** Mystery Dungeon's tabs that aren't bar fillers (on the bar only when the player picks them in TAB BAR). */
+/** Pokemon Conquest's tabs: army, Ransei, links, goals (GUIDE's id), items, then states and achievements under MORE. */
+private val CONQUEST_OWN_TABS = setOf("PARTY", "MAP", "LINKS", "GUIDE")
+private val CONQUEST_TABS = CONQUEST_OWN_TABS + setOf("ITEMS", "STATES", "ACHIEVEMENTS")
+
+/** Mystery Dungeon's (and Conquest's) tabs that aren't bar fillers (on the bar only when the player picks them in TAB BAR). */
 private val PMD_UNDER_MORE = setOf("STATES", "ACHIEVEMENTS")
 
 /** The data tabs until the first telemetry arrives: a rocking Poké Ball and
@@ -1991,7 +2028,7 @@ private fun WaitingView(modifier: Modifier = Modifier) {
                 RockingPokeBall(Modifier.size(m.u * 28))
                 Spacer(Modifier.height(m.u * 6))
                 GbaText(
-                    tr("Your party shows up here once you're in the game."),
+                    tr(if (activeGame.isConquest) "Your army shows up here once you're in the game." else "Your party shows up here once you're in the game."),
                     OptionColors.label, OptionColors.labelShadow, small, maxLines = 3,
                 )
                 Spacer(Modifier.height(m.u * 6))
@@ -2088,3 +2125,15 @@ private fun Modifier.squareByHeight(fallback: androidx.compose.ui.unit.Dp): Modi
 
 /** Where BACK on a DEX entry opened from another screen goes: its [tab], and [restore] puts that screen back up. */
 private class DexReturn(val tab: String, val restore: () -> Unit)
+
+/** The battle controls can act here: a single battle, or a double battle where the game's target screen can be picked
+ * from the companion ([BattleInput.doubles]) and the four out are its own ([SnapshotView.unmappedDouble]). */
+private fun SnapshotView.controlsFit(battleInput: com.pokedaisy.app.companion.BattleInput?): Boolean =
+    !isDoubleBattle || battleInput?.doubles == true && !unmappedDouble
+
+/** [SnapshotView.battlePlayer]'s place of the Pokémon the game's menu is for: its battler id ([SnapshotView.battleActiveBattler])
+ * among [SnapshotView.battlePlayerIds] (the left one gone, the right one is the list's first), else the right one for the right
+ * battler, the left one otherwise. */
+internal fun askingIndex(snapshot: SnapshotView, battler: Int = snapshot.battleActiveBattler): Int =
+    snapshot.battlePlayerIds.indexOf(battler).takeIf { it >= 0 }
+        ?: if (battler == BATTLE_POS_PLAYER_RIGHT && snapshot.battlePlayer.size > 1) 1 else 0

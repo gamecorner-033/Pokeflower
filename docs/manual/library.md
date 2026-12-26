@@ -35,7 +35,7 @@ The view button in the header opens `LIBRARY VIEW`:
 - `CAROUSEL`: the covers in a row turned like you're flipping through them, the one in front big and the others angled away, with its art blurred behind and its name under it.
 - `SPOTLIGHT`: the game you pick across the whole view (its art slowly drifting, its logo or name, its facts, `PLAY` and its menu), the others in a row along the bottom.
 
-In `CARTRIDGES`, `CAROUSEL` and `SPOTLIGHT` one game is in front: tap another (or move the D-pad onto it) to bring it forward, tap the one in front to play it, and long-press any of them for its menu. With a controller the D-pad moves between the games only: A plays the one in front, Y opens its menu, and B goes up to the tabs over the games. In every view the D-pad starts on the games when you open the library, and after you pick another view, sort them or refresh. The art behind is the game's background picture and logo from [ScreenScraper](#game-media-from-screenscraper) when you're signed in, else its cover. On the dual-screen launcher these three show as the grid, since the second screen already shows the game.
+In `CARTRIDGES`, `CAROUSEL` and `SPOTLIGHT` one game is in front: swipe the row or tap another (or move the D-pad onto it) to bring it forward, tap the one in front to play it, and long-press any of them for its menu. A swiped row always stops on a game, and the name follows along. With a controller the D-pad moves between the games only: A plays the one in front, Y opens its menu, and B goes up to the tabs over the games. In every view the D-pad starts on the games when you open the library, and after you pick another view, sort them or refresh. The art behind is the game's background picture and logo from [ScreenScraper](#game-media-from-screenscraper) when you're signed in, else its cover. On the dual-screen launcher these three show as the grid, since the second screen already shows the game.
 
 Press R3 (click the right stick) to change the size of what the view shows. In `LIST` it makes the rows bigger, then smaller, then back. In `GRID` and `SPOTLIGHT` it shows one more game across, then two more, then one fewer, then back to the start (5 across on the AYN Thor, more or fewer on other screens to suit their size). Each view keeps the size you left it at.
 
@@ -43,7 +43,7 @@ While a game starts (or you switch to another one), its name and a spinner cover
 
 ## Games, tools and settings
 
-Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTINGS`. On a phone held upright they sit in a bar along the bottom edge instead. `MENU BAR` in Settings (the `LOOK` group) puts them where you like: `AUTO` (that way), `LEFT`, `RIGHT`, `TOP` (under the header) or `BOTTOM`, and `MENU BAR SIZE` `COMPACT` shows their icons alone, smaller (`NORMAL` keeps their names, even on a small screen). The dual-screen launcher keeps them on the left or the bottom, where its buttons reach them. They stay on screen whichever one is open, and the page beside them changes. On a small screen, like the RG DS's or a phone held sideways, they show their icons alone under `MENU BAR SIZE` `AUTO` (the controller, the toolbox and the gear) and the rest of the library packs in tighter: a lower header, smaller covers, one line per game, so more of your games fit.
+Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTINGS`. On a phone held upright they sit in a bar along the bottom edge instead. `MENU BAR` in Settings (the `LOOK` group, under `LOOK OPTIONS`) puts them where you like: `AUTO` (that way), `LEFT`, `RIGHT`, `TOP` (under the header) or `BOTTOM`, and `MENU BAR SIZE` `COMPACT` shows their icons alone, smaller (`NORMAL` keeps their names, even on a small screen). The dual-screen launcher keeps them on the left or the bottom, where its buttons reach them. They stay on screen whichever one is open, and the page beside them changes. On a small screen, like the RG DS's or a phone held sideways, they show their icons alone under `MENU BAR SIZE` `AUTO` (the controller, the toolbox and the gear) and the rest of the library packs in tighter: a lower header, smaller covers, one line per game, so more of your games fit.
 
 - `GAMES` is your library, the games and the quick views over them.
 - `TOOLS` shows, in the games' place, what PokeDaisy can do with your games besides playing them. Tap one to open it. Its header has only the help button, since sorting and adding are for your games.
@@ -52,13 +52,15 @@ Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTI
 | Tool | What it does |
 | --- | --- |
 | `PATCH A ROM` | Turns a `.bps`, `.ips`, `.ups` or `.xdelta` patch into a game (see [Patch a ROM hack](#patch-a-rom-hack)). |
-| `RANDOMIZE` | Makes a new, shuffled game from your Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire, Emerald, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2 (see [Randomize a game](#randomize-a-game)). |
-| `LINK PLAY` | Runs two to four GBA games joined as if by a link cable, to trade and battle between them (see [Link play](link-play.md)). |
 | `SAVE EDITOR` | Opens a game's save (a GBA game, Diamond / Pearl / Platinum / HeartGold / SoulSilver, or Black / White and their sequels): move Pokémon between the party and the PC, change a Pokémon's nature, IVs, EVs, level and moves, the bag, money and Pokédex, and see what the Pokédex is missing (see [Save editor and save trades](save-trade.md)). |
+| `RANDOMIZE` | Makes a new, shuffled game from your Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire, Emerald, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2 (see [Randomize a game](#randomize-a-game)). |
 | `TRADE SAVES` | Trades Pokémon between two of your games' save files, from the party or the PC, or sends one away and back to evolve it (see [Save editor and save trades](save-trade.md)). |
+| `LINK PLAY` | Runs two to four GBA games joined as if by a link cable, to trade and battle between them (see [Link play](link-play.md)). |
+| `VAULT` | Boxes of your own outside every game: put Pokémon in from one save and take them out to another whenever you like. Android only (see [The Vault](vault.md)). |
+| `COLLECTION` | Every Pokémon in all your saves in one list, to search, sort and open, trade or send to Pal Park (see [Collection](save-trade.md#collection)). |
 | `PAL PARK` | Brings six Pokémon from a GBA game's PC to Diamond, Pearl, Platinum, HeartGold or SoulSilver, the way the DS games' Pal Park does (see [Pal Park](save-trade.md#pal-park)). |
 | `POKé TRANSFER` | Sends six Pokémon from Diamond, Pearl, Platinum, HeartGold or SoulSilver to Black, White or their sequels, the way the Poké Transfer Lab does (see [Transfer to Black and White](save-trade.md#transfer-to-black-and-white)). |
-| `COLLECTION` | Every Pokémon in all your saves in one list, to search, sort and open, trade or send to Pal Park (see [Collection](save-trade.md#collection)). |
+| `LOOK AT A SAVE` | Shows the party, boxes, bag and Pokédex of a Brilliant Diamond or Shining Pearl save from a file, without changing it (see [Look at a save](save-trade.md#look-at-a-save)). |
 
 A green dot on `TOOLS` means one of them is new. `BACK` on the tools takes you back to your games.
 
@@ -77,12 +79,14 @@ The row of coloured buttons under the header narrows the library down to one kin
 | `GBC` | Game Boy Color games, like Crystal, and the ones that also play on a Game Boy, like Gold and Silver. |
 | `GBA` | Game Boy Advance games. |
 | `DS` | Nintendo DS games. |
-| `HACKS` | ROM hacks. |
+| `HACKS` | ROM hacks. A copy of an original game from a collection, with its saving patched for instance, is not one. |
 | `RANDOM` | Randomized copies of your games, the ones [RANDOMIZE](#randomize-a-game) makes and other randomizers' too. |
 
 The console views and `HACKS` use the same colours as the covers of games without art (see [Cover art](#cover-art)). They and `RANDOM` only show while your library has such a game. A randomized game is in its console's view too. Its cover also carries a small green die in the corner, so you can tell it from the original at a glance. A hack is in `HACKS` and in its console's view too, so a FireRed hack shows under `GBA` as well.
 
 ![The GBC quick view open: its button filled in yellow stripes, and only the Game Boy Color games listed](shots/library-views.png "A quick view")
+
+With a controller, L and R open the view before or after this one, from anywhere in the library. Small L and R keys at the ends of the row show it (a tap on them works too).
 
 The library remembers the view you picked, also after you close the app. A view that has nothing yet tells you how to fill it.
 
@@ -99,7 +103,8 @@ The easiest way if you already keep your games in folders. Link them in first-ti
 - You can link as many folders as you like. Linking just the ones with your games (say `ROMs/gba`, `ROMs/gbc` and `ROMs/nds`) is quicker to look through than one big folder that holds every system's games.
 - Every supported game in them shows up in the library.
 - Games are played right where they are. Nothing is copied, so they take no extra space.
-- The folders are checked for new games every time you come back to the library. `RESCAN` (in `ROMS FOLDERS`) or the refresh button checks them now.
+- The folders are checked for new games every time you come back to the library, quietly: new ones just turn up in the list. Rather it didn't? Turn off `LOOK FOR NEW GAMES` in Settings > `FOLDERS`. `RESCAN` (in `ROMS FOLDERS`) or the refresh button still checks them whenever you ask.
+- When you ask, or link a new folder, `LOOKING FOR GAMES…` shows how far it is. The games appear as they're found, each with a picture of its console until its name and cover are in, and you can play in the meantime. A big folder takes the longest the first time, for example after you import a settings file on a new device.
 - `+` > `MANAGE ROMS FOLDERS` opens the list of linked folders, with how many games each one has. `REMOVE` takes a folder's games out of the library. Your files stay where they are.
 - A folder inside one you already linked is already covered, so it isn't added twice. Link a folder that holds ones you linked before, and it takes their place.
 
@@ -133,6 +138,8 @@ An `.ips` patch is the exception: it says nothing about the game it was made for
 X Legacy and Y Legacy, the 3DS hacks, come as a `.zip` of patches: pick that zip the same way and PokeDaisy builds the hack from your own decrypted Pokémon X or Y (see [3DS games](3ds-games.md#x-legacy-and-y-legacy)).
 
 If the companion doesn't support the patched game, you're told so and it stays out of the library, but the file is still saved. `ASK FOR SUPPORT` asks for the game to be added. If it was saved in PokeDaisy's own games folder, Settings > `HIDDEN GAMES` can still show it in the library.
+
+On the 3DS and the PS Vita, put the `.bps` file in the games folder (`sdmc:/pokedaisy/roms/` on a 3DS, `ux0:data/pokedaisy/roms/` on a Vita) and pick it under `PATCH A ROM` in the library's `SETTINGS`. The row shows `LOOKING…` while it finds the game, then how far along it is; the patched game is saved in the same folder and picked on the games page. `NO ROM FITS` means none of your games there is the one the patch wants, and `DAMAGED PATCH` that the file is cut short or damaged. Only `.bps` patches work there, and a big hack takes a while on an older 3DS.
 
 ### Randomize a game
 
@@ -228,7 +235,7 @@ If you see `NO GAME TO RANDOMIZE`, none of your games is one it works on. A game
 
 - `.gba` files, Nintendo DS `.nds` files, and Game Boy / Game Boy Color `.gb` and `.gbc`.
 - Nintendo 3DS `.3ds`, `.cci` and `.cxi` files, decrypted, in the Android app (see [3DS games](3ds-games.md)). They're played where they are and never unzipped for you: keep them unzipped in a linked folder.
-- Zipped games, `.zip` or `.7z`. In your ROMs folder they stay zipped: PokeDaisy reads the game out of the archive when you play it. A zipped game's save is named after the game inside the archive, the way RetroArch does it.
+- Zipped games, `.zip` or `.7z`. In your ROMs folder they stay zipped: PokeDaisy reads the game out of the archive when you play it. A `.7z` packed with a very big dictionary takes more memory than a phone has, and PokeDaisy says so: unpack that one on a computer. A zipped game's save is named after the game inside the archive, the way RetroArch does it.
 
 ## Game names
 
@@ -236,7 +243,7 @@ PokeDaisy recognizes the games it supports and shows their proper names ("Pokém
 
 To call a game something else, use `RENAME` in its menu. It only changes what the library shows; the file keeps its name, so its save is still found.
 
-Prefer your own file names? Set `GAME NAMES` to `FILE NAME` in Settings, in the `LIBRARY` group.
+Prefer your own file names? Set `GAME NAMES` to `FILE NAME` in Settings > `GAME LIST`.
 
 Two games with the same name, say two versions of one hack? The list shows each one's file name under its name, so you can tell them apart. `GAME PATHS`, in the same group, changes that: `FULL PATH` shows where every game's file is, `OFF` shows nothing under the names.
 
@@ -271,13 +278,13 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 | `RENAME` | Changes the name the library shows. |
 | `REPLACE COVER` | Opens the cover picker (see [Cover art](#cover-art)). |
 | `SET COVER` | Uses an image from your device as the cover. |
-| `RESET COVER` | Goes back to the automatic cover. Only shows after you picked one yourself. |
+| `RESET COVER` | Goes back to the automatic cover, after asking first. Only shows after you picked one yourself. |
 | `LINK PLAY` | Runs this GBA game with up to three others, joined as if by a link cable. See [Link play](link-play.md). |
 | `SAVE EDITOR` | Opens the game's save: move Pokémon, change them, the bag and the Pokédex, or trade with another game's save. See [Save editor and save trades](save-trade.md). |
 | `SAVE TOOLS` | Opens the game's save in one of the tools: `SAVE EDITOR`, `TRADE SAVES` (with this game as the first one), `COLLECTION`, and `PAL PARK` for a GBA game or `POKé TRANSFER` for Diamond, Pearl, Platinum, HeartGold or SoulSilver. Only shows when the game has a save the tools can read. |
 | `LOAD SAVE` | Puts another save file into the game. Your current save is kept as a dated copy. |
 | `EXPORT SAVE` | Copies the game's save file to a folder or storage location you pick. |
-| `RESTORE BACKUP` | Brings back one of the automatic save backups. |
+| `RESTORE BACKUP` | Brings back a save backup, and keeps the ones you [give a name](saves.md#name-a-backup-to-keep-it). |
 | `SAVE FOLDER` | Gives this game its own save folder, such as another emulator's. Not on 3DS games, whose save always stays in PokeDaisy's folders: use `LOAD SAVE` (see [3DS games](3ds-games.md#saves-and-backups)). |
 | `DEFAULT SAVE FOLDER` | Goes back to the usual save folders. Only shows after you set a `SAVE FOLDER`. |
 | `CHEATS` | Opens the game's cheat codes in Settings. See [Cheats](cheats.md). |
@@ -294,7 +301,7 @@ With the device held upright, or if the menu doesn't fit the screen's height, it
 
 `HIDE` is for games you want out of the way, like a hack you've finished or a duplicate. The game disappears from the library, but its name, cover and saves are all kept.
 
-To bring one back, open Settings > `HIDDEN GAMES` and tap the game (`SHOW`), or tap `SHOW ALL`.
+To bring one back, open Settings > `GAME LIST` > `HIDDEN GAMES` and tap the game (`SHOW`), or tap `SHOW ALL`.
 
 ## Cover art
 
@@ -331,7 +338,7 @@ ScreenScraper.fr is a free site with box art, screenshots, title screens, logos,
 
 On a device with two screens, the library is made for buttons. It's the same library: `GAMES`, `TOOLS` and `SETTINGS` down the left (see [Games, tools and settings](#games-tools-and-settings)), the [quick views](#quick-views) at the top, then the open view's games as a list or a grid (the view button in the header switches), each row with where its file is.
 
-The D-pad moves a cursor through it: up and down a row, left and right along a row of the grid. Up from the top of the list reaches the quick views: left and right open the next view, and down, A or B go back to the games. Up once more reaches the header's buttons (sort, view, import and the rest); A presses one, down or B goes back. Left from the header's first button, the first quick view, the grid's first column or any row of the list reaches `GAMES`, `TOOLS` and `SETTINGS`: up and down pick one, A opens it, right or B goes back. On `TOOLS` the D-pad moves between the tools, A opens one, and B or `BACK` returns to your games. L and R jump a page. A small legend in the corner reminds you of the rest:
+The D-pad moves a cursor through it: up and down a row, left and right along a row of the grid. Up from the top of the list reaches the quick views: left and right open the next view, and down, A or B go back to the games. Up once more reaches the header's buttons (sort, view, import and the rest); A presses one, down or B goes back. Left from the header's first button, the first quick view, the grid's first column or any row of the list reaches `GAMES`, `TOOLS` and `SETTINGS`: up and down pick one, A opens it, right or B goes back. On `TOOLS` the D-pad moves between the tools, A opens one, and B or `BACK` returns to your games. L and R open the quick view before or after this one, and L2 and R2 jump a page. A small legend in the corner reminds you of the rest:
 
 - **A** opens the game.
 - **B** opens the game's menu (the same entries as a long press). Whatever an entry opens, like `INFO`, B takes you back to the menu.
@@ -341,9 +348,9 @@ On a screen held upright the legend floats just above the bar of `GAMES`, `TOOLS
 
 With the touch screen, a tap on a game opens it straight away, and a long press opens its menu.
 
-Signed in to [ScreenScraper](#game-media-from-screenscraper), the other screen shows the game under the cursor: its box art, its logo, a screenshot or its video (after a moment), its facts and its story scrolling by. **X** swaps the two screens, the list and the game's media trading places.
+The other screen shows the game under the cursor: its name, its cover, when you last played it and a `PLAY` button that starts it. Signed in to [ScreenScraper](#game-media-from-screenscraper), it fills in the rest: the game's box art, its logo, a screenshot or its video (after a moment), its facts and its story scrolling by. **X** swaps the two screens, the list and the game's media trading places. With no games in the library yet, the other screen tells you how to add some.
 
-When the game has a save the [save tools](save-trade.md) can read, a save card takes the story's place, read from the save file itself: your trainer's name and ID, play time, money, badges, how many Pokémon your Pokédex has caught, and your party with their levels. Its buttons open the save in `SAVE EDITOR`, `TRADE SAVES`, `COLLECTION`, and `PAL PARK` or `POKé TRANSFER` where the game has them. With the buttons, B's menu has the same under `SAVE TOOLS`.
+When the game has a save the [save tools](save-trade.md) can read, the page shows that instead of the story, read from the save file itself: play time, money, badges and how many Pokémon your Pokédex has caught beside the cover, and a card with your trainer's name and ID and your party with their levels. The card's buttons open the save in `SAVE EDITOR`, `TRADE SAVES`, `COLLECTION`, and `PAL PARK` or `POKé TRANSFER` where the game has them. With the buttons, B's menu has the same under `SAVE TOOLS`.
 
 Prefer the library without the cursor and legend? Turn off `DUAL-SCREEN LAUNCHER` in Settings, in the `LIBRARY` group.
 
@@ -351,11 +358,21 @@ Prefer the library without the cursor and legend? Turn off `DUAL-SCREEN LAUNCHER
 
 `INFO` in a game's menu shows what PokeDaisy knows about it, in sections:
 
-- **GAME**: its name, which game it was recognized as, whether the companion supports it (`SECOND SCREEN`), when you last played it and where its cover came from.
+- **GAME**: its name, which game it was recognized as, whether the companion supports it (`SECOND SCREEN`), how many of PokeDaisy's features work in it on this device (`FEATURES`), when you last played it and where its cover came from.
 - **ROM**: the file, its folder, where it came from, its size and the game code from its header.
 - **SAVE FILE**: where the save is (or where it will be, before the game's first save) and how many backups there are.
 - **SAVE STATES**: how many of the 10 slots are used, the newest one and the resume state.
 - **RetroAchievements**: whether the game has an achievement set, and how many you've earned if you're signed in.
+
+For a game the companion supports, `WHAT WORKS HERE` opens a page with those features by name:
+
+- **PARTLY**: part of it works in this game.
+- **IT DEPENDS**: only some versions of the game have it, or it has a condition. The feature's own page in this manual says which.
+- **NOT ON THIS DEVICE YET**: other versions of PokeDaisy have it.
+- **NOT IN THIS GAME YET**: PokeDaisy can't do it in this game.
+- **WORKS**: everything else.
+
+[What works where](what-works.md) compares the devices.
 
 For a game the companion doesn't support, `ASK FOR SUPPORT` opens a game request on the PokeDaisy website with the file's name, size and fingerprint filled in. The ROM itself is never sent.
 
@@ -363,12 +380,12 @@ For a game the companion doesn't support, `ASK FOR SUPPORT` opens a game request
 
 Every game plays, but the companion only reads the games it knows. The library tags the rest:
 
-- `NOT SUPPORTED`: the game plays, and the companion shows a notice instead of its tabs.
+- `NOT SUPPORTED`: the game plays, and the companion shows a notice instead of most of its tabs.
 - `PARTIALLY SUPPORTED`: a ROM PokeDaisy matched to a game it knows. The party, bag, map and battles work, and whatever didn't match is switched off.
 
 From a linked folder, the library lists the supported games and every other Pokémon game it finds, Game Boy and DS ones too, tagged `NOT SUPPORTED`: they play as any game, without the companion. Games that aren't Pokémon games stay out. For an unsupported hack of FireRed, LeafGreen, Emerald, Ruby or Sapphire, PokeDaisy can try to work out which game it's built on. When PokeDaisy can't tell which game a ROM is built on, `INFO` has `PICK A GAME` to tell it, and `FORGET MATCH` to undo a match. [Supported games](supported-games.md) has the full list and explains how matching works.
 
-Turn on `SUPPORTED ONLY` in Settings, in the `LIBRARY` group, to leave games the companion can't read out of the library.
+Turn on `SUPPORTED ONLY` in Settings > `GAME LIST` to leave games the companion can't read out of the library.
 
 ## Supporting PokeDaisy
 

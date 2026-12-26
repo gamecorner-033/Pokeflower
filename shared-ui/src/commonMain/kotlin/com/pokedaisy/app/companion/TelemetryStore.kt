@@ -240,6 +240,9 @@ class TelemetryStore {
         return sampler.sampleBattleInputFast(InProcessReader)
     }
 
+    /** A DS double battle's target screen while it's up ([com.pokedaisy.app.companion.data.TargetScreen]), else null. */
+    fun targetScreen(): com.pokedaisy.app.companion.data.TargetScreen? = sampler.sampleTargetScreen(InProcessReader)
+
     /** The battle menu's cursor from that poll, for a Gen 1 game (else -1). */
     fun battleMenuCursor(): Int = sampler.battleMenuCursor
 
@@ -267,6 +270,8 @@ class TelemetryStore {
 
     /** The battle menus' cursors, where the ROM's RAM is known to be its config's. */
     fun knownCursorAddrs(): Pair<Long, Long>? = sampler.knownCursorAddrs
+    /** A double battle's target screen: its handler, engine rule and cursor ([com.pokedaisy.app.companion.data.Gen3Doubles]). */
+    fun knownDoubles(): com.pokedaisy.app.companion.data.Gen3Doubles? = sampler.knownDoubles
     fun retailRom(): Boolean = sampler.retailRom
 
     private companion object {

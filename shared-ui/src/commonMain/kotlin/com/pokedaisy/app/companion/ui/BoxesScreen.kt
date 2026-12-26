@@ -160,13 +160,13 @@ fun BoxesScreen(
             // The window about as wide as the tab's height allows a tall picture in, never most of the tab.
             val panelW = minOf(maxWidth * 0.36f, maxHeight * 0.5f)
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                MonPanel(looked, dex, m, Modifier.width(panelW).fillMaxHeight(), wide = false, button = button)
+                MonPanel(looked, dex, m, Modifier.width(panelW).fillMaxHeight().cutFrame(u), wide = false, button = button)
                 content(Modifier.weight(1f).fillMaxHeight())
             }
         } else {
             val panelH = minOf(maxHeight * 0.3f, maxWidth * 0.45f)
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                MonPanel(looked, dex, m, Modifier.fillMaxWidth().height(panelH), wide = true, button = button)
+                MonPanel(looked, dex, m, Modifier.fillMaxWidth().height(panelH).cutFrame(u), wide = true, button = button)
                 content(Modifier.weight(1f).fillMaxWidth())
             }
         }
@@ -369,6 +369,19 @@ private const val SWAP_END = 1750L
 private const val SWAP_DONE = 1950L
 
 /**
+ * [ui]'s PC move playing ([BoxSwapAnimation]) over the tab it was made on. Gone once the tab is: the move's message
+ * doesn't wait under another tab (or BATTLE, or a closed window) to come back with its OK when PARTY / BOXES opens again.
+ */
+@Composable
+internal fun BoxSwapOverlay(ui: BoxesUiState, dex: PokedexTables?) {
+    val anim = ui.swapAnim ?: return
+    androidx.compose.runtime.DisposableEffect(anim) {
+        onDispose { if (ui.swapAnim === anim) ui.swapAnim = null }
+    }
+    BoxSwapAnimation(anim, dex, onDone = { ui.swapAnim = null })
+}
+
+/**
  * A PC move's animation over the tab ([BoxSwapAnim]): the box's and the party's picture wells (PKMN DATA's), [anim]'s
  * Pokémon in them, then the PC's kind of move - each turns white, shrinks to a spark, and the sparks trade wells along
  * two arcs (one, for DEPOSIT / WITHDRAW). Then [BoxSwapAnim.message] in a window under the wells, until OK, a tap or
@@ -384,7 +397,7 @@ fun BoxSwapAnimation(anim: BoxSwapAnim, dex: PokedexTables?, onDone: () -> Unit,
     val night = OptionColors.dark
     val done by androidx.compose.runtime.rememberUpdatedState(onDone)
     var clock by remember(anim) { mutableStateOf(0L) }
-    var skipped by remember(anim) { mutableStateOf(com.pokedaisy.app.companion.LightCompanion.on) }
+    var skipped by remember(anim) { mutableStateOf(com.pokedaisy.app.companion.ReduceMotion.still) }
     if (at == null) {
         androidx.compose.runtime.LaunchedEffect(anim) {
             val start = androidx.compose.runtime.withFrameMillis { it }
@@ -816,7 +829,7 @@ private fun BoxWindow(
                 ScrollArrow(left = true, u, night)
             }
             HeaderButton(m, tr("Pick a box"), Modifier.weight(1f).fillMaxHeight(), onClick = { ui.picking = true }) {
-                Box(Modifier.fillMaxSize().drawBehind { header(paper, u.toPx(), night) }, contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().cutFrame(u).drawBehind { header(paper, u.toPx(), night) }, contentAlignment = Alignment.Center) {
                     GbaText(box.name, PcColors.ink(PcColors.TITLE, night), PcColors.inkShadow(PcColors.TITLE_SHADOW, night), m)
                 }
             }
@@ -824,7 +837,7 @@ private fun BoxWindow(
                 ScrollArrow(left = false, u, night)
             }
         }
-        Wallpaper(box, boxIndex, lookedSlot, ui, m, step, Modifier.fillMaxWidth().weight(1f))
+        Wallpaper(box, boxIndex, lookedSlot, ui, m, step, Modifier.fillMaxWidth().weight(1f).cutFrame(u))
     }
 }
 
@@ -845,7 +858,7 @@ private fun HeaderButton(m: GbaTextMetrics, description: String, modifier: Modif
 /** The box's scroll arrow, in the game's greys: a lighter edge on top, a dark one below, two GBA pixels a cell. */
 @Composable
 private fun ScrollArrow(left: Boolean, u: androidx.compose.ui.unit.Dp, night: Boolean) {
-    val bits = if (left) ARROW else ARROW.map { it.reversed() }
+    val bits = if (left) BOX_ARROW else BOX_ARROW_RIGHT
     PixelArt(
         bits,
         mapOf(
@@ -885,11 +898,12 @@ private fun DrawScope.bevel(inset: Float, width: Float, light: Color, dark: Colo
 /** The PC's peach backdrop: rings of our own drawing in the game's three peaches, scrolling slowly like the game's. */
 @Composable
 internal fun PcBackdrop(modifier: Modifier = Modifier.fillMaxSize()) {
+    if (PlainBackdrop(modifier)) return
     val night = OptionColors.dark
     val tile = remember(night) { PcColors.backdropTile(night) }
     val px = with(LocalDensity.current) { gbaPixelPx() }
     // Read only while drawing, so a frame of it redraws the canvas without recomposing the tab; still on a light companion.
-    val scroll = rememberSteps(BACKDROP_SCROLL_MS / BACKDROP_TILE, enabled = !com.pokedaisy.app.companion.LightCompanion.on)
+    val scroll = rememberSteps(BACKDROP_SCROLL_MS / BACKDROP_TILE, enabled = !com.pokedaisy.app.companion.ReduceMotion.still)
     Canvas(modifier.clipToBounds()) {
         val step = BACKDROP_TILE * px
         val shift = (scroll.value % BACKDROP_TILE) * px
@@ -1063,7 +1077,7 @@ internal object PcColors {
 }
 
 // The box's scroll arrow, our own drawing in the game's greys (L light edge, F fill, D dark edge).
-private val ARROW = listOf(
+internal val BOX_ARROW = listOf(
     "....LD",
     "...LFD",
     "..LFFD",
@@ -1074,6 +1088,7 @@ private val ARROW = listOf(
     "...DFD",
     "....DD",
 )
+internal val BOX_ARROW_RIGHT = BOX_ARROW.map { it.reversed() }
 private const val BACKDROP_TILE = 32
 // A tile at half a GBA pixel a frame (60 a second), like the game's BG3.
 private const val BACKDROP_SCROLL_MS = BACKDROP_TILE * 2 * 1000 / 60

@@ -36,7 +36,7 @@ When your device can't keep up with the speed you picked (a DS game at 4x is a l
 
 Fast-forward is great for walking around and terrible for scrolling through a menu, where the cursor flies past what you wanted. `FF MODE` picks how that's handled:
 
-- **`SMART`** (the default) drops to normal speed while a menu screen is open: your party, the bag, a Pokémon's summary, the PC, the Pokédex and the like. It does the same on the game's region map screens (including the one you pick a place to fly to) in FireRed, LeafGreen, Emerald and the hacks built on FireRed, so you can move the cursor. Close it and fast-forward picks up again by itself; you never have to turn it back on.
+- **`SMART`** (the default) drops to normal speed while you use a menu screen: your party, the bag, a Pokémon's summary, the PC, the Pokédex and the like. It counts as in use while you hold a button or touch the screen, and for a moment and a half after you let go. It does the same on the game's region map screens (including the one you pick a place to fly to) in FireRed, LeafGreen, Emerald and the hacks built on FireRed, so you can move the cursor. Close it and fast-forward picks up again by itself; you never have to turn it back on.
 - **`NORMAL`** keeps fast-forward on everywhere.
 
 A few things stay fast in `SMART` on purpose:
@@ -44,6 +44,7 @@ A few things stay fast in `SMART` on purpose:
 - **Battles.** Attacks, messages and the screens between turns stay fast. While the battle waits for you (picking an action, a move or a target, or in its bag and party screens), it drops to normal speed, so the Pokémon and their boxes move at the game's own pace while you decide.
 - **Shops.** The shop's buy and sell screens stay fast, since the clerk's lines are part of them and would crawl at normal speed.
 - **The START menu and talking to people** stay fast too; they aren't menu screens.
+- **Scenes the game plays by itself**, like a Pokémon evolving with a stone or the end credits, stay fast while you leave them be. Press a button and they drop to normal speed like any menu.
 
 ## A pace that sticks: GAME SPEED
 
@@ -51,7 +52,7 @@ A few things stay fast in `SMART` on purpose:
 
 It's saved for each game separately. Set a hack you're replaying to `1.5×` and it opens at 1.5x every time, while your other games stay at 1x. Below 1x the sound is muted. If fast-forward is on, it wins over `GAME SPEED`; turn fast-forward off and you're back at your game speed.
 
-The `SPEED CYCLE` hotkey (L2 on a controller, or the = key) steps through `1×`, `1.5×`, `2×`, `3×` and `4×` and round again, without opening `SETTINGS`. If you're on one of the slow speeds, it goes back to `1×`. Where it stops is saved for that game too.
+The `SPEED CYCLE` hotkey (L2 on a controller, or the = key) steps through `1×`, `1.5×`, `2×`, `3×` and `4×` and round again, without opening `SETTINGS`. If you're on one of the slow speeds, it goes back to `1×`. If fast forward is on, it turns that off as it steps. Where it stops is saved for that game too.
 
 ## Battles, text and menus at their own speed: SCENE SPEEDS
 
@@ -73,7 +74,7 @@ Turn on `INSTANT TEXT` in the companion's `SETTINGS`, `GAMEPLAY` > `QUALITY OF L
 It changes the game while it runs, never your ROM file or your save, and you can switch it off at any time.
 
 > [!NOTE]
-> `INSTANT TEXT` works in FireRed, LeafGreen, Emerald, Ruby and Sapphire and in many hacks built on their code. It also works in hacks made with the newest tools, which have an instant speed of their own that this setting turns on: Wishes of Tomorrow, Heart and Soul, Generation 3 Evolved and the 2026 edition of Team Rocket Edition, and newer hacks PokeDaisy has never seen. Hacks built a little earlier, like Lazarus or Emerald Seaglass, show `N/A`: use `TEXT SPEED` there. On the Game Boy it works in Red, Blue, Yellow, Gold, Silver and Crystal (every language PokeDaisy supports), Brown, Yellow Legacy, Crystal Clear, Crystal Legacy, Ambrosia and Green (Translated). On the DS it works in HeartGold, SoulSilver and Platinum in every language, whatever text speed the game is set to, on iPhone and iPad and on Android with any DS core. On Android it also works in the English Black, White, Black 2 and White 2 and in Boundless Black 2 (versions 1.0.9 and 1.1.0 and the Definitive Edition), on any DS core: a page of text comes up at once, and every wait for a button still happens. HG Reloaded prints text its own way, so there it shows `N/A`. Where it can't work the row shows `N/A`.
+> `INSTANT TEXT` works in FireRed, LeafGreen, Emerald, Ruby and Sapphire and in many hacks built on their code. It also works in hacks made with the newest tools, which have an instant speed of their own that this setting turns on: Wishes of Tomorrow, Heart and Soul, Generation 3 Evolved and the 2026 edition of Team Rocket Edition, and newer hacks PokeDaisy has never seen. Hacks built a little earlier or with their own text speed have it too, such as Lazarus, Emerald Seaglass, SoulGold, Emerald Imperium and Epsilon Emerald. Where the row shows `N/A`, as in Monomyth, use `TEXT SPEED`. On the Game Boy it works in Red, Blue, Yellow, Gold, Silver and Crystal (every language PokeDaisy supports), Brown, Yellow Legacy, Crystal Clear, Crystal Legacy, Ambrosia and Green (Translated). On the DS it works in HeartGold, SoulSilver and Platinum in every language, whatever text speed the game is set to, on iPhone and iPad and on Android with any DS core. On Android it also works in the English Black, White, Black 2 and White 2 and in Boundless Black 2 (versions 1.0.9 and 1.1.0 and the Definitive Edition), on any DS core: a page of text comes up at once, and every wait for a button still happens. HG Reloaded prints text its own way, so there it shows `N/A`. Where it can't work the row shows `N/A`.
 
 ## Slow motion
 
@@ -95,7 +96,7 @@ Sped-up game music turns into chipmunk noise. `FF MUSIC` picks what you hear whi
 
 On iPhone and iPad, `SPED-UP` is the default. Choose `STEADY` to keep supported Game Boy, Game Boy Color, GBA and DS songs at their original tempo. Once ready, the music keeps playing through `SMART` menus. `OFF` restores game sound whenever `SMART` returns to normal speed.
 
-In Game Boy, Game Boy Color and GBA games, `STEADY` works by preparing a clean recording of each song from your ROM, in the background. The first time you play a game, it goes through the game's songs once; a song that isn't ready yet is silent during fast-forward. Once a song is done, it's kept and starts playing right away whenever the game switches to it, so this only happens the first time you hear it. In DS games, `STEADY` runs a live secondary audio instance instead, so no recordings are stored and songs play right away.
+In Game Boy, Game Boy Color and GBA games, `STEADY` works by preparing a clean recording of each song from your ROM, in the background. The first time you play a game, it goes through the game's songs once; a song that isn't ready yet is silent during fast-forward. Once a song is done, it's kept and starts playing right away whenever the game switches to it, so this only happens the first time you hear it. In DS games, `STEADY` runs a live secondary audio instance instead, so no recordings are stored and songs play right away. A few DS songs, mostly in ROM hacks, are recordings on the cartridge itself: those play sped up, even with `STEADY` on.
 
 The Game Boy, Game Boy Color and GBA recordings take at most 1.5 GB of your device's storage for all your games together, and less when the device is short on space. When they reach that, the songs you haven't heard for the longest time make room. A song that was removed is recorded again the next time the game plays it, so it can be silent once more for a moment.
 

@@ -136,6 +136,8 @@ val GEN1_MUSIC_PURE_RED = GEN1_MUSIC_RED.copy(
 val GEN1_MUSIC_PURE_BLUE = GEN1_MUSIC_PURE_RED.copy(sha1 = TelemetrySampler.PURE_BLUE_V2_7_6_SHA1)
 /** PureGreen: PlayMusic, the park's bytes and the song banks are PureRed's (pokegreen.sym, the cart). */
 val GEN1_MUSIC_PURE_GREEN = GEN1_MUSIC_PURE_RED.copy(sha1 = TelemetrySampler.PURE_GREEN_V2_7_6_SHA1)
+/** v2.7.8 of the three: bank 0 moved PlayMusic and the park's bytes, the rest is v2.7.6's. */
+val GEN1_MUSIC_PURE_V278 = TelemetrySampler.PURE_RGB_V2_7_8_SHA1S.map { GEN1_MUSIC_PURE_RED.copy(sha1 = it, playMusic = 0x22ED, spin = 0x0E08) }
 
 /** Yellow Legacy v1.0.10 (its pokeyellow.sym): Yellow's sound engine, songs and audio RAM; bank 0 moved PlayMusic and the park
  * (PlaceNextChar's `jp z`, the same instruction 12 bytes on). */
@@ -188,6 +190,8 @@ val GEN2_MUSIC_AMBROSIA = crystalMusic(TelemetrySampler.AMBROSIA_V3_2_1_SHA1, pl
 /** Ambrosia v3.2.0: 3.2.1's bank 0 (PlayMusic and the park at the same places), two songs fewer (3.2.1 added the HGSS
  * Cerulean City and Mart themes). */
 val GEN2_MUSIC_AMBROSIA_V3_2_0 = crystalMusic(TelemetrySampler.AMBROSIA_V3_2_0_SHA1, playMusic = 0x3C35, spin = 0x2954, lastSong = 0x6C)
+/** Ambrosia v3.2.2: 3.2.1's sound engine with bank 0 three bytes later from its start on, and five songs more. */
+val GEN2_MUSIC_AMBROSIA_V3_2_2 = crystalMusic(TelemetrySampler.AMBROSIA_V3_2_2_SHA1, playMusic = 0x3C38, spin = 0x2957, lastSong = 0x73)
 
 /**
  * Crystal Clear (v2.5.11, v2.6.0, each with its Color Filter build: the same bank 0): Crystal's engine and channels, its bank 0
@@ -264,8 +268,9 @@ object Gen1Music {
     private val GAMES = listOf(GEN1_MUSIC_YELLOW, GEN1_MUSIC_YELLOW_GEN2_GRAPHICS, GEN1_MUSIC_YELLOW_DE, GEN1_MUSIC_YELLOW_FR, GEN1_MUSIC_YELLOW_IT, GEN1_MUSIC_YELLOW_ES,
         GEN1_MUSIC_RED, GEN1_MUSIC_RED_GEN2_GRAPHICS, GEN1_MUSIC_BLUE, GEN1_MUSIC_RED_DE, GEN1_MUSIC_BLUE_DE, GEN1_MUSIC_RED_FR, GEN1_MUSIC_BLUE_FR,
         GEN1_MUSIC_RED_IT, GEN1_MUSIC_BLUE_IT, GEN1_MUSIC_RED_ES, GEN1_MUSIC_BLUE_ES, GEN1_MUSIC_GREEN_LANDAR, GEN1_MUSIC_PURE_RED, GEN1_MUSIC_PURE_BLUE, GEN1_MUSIC_PURE_GREEN, GEN1_MUSIC_YELLOW_LEGACY, GEN2_MUSIC_CRYSTAL, GEN2_MUSIC_CRYSTAL_REV1,
-        GEN2_MUSIC_CRYSTAL_AU, GEN2_MUSIC_CRYSTAL_DE, GEN2_MUSIC_CRYSTAL_FR, GEN2_MUSIC_CRYSTAL_IT, GEN2_MUSIC_CRYSTAL_ES, GEN2_MUSIC_CRYSTAL_LEGACY, GEN2_MUSIC_AMBROSIA, GEN2_MUSIC_AMBROSIA_V3_2_0) +
-        GEN2_MUSIC_CRYSTAL_CLEAR + GEN2_MUSIC_GOLD_SILVER + GEN2_MUSIC_GOLD_SILVER_DE + GEN2_MUSIC_GOLD_SILVER_EU + GEN2_MUSIC_POLISHED_CRYSTAL
+        GEN2_MUSIC_CRYSTAL_AU, GEN2_MUSIC_CRYSTAL_DE, GEN2_MUSIC_CRYSTAL_FR, GEN2_MUSIC_CRYSTAL_IT, GEN2_MUSIC_CRYSTAL_ES, GEN2_MUSIC_CRYSTAL_LEGACY, GEN2_MUSIC_AMBROSIA, GEN2_MUSIC_AMBROSIA_V3_2_0,
+        GEN2_MUSIC_AMBROSIA_V3_2_2) +
+        GEN1_MUSIC_PURE_V278 + GEN2_MUSIC_CRYSTAL_CLEAR + GEN2_MUSIC_GOLD_SILVER + GEN2_MUSIC_GOLD_SILVER_DE + GEN2_MUSIC_GOLD_SILVER_EU + GEN2_MUSIC_POLISHED_CRYSTAL
 
     fun forSha1(sha1: String): Gen1MusicTables? = GAMES.firstOrNull { it.sha1 == sha1 }
 

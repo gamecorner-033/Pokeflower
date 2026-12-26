@@ -33,6 +33,9 @@ object RomFolder {
     private const val MAX_DEPTH = 6
     /** How often a long [scan] writes what it has checked so far. */
     private const val PARTIAL_SAVE_NANOS = 3_000_000_000L
+    private const val FIRST_SAVE_NANOS = 700_000_000L
+    /** Files a scan answers from their header alone. */
+    private val HEADER_ONLY = com.pokedaisy.app.n3ds.N3dsCart.EXTENSIONS + com.pokedaisy.app.wii.WiiDisc.EXTENSIONS + "nds"
 
     /** A DS cart or an archive (which may hold one: GitHub #315, zipped DS games went missing) up to a DS cart's size. */
     private fun maxBytes(f: File): Long =
@@ -162,6 +165,20 @@ object RomFolder {
         return listed.filter { (path, ok) -> ok && here.any { under(path, it) } && path !in hidden }.keys.toList()
     }
 
+    /**
+     * With LOOK FOR NEW GAMES off, whether the library has to look anyway: the last scan never finished, an app update or a
+     * changed kit has answers read again, or a linked folder was never looked through. Reads the cache file: off the UI thread.
+     */
+    fun owesScan(context: Context, prefs: Prefs): Boolean =
+        prefs.romsFolders.isNotEmpty() && (prefs.romScanOwed || owes(runCatching { cacheFile(context).readLines() }.getOrDefault(emptyList()), prefs.romsFolders))
+
+    /** [owesScan]'s rule on a cache file's [lines] (tests). */
+    internal fun owes(lines: List<String>, roots: List<String>): Boolean =
+        SUPPORTED !in lines || BLOCKED !in lines || lines.any { it.endsWith("?") } || roots.any { r -> lines.none { it.startsWith("$r/") } }
+
+    /** [owes] over [lines] under this version's header lines (tests). */
+    internal fun owesNow(lines: List<String>, roots: List<String>): Boolean = owes(listOf(SUPPORTED, BLOCKED) + lines, roots)
+
     /** The size and date the last scan (or [checkImported]) saw [path] at, from the cache: no read of the file itself
      * (the library's names, [GameTitles.title], ask for every game on the UI thread). Null for a file it doesn't know. */
     fun scannedStat(context: Context, path: String): Pair<Long, Long>? = load(context)[path]?.let { it.size to it.modified }
@@ -219,17 +236,22 @@ object RomFolder {
      * (may hash several 32 MB files) - never on the UI thread. [onProgress] gets
      * (checked, total) as it goes. A folder that can't be read (no All files
      * access, SD card out) keeps its games from the scan before. [onSaved] runs (on the scan's thread) each time a long
-     * scan has saved what it checked so far, so the library can list those games before the scan ends.
+     * scan has saved what it checked so far, so the library can list those games before the scan ends. [onNew] runs once, before
+     * the first file that has to be read: a scan of files all known from before is over in a moment. [onFile] runs before each
+     * file that has to be read, so the page says what it's on from the start (a slow or busy SD card took minutes over the
+     * first, with nothing to show for it: the user's report on the Duo Lite, 2026-12-20).
      */
     @Synchronized
     fun scan(
-        context: Context, prefs: Prefs, onSaved: () -> Unit = {}, onProgress: (Int, Int) -> Unit = { _, _ -> },
+        context: Context, prefs: Prefs, onSaved: () -> Unit = {}, onNew: () -> Unit = {},
+        onFile: (checked: Int, total: Int, file: File) -> Unit = { _, _, _ -> }, onProgress: (Int, Int) -> Unit = { _, _ -> },
     ): ScanResult {
         val folders = prefs.romsFolders
         if (folders.isEmpty()) return ScanResult(emptyList(), 0, 0)
         val (roots, unreadable) = folders.map(::File).partition { it.listFiles() != null }
         val unread = unreadable.map { it.path }
         if (roots.isEmpty()) return ScanResult(emptyList(), 0, 0, unread)
+        prefs.romScanOwed = true
         val candidates = roots.flatMap { root ->
             root.walkTopDown().maxDepth(MAX_DEPTH)
                 .onEnter { it == root || !it.name.startsWith(".") }
@@ -239,18 +261,30 @@ object RomFolder {
                 }
                 .toList()
         }.distinctBy { canonical(it.path) }   // one file reached through two linked names: listed once
+        applyKitChange(context)
         val old = load(context)
         val fresh = LinkedHashMap<String, Entry>()
         var savedAt = System.nanoTime()
-        candidates.forEachIndexed { i, f ->
+        // An empty library gets its first games sooner.
+        var saveAfter = if (old.values.none { it.listed }) FIRST_SAVE_NANOS else PARTIAL_SAVE_NANOS
+        var reading = false
+        // The quick ones first, so the library fills at once: files known from before, then those a header settles (DS, 3DS and
+        // Wii games, never hashed here), then the rest by how much there is to read.
+        val ordered = candidates.map { it to it.length() }.sortedWith(
+            compareBy({ (f, size) -> if (old[f.absolutePath]?.size == size) 0 else if (f.extension.lowercase() in HEADER_ONLY) 1 else 2 }, { it.second }),
+        )
+        ordered.forEachIndexed { i, (f, _) ->
             val size = f.length()
             val modified = f.lastModified()
             val cached = old[f.absolutePath]?.takeIf { it.size == size && it.modified == modified && !it.legacy }
+            if (cached == null && !reading) { reading = true; onNew() }
+            if (cached == null) onFile(i, ordered.size, f)
             fresh[f.absolutePath] = cached
                 ?: answerFor(old[f.absolutePath], size, modified, f)
             // A long scan keeps what it has checked so far: closed halfway, the next one starts from there, and the
             // library lists the games already checked meanwhile.
-            if (cached == null && System.nanoTime() - savedAt > PARTIAL_SAVE_NANOS) {
+            if (cached == null && System.nanoTime() - savedAt > saveAfter) {
+                saveAfter = PARTIAL_SAVE_NANOS
                 save(context, LinkedHashMap(old).apply { putAll(fresh) })
                 savedAt = System.nanoTime()
                 onSaved()
@@ -263,6 +297,7 @@ object RomFolder {
         // Imported ROMs' verdicts ([checkImported]) live in the same cache, and so do an unreadable folder's.
         for ((path, e) in old) if (roots.none { under(path, it.path) }) fresh.putIfAbsent(path, e)
         save(context, fresh)
+        prefs.romScanOwed = false
         return ScanResult(
             added = fresh.filter { (path, e) -> e.listed && old[path]?.listed != true }.map { File(it.key) },
             files = fresh.size,
@@ -278,6 +313,7 @@ object RomFolder {
      */
     @Synchronized
     fun checkImported(context: Context) {
+        applyKitChange(context)
         val old = load(context)
         val fresh = LinkedHashMap(old)
         var changed = false
@@ -319,11 +355,23 @@ object RomFolder {
 
     /**
      * The game kits changed (one added, turned off or deleted, GameKitFiles): every answer but the app's own SUPPORTED
-     * is read again on the next scan (a kit's game may now be one, or not any more). Blocking.
+     * is read again on the next scan (a kit's game may now be one, or not any more). At once, on any thread: a running
+     * [scan] holds the lock while it hashes ROMs, and DELETE / TURN IT OFF waited for it on the UI thread until Android
+     * called the app not responding (Crashlytics, 1.6.2 to 1.7.2: up to 10 people). The change is noted, then made by whoever
+     * has the lock next: the thread started here, or the scan that reads the games again ([applyKitChange]).
      */
-    @Synchronized
     fun forgetVerdicts(context: Context) {
-        save(context, recheck(load(context)) { it.supported && !it.kit && !it.matched })
+        val app = context.applicationContext
+        kitsChanged.set(true)
+        Thread({ runCatching { applyKitChange(app) } }, "pokedaisy-rom-forget").start()
+    }
+
+    private val kitsChanged = java.util.concurrent.atomic.AtomicBoolean()
+
+    /** Under the lock, before the cache is read for a scan: a scan that got it first would take the old answers for good. */
+    @Synchronized
+    private fun applyKitChange(context: Context) {
+        if (kitsChanged.getAndSet(false)) save(context, recheck(load(context)) { it.supported && !it.kit && !it.matched })
     }
 
     /** Paths read through a PARTIAL best-effort match - the PARTIALLY SUPPORTED tag. */

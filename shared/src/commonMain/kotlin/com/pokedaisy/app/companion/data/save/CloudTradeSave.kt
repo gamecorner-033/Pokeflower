@@ -19,8 +19,10 @@ sealed class CloudTradeSave {
     data class Facts(
         val family: String, val national: Boolean = true, val linkRs: Boolean = true, val english: Boolean = false, val maxItem: Int = 0,
     ) {
-        /** 3, 4 or 5: games trade only within theirs. */
-        val generation: Int get() = when (family.substringBefore(':')) { "RS", "E", "FRLG" -> 3; "BW", "B2W2" -> 5; else -> 4 }
+        /** 1 to 6: games trade only within theirs (1 and 2 through the Time Capsule). The Game Boy's and the 3DS' only in the Vault. */
+        val generation: Int get() = when (family.substringBefore(':')) {
+            "RBY" -> 1; "GSC" -> 2; "RS", "E", "FRLG" -> 3; "BW", "B2W2" -> 5; "XY", "ORAS" -> 6; else -> 4
+        }
     }
 
     /** Its PC's Pokémon, box by box, with where each is. */
@@ -35,17 +37,17 @@ sealed class CloudTradeSave {
     open fun afterTrade(partner: Facts) {}
     /** Why [mon] (one of [pc]'s) can't go to a game of [to], or null. */
     abstract fun outgoingBlocker(mon: SaveMon, to: Facts): String?
-    /** Why [record] from a game of [from] can't land here, or null. */
-    abstract fun incomingBlocker(record: ByteArray, from: Facts): String?
+    /** Why [record] from a game of [from] can't land here, or null; [name]: that game's, for the player (a family reads like "E:a-hack"). */
+    abstract fun incomingBlocker(record: ByteArray, from: Facts, name: String = from.family): String?
     abstract fun nameOf(mon: SaveMon): String
     /** The species [record] becomes arriving here (traded for [partner]), or null. */
     abstract fun evolvesInto(record: ByteArray, partner: ByteArray?): Int?
     abstract fun speciesName(species: Int): String
     fun build(): ByteArray = editor.build()
 
-    protected fun linkBlocker(to: Facts): String? = when {
-        to.generation != facts.generation -> tr("{0} and {1} can't link", label, to.family)
-        to.family.contains(':') || facts.family.contains(':') -> if (to.family != facts.family) tr("{0} and {1} can't link", label, to.family) else null
+    protected fun linkBlocker(to: Facts, name: String = to.family): String? = when {
+        to.generation != facts.generation -> tr("{0} and {1} can't link", label, name)
+        to.family.contains(':') || facts.family.contains(':') -> if (to.family != facts.family) tr("{0} and {1} can't link", label, name) else null
         else -> null
     }
 
@@ -61,16 +63,16 @@ sealed class CloudTradeSave {
         override val pc get() = editor.data.boxes.flatMapIndexed { box, b -> b.mons.mapIndexedNotNull { slot, m -> if (m.isEmpty) null else BoxSlot(box, slot) to m } }
         override fun record(at: BoxSlot) = Gen3CloudTrade.record(editor, at)
         override fun takeOut(at: BoxSlot) = Gen3CloudTrade.takeOut(editor, at)
-        override fun holds(record: ByteArray) = read(record).let { !it.isEmpty && Gen3CloudTrade.holds(editor, it.personality, it.otId) }
+        override fun holds(record: ByteArray) = read(record).let { !it.isEmpty && Gen3CloudTrade.holds(editor, it) }
         override fun receive(record: ByteArray, partner: ByteArray?) = Gen3CloudTrade.receive(editor, record, Gen3CloudTrade.evolution(read(record), side))
         override fun afterTrade(partner: Facts) = Gen3CloudTrade.afterTrade(editor, partner.family)
         /** The other game as a side; a hack of this one's family reads with this side's rules (the same hack's). */
-        private fun sideOf(f: Facts) = Gen3CloudTrade.Side(
-            f.family, Gen3CloudTrade.formatOf(f.family.substringBefore(':')) ?: Gen3SaveFormat.EMERALD, f.national, f.linkRs, f.english,
+        private fun sideOf(f: Facts, name: String = f.family) = Gen3CloudTrade.Side(
+            name, Gen3CloudTrade.formatOf(f.family.substringBefore(':')) ?: Gen3SaveFormat.EMERALD, f.national, f.linkRs, f.english,
             side.rules?.takeIf { f.family == side.family },
         )
         override fun outgoingBlocker(mon: SaveMon, to: Facts) = linkBlocker(to) ?: Gen3CloudTrade.blocker(mon as Gen3BoxMon, side, sideOf(to))
-        override fun incomingBlocker(record: ByteArray, from: Facts) = linkBlocker(from) ?: Gen3CloudTrade.blocker(read(record), sideOf(from), side)
+        override fun incomingBlocker(record: ByteArray, from: Facts, name: String) = linkBlocker(from, name) ?: Gen3CloudTrade.blocker(read(record), sideOf(from, name), side)
         override fun nameOf(mon: SaveMon) = (mon as Gen3BoxMon).nickname?.takeIf { it.isNotBlank() && !mon.isEgg } ?: if (mon.isEgg) "EGG" else speciesName(mon.species)
         override fun evolvesInto(record: ByteArray, partner: ByteArray?) = Gen3CloudTrade.evolution(read(record), side)?.into
         override fun speciesName(species: Int) = (side.rules?.speciesName(species) ?: speciesNames[species])?.uppercase() ?: "#$species"
@@ -92,8 +94,7 @@ sealed class CloudTradeSave {
         override fun takeOut(at: BoxSlot) = editor.takeOut(MonRef.Pc(at))
         override fun holds(record: ByteArray): Boolean {
             val m = read(record)
-            return !m.isEmpty && (pc.any { (_, p) -> p.personality == m.personality && p.otTid == m.otTid && p.otSid == m.otSid } ||
-                editor.data.partyMons.any { p -> p.mon.personality == m.personality && p.mon.otTid == m.otTid && p.mon.otSid == m.otSid })
+            return !m.isEmpty && (pc.any { (_, p) -> p.sameAs(m) } || editor.data.partyMons.any { p -> p.mon.sameAs(m) })
         }
         override fun receive(record: ByteArray, partner: ByteArray?): BoxSlot {
             val m = read(record)
@@ -115,8 +116,8 @@ sealed class CloudTradeSave {
             if (to.family.substringBefore(':') == "DP" && m.form != 0 && m.species in setOf(ROTOM, SHAYMIN)) return tr("{0} doesn't have this form", to.family)
             return null
         }
-        override fun incomingBlocker(record: ByteArray, from: Facts): String? {
-            linkBlocker(from)?.let { return it }
+        override fun incomingBlocker(record: ByteArray, from: Facts, name: String): String? {
+            linkBlocker(from, name)?.let { return it }
             val m = read(record)
             return Gen4Trade.blocker(m, side, side) ?: if (game.isMail(m.heldItem)) tr("A Pokémon holding mail can't go in the PC") else null
         }
@@ -148,8 +149,7 @@ sealed class CloudTradeSave {
         override fun takeOut(at: BoxSlot) = editor.takeOut(MonRef.Pc(at))
         override fun holds(record: ByteArray): Boolean {
             val m = read(record)
-            return !m.isEmpty && (pc.any { (_, p) -> p.personality == m.personality && p.otTid == m.otTid && p.otSid == m.otSid } ||
-                editor.data.partyMons.any { p -> p.mon.personality == m.personality && p.mon.otTid == m.otTid && p.mon.otSid == m.otSid })
+            return !m.isEmpty && (pc.any { (_, p) -> p.sameAs(m) } || editor.data.partyMons.any { p -> p.mon.sameAs(m) })
         }
         override fun receive(record: ByteArray, partner: ByteArray?): BoxSlot {
             val m = read(record)
@@ -168,8 +168,8 @@ sealed class CloudTradeSave {
             if (mon.heldItem != 0 && to.maxItem in 1 until mon.heldItem) return tr("{0} doesn't have the item it holds", to.family)
             return null
         }
-        override fun incomingBlocker(record: ByteArray, from: Facts): String? {
-            linkBlocker(from)?.let { return it }
+        override fun incomingBlocker(record: ByteArray, from: Facts, name: String): String? {
+            linkBlocker(from, name)?.let { return it }
             val m = read(record)
             return Gen5Trade.blocker(m, side, side) ?: if (game.isMail(m.heldItem)) tr("A Pokémon holding mail can't go in the PC") else null
         }

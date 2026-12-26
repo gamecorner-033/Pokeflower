@@ -79,11 +79,16 @@ object Gen3SaveReader {
         val romTables: Gen3RomTables? = null,
     )
 
+    /** Every hack the editor reads, by SHA-1: SupportTest compares them with support/'s answers. */
+    internal val hackSha1s: Set<String> get() = HACKS.keys
+
     private val HACKS: Map<String, Hack> by lazy {
         with(com.pokedaisy.app.companion.data.TelemetrySampler) {
             mapOf(
                 EMERALD_LEGACY_V1_1_4_SHA1 to Hack(Gen3SaveFormat.EMERALD_LEGACY, { com.pokedaisy.app.companion.data.NATIVE_EMERALD_LEGACY }, "emerald-legacy"),
                 EMERALD_KAIZO_V2_0_SHA1 to Hack(Gen3SaveFormat.EMERALD_KAIZO, { com.pokedaisy.app.companion.data.NATIVE_EMERALD_KAIZO }, "emerald-kaizo", InPlaceBase.EMERALD),
+                // RiverTeal: Emerald edited in place, retail Emerald's save as it is.
+                RIVERTEAL_2026_12_07_UNVERSIONED_SHA1 to Hack(Gen3SaveFormat.RIVERTEAL, { com.pokedaisy.app.companion.data.NATIVE_RIVERTEAL }, "riverteal", InPlaceBase.EMERALD),
                 GLAZED_V9_2_0_SHA1 to Hack(Gen3SaveFormat.GLAZED, { com.pokedaisy.app.companion.data.NATIVE_GLAZED }, "glazed", InPlaceBase.EMERALD),
                 ORANGE_ISLANDS_V5_7_BETA_SHA1 to Hack(Gen3SaveFormat.ORANGE_ISLANDS, { com.pokedaisy.app.companion.data.NATIVE_ORANGE_ISLANDS }, "orange-islands", InPlaceBase.FIRERED_REV0),
                 ORANGE_ISLANDS_UNVERSIONED_SHA1 to Hack(Gen3SaveFormat.ORANGE_ISLANDS, { com.pokedaisy.app.companion.data.NATIVE_ORANGE_ISLANDS }, "orange-islands", InPlaceBase.FIRERED_REV0),
@@ -95,6 +100,8 @@ object Gen3SaveReader {
                 // Elysium: FireRed rev 0 edited in place, saved in CFRU's chunks (read as "corrupted" with FireRed's).
                 ELYSIUM_V2_5_0_A_SHA1 to Hack(Gen3SaveFormat.ELYSIUM, { com.pokedaisy.app.companion.data.NATIVE_ELYSIUM_A }, "elysium", InPlaceBase.FIRERED_REV0),
                 ELYSIUM_V2_5_0_B_SHA1 to Hack(Gen3SaveFormat.ELYSIUM, { com.pokedaisy.app.companion.data.NATIVE_ELYSIUM_B }, "elysium", InPlaceBase.FIRERED_REV0),
+                // Phoenix Red: FireRed rev 0 edited in place, retail FireRed's save as it is.
+                PHOENIX_RED_V2_0_SHA1 to Hack(Gen3SaveFormat.PHOENIX_RED, { com.pokedaisy.app.companion.data.NATIVE_PHOENIX_RED }, "phoenix-red", InPlaceBase.FIRERED_REV0),
                 FIRERED_ROCKET_EDITION_UNVERSIONED_SHA1 to Hack(Gen3SaveFormat.ROCKET_EDITION, { com.pokedaisy.app.companion.data.NATIVE_ROCKET_EDITION }, "rocket-edition", InPlaceBase.FIRERED_REV0),
                 // gMovesInfo 0x086D29E0 (0x38 a move: "Pound" at 1's name pointer, gen_expansion_tables.py's seaglass).
                 EMERALD_SEAGLASS_V3_0_SHA1 to Hack(
@@ -163,6 +170,9 @@ object Gen3SaveReader {
                 UNBOUND_V2_1_1_1_FR_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_FR }, "unbound", cfru = CFRU_UNBOUND_FR),
                 UNBOUND_V2_1_1_1_IT_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_IT }, "unbound", cfru = CFRU_UNBOUND),
                 UNBOUND_V2_1_1_1_ES_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_ES }, "unbound", cfru = CFRU_UNBOUND_ES),
+                // The German one's move names run to 922 too (its table is English's, in place).
+                UNBOUND_V2_1_1_1_DE_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_DE }, "unbound", cfru = CFRU_UNBOUND_ES),
+                UNBOUND_V2_1_1_1_DE_V2_0_0_SHA1 to Hack(Gen3SaveFormat.UNBOUND, { com.pokedaisy.app.companion.data.NATIVE_UNBOUND_DE }, "unbound", cfru = CFRU_UNBOUND_ES),
                 // Gaia v3.2: FireRed's shapes (two-byte learnsets, 28-byte base stats, 50 TMs + 8 HMs where FireRed keeps them),
                 // tables moved by FireRed rev 0's pools; 16 evolutions a species, its own 721 numbers, records unencrypted.
                 GAIA_V3_2_SHA1 to Hack(
@@ -233,11 +243,12 @@ object Gen3SaveReader {
      * - Recharged Yellow: a SaveBlock1 of its own past the bag (Recharged Emerald's is in [HACKS]).
      * - FireRed & LeafGreen+ v1.5.1 (a 16 MB BPRE rev 0 the companion doesn't support yet): its bag isn't where FireRed's
      *   is - read there, a new game's key items pocket held Poke Balls and an item 11823 (EditorRomSweepTest).
+     * - Light Platinum, with and without the "+": Ruby edited in place, its own species and moves in Ruby's ids.
      */
     private val NOT_RETAIL_SAVES = with(com.pokedaisy.app.companion.data.TelemetrySampler) {
         setOf(
             RECHARGED_YELLOW_V1_8_0_SHA1, RECHARGED_YELLOW_V1_9_0_SHA1, RECHARGED_YELLOW_V1_9_4_SHA1, RECHARGED_YELLOW_V1_9_7_SHA1,
-            FIRERED_LEAFGREEN_PLUS_V1_5_1_SHA1, LIGHT_PLATINUM_PLUS_UNVERSIONED_SHA1, LIGHT_PLATINUM_PLUS_B_UNVERSIONED_SHA1,
+            FIRERED_LEAFGREEN_PLUS_V1_5_1_SHA1, LIGHT_PLATINUM_PLUS_UNVERSIONED_SHA1, LIGHT_PLATINUM_PLUS_B_UNVERSIONED_SHA1, LIGHT_PLATINUM_UNVERSIONED_SHA1,
         )
     }
 

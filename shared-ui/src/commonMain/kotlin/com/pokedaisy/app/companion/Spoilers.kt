@@ -9,6 +9,8 @@ import com.pokedaisy.app.companion.data.MonView
 import com.pokedaisy.app.companion.data.PokedexSource
 import com.pokedaisy.app.companion.data.PokedexState
 import com.pokedaisy.app.companion.data.SnapshotView
+import com.pokedaisy.app.companion.data.activeGame
+import com.pokedaisy.app.companion.data.isConquest
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 
@@ -153,7 +155,8 @@ object Spoilers {
 
     /** What [mon] the companion read counts as seen (not an egg's species). */
     private fun readSpecies(snapshot: SnapshotView): Set<Int> = buildSet {
-        fun add(m: MonView?) { if (m != null && !m.isEgg && m.species > 0) add(m.species) }
+        // (A form is its species seen too: baseSpeciesOf.)
+        fun add(m: MonView?) { if (m != null && !m.isEgg && m.species > 0) { add(m.species); add(com.pokedaisy.app.companion.data.baseSpeciesOf(m.species)) } }
         snapshot.party.forEach(::add)
         snapshot.battleOpponent.forEach(::add)
         snapshot.battlePlayer.forEach(::add)
@@ -165,12 +168,14 @@ object Spoilers {
      * never answered is asked once it's been in the game a moment.
      */
     fun onSample(game: Int, snapshot: SnapshotView) {
-        if (!FlaggedFeatures.spoilerFree || snapshot.game == null || snapshot.unsupported) return
+        if (!FlaggedFeatures.spoilerFree || snapshot.game == null || snapshot.unsupported || snapshot.game.isConquest) return   // Conquest: nothing of it is hidden
         synchronized(lock) {
             if (game != generation) return
             val levels = HashMap<Int, Int>()
             (snapshot.party + snapshot.pcBoxes?.boxes.orEmpty().flatMap { it.mons.filterNotNull() }).forEach { m ->
-                if (!m.isEgg && m.species > 0) levels[m.species] = maxOf(levels[m.species] ?: 0, m.level)
+                if (!m.isEgg && m.species > 0) for (id in setOf(m.species, com.pokedaisy.app.companion.data.baseSpeciesOf(m.species))) {
+                    levels[id] = maxOf(levels[id] ?: 0, m.level)
+                }
             }
             if (levels != levelsState.value) levelsState.value = levels
             val read = readSpecies(snapshot)
@@ -191,7 +196,7 @@ object Spoilers {
 
     /** A page of the companion opened ([SPOILING_PAGES]): a save that never answered is asked over it, once a run. */
     fun pageOpened(page: String) = synchronized(lock) {
-        if (!FlaggedFeatures.spoilerFree || romKey == null || page !in SPOILING_PAGES) return@synchronized
+        if (!FlaggedFeatures.spoilerFree || romKey == null || page !in SPOILING_PAGES || activeGame.isConquest) return@synchronized
         if (choiceState.intValue != UNANSWERED || askedThisRun) return@synchronized
         askedThisRun = true
         askingOnCompanion = true

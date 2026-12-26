@@ -95,6 +95,9 @@ void pd_romart_cache_dir(const char* dir);
 // when it isn't kept yet.
 bool pd_romart_fact_get(const struct pd_game* g, const char* name, uint32_t* value);
 void pd_romart_fact_set(const struct pd_game* g, const char* name, uint32_t value);
+// Several numbers of one pass, all or none, in one file.
+bool pd_romart_facts_get(const struct pd_game* g, const char* name, uint32_t* values, int n);
+void pd_romart_facts_set(const struct pd_game* g, const char* name, const uint32_t* values, int n);
 // The blob's decoded bytes (pd_blob_sigs[b].size of them), or NULL when the
 // ROM doesn't have it.
 const uint8_t* pd_romart_blob(const struct pd_game* g, enum pd_blob b);
@@ -118,7 +121,8 @@ int pd_romart_find_every(const uint8_t* rom, size_t size, const struct pd_blob_s
 // what it has found so far, rather than keep the player waiting. Its caller drops that ROM's result and clears this.
 extern volatile bool pd_romart_stop;
 // Every copy of each of [n] blobs (size 0 = none) in one pass: at[k] gets up to [cap] offsets, count[k] how many.
-void pd_romart_find_all(const uint8_t* rom, size_t size, const struct pd_blob_sig* const* sigs, int n, long** at, int* count,
+// false = not looked through to the end (no memory, pd_romart_stop): a count of 0 then says nothing.
+bool pd_romart_find_all(const uint8_t* rom, size_t size, const struct pd_blob_sig* const* sigs, int n, long** at, int* count,
                         int cap);
 // The blob decoded at [off] into [out] (sig.size bytes): true when its CRC matches.
 bool pd_romart_decode(const uint8_t* rom, size_t size, long off, const struct pd_blob_sig* sig, uint8_t* out);

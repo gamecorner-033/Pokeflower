@@ -207,7 +207,7 @@ private fun DocsContents(ui: DocsUiState, manual: DocsApi.Manual, m: GbaTextMetr
                             over = (if (hit.heading != null) hit.pageTitle else manual.section(manual.page(hit.page)?.section ?: "")?.title ?: "").uppercase(),
                             title = hit.heading ?: hit.pageTitle,
                             text = marked(hit.snippet, hit.marks),
-                            m = m, small = small, divider = i < hits.lastIndex,
+                            m = m, small = small, divider = i < hits.lastIndex, stripe = i % 2 == 1,
                         ) { ui.open(hit.page, hit.anchor) }
                     }
                 }
@@ -223,7 +223,7 @@ private fun DocsContents(ui: DocsUiState, manual: DocsApi.Manual, m: GbaTextMetr
                     }
                     section.pages.mapNotNull(manual::page).forEachIndexed { i, page ->
                         item(key = page.slug) {
-                            DocsRow(null, page.title, AnnotatedString(page.summary), m, small, divider = i < section.pages.lastIndex) { ui.open(page.slug) }
+                            DocsRow(null, page.title, AnnotatedString(page.summary), m, small, divider = i < section.pages.lastIndex, stripe = i % 2 == 1) { ui.open(page.slug) }
                         }
                     }
                 }
@@ -243,10 +243,10 @@ private fun marked(text: String, marks: List<IntRange>): AnnotatedString = build
 @Composable
 private fun DocsRow(
     over: String?, title: String, text: AnnotatedString, m: GbaTextMetrics, small: GbaTextMetrics,
-    divider: Boolean, onClick: () -> Unit,
+    divider: Boolean, stripe: Boolean, onClick: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth()
+        Modifier.fillMaxWidth().rowBand(stripe)
             .soundClickable(onClick = onClick)
             .then(if (divider) Modifier.drawRowDividerBehind(m) else Modifier)
             .padding(horizontal = m.u * 8, vertical = m.u * 5),
@@ -389,6 +389,28 @@ private fun DocBlock(
         is Block.Table -> DocTable(b, m, small, link, outsideLinks)
         Block.Rule -> Separator(m, Modifier.fillMaxWidth().padding(vertical = m.u * 8))
     }
+}
+
+/** [text], written in Markdown ([com.pokedaisy.app.Markdown]), as the manual draws its pages: a release's notes in a window. Its links are plain words. */
+@Composable
+fun MarkdownText(text: String, m: GbaTextMetrics, small: GbaTextMetrics, modifier: Modifier = Modifier) {
+    val blocks = remember(text) { com.pokedaisy.app.Markdown.blocks(text) }
+    Column(modifier) {
+        blocks.forEachIndexed { i, b ->
+            // Its first title needs no line above it.
+            if (i == 0 && b is Block.Heading) GbaText(b.text, OptionColors.label, OptionColors.labelShadow, m, Modifier.padding(bottom = m.u * 4), maxLines = 3)
+            else DocBlock(b, NO_MANUAL, m, small, NoDocs, link = {}, outsideLinks = false)
+        }
+    }
+}
+
+private val NO_MANUAL = DocsApi.Manual("", "", emptyList(), emptyList(), emptyMap())
+
+/** [MarkdownText]'s: its notes have no pictures ([com.pokedaisy.app.Markdown] leaves them out). */
+private object NoDocs : DocsSource {
+    override fun cached(): DocsApi.Manual? = null
+    override fun refresh(): DocsApi.Refresh = DocsApi.Refresh.Unchanged
+    override fun image(manual: DocsApi.Manual, image: Block.Image): ImageBitmap? = null
 }
 
 private val NOTE_TAGS = mapOf("tip" to tk("TIP"), "note" to tk("NOTE"), "warning" to tk("HEADS UP"))

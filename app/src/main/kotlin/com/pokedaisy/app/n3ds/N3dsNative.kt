@@ -63,7 +63,7 @@ object N3dsNative {
             else -> return false // not downloaded yet
         }
         if (core in failed && failed[core] == path) return false
-        val ok = runCatching { if (path == null) System.loadLibrary(libName(core)) else System.load(path) }
+        val ok = runCatching { if (path == null) System.loadLibrary(libName(core)) else NativePacks.loading(java.io.File(path)) { System.load(path) } }
             .onFailure { failed[core] = path; Log.w("pokedaisy/n3ds", "lib${libName(core)} didn't load", it) }.isSuccess
         if (ok) loaded += core
         return ok
@@ -176,6 +176,8 @@ object N3dsNative {
     @JvmStatic external fun setSpeed(percent: Int)
     /** The sound's gain in thousandths: GAME VOLUME's taper, 0 while muted. */
     @JvmStatic external fun setVolume(thousandths: Int)
+    /** CHEATS: every cheat that's on, its lines joined by newlines (Azahar's engine reads them); empty = none. */
+    @JvmStatic external fun setCheats(codes: Array<String>)
     @JvmStatic external fun frames(): Long
     @JvmStatic external fun gameFps(): Double
     /** The top screen of the next frame at [width] x [height], ARGB, top row first; null when there's no frame to take

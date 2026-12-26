@@ -64,6 +64,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pokedaisy.app.companion.CatchGames
+import com.pokedaisy.app.companion.data.CatchIndex
 import com.pokedaisy.app.companion.data.DexEntry
 import com.pokedaisy.app.companion.data.DexForms
 import com.pokedaisy.app.companion.data.DexSort
@@ -146,6 +148,12 @@ class DexUiState(val list: LazyListState) {
     var lastOpened by mutableStateOf<Int?>(null)
     /** The entry page's section (INFO / EVOLVE / AREA / MOVES), kept while stepping through entries. */
     var section by mutableStateOf(DexSection.INFO)
+    /** AREA shows ALL MY GAMES ([DexAllGames]) instead of this one. */
+    var allGames by mutableStateOf(false)
+    /** A move opened from MOVES ([DexMovePage]); shown only on its own entry ([DexMoveOpen.species]). */
+    var move by mutableStateOf<DexMoveOpen?>(null)
+    /** The move page just closed: its row in MOVES takes the D-pad's focus back. */
+    var moveReturn by mutableStateOf<DexMoveOpen?>(null)
 
     /** Opens dex number [national] on the form [species] is. */
     fun openForm(national: Int, species: Int) { open = national; form = species }
@@ -292,7 +300,10 @@ fun PokedexScreen(
     dex: PokedexState, ui: DexUiState, modifier: Modifier = Modifier,
     /** Where the save keeps each species ([dexHoldings]), null where the boxes aren't read. */
     holdings: Map<Int, Int>? = null,
+    guide: GuideTables? = null,
 ) {
+    // This game's own file for ALL MY GAMES in the others, where reading its ROM alone wasn't enough.
+    LaunchedEffect(dex.tables, guide) { CatchGames.source?.record { CatchIndex.of(guide, dex.tables) } }
     // Dense pages sized to Pixel Operator: a game font keeps its metrics here.
     val m = rememberGbaTextMetrics()
     val small = rememberGbaTextMetrics(1f)
@@ -389,7 +400,8 @@ fun PokedexScreen(
                 val back = ui.lastOpened?.takeIf { it in entries }
                 val top = entries.getOrNull(ui.list.firstVisibleItemIndex)
                 LazyColumn(Modifier.fillMaxSize(), state = ui.list) {
-                    items(entries, key = { it }) { n ->
+                    items(entries.size, key = { entries[it] }) { i ->
+                        val n = entries[i]
                         val id = species?.getOrNull(n) ?: 0
                         // SPOILERS on HIDE: an entry the game hasn't shown is "-----" with no picture, as in the game's own dex.
                         val hidden = Spoilers.hiding && !Spoilers.seenNational(n, id, dex)
@@ -397,7 +409,7 @@ fun PokedexScreen(
                             order.number(n), if (hidden) 0 else id, n in dex.caught, n in dex.seen, m, small,
                             start = n == (back ?: top),
                             holding = holdingLabel(species?.getOrNull(n) ?: 0, n in dex.caught, holdings),
-                            stat = list.stats?.get(n)?.let(sort::value),
+                            stat = list.stats?.get(n)?.let(sort::value), stripe = i % 2 == 1,
                         ) { ui.lastOpened = n; ui.open = n }
                     }
                 }
@@ -476,6 +488,8 @@ private fun DexRow(
     holding: String? = null,
     /** The stat the list is sorted by, drawn at the row's end; null = none. */
     stat: Int? = null,
+    /** Every other row of the list, banded. */
+    stripe: Boolean = false,
     onClick: () -> Unit,
 ) {
     val u = m.u
@@ -488,7 +502,7 @@ private fun DexRow(
             .focusStart(start)
             .fillMaxWidth()
             .height(u * 34)
-            .background(if (focused) OptionColors.rowSelected else Color.Transparent)
+            .background(if (focused) OptionColors.rowSelected else if (stripe) OptionColors.rowStripe else Color.Transparent)
             .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 4 * u.toPx()) }
             .soundClickable(interactionSource = noRipple, indication = null, onClick = onClick)
             .padding(horizontal = u * 4),
@@ -586,8 +600,8 @@ fun PokedexEntryScreen(
             targetState = current,
             transitionSpec = {
                 val down = targetState > initialState
-                (fadeIn(tween(160)) + slideInVertically(tween(180)) { h -> if (down) h / 10 else -h / 10 }) togetherWith
-                    fadeOut(tween(110))
+                ((fadeIn(tween(160)) + slideInVertically(tween(180)) { h -> if (down) h / 10 else -h / 10 }) togetherWith
+                    fadeOut(tween(110))).unlessStill()
             },
             modifier = Modifier.fillMaxSize(),
             label = "dex-entry",
@@ -609,7 +623,7 @@ fun PokedexEntryScreen(
 
 /** SPOILERS on HIDE: the page of an entry the game hasn't shown - its number, "-----" and SHOW IT, which opens this one. */
 @Composable
-private fun HiddenEntryPage(shownNo: Int, species: Int, m: GbaTextMetrics, small: GbaTextMetrics) {
+internal fun HiddenEntryPage(shownNo: Int, species: Int, m: GbaTextMetrics, small: GbaTextMetrics) {
     val u = m.u
     Column(
         Modifier.fillMaxSize().padding(u * 6), verticalArrangement = Arrangement.spacedBy(u * 6, Alignment.CenterVertically),
@@ -642,7 +656,7 @@ private fun EntryPage(
                 verticalAlignment = Alignment.CenterVertically,
                 // A MENU STYLE: the number and name on the style's section strip, like the summary's name bar.
                 modifier = if (style == null) Modifier else Modifier.fillMaxWidth()
-                    .background(OptionColors.tint(style.sectionFill), PixelRoundedShape(u * 3))
+                    .sectionBand(OptionColors.tint(style.sectionFill), u)
                     .padding(horizontal = u * 4, vertical = u * 2),
             ) {
                 if (style == null) {
@@ -695,18 +709,29 @@ private fun EntryPage(
         Separator(m, Modifier.fillMaxHeight(), vertical = true)
         val sections = remember(t, guide) { dexSections(t, guide) }
         val section = ui.section.takeIf { it in sections } ?: DexSection.INFO
+        // MOVES' place in its list, kept while a move's page is open over it (a new entry starts at the top).
+        val movesScroll = remember(species) { androidx.compose.foundation.lazy.LazyListState() }
+        // Another entry (stepping, a form, an EVOLVE link): a move page left open on the last one doesn't come back later.
+        LaunchedEffect(species) { if (ui.move?.species != species) { ui.move = null; ui.moveReturn = null } }
         Column(Modifier.weight(0.58f).fillMaxHeight().padding(start = gap + u * 2)) { DenseText {
             // The pages a font pixel smaller where there's room (the Thor): more of them on screen.
             val m = rememberGbaTextMetrics()
             if (sections.size > 1) {
-                DexSectionChips(sections, section, small) { ui.section = it }
+                DexSectionChips(sections, section, small) { ui.section = it; ui.move = null }
                 Spacer(Modifier.height(u * 3))
             }
             val body = Modifier.fillMaxWidth().weight(1f)
             when {
                 section == DexSection.EVOLVE -> Box(body) { DexEvolveSection(t, species, m, small, known = { no, id -> Spoilers.seenNational(no, id, dex) }) { no, id -> ui.openForm(no, id) } }
-                section == DexSection.AREA -> Box(body) { DexAreaSection(guide, species, m, small) }
-                section == DexSection.MOVES -> Box(body) { DexMovesSection(t, guide, species, m, small, knownLevel = Spoilers.knownLevel(species)) }
+                section == DexSection.AREA -> Box(body) { DexAreaSection(t, guide, n, species, m, small, ui) }
+                section == DexSection.MOVES -> Box(body) {
+                    val opened = ui.move?.takeIf { it.species == species }
+                    if (opened != null) DexMovePage(opened, m, small) { ui.moveReturn = opened; ui.move = null }
+                    else DexMovesSection(
+                        t, guide, species, m, small, knownLevel = Spoilers.knownLevel(species), scroll = movesScroll,
+                        returnTo = ui.moveReturn, onReturned = { ui.moveReturn = null },
+                    ) { ui.moveReturn = null; ui.move = it }
+                }
                 else -> DexInfoSection(e, t, small, m, body)
             }
         } }

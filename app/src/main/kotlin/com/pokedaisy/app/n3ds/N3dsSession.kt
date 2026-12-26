@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import com.pokedaisy.app.GbaInput
+import com.pokedaisy.app.PressKeeper
 import com.pokedaisy.app.MgbaCore
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.ui.OwnItemNames
@@ -50,6 +51,12 @@ class N3dsSession(
     private val onRepelLow: (Int) -> Unit = {},
     /** The core it runs on (3DS CORE, [N3dsNative.chosen]): bound on the game thread before the boot. */
     val core: com.pokedaisy.app.companion.N3dsCore = com.pokedaisy.app.companion.N3dsCore.AZAHAR,
+    /**
+     * The save's work before the boot ([N3dsSaves.importIfNewer], [N3dsSaves.prepare]), on the game thread once the game
+     * before this one has stopped: never on the UI thread, where a slow SD card froze the app as the game opened (an ANR
+     * in 1.7.2 beta 5). False = don't boot (it says why itself).
+     */
+    private val beforeBoot: () -> Boolean = { true },
 ) {
     val topView = SurfaceView(context)
     /** Over the top screen when it floats in (ONE SCREEN): drawn above the other surfaces. */
@@ -105,6 +112,11 @@ class N3dsSession(
     /** Stopped for good: its surface callbacks no longer touch the native surfaces (the next game's by then). */
     @Volatile private var retired = false
 
+    /** The game thread ended before the core was up (the save's work refused the boot, no core, left meanwhile):
+     * nothing will come up, so [loadStateWhenUp] stops waiting. */
+    @Volatile var gaveUp = false
+        private set
+
     /** Asked for by the activity once the game should play; it starts when both surfaces are there. */
     @Volatile private var wanted = false
 
@@ -126,18 +138,31 @@ class N3dsSession(
             // The game before this one may still be shutting down ([stop]): Azahar is one per process.
             // (Its RESUME GAMES' state comes first: a few seconds more at most.)
             runCatching { stopping?.join(STOP_WAIT_MS * 3) }
+            // A failure there refuses the boot: a save left without its format file or its backup must not boot.
+            // Left meanwhile (stop gives up waiting for a core that never came): nothing boots either.
+            if (!runCatching(beforeBoot).getOrElse { Log.w(TAG, "the save's work before the boot failed", it); false } || retired) {
+                running = false
+                gaveUp = true
+                return@Thread
+            }
             // 3DS CORE: this game's core gets the natives (docs/plans/azahar-rf-core.md). The surfaces went to the core
             // bound before (surfaceChanged on the UI thread): that one lets them go, this one takes them.
             if (N3dsNative.bound != core) {
                 if (N3dsNative.bound != null) { N3dsNative.setSurface(0, null); N3dsNative.setSurface(1, null) }
                 if (!N3dsNative.use(core)) {
                     running = false
+                    gaveUp = true
                     Log.w(TAG, "${core.label} isn't here")
                     ui.post { onEnded(CORE_MISSING) }
                     return@Thread
                 }
                 if (topReady) N3dsNative.setSurface(0, topView.holder.surface)
                 if (touchReady) N3dsNative.setSurface(1, touchView.holder.surface)
+            }
+            if (retired) { // left while the core was loading: stop didn't wait for it
+                running = false
+                gaveUp = true
+                return@Thread
             }
             coreReady = true
             // A pause asked for while the core was loading.
@@ -153,6 +178,7 @@ class N3dsSession(
             N3dsNative.setResolution(resolution)
             N3dsNative.setSpeed(speed)
             applyVolume()
+            applyCheats()
             com.pokedaisy.app.GameVolume.addListener(volumeListener)
             // The game's own texture pack, when the player added one (the library's TEXTURE PACK).
             val texturePack = N3dsTexturePack.installed(java.io.File(userDir), titleId) != null
@@ -164,6 +190,8 @@ class N3dsSession(
             if (result == N3dsNative.STATUS_DEVICE_LOST) {
                 Log.w("pokedaisy/diag", "3ds: the GPU driver lost the device, the game stopped")
                 com.pokedaisy.app.CrashReports.nonFatal("3DS: GPU device lost")
+            } else if (result != 0) {
+                Log.w("pokedaisy/diag", "3ds: the game stopped by itself, status $result")
             }
             ui.post { onEnded(result) }
         }, "pokedaisy-n3ds").also { it.start() }
@@ -262,11 +290,7 @@ class N3dsSession(
 
     // ---- input ---------------------------------------------------------------------------------------------------
 
-    /** The hat / D-pad from joystick motion (the app's own input turns the stick into the D-pad; here it's the circle
-     * pad's, [setStick]). */
-    @Volatile private var hatBits = 0
-
-    /** The left stick as the circle pad, and the hat as the D-pad. */
+    /** The left stick as the circle pad, and the hat as the D-pad (the app's own input turns the stick into it too). */
     fun onMotion(event: MotionEvent) {
         fun dead(v: Float) = if (kotlin.math.abs(v) < STICK_DEAD) 0f else v
         val sx = dead(event.getAxisValue(MotionEvent.AXIS_X))
@@ -282,10 +306,7 @@ class N3dsSession(
         }
         lookX = axis(MotionEvent.AXIS_Z, MotionEvent.AXIS_RX)
         lookY = -axis(MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY)
-        val hx = event.getAxisValue(MotionEvent.AXIS_HAT_X)
-        val hy = event.getAxisValue(MotionEvent.AXIS_HAT_Y)
-        hatBits = (if (hx < -0.5f) com.pokedaisy.app.companion.data.CoreKey.LEFT else 0) or (if (hx > 0.5f) com.pokedaisy.app.companion.data.CoreKey.RIGHT else 0) or
-            (if (hy < -0.5f) com.pokedaisy.app.companion.data.CoreKey.UP else 0) or (if (hy > 0.5f) com.pokedaisy.app.companion.data.CoreKey.DOWN else 0)
+        input.setAxes(GbaInput.axisBits(0f, 0f, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y)))
     }
 
     /** The app's key mask ([GbaInput.mask]: GBA bits, the DS's X / Y) as the 3DS's buttons. */
@@ -317,15 +338,19 @@ class N3dsSession(
     /** When the player last pressed or held a button or the circle pad (uptime ms): the field's picture waits for them
      * to stand still. */
     @Volatile private var inputActiveAt = 0L
+    /** A direction was held since the last sample (the HUD's FADE WHILE WALKING). */
+    @Volatile private var headed = false
     private var lastPadY = Float.NaN
 
     private val pump = Thread({
         var last = -1
         var pass = 0
+        // Three 60 Hz frames a press at least and two between two, in this loop's 4 ms.
+        input.setPressTicks(PressKeeper.MIN_TICKS * 4, PressKeeper.GAP_TICKS * 4)
         var tap = 0
         while (running) {
             if (pass++ % 4 == 0) tap = input.tapMask()
-            val now = buttons(input.mask or hatBits or tap)
+            val now = buttons(input.frameMask() or tap)
             if (now != last) {
                 if (now and N3dsNative.Button.X != 0 && (last == -1 || last and N3dsNative.Button.X == 0)) xPressedAt = android.os.SystemClock.uptimeMillis()
                 N3dsNative.setButtons(now)
@@ -340,6 +365,7 @@ class N3dsSession(
             val px = sx * c - sy * sn
             val py = sx * sn + sy * c
             if (px != lastPadX || py != lastPadY) { N3dsNative.setStick(px, py); lastPadX = px; lastPadY = py }
+            if (px != 0f || py != 0f || now and (N3dsNative.Button.UP or N3dsNative.Button.DOWN or N3dsNative.Button.LEFT or N3dsNative.Button.RIGHT) != 0) headed = true
             if (now != 0 || px != 0f || py != 0f) inputActiveAt = android.os.SystemClock.uptimeMillis()
             try { Thread.sleep(4) } catch (_: InterruptedException) { break }
         }
@@ -379,6 +405,17 @@ class N3dsSession(
         runCatching { N3dsNative.setVolume((com.pokedaisy.app.GameVolume.gain * 1000).toInt()) }
     }
     private val volumeListener: () -> Unit = { if (running) applyVolume() }
+
+    /** CHEATS: the codes that are on ([com.pokedaisy.app.cheats.N3dsCheats.codes]), before the game starts or while it
+     * runs (Azahar takes them between two frames). */
+    fun setCheats(codes: List<String>) {
+        cheats = codes
+        if (coreReady) applyCheats()
+    }
+    @Volatile private var cheats: List<String> = emptyList()
+    private fun applyCheats() {
+        runCatching { N3dsNative.setCheats(cheats.toTypedArray()) }.onFailure { Log.w(TAG, "cheats", it) }
+    }
 
     /** Fast-forward at [percent] of real time (100 = normal, 0 = flat out). */
     fun setSpeed(percent: Int) {
@@ -425,14 +462,21 @@ class N3dsSession(
     }
 
     /** [loadState] once the game has booted (Azahar takes no state before that): tried every [RETRY_MS] for up to
-     * [BOOT_WAIT_MS]; [done] on the UI thread. For a game restarted where it was ([PokeDaisyActivity]'s turn). */
-    fun loadStateWhenUp(file: File, done: (Boolean) -> Unit) {
+     * [BOOT_WAIT_MS]; [done] on the UI thread. For a game restarted where it was ([PokeDaisyActivity]'s turn). [check]
+     * first, once, after the save's work before the boot: false loads nothing. A boot that gave up ([gaveUp]) ends the wait. */
+    fun loadStateWhenUp(file: File, check: (() -> Boolean)? = null, done: (Boolean) -> Unit) {
         if (!file.isFile) return done(false)
         Thread {
             val until = android.os.SystemClock.uptimeMillis() + BOOT_WAIT_MS
             var ok = false
-            while (!ok && !retired && android.os.SystemClock.uptimeMillis() < until) {
-                ok = coreReady && running && N3dsNative.loadState(file.absolutePath)
+            var checked = check == null
+            while (!ok && !retired && !gaveUp && android.os.SystemClock.uptimeMillis() < until) {
+                // [check] once the save's work before the boot is done (an edited copy brought in): coreReady comes after it.
+                if (!checked && coreReady) {
+                    checked = true
+                    if (!runCatching(check!!).getOrDefault(false)) break
+                }
+                ok = checked && coreReady && running && N3dsNative.loadState(file.absolutePath)
                 if (!ok) Thread.sleep(RETRY_MS)
             }
             if (ok) stateLoaded()
@@ -897,6 +941,15 @@ class N3dsSession(
         return fieldJob(what, { out(notNow()) }, out(com.pokedaisy.app.companion.data.ItemUseResult.FAILED)) { s -> plan(s, items).let { it.outcome to it.writes } }
     }
 
+    /** [N3dsBag.tidy], once the player stands on the free field: after a start, and after a state (it may be from before).
+     * ([zoomable]: the field's module is in, the save with it; the title reads FIELD too.) */
+    private fun tidyBag() {
+        val items = itemsRead ?: return
+        if (bagTidied || !zoomable || !freeField || config?.let { it.bagGen7 || it.shift != 0 } != false) return
+        fieldJob("bag pockets", { }, Unit) { s -> bagTidied = true; Unit to N3dsBag.tidy(s, items) }
+    }
+    @Volatile private var bagTidied = false
+
     private fun <R> fieldJob(what: String, notNow: () -> R, failed: R, plan: (N3dsBag.State) -> Pair<R, List<N3dsBag.Write>>): R = synchronized(bagLock) {
         if (!freeField) return notNow()
         val s = bagState() ?: return failed
@@ -1188,12 +1241,13 @@ class N3dsSession(
     @Volatile private var stateLoadedAt = 0L
     /** How many were loaded. */
     @Volatile private var stateLoads = 0
-    private fun stateLoaded() { stateLoads++; stateLoadedAt = android.os.SystemClock.uptimeMillis() }
+    private fun stateLoaded() { bagTidied = false; stateLoads++; stateLoadedAt = android.os.SystemClock.uptimeMillis() }
 
     /**
      * The controller looked for around [Gen6Reader.Config.battleUi] by its shape at a menu
      * ([Gen6Reader.battleUiCandidates]), each place checked by its command panel pointing at two battlers' records: the
-     * one place that passes, else null. At most once a second (a battle's intro shows no menu for a few seconds).
+     * one place that passes, else null. Every [BATTLE_UI_SEARCH_MS] until the menu shows: Y puts the controller somewhere new in
+     * nearly every battle, and once a second the companion's menu came up to a second after the game's (PD-F2LPZD, a Thor).
      */
     private fun findBattleUi(config: Gen6Reader.Config): Int? {
         val now = android.os.SystemClock.uptimeMillis()
@@ -1455,6 +1509,7 @@ class N3dsSession(
                 // No battle as the party is read: what's read is the game's own again ([ownNow]).
                 val outside = battle == null
                 val sample = N3dsNative.readMemory(Gen6Reader.ranges(config))?.let { Gen6Reader.read(config, it) }
+                if (sample != null && sample.party.isNotEmpty()) tidyBag()
                 if (sample != null) {
                     // Reloaded when the language changes: a read before the save is loaded (the title) has none yet.
                     if (text == null || sample.language != textLanguage) text = Gen6Text.load(rom, sample.language, layout)?.also { t ->
@@ -1600,7 +1655,12 @@ class N3dsSession(
                     // A girl hero's own pin, where the cart has one (Omega Ruby / Alpha Sapphire): on the HUD's map too.
                     val spot = mapRead?.let { m -> if (trainer?.female == true && girlPin != null && m.pin == townMap?.pinAsset) m.copy(pin = girlPin) else m }
                     mapHere = spot
-                    ui.post { com.pokedaisy.app.companion.ui.XyMapNow.spot = spot; onSnapshot(shown) }
+                    val walked = headed && scene == Gen6Reader.Scene.FIELD
+                    headed = false
+                    ui.post {
+                        if (walked) com.pokedaisy.app.companion.ui.HudFade.moved()
+                        com.pokedaisy.app.companion.ui.XyMapNow.spot = spot; onSnapshot(shown)
+                    }
                 }
             }
             autoState()
@@ -1653,7 +1713,7 @@ class N3dsSession(
         /** A loaded state's own modules are read by then. */
         private const val STATE_SETTLE_MS = 1000L
         /** [findBattleUi] at most this often while a battle hasn't shown its controller. */
-        private const val BATTLE_UI_SEARCH_MS = 1000L
+        private const val BATTLE_UI_SEARCH_MS = 200L
         private const val FIND_GAME_MS = 2000L
         /** The field's picture every this many scene reads (5 s; it was every second, each one a GPU wait on the game's
          * thread), at the 3DS's own top-screen size; the first this many reads after the field comes back. */

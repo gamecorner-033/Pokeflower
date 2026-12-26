@@ -1,8 +1,9 @@
-// GPL-3.0. DS adapters hosted inside the portable PokéDaisy companion shell.
+// GPL-3.0. DS adapters hosted inside the portable PokeDaisy companion shell.
 #pragma once
 #include "companion.h"
 #include "map_view.h"
 #include "dex_view.h"
+#include "bag_view.h"
 #include "battle_taps.h"
 #include <string>
 extern "C" {
@@ -69,6 +70,14 @@ struct DsCompanionUi {
     SettingsFor, ResetGame,
     // SCREENS' DS 60 FPS (the 3D's in-between scenes) and BATTLE ZOOM (a Gen 5 battle's 3D further back): per game.
     DsSmooth, BattleZoom,
+    // LOOK's VIEW: RETRO / MODERN, where the host lends its MODERN drawing (pd_modern_installed).
+    AppView,
+    // LOOK's FONT SIZE (PD_FONT_SIZE_NAMES), there too.
+    FontSize,
+    // HOME's rows that open QUALITY OF LIFE and BATTLE (the app's SETTINGS_PAGES), in their first row's place.
+    QolPage, BattlePage,
+    // SPEED ON SCREEN, under FPS / CPU: the host draws it (PD_ENV_SET_SPEED_CHIP).
+    SpeedChip,
     Rows };
   pd_settings settings{};
   // A host whose picture can EXPAND (the desktop core, the aarch64 DS core's): its SETTINGS gain ASPECT, and it lays the
@@ -106,7 +115,7 @@ struct DsCompanionUi {
   bool isMelonds=false; // the core is melonDS (the desktop's windows/ds-core), not DSperate: DS CORE's value
   // Hosts that can draw the game's status bar, FPS / CPU and silent fast-forward. A host without one keeps the row, as
   // N/A, so the app's groups stay whole.
-  bool hasStatusBar=false,hasPerf=false,hasFfAudio=false;
+  bool hasStatusBar=false,hasPerf=false,hasFfAudio=false,hasSpeedChip=false;
   // FF MUSIC in FF AUDIO's place: STEADY / SPED-UP / OFF, as the app and the GBA games (the melonDS core, pk_nds_music.h).
   bool hasFfSteady=false;
   // STYLUS SPEED needs a D-pad pen cursor (the SDL DS host's SELECT + D-pad), and ONE-TAP MOVES needs the battle tab's
@@ -180,11 +189,11 @@ struct DsCompanionUi {
   bool lastBallLoaded=false;
   unsigned displayRevision=0;
   int layout=0, autoBattles=1, companionButton=0, screenButton=1, penSpeed=1, expShare=0;
-  int shinyOdds=0; // SHINY ODDS: an index into NORMAL, 1 IN 4096, 1024, 512, 128
+  int shinyOdds=0; // SHINY ODDS: an index into pd_shiny_odds[]
   // GAME CLOCK / SEASON per DsGame (GameClock.Time / Season ids: 0 = REAL), and the running game's.
-  int clockFor[8]={},seasonFor[8]={};
-  int game_clock()const{return clockFor[int(game)&7];}
-  int game_season()const{return ds_unova(game)?seasonFor[int(game)&7]:0;}
+  int clockFor[9]={},seasonFor[9]={}; // by DsGame
+  int game_clock()const{return clockFor[int(game)];}
+  int game_season()const{return ds_unova(game)?seasonFor[int(game)]:0;}
   bool cpuBoost=false;
   bool dsSmooth=false; // DS 60 FPS
   int battleZoom=0;    // BATTLE ZOOM: OFF, 1.25x, 1.5x
@@ -218,7 +227,7 @@ struct DsCompanionUi {
   DsDexPage dexPage;
   int setting=0,picker=-1,choice=0,jumpGroup=-1;
   // SPEED OPTIONS / DISPLAY OPTIONS / TWEAKS: their own page over the list, and the row picked on it.
-  enum SubPage { SubNone, SubSpeed, SubDisplay, SubTweaks };
+  enum SubPage { SubNone, SubSpeed, SubDisplay, SubTweaks, SubQol, SubBattle };
   int subPage=SubNone, subRow=0;
   std::string path,error;
   // Per-game settings (SETTINGS FOR): the cart's id (its SHA-1, set by the core before init), its own file
@@ -274,11 +283,24 @@ struct DsCompanionUi {
   int hud_id() const;
   int screen_id() const;
   int pen_step() const;
+  // The lists a finger can pull, as last drawn: the DEX's, an entry's page or PLACES, and the bag's own.
+  ds_list_area listArea;
+  DsBagScroll bagAt;
+  const std::vector<ds_touch_hit>& targets() const { return hits; }
 private:
   std::vector<ds_touch_hit> hits; // what the last draw laid out, for the pointer
   size_t overlayHits=0;           // where the choice windows' own targets start in it
   int tapX=0, tapY=0, tapId=-1, tapFrameId=-1, placeFirst=0;
-  pd_map_viewport mapView{};   // where the MAP tab drew the map last, for a click on it
+  DsMapViewport mapView{};   // where the MAP tab drew the map last, for a click on it
+  // A pull of one of those lists.
+  int bagAtKey=-1; // the pocket and order that scroll belongs to
+  enum Pull { PullNone, PullRows, PullBag, PullBagBar };
+  Pull pull=PullNone;
+  int tapX0=0, tapY0=0, pullFrom=0;
+  bool pulled=false;
+  void pull_start(int x,int y);
+  void pull_move(int y);
+  int frame_at(int x,int y) const;
   bool tapHeld=false, tapFrame=false, tapWindow=false, tapClose=false;
   pd_tab tapTab=PD_TAB_PARTY;
   int tap_at(int x, int y) const;

@@ -141,6 +141,34 @@ static bool mm_frame(const uint8_t* blob, uint8_t* out) {
     return !m.bad && m.n == MM_FRAME;
 }
 
+// Party icons packed a frame at a time (FramePackedIcons.kt): newer pokeemerald-expansion builds, known by their header.
+#define FP_BLOB 1152
+static bool fp_packed(const uint8_t* b) {
+    return b[0] == 0x0F && b[1] == 2 && b[2] == 4 && !b[3] && (b[4] | b[5] << 8) >= 4 && (b[4] | b[5] << 8) < FP_BLOB;
+}
+
+// The first frame of the one at b (avail bytes of ROM left), as vanilla's 512 bytes of tiles.
+static bool fp_frame(const uint8_t* b, size_t avail, uint8_t* out) {
+    size_t at = 6, n = 0;
+    memset(out, 0, MM_FRAME);
+    while (n < MM_FRAME) {
+        if (at + 2 > avail) return false;
+        unsigned v = b[at] | (unsigned) b[at + 1] << 8;
+        at += 2;
+        if (!v) return false;
+        if (v & 1) {
+            size_t raw = ((v >> 9) + 1) * 2;
+            if (n + raw > MM_FRAME || at + raw > avail) return false;
+            memcpy(out + n, b + at, raw);
+            n += raw;
+            at += raw;
+            v &= 0xFE;
+        }
+        n += v;
+    }
+    return n == MM_FRAME;
+}
+
 // A battle palette (gMonPaletteTable / gMonShinyPaletteTable entry: {LZ77 pointer, u16 tag}), its 16 colours.
 static bool battle_pal(const struct pd_game* g, uint32_t table, int species, int tag, uint16_t* out) {
     uint8_t e[8];
@@ -259,6 +287,10 @@ static bool decode(const struct pd_game* g, int species, bool shiny, uint32_t* o
     if (cfg->monIconPacked) {
         if (!mm_frame(tiles, unpacked)) return false;
         tiles = unpacked;
+    } else if (!record && fp_packed(tiles)) {
+        size_t avail = g->romSize - (u32le(w) - 0x08000000u);
+        if (!fp_frame(tiles, avail < FP_BLOB ? avail : FP_BLOB, unpacked)) return false;
+        tiles = unpacked;
     }
     const uint8_t* raw;
     if (record && cfg->monIconZaForms && ((species >= 254 && species <= 276) || (species >= 1294 && species <= 1313))) {
@@ -269,7 +301,9 @@ static bool decode(const struct pd_game* g, int species, bool shiny, uint32_t* o
         raw = record + 1024;
     } else {
         if (cfg->monIconPalettes) {  // a palette per species; the shiny one's pointer follows
-            if (!pd_rom_read(g, cfg->monIconPalettes + (uint32_t) species * stride + (shiny ? 4 : 0), w, 4)) return false;
+            uint32_t palStride = cfg->monIconPalStride ? (uint32_t) cfg->monIconPalStride : stride;
+            uint32_t shinyOff = !shiny ? 0 : cfg->monIconShinyOff ? cfg->monIconShinyOff : 4;
+            if (!pd_rom_read(g, cfg->monIconPalettes + (uint32_t) species * palStride + shinyOff, w, 4)) return false;
         } else {
             if (!pd_rom_read(g, palIdx + (uint32_t) species * idxStride, &idx, 1)) return false;
             if (cfg->monPalIdxMask) idx &= (uint8_t) cfg->monPalIdxMask;
@@ -358,14 +392,14 @@ bool pd_draw_mon_icon_shiny(struct pd_canvas* c, const struct pd_game* g, int sp
             int sx = x + qx;
             uint32_t v = px[py / scale * PD_ICON + qx / scale];
             if (v == CLEAR || sx < c->cx0 || sx >= c->cx1) continue;
-            uint32_t* d = &c->px[sy * c->w + sx];
+            uint32_t* d = pd_at(c, sx, sy);
             if (faded) {
                 uint32_t r = (((v >> 16) & 0xFF) * 35 + ((*d >> 16) & 0xFF) * 65) / 100;
                 uint32_t gg = (((v >> 8) & 0xFF) * 35 + ((*d >> 8) & 0xFF) * 65) / 100;
                 uint32_t b = ((v & 0xFF) * 35 + (*d & 0xFF) * 65) / 100;
                 v = r << 16 | gg << 8 | b;
             }
-            *d = v;
+            pd_put(c, sx, sy, v);
         }
     }
     return true;
@@ -455,14 +489,14 @@ bool pd_draw_item_icon(struct pd_canvas* c, const struct pd_game* g, int item, i
             int sx = x + px;
             uint32_t v = e->px[py * PD_ITEM_ICON + px];
             if (v == CLEAR || sx < c->cx0 || sx >= c->cx1) continue;
-            uint32_t* d = &c->px[sy * c->w + sx];
+            uint32_t* d = pd_at(c, sx, sy);
             if (faded) {
                 uint32_t r = (((v >> 16) & 0xFF) * 45 + ((*d >> 16) & 0xFF) * 55) / 100;
                 uint32_t gg = (((v >> 8) & 0xFF) * 45 + ((*d >> 8) & 0xFF) * 55) / 100;
                 uint32_t b = ((v & 0xFF) * 45 + (*d & 0xFF) * 55) / 100;
                 v = r << 16 | gg << 8 | b;
             }
-            *d = v;
+            pd_put(c, sx, sy, v);
         }
     }
     return true;
