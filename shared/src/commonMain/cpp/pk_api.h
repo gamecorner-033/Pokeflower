@@ -102,6 +102,10 @@ void pk_api_set_tint(int red, int green, int blue);
 /** GAME CLOCK: the game's clock [seconds] off the device's (0 = the device's time), from now and after every reset / state
  * load. Any thread before the game starts; the emu thread while it runs. */
 void pk_api_set_clock_offset(int64_t seconds);
+/** Gold / Silver / Crystal's cartridge clock, seconds since its zero (-1: no such cart), and setting it (pk_host.h).
+ * Game thread, between frames. */
+int64_t pk_api_gb_clock(void);
+bool pk_api_gb_clock_set(int64_t seconds);
 
 /** Replace the appearance overlay atomically on the game thread. The CRCs are bit patterns.
  * Each block consumes its length from data. Returns the count, or -1 after rolling back a failed replacement.

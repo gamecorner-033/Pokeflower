@@ -2700,6 +2700,26 @@ class EmulatorEngine(
         }, "pokedaisy-backup").start()
     }
 
+    /** SET CLOCK ([com.pokedaisy.app.companion.data.Gen2Clock]): the cartridge's clock put on the device's day and time, GAME CLOCK's
+     *  pick kept on top. The save file is backed up first, whatever SAVE BACKUPS says, and only the clock after its data
+     *  changes, when the game saves next. [done] runs on the emu thread. */
+    fun setGen2Clock(done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit) {
+        postToEmu {
+            if (MgbaCore.pkSaveDirty()) return@postToEmu setGen2Clock(done)   // the game is writing it: a frame later
+            val clock = com.pokedaisy.app.companion.data.Gen2Clock
+            val count = MgbaCore.pkGbClock()
+            val start = if (count < 0) null else clock.start(InProcessReader)
+            val save = playSave
+            done(when {
+                start == null -> com.pokedaisy.app.companion.data.Gen2Clock.Result.NOT_LOADED
+                save != null && save.length() > 0L && !SaveBackups.has(save) -> com.pokedaisy.app.companion.data.Gen2Clock.Result.NO_BACKUP
+                MgbaCore.pkSetGbClock(clock.count(count, start, com.pokedaisy.app.companion.data.gameNow())) ->
+                    com.pokedaisy.app.companion.data.Gen2Clock.Result.SET
+                else -> com.pokedaisy.app.companion.data.Gen2Clock.Result.NOT_LOADED
+            })
+        }
+    }
+
     /** AUTO STATE: the resume snapshot, between frames, once [autoStateEveryMs] of play have gone by and the game isn't
      *  writing its save (the snapshot carries the save; a resume checks it against the file). The write keeps the last
      *  good snapshot until the new one is whole (StateFiles.writeState). Not while a battle switch holds the frame. */

@@ -335,6 +335,10 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     override val gameSeasons get() = with(com.pokedaisy.app.companion.data.GameClockKinds) { com.pokedaisy.app.companion.data.activeGame.hasSeasons }
     override val gameClock get() = clockPick
     override fun setGameClock(id: Int) { clockPick = id }
+    // SET CLOCK: Gold, Silver and Crystal (-Pgame=CRYSTAL).
+    override val clockSettable get() = com.pokedaisy.app.companion.data.Gen2Clock.supported(com.pokedaisy.app.companion.data.activeGame)
+    override fun setClockFromDevice(done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit) =
+        done(com.pokedaisy.app.companion.data.Gen2Clock.Result.SET)
     override val gameSeason get() = seasonPick
     override fun setGameSeason(id: Int) { seasonPick = id }
     private var fishOn = false
@@ -3749,6 +3753,12 @@ fun main(args: Array<String>) {
         Shot("$g-settings-qol-clock", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onAllNodesWithText("SEASON").let { if (it.fetchSemanticsNodes().isNotEmpty()) it.onFirst().performScrollTo() else onNodeWithText("GAME CLOCK").performScrollTo() }
+        },
+        // SET CLOCK's question, in the games that have it (-Pgame=CRYSTAL).
+        Shot("$g-settings-qol-set-clock", bw, bh, bd, companion("SETTINGS")) {
+            onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            if (onAllNodesWithText("SET CLOCK").fetchSemanticsNodes().isNotEmpty())
+                onNodeWithText("SET CLOCK").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
         // WILD PIN's pick-list: OFF / ONE BATTLE / UNTIL UNPINNED.
         Shot("$g-settings-qol-pin-pick", bw, bh, bd, companion("SETTINGS")) {

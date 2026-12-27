@@ -45,6 +45,7 @@
 #include "pd_player_look.h"
 #ifndef PD_ARMGBA
 #include "pk_gb_follow.h"
+#include "pk_host.h"
 #include "pk_gb_audio.h"
 #endif
 #include "pk_call.h"
@@ -2277,8 +2278,7 @@ static void game_clock_apply(void) {
   clockUpdate = true;
 #else
   if (!core) return;
-  core->rtc.override = offset ? RTC_WALLCLOCK_OFFSET : RTC_NO_OVERRIDE;
-  core->rtc.value = offset * 1000;
+  pk_core_clock_offset(core, offset);
 #endif
 }
 static void undo_free(void); // UNDO TURN's ring (below, beside retro_unserialize)
@@ -7304,6 +7304,14 @@ RETRO_API void retro_run(void) {
                       ? 1u << B : 0;
     menu_hide_before();
     PF_T(pa);
+#ifndef PD_ARMGBA
+    // The save's clock is read by the core's deferred setup, after game_clock_setup: here before the game's first look at
+    // it (a state load brings its own too).
+    if (core) {
+      if (deferredSetup) _doDeferredSetup();
+      pk_gb_clock_settle(core);
+    }
+#endif
     mgba_retro_run();
     menu_hide_after();
     gb_sound_frame();

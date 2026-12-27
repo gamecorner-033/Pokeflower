@@ -343,6 +343,16 @@ Java_com_pokedaisy_app_MgbaCore_pkSetClockOffset(JNIEnv* env, jobject thiz, jlon
     pk_nds_set_clock_offset((int64_t) seconds);
 }
 
+JNIEXPORT jlong JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkGbClock(JNIEnv* env, jobject thiz) {
+    return (jlong) pk_api_gb_clock();
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkSetGbClock(JNIEnv* env, jobject thiz, jlong seconds) {
+    return pk_api_gb_clock_set((int64_t) seconds) ? JNI_TRUE : JNI_FALSE;
+}
+
 // DAY AND NIGHT: the map's and sprites' palettes tinted (256 = as is). Emu thread.
 JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkSetTint(JNIEnv* env, jobject thiz, jint r, jint gr, jint b) {

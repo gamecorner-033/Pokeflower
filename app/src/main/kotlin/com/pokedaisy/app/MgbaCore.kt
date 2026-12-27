@@ -118,6 +118,9 @@ object MgbaCore {
     external fun pkSetTint(r: Int, g: Int, b: Int)
     /** GAME CLOCK: the game's clock [seconds] off the device's (mGBA's, melonDS's and DSperate's), kept for every reset / state load. */
     external fun pkSetClockOffset(seconds: Long)
+    /** Gold / Silver / Crystal's cartridge clock, seconds since its zero (-1: no such cart), and setting it. Emu thread. */
+    external fun pkGbClock(): Long
+    external fun pkSetGbClock(seconds: Long): Boolean
 
     /** PLAYER LOOK: the player's sprite set up again from its graphics record, as the game does getting on a bike (a
      * Pokémon's look changes the record; the next look rewrites the tail its frame table sat in). Emu thread. */
