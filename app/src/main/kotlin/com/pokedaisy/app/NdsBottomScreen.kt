@@ -471,9 +471,10 @@ class DsBottomBattle {
     private var freeSinceMs = -1L
 
     /**
-     * Whether the player is in the X menu or anywhere it led (HeartGold / SoulSilver), from the field read's bits: from
-     * the menu opening until the overworld is theirs again, so the menu's screens, their fades and a text box left over
-     * by one all count. A battle ends it, its screens being [asksOnTouchScreen]'s.
+     * Whether the X menu or a script's question (a YES / NO, a menu, a Mart's list) has had the touch screen since the
+     * overworld was last the player's (HeartGold / SoulSilver), from the field read's bits. The screens they lead to,
+     * their fades and the text between two questions all count, so the companion doesn't flicker in between. A battle
+     * ends it, its screens being [asksOnTouchScreen]'s.
      */
     fun overworldHoldsTouchScreen(fieldState: Int, nowMs: Long): Boolean {
         if (fieldState and GameField.BATTLE != 0) overworldHeld = false
