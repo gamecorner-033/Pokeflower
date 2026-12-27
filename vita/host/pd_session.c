@@ -48,6 +48,7 @@
 #include "../../3ds/core/pd_dex.h"
 #include "../../3ds/core/pd_guide.h"
 #include "../../3ds/core/pd_style.h"
+#include "../../3ds/core/pd_tr.h"
 
 // What a save state keeps: the RTC, never the save data - loading one must not write an old copy over the save file
 // (CLAUDE.md: save files are sacred).

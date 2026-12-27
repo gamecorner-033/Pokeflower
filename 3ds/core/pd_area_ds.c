@@ -15,7 +15,7 @@
 #define GRID (BLOCK * BLOCK)
 
 enum kind {
-    VOID, WALL, FLOOR, GRASS, TALL_GRASS, WATER, WATERFALL, SHALLOW, SAND, SNOW, ICE, MUD, SOIL, TREE, CLIMB, BRIDGE,
+    NO_TILE, WALL, FLOOR, GRASS, TALL_GRASS, WATER, WATERFALL, SHALLOW, SAND, SNOW, ICE, MUD, SOIL, TREE, CLIMB, BRIDGE,
     FURNITURE, LEDGE_E, LEDGE_W, LEDGE_N, LEDGE_S
 };
 
@@ -346,7 +346,7 @@ static void plan_free(struct plan* p) {
     p->kinds = p->own = NULL;
 }
 
-static bool open_tile(uint8_t k) { return k != VOID && k != WALL; }
+static bool open_tile(uint8_t k) { return k != NO_TILE && k != WALL; }
 
 // An indoor map without the rest of its block, which the games leave walkable outside the walls (most of HeartGold's rooms):
 // plain floor that runs to the edge with no door on it or beside it. The map as it is when that's all there is.
@@ -376,7 +376,7 @@ static bool inside(struct plan* p, const struct warp* doors, int doorCount) {
             for (int k = 0; k < 4; k++)
                 if (next[k] >= 0 && !seen[next[k]] && open_tile(p->kinds[next[k]])) seen[next[k]] = 1, part[count++] = next[k];
         }
-        if (plain && edge && !door) for (int k = 0; k < count; k++) kinds[part[k]] = VOID;
+        if (plain && edge && !door) for (int k = 0; k < count; k++) kinds[part[k]] = NO_TILE;
         else kept = true;
     }
     if (kept) memcpy(p->kinds, kinds, (size_t) n);
@@ -550,7 +550,7 @@ int pd_area_ds_markers(struct pd_area_ds* t, int zone, const struct pd_area_ds_i
 #define C_VOID 0x202028u
 
 static enum kind at(const struct plan* p, int x, int y) {
-    return x >= 0 && x < p->w && y >= 0 && y < p->h ? (enum kind) p->kinds[y * p->w + x] : VOID;
+    return x >= 0 && x < p->w && y >= 0 && y < p->h ? (enum kind) p->kinds[y * p->w + x] : NO_TILE;
 }
 static bool solid(const struct plan* p, int x, int y) { return !open_tile((uint8_t) at(p, x, y)); }
 
@@ -588,7 +588,7 @@ static uint32_t wall(bool outdoor, const struct sides* s, int px, int py) {
 static uint32_t colour(enum kind k, bool outdoor, const struct sides* s, int px, int py, int odd) {
     const uint32_t ground = floor_colour(outdoor, px, py);
     switch (k) {
-        case VOID: return C_VOID;
+        case NO_TILE: return C_VOID;
         case WALL: return wall(outdoor, s, px, py);
         case FLOOR: return ground;
         case GRASS: return blade(px, py) ? 0x2F8A3A : 0x5DBB55;
