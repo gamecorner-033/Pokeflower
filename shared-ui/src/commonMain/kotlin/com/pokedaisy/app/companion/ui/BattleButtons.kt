@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -151,6 +150,8 @@ fun BattleButtons(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val boxW = with(density) { maxWidth.toPx() }
         val boxH = with(density) { maxHeight.toPx() }
+        // The screen goes on this far past this box (an iPhone's notch): what slides out goes past that too.
+        val past = with(density) { LocalScrimBleed.current.calculateRightPadding(androidx.compose.ui.platform.LocalLayoutDirection.current).toPx() }
         val right = core?.right ?: ((boxW + boxH * 1.5f) / 2)
         val room = with(density) { (boxW - right).toDp() }
         val columnW = battleButtonsColumnWidth(room, u, allowPictureOverlap) ?: return@BoxWithConstraints
@@ -203,7 +204,7 @@ fun BattleButtons(
             Box(Modifier.align(Alignment.TopEnd).offset(x, y).size(groupWidth, groupHeight)
                 .graphicsLayer {
                     compositingStrategy = CompositingStrategy.Offscreen
-                    translationX = slideState.value * (size.width + boxW - placement.right)
+                    translationX = slideState.value * (size.width + boxW - placement.right + past)
                 }) {
                 // FIGHT waits for the move read. On short buttons its icon is the same size as the others.
                 val fightIcon = if (height >= u * (24 + WORD_ROOM)) u * 24 else u * 16
@@ -256,7 +257,7 @@ fun BattleButtons(
                     Box(Modifier.align(Alignment.TopEnd).offset(x, y + uy).size(groupWidth, if (stacked) keyH * 2 + gap else keyH)
                         .graphicsLayer {
                             compositingStrategy = CompositingStrategy.Offscreen
-                            translationX = slideState.value * (size.width + boxW - placement.right)
+                            translationX = slideState.value * (size.width + boxW - placement.right + past)
                         }) {
                         if (ball != null) Box(Modifier.offset(x = ux).size(if (halves) half else width, keyH)) {
                             BallKey(ball, m, keyH, gen5, enabled, if (halves) 0.dp else edge, count = !halves) { battleInput.throwBall() }
@@ -276,6 +277,8 @@ fun BattleButtons(
             }
         }
         val close = { window = null }
+        // The lists run past the screen's edge ([EDGE]), out of sight - not where the screen goes on: framed whole there.
+        val pastEdge = if (past > 0f) 0 else EDGE
         // A list down the right side, over the dimmed game (no window behind it), as big as the room allows.
         if (showMoves) {
             val grid = gen1Buttons
@@ -286,23 +289,23 @@ fun BattleButtons(
             val order = if (!grid && single) infoTurnOrder(snapshot.battlePlayer, snapshot.battleOpponent, showHints) else null
             val orderRow = if (order != null) MOVE_ROW * TURN_ORDER_ROW + MOVE_GAP else 0f
             val height = if (grid) MOVE_GRID_H.toFloat() else 4 * MOVE_ROW + 4 * MOVE_GAP + MOVE_ROW * 0.7f + orderRow
-            val edge = if (grid) 0 else EDGE
+            val edge = if (grid) 0 else pastEdge
             BattleList({ movesInState.value }, window == BattleButtonsWindow.MOVES, top, close, MOVE_LIST_W, height, edge, offscreen = true) { u2 ->
                 if (grid) {
                     MoveGrid(moves, battleInput, busy, showHints,
                         Modifier.width(u2 * MOVE_LIST_W).height(u2 * MOVE_GRID_H), onCancel = close, compact = true)
                 } else {
                     BattleMoveList(moves, battleInput, busy, showHints, u2 * MOVE_LIST_W, u2 * MOVE_ROW, u2 * MOVE_GAP,
-                        u2 * EDGE, onCancel = close, gen5 = gen5, you = active.takeIf { single }, foe = foe, order = order, previewHeld = previewHeld)
+                        u2 * edge, onCancel = close, gen5 = gen5, you = active.takeIf { single }, foe = foe, order = order, previewHeld = previewHeld)
                 }
             }
         }
         if (showParty) {
             val n = snapshot.party.size.coerceAtLeast(1)
-            BattleList({ partyInState.value }, window == BattleButtonsWindow.PARTY, top, close, PARTY_LIST_W, n * PARTY_ROW + n * PARTY_GAP + PARTY_ROW * 0.7f, offscreen = false) { u2 ->
+            BattleList({ partyInState.value }, window == BattleButtonsWindow.PARTY, top, close, PARTY_LIST_W, n * PARTY_ROW + n * PARTY_GAP + PARTY_ROW * 0.7f, pastEdge, offscreen = false) { u2 ->
                 BattlePartyList(
                     snapshot.party, snapshot.battleOpponent.getOrNull(0), snapshot.battlePlayer, battleInput, busy, showHints,
-                    u2 * PARTY_LIST_W, u2 * PARTY_ROW, u2 * PARTY_GAP, u2, u2 * EDGE, onBack = close, gen5 = gen5, previewHeld = previewHeld,
+                    u2 * PARTY_LIST_W, u2 * PARTY_ROW, u2 * PARTY_GAP, u2, u2 * pastEdge, onBack = close, gen5 = gen5, previewHeld = previewHeld,
                     single = snapshot.battlePlayer.size == 1 && snapshot.battleOpponent.size == 1,
                 )
             }
@@ -420,10 +423,7 @@ private fun BattleList(
     if (open) CompanionBackHandler(onBack = onClose)
     BoxWithConstraints(
         Modifier.fillMaxSize()
-            .drawBehind {
-                val s = shown()
-                if (s > 0f) drawRect(Color(0x66000000).copy(alpha = 0.4f * s))
-            }
+            .bleedingScrim(Color.Black) { 0.4f * shown() }
             .then(
                 if (open) Modifier.soundClickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose)
                 else Modifier,

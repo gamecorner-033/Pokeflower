@@ -38,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.draw.drawBehind
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
@@ -529,7 +528,7 @@ fun QuickMenu(state: QuickMenuState, snapshot: SnapshotView, actions: QuickActio
     CompanionBackHandler(enabled = state.open) { if (state.fly != null || state.repels != null || state.confirm != null) state.back() else state.close() }
     CompositionLocalProvider(LocalHudLook provides look.resolved()) {
         BoxWithConstraints(
-            Modifier.fillMaxSize().drawBehind { drawRect(Color(0x55000000).copy(alpha = 0x55 / 255f * fan)) }
+            Modifier.fillMaxSize().bleedingScrim(Color.Black) { 0x55 / 255f * fan }
                 .pointerInput(Unit) { detectTapGestures { state.close() } },
             contentAlignment = Alignment.Center,
         ) {

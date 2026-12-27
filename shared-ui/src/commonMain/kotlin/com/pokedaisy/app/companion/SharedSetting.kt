@@ -117,6 +117,7 @@ enum class SharedSetting {
     ITEM_POPUPS,
     TWEAKS,
     SIDE_BARS,
+    CAMERA_NOTCH,
     DISCORD,
     BUG_REPORT,
     DETAILED_LOG;
