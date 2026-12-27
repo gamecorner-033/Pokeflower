@@ -43,6 +43,7 @@
 #include "../core/pd_romart.h"
 #include "../core/pd_dex.h"
 #include "../core/pd_style.h"
+#include "../core/pd_tr.h"
 #include "../../shared/src/commonMain/cpp/pk_rom_touch.h"
 
 // What a save state keeps: the RTC, never the save data - loading one must not write an old copy over the save file
