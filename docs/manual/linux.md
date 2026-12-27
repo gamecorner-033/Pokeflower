@@ -546,7 +546,8 @@ folder beside the program). `TOOLS` opens the
 save editor (Game Boy, GBA, DS and 3DS saves) and the save trader; `PATCH A ROM` asks first for a `.bps` file, then for the ROM it goes on,
 then for the folder to put the patched copy in (it is named after the patch, and an existing file gets a number);
 `COLLECTION` lists every Pokémon in your Game Boy, GBA, DS and 3DS saves; and `LINK PLAY` picks two to four GBA games,
-writes a link file and starts them together. Player 2 has `WASD`, `K` / `L`, `U` / `I` and `O` / `P`; player 3 the
+writes a link file and starts them together. Every game is on the screen at once, two of them one above the other and
+three or four in a grid, with no companion or HUD while they're linked. Player 1 has your usual buttons. Player 2 has `WASD`, `K` / `L`, `U` / `I` and `O` / `P`; player 3 the
 numpad (`8`, `5`, `4`, `6`, `0` for A, `.` for B, Enter and `+`); player 4 `T`, `G`, `H` and `J`,
 `B` for A, `N` for B, `,` and `.`, and `[` and `]`.
 

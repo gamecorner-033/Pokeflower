@@ -283,6 +283,12 @@ with tempfile.TemporaryDirectory(prefix='pd-host-') as d:
     run(d,str(d/'roms/diagnostic.gb'),'--frames','60')
     del env['POCKET_KEYS']
     assert (d/'states/diagnostic.gb.ss').exists(),'the SAVE STATE hotkey wrote nothing'
+    # LINK PLAY's pair file: both games in the picture, one above the other as the host asks.
+    (d/'roms/pair.gba2').write_text(f"{d/'roms/diagnostic.gba'}\n{d/'roms/diagnostic.gba'}\n")
+    log=run(d,str(d/'roms/pair.gba2'),'--frames','120','--shot',str(d/'pair.png'))
+    assert 'LINK PLAY: 2 players' in log and 'Frame: 240x320' in log,log
+    w,h,bpp,rows=png_pixels(d/'pair.png')
+    assert all(min(rows[h*at//4][w//2*bpp:w//2*bpp+2])>120 for at in (1,3)),'a linked game is not in the picture'
     # No ROM: the game list (its own DATA folder again).
     run(lib,'--frames','5','--shot',str(d/'list.png'));png_pixels(d/'list.png')
     # A ROM no core plays is refused, not crashed on.
