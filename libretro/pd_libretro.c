@@ -226,6 +226,10 @@ static bool env_wrap(unsigned cmd, void *data) {
 #ifdef PD_ARMGBA
   if (cmd == RETRO_ENVIRONMENT_GET_VARIABLE && data && ((struct retro_variable *)data)->key) {
     const char *key = ((struct retro_variable *)data)->key;
+    // LINK PLAY: how the screens are laid out is the host's to say (linux/main.c option_value); without an answer, the default.
+    if (pairFile && (!strcmp(key, "armgba_link_screens") || !strcmp(key, "armgba_player_numbers")) && realEnv(cmd, data) &&
+        ((struct retro_variable *)data)->value)
+      return true;
     if (clockOwned && (!strcmp(key, "armgba_clock_hours") || !strcmp(key, "armgba_clock_days"))) {
       ((struct retro_variable *)data)->value = key[13] == 'h' ? clockHours : "0";
       return true;
@@ -855,8 +859,15 @@ static unsigned shortcut_mask(void) {
 /* HIDE BATTLE MENU (the 3DS's pd_session.c menu_steer): the D-pad taken from the game while its action menu is hidden. */
 static unsigned menuSteerTakes;
 
+/* LINK PLAY: a pair file's two to four games run (armGBA). Only the games, as in the app: no companion, HUD, EXPAND or quick
+ * menu, which all know one console. armGBA's picture (every screen, larger than the GBA's) goes to the frontend as it is and
+ * each port's buttons to their own player; haveGame stays false. */
+static bool linkOnly;
+
 /* What mGBA reads while its frame runs. */
 static int16_t masked_input(unsigned port, unsigned device, unsigned index, unsigned id) {
+  if (linkOnly)
+    return realInput(port, device, index, id);
   if (port != 0 || device != RETRO_DEVICE_JOYPAD)
     return 0;
   unsigned keys = shortcutExclusive ? shortcutKeys :
@@ -3552,6 +3563,10 @@ RETRO_API void retro_set_environment(retro_environment_t e) {
 }
 /* What the capture of mGBA's own video call records: the size; the pixels stay in outputBuffer. */
 static void capture_video(const void *d, unsigned w, unsigned h, size_t pitch) {
+  if (linkOnly) {
+    realVideo(d, w, h, pitch);
+    return;
+  }
   /* A frame the capture can't hold (armGBA's larger LCD / link pictures) keeps the last one: the drawing reads
    * outputBuffer at gameW x gameH. */
   if (!PD_BE_CAPTURE(d, w, h, pitch))
@@ -4156,6 +4171,8 @@ RETRO_API bool retro_load_game_special(unsigned type, const struct retro_game_in
 }
 RETRO_API void retro_get_system_av_info(struct retro_system_av_info *info) {
   mgba_retro_get_system_av_info(info);
+  if (linkOnly)
+    return; // armGBA's own picture
   info->geometry.base_width = (unsigned)CW;
   info->geometry.base_height = (unsigned)CH;
   info->geometry.max_width = (unsigned)CWMAX;
@@ -4171,6 +4188,16 @@ RETRO_API bool retro_load_game(const struct retro_game_info *g) {
   /* No game: armGBA offers "Start Core" (SET_SUPPORT_NO_GAME), but the companion needs one (PD_BE_AFTER_LOAD reads it). */
   if (!g || !mgba_retro_load_game(g))
     return false;
+#ifdef PD_ARMGBA
+  linkOnly = gbaTogether;
+  if (linkOnly) {
+    /* Each game runs on a thread of its own, and armGBA's interpreter fills its handler tables at its first instruction,
+     * looking only at the first entry: a second game starting meanwhile jumped through one still empty (about one start in
+     * thirty crashed). One instruction that does nothing (mov r0, r0) fills them here, before any thread runs a game. */
+    leanExecute(gba, 0xE1A00000, 0x08000000);
+    return true;
+  }
+#endif
   gb_sound_start();
   snprintf(pdGamePath, sizeof pdGamePath, "%s", g->path ? g->path : "");
   PD_BE_AFTER_LOAD(g);
@@ -6067,7 +6094,7 @@ RETRO_API void retro_unload_game(void) {
   huntPath[0] = 0;
   host.huntSupported = false;
   memset(host.evolveTo, 0, sizeof(host.evolveTo));
-  haveGame = false;
+  haveGame = linkOnly = false;
 }
 
 /* The HUD's cursor goes onto it: the lead's slot where the party shows, else the first target. */

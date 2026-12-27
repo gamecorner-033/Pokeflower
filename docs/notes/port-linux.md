@@ -98,3 +98,11 @@ Discord, so a refused connect is normal.
 - An entry is ours by PokeDaisy's own file name, the data folder and the game in its launch options, so a newer version's file updates it
   in place. Two games with one title need two numbers (`appid`): the artwork in `config/grid` goes by it.
 - Not on a Mac (never tried with Steam there). `POKEDAISY_STEAM_DIR` names a Steam folder: tests always set it, this Mac has a real one.
+
+**LINK PLAY on the computers** (a `.gba2` pair file, armGBA's own linked consoles; Android's is `helpers`): only the games, `linkOnly` in
+`libretro/pd_libretro.c`. The companion, HUD and EXPAND know one console, so `haveGame` stays false, armGBA's picture goes to the frontend
+as it is and each port reads its own buttons. Until 2026-12-27 the picture was blank (the capture holds 256x160) and ports 1 to 3 read 0. What a later
+change would trip on: each game runs and draws on a thread of its own, so nothing global in the draw hook (`pd_agba_view.c` `line()`) before
+the "not the view's machine" check, and armGBA's interpreter tables are filled with one do-nothing instruction before the threads run
+(about 1 start in 30 crashed without it). The core hides armGBA's link options, so the host answers the layout by name in `GET_VARIABLE`.
+`libretro/test/link_play_test.c`, in `scripts/ci/libretro.sh`.

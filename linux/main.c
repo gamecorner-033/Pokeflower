@@ -3378,6 +3378,9 @@ static bool environment(unsigned cmd, void *data) {
       v->value = gcGameIsXD && gcActiveAspect ? "enabled" : "disabled";
     if (coreIsN3ds && (!strcmp(v->key, "citra_graphics_api") || !strcmp(v->key, "citra_custom_textures")))
       v->value = option_value(v->key, NULL);
+    // LINK PLAY's own: the core doesn't list them, so they aren't among the options below.
+    if (linkPlayers >= 2 && (!strcmp(v->key, "armgba_link_screens") || !strcmp(v->key, "armgba_player_numbers")))
+      v->value = option_value(v->key, NULL);
     for (int i = 0; i < optionN && !v->value; i++)
       if (!strcmp(options[i].key, v->key))
         v->value = options[i].value;
