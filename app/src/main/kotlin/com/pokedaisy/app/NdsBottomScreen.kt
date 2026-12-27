@@ -467,6 +467,22 @@ class DsBottomBattle {
     private var lastPromptMs = Long.MIN_VALUE / 2
     private var aloneSinceMs = -1L
     private var starting = false
+    private var overworldHeld = false
+    private var freeSinceMs = -1L
+
+    /**
+     * Whether the player is in the X menu or anywhere it led (HeartGold / SoulSilver), from the field read's bits: from
+     * the menu opening until the overworld is theirs again, so the menu's screens, their fades and a text box left over
+     * by one all count. A battle ends it, its screens being [asksOnTouchScreen]'s.
+     */
+    fun overworldHoldsTouchScreen(fieldState: Int, nowMs: Long): Boolean {
+        if (fieldState and GameField.BATTLE != 0) overworldHeld = false
+        else if (fieldState and GameField.OVERWORLD_TOUCH != 0) overworldHeld = true
+        val free = fieldState and (GameField.SCREEN or GameField.LOCKED or GameField.OVERWORLD_TOUCH) == GameField.SCREEN
+        if (!free) freeSinceMs = -1L else if (freeSinceMs < 0) freeSinceMs = nowMs
+        if (free && nowMs - freeSinceMs >= FIELD_MS) overworldHeld = false
+        return overworldHeld
+    }
 
     /**
      * Whether the touch screen is the only one with something to see, from the field read's bits, outside battles:
@@ -510,6 +526,9 @@ class DsBottomBattle {
 
     companion object {
         const val PROMPT_HOLD_MS = 2000L
+
+        /** [overworldHoldsTouchScreen]: how long the overworld has to be the player's, past the gap between two tasks. */
+        const val FIELD_MS = 300L
 
         /** [onlyOnTouchScreen]: how long it has to be so (DsFieldStateTracker.PLAIN_TOP_FRAMES' 45 frames). */
         const val ALONE_MS = 750L
