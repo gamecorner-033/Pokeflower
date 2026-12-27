@@ -27,7 +27,10 @@ void crypt(uint8_t* p, size_t n, uint32_t seed) {
 bool checksum(const uint8_t* p, uint16_t expected) {
   uint16_t sum=0;for(int i=0;i<128;i+=2)sum+=u16(p+i);return sum==expected;
 }
-bool sane(const uint8_t* p) { return p[4]>=1 && p[4]<=100 && u16(p+8)>=1 && u16(p+8)<=999 && u16(p+6)<=u16(p+8); }
+// A party record's status as the game keeps it (the app's dsStatusValid): Gen 4's bits, one at a time, Gen 5's number.
+bool status_valid(uint32_t s,bool unova) { return unova?s<=6:s<=7 || s==8 || s==0x10 || s==0x20 || s==0x40 || s==0x80; }
+// The party fields carry no checksum: a level, HP or status no Pokemon has is a record caught halfway through its decryption.
+bool sane(const uint8_t* p,bool unova) { return status_valid(u32(p),unova) && p[4]>=1 && p[4]<=100 && u16(p+8)>=1 && u16(p+8)<=999 && u16(p+6)<=u16(p+8); }
 std::string text(const uint8_t* p, int n) {
   std::string out;
   for(int i=0;i<n;i++) { uint16_t v=u16(p+2*i);if(v==0xffff)break;
@@ -110,8 +113,8 @@ bool decode_mon(const uint8_t* raw,size_t size,DsMon& mon,DsGame game) {
   uint8_t party[100];static_assert(pd_ds_data::monSize-pd_ds_data::boxSize==sizeof party);
   const size_t partySize=record-pd_ds_data::boxSize;
   std::memcpy(party,raw+pd_ds_data::boxSize,partySize);
-  if(flags&1) { if(!sane(party))return false; }
-  else {crypt(party,partySize,pid);if(!sane(party)){std::memcpy(party,raw+pd_ds_data::boxSize,partySize);if(!sane(party))return false;} }
+  if(flags&1) { if(!sane(party,unova))return false; }
+  else {crypt(party,partySize,pid);if(!sane(party,unova)){std::memcpy(party,raw+pd_ds_data::boxSize,partySize);if(!sane(party,unova))return false;} }
   mon={};mon.species=ds_form_species(species,b[24]>>3,game);mon.personality=pid;mon.level=party[4];mon.hp=u16(party+6);mon.maxHp=u16(party+8);
   mon.status=u32(party);mon.heldItem=u16(a+2);mon.experience=u32(a+8);mon.egg=(u32(b+16)>>30)&1;
   mon.otId=u32(a+0x0c);
@@ -493,7 +496,7 @@ bool ds_party_settled(const uint8_t* ram,size_t size,DsGame game){
     uint8_t blocks[128],party[100];
     std::memcpy(blocks,raw+8,sizeof blocks);crypt(blocks,sizeof blocks,u16(raw+6));
     std::memcpy(party,raw+box,record-box);crypt(party,record-box,u32(raw));
-    if(!checksum(blocks,u16(raw+6)) || !sane(party))return false;
+    if(!checksum(blocks,u16(raw+6)) || !sane(party,ds_unova(game)))return false;
   }
   return true;
 }

@@ -467,10 +467,10 @@ void refresh()
             }
         }
     }
-    // On the newer games a read can catch the save mid decryption: the last coherent one stays. The rows are reloaded,
+    // A read can catch the party mid decryption: the last coherent one stays. The rows are reloaded,
     // but the guide's cursor, scroll and open row stay as the player left them (the companion resets the HERE page
     // itself when the map changes, so a reset here would only snap the page back every few frames).
-    if (next.valid || companionGame == DsGame::Platinum) {
+    if (next.valid) {
         snapshot = std::move(next);
         shell.guideLoadedPage = -1;
     }

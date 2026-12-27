@@ -6,6 +6,7 @@
 #include "area_cart.h"
 #include "battle_moves.h"
 #include "battle_strip.h"
+#include "battle_taps.h"
 #include "guide_view.h"
 #include "map_art.h"
 #include "map_view.h"
@@ -88,6 +89,15 @@ void check_fixtures(const std::string& folder){
     assert(ds_use_repel(copy.data(),copy.size(),s.game,79,[](uint32_t a,uint8_t v){(*target)[a-0x02000000]=v;})==DsRepelResult::NotAvailable);
     assert(copy==ram);
     assert(!ds_read_companion(ram.data(),16,s.game).valid);
+    // A status no Pokemon has is a record caught halfway through its decryption, not a frozen Pokemon; one it can have is read.
+    uint32_t save=0;
+    std::memcpy(&save,&ram[pd_ds_data::diamond_saveDataPtr-0x02000000],4);
+    uint8_t* status=&copy[save-0x02000000+pd_ds_data::diamond_bodyOff+0x90+8+136];
+    status[1]^=0x30;
+    assert(!ds_read_companion(copy.data(),copy.size(),s.game).valid);
+    status[1]^=0x30;status[0]^=0x40;
+    const auto hurt=ds_read_companion(copy.data(),copy.size(),s.game);
+    assert(hurt.valid && mon.status==0 && hurt.party[0].status==0x40);
     std::printf("PASS %s's capture reads as the app's\n",cart->code);
   }
   const auto town=load(folder+"/diamond_town/mainram.bin");
@@ -145,6 +155,44 @@ void check_battle(const std::string& folder){
   assert(me.species==130 && me.level==30 && me.hp==104 && me.maxHp==104);
   assert(foe.species==74 && foe.level==5 && foe.stages[1]==-1); // its Attack, a stage down
   std::puts("PASS the battle capture's two sides");
+}
+// The battle menus sit where these games keep them, not at Platinum's own two offsets: the panel's text object, and the
+// bag's cursor the ball is thrown from. Every cart's field record, the ports' included.
+std::vector<uint8_t> menuRam;
+uint32_t menu32(uint32_t a){
+  uint32_t v=0;
+  if(a>=0x02000000 && a-0x02000000<=menuRam.size()-4)std::memcpy(&v,&menuRam[a-0x02000000],4);
+  return v;
+}
+void check_menus(){
+  const auto put=[](uint32_t a,uint32_t v){std::memcpy(&menuRam[a-0x02000000],&v,4);};
+  const uint32_t system=0x02300000,ctx=0x02310000,input=0x02320000,text=0x02330000,field=0x02340000,cursor=0x02350000,
+    manager=0x02360000,child=0x02370000,init=0x02200001;
+  const auto menu=[&](const PkNdsFieldGame* game,uint32_t panel){
+    menuRam.assign(0x400000,0);
+    // FieldSystem's process manager, its child: the battle, whose data is the BattleSystem.
+    put(game->fieldSystemPtr,field);put(field+game->offProcessManager,manager);
+    put(manager+pd_ds_data::battle_offChild,child);put(game->battleTemplate,init);
+    put(child,init);put(child+pd_ds_data::battle_offAppData,system);
+    put(ctx,1);put(ctx+game->offCommand,5);put(system+game->offBattleContext,ctx);put(system+0x19c,input);put(input+panel,text);
+    return ds_battle_input(game,menu32);
+  };
+  // The ball pocket opens on its first page, and the ball asked for is the third on it.
+  const auto ball=[&](const PkNdsFieldGame* game,uint32_t at){
+    menuRam.assign(0x400000,0);
+    put(game->fieldSystemPtr,field);put(field+at,cursor);
+    return ds_ball_throw(game,menu32,{1,2,4},4);
+  };
+  for(const auto& cart:CARTS){
+    const auto* game=pk_nds_field_game(cart.code,cart.revision);
+    assert(game && menu(game,0x4cc)==PD_BATTLE_ACTION && menu(game,0x4d0)==PD_BATTLE_BUSY);
+    assert(ball(game,0x94)==2 && ball(game,0x98)==-1);
+    assert(ds_battle_base(game,cart.code)==game_of(cart));
+  }
+  const auto* platinum=pk_nds_field_game("CPUE",0);
+  assert(menu(platinum,0x4d0)==PD_BATTLE_ACTION && menu(platinum,0x4cc)==PD_BATTLE_BUSY);
+  assert(ball(platinum,0x98)==2 && ball(platinum,0x94)==-1);
+  std::printf("PASS the battle menu in %zu carts\n",std::size(CARTS));
 }
 void check_rates(){
   int rows=0;
@@ -225,6 +273,12 @@ std::map<std::string,DsDexArt> check_roms(const std::string& folder){
     const auto rom=load(path.string());
     open_cart(*cart);
     const G game=game_of(*cart);
+    if(cart->code[3]=='E'){ // a hack on this cart: its battle buttons take the moves' names off it
+      const auto* style=ds_battle_use_cart(rom,pk_nds_field_game(cart->code,cart->revision),cart->code);
+      DsBattleView view;view.moves[0]=44;
+      assert(style && style==ds_battle_style(pd_ds_data::diamondSha1) && !std::strcmp(ds_battle_move(view,0),"Bite"));
+      ds_battle_use_retail();
+    }
     const auto icons=ds_party_icons(rom,game);
     assert(icons.size()==495);
     for(int id=1;id<=494;++id)assert(icons[id].size()==1024 && std::any_of(icons[id].begin(),icons[id].end(),[](uint32_t p){return p>>24;}));
@@ -334,6 +388,7 @@ int main(int argc,char** argv){
   check_fixtures(argv[1]);
   check_moves(argv[1]);
   check_battle(argv[1]);
+  check_menus();
   check_rates();
   check_places();
   check_guide();

@@ -731,9 +731,9 @@ void refresh(bool keepGuide=false) {
       if(item.count>old){notice="Got "+std::string(ds_item(item.id,companionGame));noticeFrames=120;}
     }
   }
-  // On the newer games an invalid transient read can occur as the game
-  // decrypts a record in place. Keep the last coherent snapshot.
-  if(next.valid||companionGame==DsGame::Platinum){
+  // An invalid transient read can occur as the game decrypts a record in
+  // place. Keep the last coherent snapshot.
+  if(next.valid){
     snapshot=std::move(next);
     shell.guideLoadedPage=-1;
     pd_ui_guide_reset(&shell.frame);
@@ -2197,7 +2197,7 @@ RETRO_API bool retro_load_game(const retro_game_info* info){
     pd_ds::battleStyle=ds_battle_style(hex);
     ds_battle_set_base_pp({});
     ds_use_moves(DsGame::Unsupported,{},{});
-    if(pd_ds::battleStyle || ds_diamond_pearl(pd_ds::companionGame))
+    if(pd_ds::battleStyle)
       pd_ds::game=pk_nds_field_game(reinterpret_cast<const char*>(rom.data()+12),rom[30]);
     else if(pd_ds::companionGame==DsGame::Boundless) // Black 2's code under a header of its own
       pd_ds::game=pk_nds_field_game_rom(rom.data(),uint32_t(rom.size()));

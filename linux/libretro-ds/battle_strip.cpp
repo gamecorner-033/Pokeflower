@@ -138,10 +138,12 @@ uint32_t ds_gen5_battle(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t))
 void ds_battle_set_base_pp(std::vector<uint8_t> table){basePp=std::move(table);}
 
 DsGame ds_battle_base(const PkNdsFieldGame* game,const char* code){
-  // Origin HeartGold's battle engine is its own (battleManagerPtr); Diamond / Pearl have no strip.
+  // Origin HeartGold's battle engine is its own (battleManagerPtr).
   if(!game || !code || game->battleManagerPtr)return DsGame::Unsupported;
   if(game->gen==5)return game->battleOverlay==167?DsGame::Black2:DsGame::Black;
   if(!std::strncmp(code,"CPU",3))return DsGame::Platinum;
+  if(!std::strncmp(code,"ADA",3))return DsGame::Diamond;
+  if(!std::strncmp(code,"APA",3))return DsGame::Pearl;
   return !std::strncmp(code,"IPK",3) || !std::strncmp(code,"IPG",3)?DsGame::Johto:DsGame::Unsupported;
 }
 void ds_battle_use_retail(){cart={};cartMoves.clear();}
@@ -159,7 +161,7 @@ const DsBattleStyle* ds_battle_use_cart(const std::vector<uint8_t>& rom,const Pk
   std::vector<uint8_t> pp(cartMoves.size());
   std::transform(cartMoves.begin(),cartMoves.end(),pp.begin(),[](const DsMoveRecord& r){return uint8_t(std::clamp(r.pp,0,64));});
   ds_battle_set_base_pp(std::move(pp));
-  return ds_battle_style(base==DsGame::Platinum?sha1:base==DsGame::Black2?black2Sha1:base==DsGame::Black?blackSha1:
+  return ds_battle_style(base==DsGame::Platinum?sha1:base==DsGame::Diamond?diamondSha1:base==DsGame::Pearl?pearlSha1:base==DsGame::Black2?black2Sha1:base==DsGame::Black?blackSha1:
                          std::strncmp(code,"IPG",3)?heartGoldSha1:soulSilverSha1);
 }
 const char* ds_battle_move(const DsBattleView& view,int slot){

@@ -126,7 +126,7 @@ The other DS hacks (Origin HeartGold and the rest the Android app reads) play wi
 Diamond and Pearl have `HOME`, `PARTY`, `DEX`, `MAP`, `GUIDE`, `BAG`, `BOXES`, `BATTLE`, `HUNT`, `NUZLOCKE`, the `HUD` and `FLY` in the quick menu here,
 in every language and revision on the list of [supported games](supported-games.md). The names of Pokémon, moves, items and places are in English
 for now, whatever your game's language. A `DEX` entry's description is your game's own, and stays empty in the Japanese and Korean games for now.
-The Japanese games have no AREA map. The battle buttons aren't here for them yet.
+The Japanese games have no AREA map. The battle buttons work as in Platinum, with their words and the moves' names in English too.
 Most of these hacks do get the battle buttons below and the menus over the game on one screen, with their own move names.
 Origin HeartGold has no battle buttons: its touch screen comes up over the game instead.
 
