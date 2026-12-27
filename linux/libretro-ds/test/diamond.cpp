@@ -7,6 +7,8 @@
 #include "battle_moves.h"
 #include "battle_strip.h"
 #include "battle_taps.h"
+#include "cart_names.h"
+#include "../../names_font.h"
 #include "guide_view.h"
 #include "map_art.h"
 #include "map_view.h"
@@ -257,6 +259,44 @@ int check_captures(const std::string& folder,const std::map<std::string,DsDexArt
   return failures;
 }
 // Off the cart itself: an icon for every species, the bag's and the HUD's item pictures, the species records and the moves.
+// Every name off the cart, in its language: the first of each list, the letters all drawable, and the guide's key in English.
+struct Words {char language;const char *species,*move,*item,*place,*ability;};
+constexpr Words WORDS[]={
+  {'E',"BULBASAUR","Pound","Master Ball","Twinleaf Town","Stench"},{'F',"BULBIZARRE","Ecras’Face","Master Ball","Bonaugure","Puanteur"},
+  {'D',"BISASAM","Pfund","Meisterball","Zweiblattdorf","Duftnote"},{'I',"BULBASAUR","Botta","Master Ball","Duefoglie","Tanfo"},
+  {'S',"BULBASAUR","Destructor","Master Ball","Pueblo Hojaverde","Hedor"},{'J',"フシギダネ","はたく","マスターボール","フタバタウン","あくしゅう"},
+  {'K',"이상해씨","막치기","마스터볼","떡잎마을","악취"}};
+void check_names(const std::vector<uint8_t>& rom,G game,char language){
+  const auto* words=std::find_if(std::begin(WORDS),std::end(WORDS),[&](const auto& w){return w.language==language;});
+  assert(words!=std::end(WORDS));
+  const auto lines=ds_name_lines(rom,game);
+  ds_use_names(lines);
+  assert(ds_names_game()==game);
+  assert(!std::strcmp(ds_species(1,game),words->species) && !std::strcmp(ds_move(1,game),words->move));
+  assert(!std::strcmp(ds_item(1,game),words->item) && !std::strcmp(ds_place(415,game),words->place));
+  assert(!std::strcmp(ds_place_english(415,game),"Twinleaf Town") && !std::strcmp(ds_map_name(1,game),words->place));
+  assert(!std::strcmp(ds_species(1,G::Platinum),"BULBASAUR")); // no other game takes them
+  const auto abilities=ds_ability_names(rom,game);
+  assert(abilities.size()==124);
+  if(abilities[1]!=words->ability)std::printf("%c ability 1: %s\n",language,abilities[1].c_str());
+  assert(abilities[1]==words->ability);
+  pd_font_names_set(pd_names_font,pd_names_font_count);
+  const auto* unknown=pd_font_glyph('?');
+  const auto drawable=[&](const std::string& s){
+    for(size_t i=0;i<s.size();){
+      const uint8_t c=s[i];const int n=c<0x80?1:c<0xe0?2:3;
+      uint32_t cp=n==1?c:n==2?c&31:c&15;for(int k=1;k<n;++k)cp=cp<<6|(uint8_t(s[i+k])&63);
+      i+=n;
+      if(cp!='?' && pd_font_glyph(cp)==unknown)return false;
+    }
+    return true;
+  };
+  for(const auto* list:{&lines.species,&lines.moves,&lines.items,&lines.places,&abilities})
+    for(const auto& s:*list)assert(drawable(s) && s.size()<PD_NUZ_NAME); // whole in the snapshot's and the NUZLOCKE's names
+  pd_font_names_set(nullptr,0);
+  ds_use_names({});
+  assert(!std::strcmp(ds_species(1,game),"BULBASAUR"));
+}
 std::map<std::string,DsDexArt> check_roms(const std::string& folder){
   std::map<std::string,DsDexArt> arts;
   std::error_code none;
@@ -288,20 +328,19 @@ std::map<std::string,DsDexArt> check_roms(const std::string& folder){
     assert(art.details.size()==494 && (art.details[1].stats==std::array<uint8_t,6>{45,49,49,45,65,65}) && art.details[1].growth==3);
     assert(!art.regional.empty() && !art.learnsets.empty() && !art.evolutions.empty());
     // The DEX's pages: a picture (noise if it's unscrambled from the wrong end: most of it would be drawn), its moves and
-    // machines; words where this side can read the cart's.
-    const bool words=cart->code[3]!='K' && cart->code[3]!='J';
+    // machines, and words in the cart's own language.
     assert(art.regional.size()==152);
     for(int id=1;id<=493;++id){
       const auto page=ds_dex_page(art,game,id);
       assert(page.side==80 && !page.moves.empty());
       const auto drawn=std::count_if(page.sprite.begin(),page.sprite.end(),[](uint32_t p){return p>>24;});
       assert(drawn>200 && drawn<5000);
-      assert(words ? art.details[id].description.size()>20 && !art.details[id].category.empty()
-                   : art.details[id].description.empty() && art.details[id].category.empty());
+      assert(art.details[id].description.size()>20 && !art.details[id].category.empty());
     }
     // The accents stay in ("zerstört hat."): they were dropped once, for want of the letters in the character table.
     if(cart->code[3]=='D')
       assert(std::any_of(art.details.begin(),art.details.end(),[](const auto& d){return d.description.find("ö")!=std::string::npos;}));
+    check_names(rom,game,cart->code[3]);
     // The Town Map, and the places' own maps where the app has them (not in the Japanese carts).
     const auto map=ds_map_art(rom,game);
     assert(map.width==216 && map.height==168 && map.blocks.size()==21 && map.heads.size()==2);

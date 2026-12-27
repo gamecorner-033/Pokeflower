@@ -3,6 +3,7 @@
 #include "data_gen.h"
 #include "companion.h"
 #include "battle_moves.h"
+#include "cart_names.h"
 #include "map_art.h"
 extern "C" {
 #include "pd_snapshot.h"
@@ -164,10 +165,14 @@ const DsBattleStyle* ds_battle_use_cart(const std::vector<uint8_t>& rom,const Pk
   return ds_battle_style(base==DsGame::Platinum?sha1:base==DsGame::Diamond?diamondSha1:base==DsGame::Pearl?pearlSha1:base==DsGame::Black2?black2Sha1:base==DsGame::Black?blackSha1:
                          std::strncmp(code,"IPG",3)?heartGoldSha1:soulSilverSha1);
 }
+// The game a battle's names are looked up in: the cart's own words where they were read (ds_use_names).
+static DsGame named(const DsBattleView& view){
+  return view.gen5?DsGame::Black:ds_names_game()!=DsGame::Unsupported?ds_names_game():DsGame::Platinum;
+}
 const char* ds_battle_move(const DsBattleView& view,int slot){
   const int id=view.moves[slot];
   if(!cart.moves.empty())return id>0 && size_t(id)<cart.moves.size()?cart.moves[id].c_str():"";
-  return ds_move(id,view.gen5?DsGame::Black:DsGame::Platinum);
+  return ds_move(id,named(view));
 }
 int ds_battle_move_type(const DsBattleView& view,int slot){
   const int id=view.moves[slot];
@@ -438,7 +443,7 @@ void ds_read_battle_balls(const PkNdsFieldGame* game,uint32_t (*read32)(uint32_t
 
 const char* ds_battle_species(const DsBattleView& view){
   if(!cart.species.empty())return view.species>0 && size_t(view.species)<cart.species.size()?cart.species[view.species].c_str():"";
-  return view.gen5?unovaSpecies[view.species]:species[view.species];
+  return ds_species(view.species,named(view));
 }
 
 void DsBattleStrip::select(const DsBattleView& view,int dx,int dy,bool accept,bool back) {

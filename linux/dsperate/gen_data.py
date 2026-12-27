@@ -104,8 +104,14 @@ charmap = (data / 'Gen4Charmap.kt').read_text()
 def literal(name):
     return json.loads('"'+re.search(name+r'\s*=\s*"((?:\\.|[^"\\])*)"', charmap)[1]+'"')
 codes, values = literal('GEN4_CHAR_CODES'), literal('GEN4_CHAR_VALUES').split('\0')
-# ASCII and the European carts' letters (Latin-1, and French's oe): what the companion's font draws.
-chars = {ord(c): v for c, v in zip(codes, values) if v and v.isprintable() and (v.isascii() or all('\u00a1' <= x <= '\u00ff' or x in 'Œœ' for x in v))}
+# What the companion's fonts draw: ASCII and the European carts' letters (Latin-1, French's oe, the quotes and the gender
+# signs), and the Japanese and Korean carts' (gen_names_font.py). By code, for a binary search.
+names_font = {chr(int(n, 16)) for n in re.findall(r'^    \{0x([0-9A-F]+),', (root / 'linux/names_font_gen.c').read_text(encoding='utf-8'), re.M)}
+chars = {ord(c): v for c, v in zip(codes, values) if v and (v in names_font or v.isprintable() and (v.isascii() or all('\u00a1' <= x <= '\u00ff' or x in 'Œœ‘’“”…♂♀' for x in v)))}
+# The Japanese and Korean carts' own circled gender signs, drawn as the plain ones: no font here has them.
+chars.update({ord(c): {'\u329a': '\u2642', '\u329b': '\u2640'}[v] for c, v in zip(codes, values) if v in ('\u329a', '\u329b')})
+chars[0xf1] = '\u30fc' # Gen4Text: the Japanese long vowel, which the table writes as a full-width hyphen
+chars = dict(sorted(chars.items()))
 identity = (root / 'shared/src/commonMain/kotlin/com/pokedaisy/app/GameTitleCatalog.kt').read_text()
 sha = re.search(r'"([a-f0-9]{40})" to "Pokémon Platinum"', identity)[1]
 unova = (data / 'Gen5TablesBlack.kt').read_text()
@@ -121,6 +127,8 @@ assert re.findall(r'TownMapMark\((\d+), (\d+), (\d+), (\d+), (\d+), (true|false)
 diamond_names = string_map('placeNamesDiamond', source=diamond_town_map)
 assert all(diamond_names[n] == maps['mapSections'][n] for n in set(memoryview(map_grid).cast('H')) - {0xffff})
 maps['diamondPlaces'] = string_map('mapPlacesDiamond', source=diamond_tables)
+diamond_place_ids = {int(a): int(b) for a, b in re.findall(r'(\d+) to (\d+)', re.search(r'val mapPlaceIdsDiamond: Map<Int, Int> = mapOf\((.*?)\n\)', diamond_tables, re.S)[1])}
+assert set(maps['diamondPlaces']) <= set(diamond_place_ids) and len(diamond_place_ids) == 559
 maps['unovaSpecies'] = string_map('speciesNamesBlack', source=unova)
 maps['unovaMoves'] = string_map('moveDataBlack', True, unova)
 maps['johtoItems'] = string_map('itemNamesHeartGold', source=johto)
@@ -228,6 +236,7 @@ for suffix,key in [('Black','unova'),('Black2','sequel')]:
     assert zones
     out.append('inline constexpr int '+key+'MapPoints[][7] = {'+','.join('{'+','.join((*row[:-1],row[-1] or '-1'))+'}' for row in points)+'};')
     out.append('inline constexpr int '+key+'MapZones[] = {'+zones+'};')
+out.append('inline constexpr int diamondPlaceIds[] = {'+','.join(str(diamond_place_ids[i]) for i in range(559))+'};')
 out += ['struct Char { uint16_t code; const char* text; };',
         'inline constexpr Char chars[] = {'+', '.join('{'+str(k)+', '+json.dumps(v)+'}' for k,v in chars.items())+'};', '}']
 # Summary metadata comes from the same app-owned Platinum tables as names.

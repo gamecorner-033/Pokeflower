@@ -31,7 +31,7 @@ MapHead head(const DsCompanion& s,const DsMapArt& art){
 const char* map_label(const DsCompanion& s,int x,int y){
   if(const auto* x3=ds_external_for(s.game))return x3->map_label(x,y);
   using namespace pd_ds_data;
-  if(ds_sinnoh(s.game))return ds_map_name(ds_map_section(x,y));
+  if(ds_sinnoh(s.game))return ds_map_name(ds_map_section(x,y),s.game);
   if(s.game==DsGame::Johto&&x>=0&&x<47&&y>=0&&y<20){
     const unsigned id=pgGrid[y*47+x];
     return id<std::size(pgPlaces)?pgPlaces[id]:"";

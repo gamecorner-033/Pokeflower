@@ -34,6 +34,8 @@
 #include "battle_strip.h"
 #include "battle_moves.h"
 #include "boundless.h"
+#include "cart_names.h"
+#include "names_font.h"
 #include "shiny_odds.h"
 #include "pk_nds_field.h"
 #include "sha1/sha1.hpp"
@@ -1771,6 +1773,8 @@ void overlay_load(const char* romPath, const char* saveDir)
         supported = std::strcmp(id, pd_ds_data::sha1) == 0;
         soulSilver = std::strcmp(id, pd_ds_data::soulSilverSha1) == 0;
         companionGame = ds_companion_cart(id, rom);
+        ds_use_names(ds_name_lines(rom, companionGame));
+        pd_font_names_set(pd_names_font, pd_names_font_count);
         fieldGame = pk_nds_field_game_rom(rom.data(), (uint32_t) rom.size());
         // Boundless Black 2's own code sits where our PC / FLY jobs go: the core puts the cart's bytes back after each one
         // and over a loaded state's (the app's DsWildRates.itcmKeep). A cart that doesn't give them up gets no jobs.

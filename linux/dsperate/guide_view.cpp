@@ -362,7 +362,7 @@ std::vector<GuideRow> ds_guide_rows(const DsCompanion& s,GuidePage page,bool sou
     authored_rows(rows,s,page,soulSilver);
     return rows;
   }
-  const auto place=area_key(ds_place(s.map,s.game));
+  const auto place=area_key(ds_place_english(s.map,s.game));
   authored_rows(rows,s,GuidePage::WhereIs,soulSilver,&place);
   authored_rows(rows,s,GuidePage::Stuck,soulSilver,&place);
   if(!rows.empty())rows.insert(rows.begin(),{"TO DO",{},{},{},false,true});
@@ -423,7 +423,11 @@ void ds_guide_view(pd_ui* ui,pd_canvas* c,const DsCompanion& s,const std::vector
   if(page==GuidePage::Here){
     const auto* place=ds_place(s.map,s.game);
     title=*place=='?'?"THIS MAP":place;
-    for(char& ch:title)if(ch>='a' && ch<='z')ch-='a'-'A';
+    // Capitals, the European carts' accented letters with them.
+    for(size_t i=0;i<title.size();++i){
+      char& ch=title[i];const uint8_t c=ch;
+      if((ch>='a' && ch<='z') || (i && uint8_t(title[i-1])==0xc3 && c>=0xa0 && c<=0xbe && c!=0xb7))ch-='a'-'A';
+    }
     view.push_back({title.c_str(),
       entries.empty()?"Nothing listed for this area.":"Its buildings included. A ball = done.",
       nullptr,nullptr,false,true});

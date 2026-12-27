@@ -2,6 +2,7 @@
 #include "companion.h"
 #include "external.h"
 #include "boundless.h"
+#include "cart_names.h"
 #include "data_gen.h"
 #include "pk_nds_field.h"
 extern "C" {
@@ -34,7 +35,7 @@ bool sane(const uint8_t* p,bool unova) { return status_valid(u32(p),unova) && p[
 std::string text(const uint8_t* p, int n) {
   std::string out;
   for(int i=0;i<n;i++) { uint16_t v=u16(p+2*i);if(v==0xffff)break;
-    for(auto c:pd_ds_data::chars)if(c.code==v){out+=c.text;break;}
+    out+=ds_gen4_char(v);
   } return out;
 }
 template<size_t N> const char* name(const char* const (&a)[N],int i) { return i>=0 && size_t(i)<N && *a[i]?a[i]:"?"; }
@@ -551,9 +552,27 @@ const char* own_line(const std::vector<std::string>& lines,int id){
   return id>=0 && size_t(id)<lines.size() && !lines[id].empty()?lines[id].c_str():"?";
 }
 }
-const char* ds_species(int id,DsGame game){if(const auto* b=ds_boundless(game))return own_line(b->species,id);if(const auto* x3=ds_external_for(game))return x3->species(id);return ds_unova(game)?name(pd_ds_data::unovaSpecies,id):name(pd_ds_data::species,id);}
-const char* ds_move(int id,DsGame game){if(const auto* b=ds_boundless(game))return own_line(b->moves,id);if(const auto* x3=ds_external_for(game))return x3->move(id);return ds_unova(game)?name(pd_ds_data::unovaMoves,id):name(pd_ds_data::moves,id);}
+namespace {
+DsNameLines cartNames;
+// The running cart's own word, null where it has none.
+const char* cart_line(DsGame game,const std::vector<std::string> DsNameLines::*list,int id){
+  if(game!=cartNames.game || game==DsGame::Unsupported || id<0)return nullptr;
+  const auto& lines=cartNames.*list;
+  return size_t(id)<lines.size() && !lines[id].empty()?lines[id].c_str():nullptr;
+}
+}
+void ds_use_names(DsNameLines lines){cartNames=std::move(lines);}
+const char* ds_place_line(int line,DsGame game){return cart_line(game,&DsNameLines::places,line);}
+DsGame ds_names_game(){return cartNames.game;}
+const char* ds_gen4_char(uint16_t code){
+  using pd_ds_data::chars;
+  const auto* c=std::lower_bound(std::begin(chars),std::end(chars),code,[](const auto& a,uint16_t b){return a.code<b;});
+  return c!=std::end(chars) && c->code==code?c->text:"";
+}
+const char* ds_species(int id,DsGame game){if(id>0)if(const char* s=cart_line(game,&DsNameLines::species,id))return s;if(const auto* b=ds_boundless(game))return own_line(b->species,id);if(const auto* x3=ds_external_for(game))return x3->species(id);return ds_unova(game)?name(pd_ds_data::unovaSpecies,id):name(pd_ds_data::species,id);}
+const char* ds_move(int id,DsGame game){if(id>0)if(const char* s=cart_line(game,&DsNameLines::moves,id))return s;if(const auto* b=ds_boundless(game))return own_line(b->moves,id);if(const auto* x3=ds_external_for(game))return x3->move(id);return ds_unova(game)?name(pd_ds_data::unovaMoves,id):name(pd_ds_data::moves,id);}
 const char* ds_item(int id,DsGame game){
+  if(id>0)if(const char* s=cart_line(game,&DsNameLines::items,id))return s;
   if(const auto* b=ds_boundless(game))return own_line(b->items,id);
   if(const auto* x3=ds_external_for(game))return x3->item(id);
   using namespace pd_ds_data;
@@ -562,6 +581,11 @@ const char* ds_item(int id,DsGame game){
   return ds_unova(game)?name(unovaItems,id):name(items,id);
 }
 const char* ds_place(int id,DsGame game){
+  if(id>=0 && size_t(id)<std::size(pd_ds_data::diamondPlaceIds) && ds_diamond_pearl(game))
+    if(const char* s=cart_line(game,&DsNameLines::places,pd_ds_data::diamondPlaceIds[id]))return s;
+  return ds_place_english(id,game);
+}
+const char* ds_place_english(int id,DsGame game){
   if(const auto* b=ds_boundless(game))return own_line(b->places,id);
   if(const auto* x3=ds_external_for(game))return x3->place(id);
   using namespace pd_ds_data;

@@ -17,6 +17,7 @@
 #include "pd_settings.h"
 #include "pd_tr.h"
 #include "status_bar.h"
+#include "names_font.h"
 #ifdef POCKET_DISCORD
 #include "discord.h"
 #endif
@@ -9564,6 +9565,7 @@ static void exe_dir(const char *argv0) {
   snprintf(exeDir, sizeof exeDir, "%s", p);
 }
 int main(int argc, char **argv) {
+  pd_font_names_set(pd_names_font, pd_names_font_count);
 #ifdef PD_UWP
   /* A packaged app has no console and can write nothing beside its exe: DATA (roms, saves, states, host.ini) lives in
    * the app's local folder, and stderr, where the host says what it is doing, goes to a file there. The cores stay in

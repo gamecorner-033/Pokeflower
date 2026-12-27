@@ -1,5 +1,6 @@
 // GPL-3.0. Container/tile decoding adapted from upstream NdsArt.kt.
 #include "map_art.h"
+#include "cart_names.h"
 #include "battle_moves.h"
 #include <strings.h>
 #include "data_gen.h"
@@ -210,7 +211,7 @@ void ds_map_update(DsMapArt& art,const DsCompanion& s){
   if(!(art.arrivals>>15&1))copy(1,9,5,6,48,27);
 }
 int ds_map_section(int x,int y){if(x<0 || x>=30 || y<0 || y>=30)return -1;int s=pd_ds_data::mapGrid[y*30+x];return s==65535?-1:s;}
-const char* ds_map_name(int s){return s>=0 && size_t(s)<std::size(pd_ds_data::mapSections)?pd_ds_data::mapSections[s]:"";}
+const char* ds_map_name(int s,DsGame game){if(const char* own=s>=0?ds_place_line(s,game):nullptr)return own;return s>=0 && size_t(s)<std::size(pd_ds_data::mapSections)?pd_ds_data::mapSections[s]:"";}
 
 namespace {
 // The LZ10/LZ11 front-picture members use the same format as Android's Gen5Lz.
@@ -305,11 +306,7 @@ std::vector<std::string> dex_text(const Bytes& bank,bool unova,int speciesCount)
         else if(code==0x2019)out+='\'';
         else if(code==0x246d || code==0x246e)out+=code==0x246d?"♂":"♀";
       }else{
-        if(code==0x188){out+="é";continue;}
-        if(code==0x1b3){out+='\'';continue;}
-        if(code==0x1b4 || code==0x1b5){out+='"';continue;}
-        if(code==0x1bb || code==0x1bc){out+=code==0x1bb?"♂":"♀";continue;}
-        for(const auto& c:pd_ds_data::chars)if(c.code==code){out+=c.text;break;}
+        out+=ds_gen4_char(code);
       }
     }
   }
@@ -368,16 +365,15 @@ DsDexArt ds_dex_art(const std::vector<uint8_t>& rom,DsGame game){
     // Boundless Black 2's Unova Dex is Black 2's: none of its added species is in it (999).
     read_regional(art,numbers,unova,std::min(count,unova?649:493));
   }catch(const std::exception&){}
-  // Diamond / Pearl's Korean and Japanese carts keep their pages in other banks (NdsArt.diamondDex), in letters dex_text has
-  // no table for: their pages go without words rather than with another bank's.
-  const bool unread=dp && rom.size()>0x0f && (rom[0x0f]=='K' || rom[0x0f]=='J');
-  if(!art.details.empty() && !unread){
+  if(!art.details.empty()){
     try{
       const auto messages=file(rom,text_archive(game));
       const bool soulSilver=johto && rom.size()>0x0e && rom[0x0d]=='P' && rom[0x0e]=='G';
       const bool sequel=ds_unova_sequel(game);
-      const int description=sequel?442:unova?(game==DsGame::White?236:235):johto?(soulSilver?804:803):dp?(game==DsGame::Pearl?616:615):706;
-      const int category=sequel?464:unova?260:johto?816:dp?621:711;
+      // Diamond / Pearl's Korean and Japanese carts number their banks otherwise (NdsArt.diamondDex).
+      const int dpDescription=rom[0x0f]=='K'?603:rom[0x0f]=='J'?601:615;
+      const int description=sequel?442:unova?(game==DsGame::White?236:235):johto?(soulSilver?804:803):dp?dpDescription+(game==DsGame::Pearl):706;
+      const int category=sequel?464:unova?260:johto?816:dp?dpDescription+6:711;
       // Boundless Black 2's added species have theirs past retail's and the forms' (BoundlessBlack2.descriptionLine, categoryLine).
       const bool boundless=game==DsGame::Boundless;
       auto descriptions=dex_text(member(messages,description),unova,boundless?2047:count);
@@ -628,10 +624,30 @@ std::vector<DsMoveRecord> ds_move_records(const std::vector<uint8_t>& rom,DsGame
 }
 // The cart's ability names by id (NdsArt's NameBanks). A language port numbers its text banks its own way: the first
 // ability is asked for, and none of them shown where it isn't the one every game starts with.
+DsNameLines ds_name_lines(const std::vector<uint8_t>& rom,DsGame game){
+ try{
+  if(!ds_diamond_pearl(game) || rom.size()<0x200)return {};
+  // NdsArt.kt's NAMES_DIAMOND, and the Korean and Japanese carts' own numbering (NAMES_DIAMOND_KO, NAMES_DIAMOND_JA).
+  const char language=char(rom[0x0f]);
+  const int at=language=='K'?1:language=='J'?2:0;
+  constexpr int banks[3][4]={{362,588,344,382},{357,577,342,376},{356,575,341,374}};
+  const auto narc=file(rom,text_archive(game));
+  const auto lines=[&](int list){return dex_text(member(narc,banks[at][list]),false,4095);};
+  DsNameLines names{game,lines(0),lines(1),lines(2),lines(3)};
+  if(names.species.size()<=493 || names.moves.size()<=467 || names.items.size()<=464 || names.places.empty())return {};
+  return names;
+ }catch(const std::exception&){return {};}
+}
 std::vector<std::string> ds_ability_names(const std::vector<uint8_t>& rom,DsGame game){
  try{
   const bool unova=ds_unova(game),johto=game==DsGame::Johto;
-  const int bank=ds_unova_sequel(game)?374:unova?182:johto?720:ds_diamond_pearl(game)?552:610;
+  const int bank=ds_unova_sequel(game)?374:unova?182:johto?720:610;
+  if(ds_diamond_pearl(game)){ // in the cart's own language, its banks as ds_name_lines numbers them
+    const char language=rom.size()>0x0f?char(rom[0x0f]):0;
+    auto own=dex_text(member(file(rom,text_archive(game)),language=='K'?546:language=='J'?544:552),false,123);
+    if(own.size()<=123 || own[1].empty() || (language=='E' && strcasecmp(own[1].c_str(),"Stench")))return {};
+    return own;
+  }
   auto names=dex_text(member(file(rom,text_archive(game)),bank),unova,unova?164:123);
   if(names.size()<=123 || strcasecmp(names[1].c_str(),"Stench"))return {};
   return names;

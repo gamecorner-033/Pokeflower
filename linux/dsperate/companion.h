@@ -107,6 +107,10 @@ const char* ds_species(int id,DsGame game=DsGame::Platinum);
 const char* ds_move(int id,DsGame game=DsGame::Platinum);
 const char* ds_item(int id,DsGame game=DsGame::Platinum);
 const char* ds_place(int id,DsGame game=DsGame::Platinum);
+// The same in English whatever the cart's language: what the guide's pages file a place under.
+const char* ds_place_english(int id,DsGame game);
+// The Gen 4 character table's text for [code], "" where it has none a font here draws.
+const char* ds_gen4_char(uint16_t code);
 
 const char* ds_nature(int id);
 const char* ds_status(const DsMon& mon);

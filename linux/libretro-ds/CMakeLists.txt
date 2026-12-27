@@ -51,7 +51,7 @@ set(SHARED_DATA ${SHARED_KOTLIN}/companion/data)
 find_package(Python3 COMPONENTS Interpreter REQUIRED)
 set(DS_DATA ${CMAKE_CURRENT_BINARY_DIR}/data_gen.h)
 set(DATA_READER ${ROOT}/linux/dsperate/gen_data.py)
-set(DATA_INPUTS ${SHARED_KOTLIN}/GameTitleCatalog.kt)
+set(DATA_INPUTS ${SHARED_KOTLIN}/GameTitleCatalog.kt ${ROOT}/linux/names_font_gen.c)
 foreach(name Gen4Reader Gen4TablesPlatinum Gen4TablesDiamond Gen4TownMapDiamond Gen4TablesHeartGold Gen4Dex Gen4MachinesPlatinum Gen4TownMapPlatinum Gen4TownMapHeartGold PokegearMap Gen5TownMapBlack Gen5TownMapBlack2 Gen5Reader Gen5DexBlack Gen5TablesBlack Gen5ItemsBlack Gen5TablesBlack2 NdsArt NdsPortsGen RegionMapModel MonStats Gen4Charmap)
   list(APPEND DATA_INPUTS ${SHARED_DATA}/${name}.kt)
 endforeach()
@@ -83,6 +83,7 @@ add_library(pd_ds_presentation STATIC companion_ui.cpp layout.cpp battle_strip.c
   ${ROOT}/linux/dsperate/dex_view.cpp
   ${ROOT}/linux/dsperate/guide_view.cpp
   ${ROOT}/linux/dsperate/map_art.cpp
+  ${ROOT}/linux/names_font_gen.c
   ${ROOT}/linux/dsperate/battle_moves.cpp
   ${ROOT}/linux/dsperate/boundless.cpp
   ${ROOT}/linux/dsperate/map_view.cpp

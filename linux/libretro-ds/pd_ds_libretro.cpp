@@ -29,6 +29,8 @@
 #include "battle_strip.h"
 #include "battle_moves.h"
 #include "boundless.h"
+#include "cart_names.h"
+#include "../names_font.h"
 #include "layout.h"
 #include "party_view.h"
 #include "bag_view.h"
@@ -2197,6 +2199,8 @@ RETRO_API bool retro_load_game(const retro_game_info* info){
     pd_ds::battleStyle=ds_battle_style(hex);
     ds_battle_set_base_pp({});
     ds_use_moves(DsGame::Unsupported,{},{});
+    ds_use_names(ds_name_lines(rom,pd_ds::companionGame));
+    pd_font_names_set(pd_names_font,pd_names_font_count);
     if(pd_ds::battleStyle)
       pd_ds::game=pk_nds_field_game(reinterpret_cast<const char*>(rom.data()+12),rom[30]);
     else if(pd_ds::companionGame==DsGame::Boundless) // Black 2's code under a header of its own
