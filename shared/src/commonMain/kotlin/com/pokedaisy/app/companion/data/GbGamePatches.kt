@@ -525,6 +525,9 @@ object GbGamePatches {
     // WaitForTextScrollButtonPress; ld a, SFX_PRESS_AB; jp PlaySound`, .inLinkBattle: `ld c, 65; jp DelayFrames`.
     private val CLICK1 = sig("fa????fe0428??cd????3e??c3????0e41c3????")
     private const val CLICK1_JP = 12
+    // Yellow's has one more call between the wait and the sound.
+    private val CLICK1_YELLOW = sig("fa????fe04280bcd????cd????3e??c3????0e41c3????")
+    private const val CLICK1_YELLOW_JP = 15
     // Gen 2's PromptButton: `ld a, [wLinkMode]; and a; jr nz, .link; call .wait_input; push de; ld de, SFX_READ_TEXT_2;
     // call PlaySFX; pop de; ret`, .link: `ld c, 65; jp DelayFrames`.
     private val CLICK2 = sig("fa????a720??cd????d511????cd????d1c90e41c3????")
@@ -533,6 +536,7 @@ object GbGamePatches {
     /** TEXT CLICK off. */
     private fun clickPatch(rom: ByteArray, one: (IntArray) -> Int?): InstantText.Patch? {
         val (at, value) = one(CLICK1)?.let { it + CLICK1_JP to byteArrayOf(0xC9.toByte()) }
+            ?: one(CLICK1_YELLOW)?.let { it + CLICK1_YELLOW_JP to byteArrayOf(0xC9.toByte()) }
             ?: one(CLICK2)?.let { it + CLICK2_CALL to ByteArray(3) } ?: return null
         return InstantText.Patch(listOf(InstantText.Write(TAG + at, rom.copyOfRange(at, at + 3), value)))
     }

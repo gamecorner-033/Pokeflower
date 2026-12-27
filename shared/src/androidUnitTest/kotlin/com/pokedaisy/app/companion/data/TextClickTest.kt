@@ -36,8 +36,10 @@ class TextClickTest {
     fun gameBoyShapes() {
         val header = 0x104 to "ceed"
         val gen1 = "fa30d1 fe04 2808 cd7f38 3e90 c3b123 0e41 c33937"
+        val yellow = "fa2ad1 fe04 280b cd5238 cd3e37 3e90 c33822 0e41 c32f37"
         val gen2 = "fadcc2 a7 200e cdc50a d5 110800 cdb63c d1 c9 0e41 c34104"
         assertEquals(listOf("100038be c3b123>c9"), shown(GbGamePatches.find(rom(header, 0x38B2 to gen1))!!.click))
+        assertEquals(listOf("1000389d c33822>c9"), shown(GbGamePatches.find(rom(header, 0x388E to yellow))!!.click))
         assertEquals(listOf("10000abc cdb63c>000000"), shown(GbGamePatches.find(rom(header, 0xAAF to gen2))!!.click))
         assertNull(GbGamePatches.find(rom(header, 0xAAF to gen2, 0x1AAF to gen2))!!.click)
         assertNull(GbGamePatches.find(rom(header))!!.click)
@@ -50,6 +52,8 @@ class TextClickTest {
             "Pokemon - FireRed Version (USA).gba" to listOf(0x0800566EL, 0x080056B4L),
             "Pokemon - Emerald Version (USA, Europe).gba" to listOf(0x0800568AL, 0x080056D0L),
             "Pokemon - Ruby Version (USA, Europe) (Rev 2).gba" to listOf(0x08003628L, 0x080045F0L),
+            "Pocket Monsters - Ruby (Japan).gba" to listOf(0x08002F02L, 0x08003FDEL),
+            "Pocket Monsters - Sapphire (Japan) (Rev 1).gba" to listOf(0x08002F02L, 0x08003FDEL),
         )) {
             val f = File(RETAIL_ROM_DIR + name).takeIf { it.isFile } ?: continue
             seen++
@@ -61,6 +65,8 @@ class TextClickTest {
             "Pokemon - Silberne Edition (Germany) (SGB Enhanced) (GB Compatible).gbc" to 0xA6D,
             "Pokemon - Rote Edition (Germany) (SGB Enhanced).gb" to 0x38BE, "Pokemon - Version Bleue (France) (SGB Enhanced).gb" to 0x38C1,
             "Pocket Monsters - Green Version (Japan) (En) (v1.0) (LandaR).gb" to 0x38ED,
+            "Pokemon - Red Version (USA, Europe) (SGB Enhanced).gb" to 0x38A4,
+            "Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced).gb" to 0x389D,
         )) {
             val f = File(RETAIL_ROM_DIR.replace("/gba/", "/gbc/") + name).takeIf { it.isFile } ?: continue
             seen++

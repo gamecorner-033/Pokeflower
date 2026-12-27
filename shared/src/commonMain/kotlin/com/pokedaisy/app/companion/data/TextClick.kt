@@ -24,6 +24,9 @@ object TextClick {
     private const val SELECT = 0x2005
     /** Where it sits after the `ldr`: past one halfword (Ruby / Sapphire's second wait) or two. */
     private val SELECT_AT = intArrayOf(12, 14)
+    /** The Japanese Ruby / Sapphire's second wait: a `bne` over the not-pressed path, straight to the `movs`. */
+    private const val BNE_SELECT = 0xD107
+    private const val SELECT_AT_BNE = 28
     private const val WAITS = 2
     private val NOP2 = byteArrayOf(0xC0.toByte(), 0x46, 0xC0.toByte(), 0x46)
 
@@ -33,9 +36,12 @@ object TextClick {
 
     fun find(rom: LittleEndianReader): InstantText.Patch? {
         fun u16(at: Int) = rom.getShort(at).toInt() and 0xFFFF
-        val end = minOf(rom.limit(), SEARCH) - 20
+        val end = minOf(rom.limit(), SEARCH) - 32
         val calls = (0 until end step 2).filter { o -> u16(o) and 0xFF00 == 0x4800 && PRESSED.indices.all { u16(o + 2 + 2 * it) == PRESSED[it] } }
-            .mapNotNull { o -> SELECT_AT.firstOrNull { u16(o + it) == SELECT }?.let { o + it + 2 } }
+            .mapNotNull { o ->
+                (SELECT_AT.firstOrNull { u16(o + it) == SELECT }
+                    ?: SELECT_AT_BNE.takeIf { u16(o + 10) == BNE_SELECT && u16(o + it) == SELECT })?.let { o + it + 2 }
+            }
             .filter { u16(it) and 0xF800 == 0xF000 && u16(it + 2) and 0xF800 == 0xF800 }
         fun target(at: Int): Int {
             val offset = ((u16(at) and 0x7FF) shl 12) or ((u16(at + 2) and 0x7FF) shl 1)

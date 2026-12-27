@@ -3744,7 +3744,7 @@ fun main(args: Array<String>) {
         Shot("$g-settings-sound", bw, bh, bd, companion("SETTINGS")) { onNodeWithText("AUDIO EFFECTS").performScrollTo() },
         // TEXT CLICK, turned off.
         Shot("$g-settings-textclick", bw, bh, bd, companion("SETTINGS")) {
-            onNodeWithText("TEXT CLICK").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("TEXT CLICK", ignoreCase = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
         Shot("$g-settings-volume", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("MUTE GAME").performScrollTo()

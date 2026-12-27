@@ -116,7 +116,7 @@ Headless: `mgba_dump`'s `gbeffects`.
 
 **TEXT CLICK** (the companion's SOUND, `Prefs.textClick` ON = the game's, NEW tag; the user's request, 2026-12-27; `TextClick.kt`, a Game Boy
 cart's `GbGamePatches.clickPatch`): OFF = a game-option patch like LOW HP BEEP. The sound is the menus' too (SE_SELECT, SFX_READ_TEXT_2,
-SFX_PRESS_AB), so it's never muted by its number: only the text printer's own call goes (Gen 1 ManualTextScroll, Gen 2 PromptButton, Gen 3 the two
+SFX_PRESS_AB), so it's never muted by its number: only the text printer's own call goes (Gen 1 ManualTextScroll, Yellow's with one more call before the sound, Gen 2 PromptButton, Gen 3 the two
 waits in the text engine), and a YES / NO in a dialogue still clicks. Played headless with and without on Crystal, German Red, FireRed, Ruby and
 Emerald: no click, the same picture at the end. gcc's builds (pokeemerald-expansion) show N/A: their waits are shaped differently and none was at hand.
 DS and 3DS have no patch, so their row is left out on Android. Not on the C hosts.
