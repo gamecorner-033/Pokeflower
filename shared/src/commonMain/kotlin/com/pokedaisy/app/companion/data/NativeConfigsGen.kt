@@ -3001,6 +3001,53 @@ val NATIVE_AZOTH = NATIVE_FIRERED_REV0.copy(
     moveCursor = 0x02023FFCL,
 )
 
+// ---- gamedata/gen3/hacks/azul_agua.toml ----
+
+// Pokémon Azul Agua beta 1.4, the multilingual build (English, Spanish and Portuguese in one ROM; BPRE rev 0, 16 MB,
+// sha1 7f557088…): FireRed rebuilt, so rev 0's code and data are at addresses of their own; Kanto's map sections, FireRed's
+// species, moves and item ids. Read headless on a save of its own:
+// - RAM: the party's mon is vanilla's encrypted 100 bytes; five pockets in rev 0's order. SaveBlock2 is 4 bytes longer, so
+//   the encryption key is at +0xF24 (money, +0x290, and the bag's quantities read right with it).
+// - gItems (the GF ROM header's pointer at +0xC8): 80-byte records, a 14-byte name in each of the three languages, the id at
+//   +0x2A, then the three descriptions' pointers at +0x30 (the English one first).
+// - The Pokemon icon tables are the GF header's too. sItemIconTable is the ROM's one run of 376 {24x24 LZ77 tiles, palette}
+//   pairs (FireRed's 375 items and the return arrow). gObjectEvents by the player's object: the save's map and position + 7.
+// - Battle (a wild one): gBattlerControllerFuncs[0] read 0x0803ECE1 at the action menu and 0x0803F361 at the move menu. The
+//   cursors are its own: a written action cell + A opened FIGHT, BAG and POKEMON, a written move cell + A took 1 PP off that
+//   move, for each of the three. No target screen (HandleInputChooseTarget) or gPartyMenu found, so none is named.
+val NATIVE_AZUL_AGUA = NATIVE_FIRERED_REV0.copy(
+    monPalettes = 0x082E2948L,
+    itemDescs = ItemDescTable(0x086F9F20L, 80, 48, idOff = 42, count = 375),
+    playerParty = 0x020386DCL,
+    playerPartyCount = 0x02038481L,
+    battleMons = 0x02021410L,
+    battlerPositions = 0x02021400L,
+    battlersCount = 0x020213F4L,
+    battleTypeFlags = 0x02020374L,
+    gMain = 0x03003EBCL,
+    saveBlock1Ptr = 0x03005E40L,
+    saveBlock2Ptr = 0x03005E44L,
+    objectEvents = 0x02021B14L,
+    mapHeader = 0x0202755CL,
+    bagPockets = 0x020277ECL,
+    encryptionKeyOff = 0xF24L,
+    battlerControllerFuncs = 0x03004C14L,
+    handleInputChooseAction = 0x0803ECE0L,
+    handleInputChooseMove = 0x0803F360L,
+    completeWhenChoseItem = 0x080410D0L,
+    waitForMonSelection = 0x08040FF8L,
+    handleInputChooseTarget = 0,
+    monIconTable = 0x0877DAB4L,
+    monIconPaletteIndices = 0x0877E1A8L,
+    monIconPaletteTable = 0x0877E368L,
+    itemIconTable = 0x08701948L,
+    enemyParty = 0x02038484L,
+    battlerPartyIndexes = 0x020213F8L,
+    actionCursor = 0x0202182CL,
+    moveCursor = 0x02021830L,
+    pokedex = POKEDEX_AZUL_AGUA,
+)
+
 // ---- gamedata/gen3/hacks/celia.toml ----
 
 // Pokemon Celia's Stupid Romhack v1.1.4 - BPRE rev 0, ~28.7 MB, no source.
@@ -8213,6 +8260,7 @@ internal fun kitBaseConfig(key: String): NativeConfig? = when (key) {
     "amethyst_v1_4_1" -> NATIVE_AMETHYST_V1_4_1
     "amethyst_v1_4_3" -> NATIVE_AMETHYST_V1_4_3
     "azoth" -> NATIVE_AZOTH
+    "azul_agua" -> NATIVE_AZUL_AGUA
     "celia" -> NATIVE_CELIA
     "ceruleum" -> NATIVE_CERULEUM
     "ceruleum_alt" -> NATIVE_CERULEUM_ALT
@@ -8390,6 +8438,7 @@ internal val KIT_BASE_KEYS: List<String> = listOf(
     "amethyst_v1_4_1",
     "amethyst_v1_4_3",
     "azoth",
+    "azul_agua",
     "celia",
     "ceruleum",
     "ceruleum_alt",
