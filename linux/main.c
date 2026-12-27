@@ -277,7 +277,8 @@ enum {
   NKEYS
 };
 static SDL_GameController *controller;
-static int linkPlayers; // LINK PLAY's pair file: 2, else 0
+static int linkPlayers; // LINK PLAY's pair file: its 2 to 4 players, else 0
+static bool linkSide;   // two linked games side by side: the window is wide enough for that to be the larger (panel_follow)
 static bool rawTrimui;
 static bool swapFace; // the host menu's A/B BUTTONS: SWAPPED (host.ini swap_ab)
 /* The PANEL presets: the screen the core is told to lay its canvas out for. 0 is the window's own size. */
@@ -2956,9 +2957,9 @@ static const char *gc_efb_scale(void) {
 }
 static const char *option_value(const char *key, const char *value) {
   if (linkPlayers >= 2 && key) {
-    // LINK PLAY's pair file: both screens, and each player's save in armGBA/Player N.
+    // LINK PLAY's pair file: every screen, and each player's save in armGBA/Player N.
     if (!strcmp(key, "armgba_link_screens"))
-      return "top and bottom";
+      return linkSide ? "side by side" : "top and bottom";
     if (!strcmp(key, "armgba_player_numbers"))
       return "enabled";
     if (!strcmp(key, "armgba_player1_saves"))
@@ -5683,6 +5684,13 @@ static void panel_follow(void) {
   if (strcmp(v, panelValue)) {
     snprintf(panelValue, sizeof panelValue, "%s", v);
     optionsChanged = true;
+  }
+  // LINK PLAY: two games are 480x160 beside each other and 240x320 stacked, so past 3:2 beside each other is larger. Told
+  // only when it changes: until then the core keeps a layout picked with R2 (its own, once FAST FORWARD is off that button).
+  const bool side = ow * 2 > oh * 3;
+  if (side != linkSide) {
+    linkSide = side;
+    optionsChanged |= linkPlayers >= 2;
   }
 }
 static bool state_file(const char *ss, bool save) {

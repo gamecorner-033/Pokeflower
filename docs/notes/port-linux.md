@@ -104,5 +104,7 @@ Discord, so a refused connect is normal.
 as it is and each port reads its own buttons. Until 2026-12-27 the picture was blank (the capture holds 256x160) and ports 1 to 3 read 0. What a later
 change would trip on: each game runs and draws on a thread of its own, so nothing global in the draw hook (`pd_agba_view.c` `line()`) before
 the "not the view's machine" check, and armGBA's interpreter tables are filled with one do-nothing instruction before the threads run
-(about 1 start in 30 crashed without it). The core hides armGBA's link options, so the host answers the layout by name in `GET_VARIABLE`.
+(about 1 start in 30 crashed without it). The core hides armGBA's link options, so the host answers the layout by name in `GET_VARIABLE`:
+two games side by side in a window wider than 3:2, else stacked (`linkSide`, `panel_follow`), told again only when that changes, so a layout picked with
+R2 stays (armGBA's own button for it, reached only once FAST FORWARD isn't on R2, its default).
 `libretro/test/link_play_test.c`, in `scripts/ci/libretro.sh`.
