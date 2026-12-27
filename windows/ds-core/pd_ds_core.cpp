@@ -666,8 +666,20 @@ bool margins_blank(const std::vector<uint32_t>& pixels)
     return true;
 }
 
-// The game's touch screen on the canvas, while it is on show: a chosen layout's bottom screen (or R2's), or ONE
-// SCREEN's floating panel.
+// Where the touch screen is over EXPAND's wide picture: ONE SCREEN's floating panel, else PICTURE IN PICTURE's inset. The
+// stylus and the pointer both ask here (the pointer knew only the panel: a click on the inset did nothing, and one in the
+// middle of the picture was the game's).
+bool wide_touch_rect(DsRect& r)
+{
+    if (layout.mode != Layout::Wide) return false;
+    if (float_touch()) r = touch_panel_rect(overlay_battle());
+    else if (pipInset.w > 0) r = pipInset;
+    else return false;
+    return true;
+}
+
+// The game's touch screen on the canvas, while it is on show: a chosen layout's bottom screen (or R2's), or the one over
+// the wide picture.
 bool touch_rect(DsRect& r)
 {
     if (overlay_menu_open()) return false;
@@ -675,15 +687,7 @@ bool touch_rect(DsRect& r)
         r = arrangement.touch;
         return true;
     }
-    if (layout.mode == Layout::Wide && float_touch()) {
-        r = touch_panel_rect(overlay_battle());
-        return true;
-    }
-    if (layout.mode == Layout::Wide && pipInset.w > 0) {
-        r = pipInset;
-        return true;
-    }
-    return false;
+    return wide_touch_rect(r);
 }
 
 // This frame's stylus cursor (StylusCursor): true while it is up. [held]: the pad in libretro's ids. [companionOpen]: the
@@ -1141,9 +1145,11 @@ void update_touch(bool overlayOnly)
     // The game's touch screen is drawn above the HUD (the panel is the last thing on the picture, and the HUD's buttons may
     // sit in its corner), so a click inside it is the game's, not the HUD's: picture in picture and large + small keep both.
     bool on_panel = false;
+    DsRect panel;
+    const bool wide_panel = wide_touch_rect(panel);
     if (!overlay_menu_open() && !overlay_tap_held()) {
-        if (layout.mode == Layout::Wide && float_touch())
-            on_panel = touch_panel_rect(overlay_battle()).contains(px, py);
+        if (wide_panel)
+            on_panel = panel.contains(px, py);
         else if (layout.mode == Layout::Arrange && arrangement.touch.w > 0)
             on_panel = arrangement.touch.contains(px, py);
     }
@@ -1187,14 +1193,16 @@ void update_touch(bool overlayOnly)
         pk_ndsm_touch(down && pen.valid, pen.x, pen.y);
         return;
     }
-    // The floating touch screen takes the pointer only inside its panel; a click on the dimmed picture beside it is not
-    // the game's touch screen. The panel's 256 x 192 pixels are scaled to its place in the wide canvas.
-    if (layout.mode == Layout::Wide && float_touch()) {
-        const DsRect panel = touch_panel_rect(overlay_battle());
+    // PD_DS_TOUCH: the taps as the game gets them, for a pointer that can't be felt on the window.
+    static const bool touchLog = std::getenv("PD_DS_TOUCH") != nullptr;
+    // The touch screen over the wide picture takes the pointer only inside its panel; a click on the picture beside it is
+    // not the game's touch screen. The panel's 256 x 192 pixels are scaled to its place in the wide canvas.
+    if (wide_panel) {
         const bool inside = panel.contains(px, py);
         const bool pressed = down && inside;
         const int tx = pressed ? std::clamp((px - panel.x) * PK_NDS_W / panel.w, 0, PK_NDS_W - 1) : 0;
         const int ty = pressed ? std::clamp((py - panel.y) * PK_NDS_H / panel.h, 0, PK_NDS_H - 1) : 0;
+        if (touchLog && pressed) fprintf(stderr, "ds touch: %d,%d\n", tx, ty);
         pk_ndsm_touch(pressed, tx, ty);
         return;
     }
@@ -1207,8 +1215,6 @@ void update_touch(bool overlayOnly)
     const int s = std::max(1, layoutScale);
     const int x = (px - layout.x) / s, y = (py - layout.y) / s;
     down = down && x >= 0 && x < PK_NDS_W && y >= 0 && y < PK_NDS_H;
-    // PD_DS_TOUCH: the taps as the game gets them, for a pointer that can't be felt on the window.
-    static const bool touchLog = std::getenv("PD_DS_TOUCH") != nullptr;
     if (touchLog && down) fprintf(stderr, "ds touch: %d,%d\n", x, y);
     pk_ndsm_touch(down, x, y);
 }

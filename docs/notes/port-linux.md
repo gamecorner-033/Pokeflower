@@ -47,6 +47,10 @@ code ends with IMPORT FILE, which reads a usrcheat.dat
 through `usrcheat.h` (header only, the app's `UsrCheat.kt` in C; `linux-usrcheat-test`) and adds the codes OFF. A save
 writes back only the entries it read, so `CHEAT_MAX` (256) must stay above what the app's own files hold.
 
+**A tap in a DS layout, without a window** (the desktop melonDS core, `windows/ds-core`, builds on a Mac too): `POCKET_MOUSE="900:1104:445:c" PD_DS_TOUCH=1
+POCKET_WINDOW=1280x720 POCKET_DS_CORE=melon POCKET_NO_VSYNC=1` with SDL's dummy drivers prints where the game's touch screen got the click, in seconds. A layout that
+puts the touch screen over EXPAND's wide picture goes in `wide_touch_rect`: the stylus, the pointer and the HUD's own clicks all ask it.
+
 **`ds-settings` (`linux/libretro-ds/test/settings.cpp`) only runs here**: CI has no RAM fixtures and skips it, so it went stale from
 2026-11-29 to 2026-12-27 without anyone noticing. Run it after a change to the DS companion's settings, their pages or `pd_style.c`'s RETRO
 colours. A row on the QUALITY OF LIFE or BATTLE page isn't in `order`: the test reaches it with `open_row` / `go_to_row`, never `ui.setting=`.
