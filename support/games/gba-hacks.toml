@@ -626,8 +626,8 @@ manual = [
   [[game.features]]
   versions = "1.2.1"
   yes = ["EXPAND 94", "Wild encounters 97"]
-  part = ["Field reads 6", "Area map 36"]
-  no = ["Battle buttons 47", "One-press picks 47", "POKéMON switch 47", "Field items", "FLY", "Trainer card", "Bike / surf", "PC anywhere", "Reusable TMs", "Player look", "Shiny odds", "TMs from the bag", "FLASH", "Wild pin"]
+  part = ["One-press picks 47", "Field reads 6", "Area map 36"]
+  no = ["Battle buttons 47", "POKéMON switch 47", "Field items", "FLY", "Trainer card", "Bike / surf", "PC anywhere", "Reusable TMs", "Player look", "Shiny odds", "TMs from the bag", "FLASH", "Wild pin"]
 
 [[game]]
 name = "Generation 3 Evolved"

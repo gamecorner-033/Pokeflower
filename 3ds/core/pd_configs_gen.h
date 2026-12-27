@@ -23108,7 +23108,7 @@ static const struct pd_config PD_CONFIG_CERULEUM_ALT = {
     .text = &pd_text_ceruleum_alt,
 };
 
-// gamedata/gen3/hacks/recordkeepers.toml: recordkeepers (ram, foes, icons, engine)
+// gamedata/gen3/hacks/recordkeepers.toml: recordkeepers (ram, foes, icons, battle, engine)
 static const struct pd_config PD_CONFIG_RECORDKEEPERS = {
     .itemDescs = &(const struct pd_item_descs){ .base = 140953116, .stride = 80, .descOff = -8, .idOff = -1 },
     .playerParty = 0x02029D8C,
@@ -23175,6 +23175,16 @@ static const struct pd_config PD_CONFIG_RECORDKEEPERS = {
     .monIconShinyOff = 0,
     .dexPalettes = 0,
     .monPalettes = 0,
+    .inBattleOff = 0x439,
+    .battlerControllerFuncs = 0x0300231C,
+    .handleInputChooseAction = 0x080568E1,
+    .handleInputChooseMove = 0x08053851,
+    .handleInputChooseTarget = 0x08051D99,
+    .completeWhenChoseItem = 0,
+    .waitForMonSelection = 0,
+    .actionCursor = 0x0200055C,
+    .moveCursor = 0x02000560,
+    .partyMenu = 0,
     .monStride = 100,
     .saveBlock1PosOff = 0,
     .playerGenderOff = 8,

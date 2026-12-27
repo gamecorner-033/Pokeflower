@@ -142,7 +142,7 @@ written here by hand.
 | Pisces | 1.5.4 ⁷⁹ | ✅ ⁸⁷ | ✅ | ✅ ⁷⁹ | ✅ ⁷⁹ | — | — | — | ✅ ⁸⁷ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
 | Platinum Emerald | 0.52.1, 0.54.8 ⁸² ¹²⁴ | ✅ ⁸⁹ ¹²⁴ | ✅ | ✅ ⁸² | ✅ ⁸² | — | ✅ ¹²⁸ | — | ◐ ⁶ | — | ✅ ¹³³ | ✅ ¹²⁸ | — | — | — | — | — | ◐ ³⁶ | — |
 | Ceruleum | 1.1.1 (2 builds) | ✅ ⁹² | ✅ ⁴⁶ | ✅ ⁴⁶ | ✅ ⁴⁶ | — | — | — | ◐ ⁶ | — | ✅ ⁹⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
-| RecordKeepers | 1.2.1 | ✅ ⁹⁴ | — ⁴⁷ | — ⁴⁷ | — ⁴⁷ | — | — | — | ◐ ⁶ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ◐ ³⁶ | — |
+| RecordKeepers | 1.2.1 | ✅ ⁹⁴ | — ⁴⁷ | ◐ ⁴⁷ | — ⁴⁷ | — | — | — | ◐ ⁶ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ◐ ³⁶ | — |
 | Generation 3 Evolved | 1.0.17, 1.0.22, 1.0.26 | ✅ ⁸⁴ | ✅ ⁶⁶ | ✅ ⁶⁶ | ✅ ⁶⁶ | — | ✅ ¹²¹ | — | ◐ ⁶ | — | ✅ ⁹⁷ | ✅ ¹²¹ | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
 | Generation 3 Evolved | 1.1.6 ¹¹⁵ | ✅ ¹¹⁵ | ✅ ¹¹⁵ | ✅ ¹¹⁵ | ✅ ¹¹⁵ | — | — | — | ◐ ⁶ | — | — ¹¹⁵ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
 | Generation 3 Evolved | 1.1.7 ¹²² | ✅ ¹²² | ✅ ¹²² | ✅ ¹²² | ✅ ¹²² | — | ✅ ¹²¹ | — | ◐ ⁶ | — | — ¹²² | ✅ ¹²¹ | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
@@ -1010,8 +1010,10 @@ written here by hand.
     the POKéMON switch (a two-column grid) sent party slot 2 in. EXPAND, the field reads and WILD ENCOUNTERS came later
     (notes 92, 97); FLY and the rest aren't mapped yet.
 47. RecordKeepers (1.2.1, a roguelike on pokeemerald-expansion, `NATIVE_RECORDKEEPERS`; 2026-11-18): its battle screen is
-    its own (the moves shown at once, L / R switch the active battler), so the companion reads battles (INFO) but doesn't
-    press anything there. Field reads, EXPAND, FLY and the rest weren't mapped yet.
+    its own (the moves shown at once, L / R switch the active battler), so the companion reads battles (INFO). One-press
+    picks (2026-12-26): a move tap writes its cell and presses A (headless, the tutorial's battle: a written cell 0 / 1 + A used the
+    first / second move, and so did the walk by key presses). There's no FIGHT / BAG menu on its screen, and the bag's and party's
+    handlers aren't known, so no battle buttons or switch. Field reads, EXPAND, FLY and the rest weren't mapped yet.
 48. The Game Boy's game options (`GbGamePatches.kt`, 2026-11-18): INSTANT TEXT (PrintLetterDelay returns at once), REUSABLE TMS (Gen 1:
     ItemUseTMHM's `ret c` made a `ret`; Gen 2: TeachTMHM's `call ConsumeTM` three `nop`s) and LOW HP BEEP off (the HUD's `set 7, [hl]` on
     the alarm two `nop`s), each found by its code's shape and unique in the cart, patched through `pk_cheats_patch`'s Game Boy branch
