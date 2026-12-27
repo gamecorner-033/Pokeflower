@@ -207,7 +207,7 @@ fun BattleButtons(
                     translationX = slideState.value * (size.width + boxW - placement.right + past)
                 }) {
                 // FIGHT waits for the move read. On short buttons its icon is the same size as the others.
-                val fightIcon = if (height >= u * (24 + WORD_ROOM)) u * 24 else u * 16
+                val fightIcon = if (battleButtonIconFits(height, u * 24, if (gen5) u * GEN5_RIM else platinumButtonFrame, u, m.lineHeight)) u * 24 else u * 16
                 Box(buttonPosition(0)) {
                     ActionButton(
                         tr("FIGHT"), fightIcon, { HudSpecies(active?.iconAsset, fightIcon) },
@@ -336,8 +336,15 @@ internal fun battleButtonsColumnWidth(room: Dp, unit: Dp, allowPictureOverlap: B
 
 /** The usual minimum room (GBA pixels) beside the picture. */
 private const val MIN_ROOM = 40
-/** What a button needs beside its icon (GBA pixels): its word, the bevel and the padding. */
+/** What a button needs beside its icon and its border (GBA pixels): its word and the padding. */
 private const val WORD_ROOM = 18
+/** What GEN 5's rim takes of a button's height over that (GBA pixels), top and bottom together. */
+private const val GEN5_RIM = 6
+
+/** Whether a button [height] tall has room for its [icon] over its word, inside a border [frame] thick (top and bottom
+ * together). [line]: the word's line, 16 [unit]s at the usual FONT SIZE. Without it, the word alone. */
+internal fun battleButtonIconFits(height: Dp, icon: Dp, frame: Dp, unit: Dp, line: Dp): Boolean =
+    height >= icon + frame + unit * WORD_ROOM + (line - unit * 16).coerceAtLeast(0.dp)
 
 /** The narrowest the column gets (GBA pixels), however little room is beside the picture: POKéMON at full width. */
 private const val MIN_WIDTH = 64
@@ -361,7 +368,7 @@ private fun ActionButton(
 ) {
     val u = m.u
     if (gen5) {
-        Gen5ActionButton(word, label, iconH, icon, u, h, WORD_ROOM, enabled, pressesGame, edge, onClick = onClick)
+        Gen5ActionButton(word, label, iconH, icon, u, h, WORD_ROOM + GEN5_RIM, enabled, pressesGame, edge, onClick = onClick)
         return
     }
     PlatinumButton(
@@ -372,7 +379,7 @@ private fun ActionButton(
     ) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
             // Squeezed between the touch controls' rows (a wide phone): the word alone, not a word cut in half.
-            if (h >= iconH + u * WORD_ROOM) icon()
+            if (battleButtonIconFits(h, iconH, platinumButtonFrame, u, m.lineHeight)) icon()
             FittedGbaText(label, buttonContent, if (buttonContent == Color.White) ButtonShadow else Color.Transparent, m)
         }
     }
