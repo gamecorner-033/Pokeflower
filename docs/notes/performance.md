@@ -36,6 +36,13 @@ resampled by `NDS_FPS` (59.83), not the GBA's. (4) A GBA game whose frames keep 
 windows: Radical Red, 5-9 ms frames with 12-14 ms ones, GitHub #63) goes the DS way until it closes (`slowFrames`, latched -
 flipping back skips / repeats a frame; the `fps=` line says `paced=1 (slow: not waited for)`).
 
+**A screen that keeps going between 120 and 60 Hz made the game race** (2026-12-28, PD-GRA8MD / PD-G9D9EZ, 60 to 78 fps at 1x on 1.7.3-beta.2,
+which had the filter's own fix). Two rates are measured, and the sound's (`RefreshAverage`) kept the old one for 30 ticks after the pacing's
+(`RefreshRateFilter`) had moved: half a frame's sound per frame, a low buffer, and catch-up frames until it was over (`catchup=30`). It starts over at
+once now. And ticks quicker than the rate they read as (a mix that fits neither, with 60 the last that held) aren't a frame's worth: when the
+buffer says ahead, the clock holds the frame (`holdNanos`). `VsyncAudioPacingTest.aScreenThatKeepsChangingItsRateNeverMakesTheGameRace` runs
+the whole loop on such ticks; change the pacing with it.
+
 **The GL thread's ticks are its draws, not the screen's refreshes**: drawing that misses every other refresh on a 120 Hz screen (EXPAND on
 the Retroid Pocket Duo) reads as 60 Hz, and `RefreshRateFilter` follows it there. It must come back as soon as quicker ticks mix in
 (`held`, the last rate that lasted): left at 60 Hz it ran a game frame per tick, up to 100 a second (1.7.3-beta.1).

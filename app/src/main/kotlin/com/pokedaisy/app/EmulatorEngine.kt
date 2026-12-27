@@ -1552,6 +1552,7 @@ class EmulatorEngine(
         // DS game's skip some of their drawing meanwhile.
         val reserve = AudioReserve()
         var catchUpRun = 0
+        var frameStartedAt = 0L   // vsync pacing only: when the last frame was let go (holdNanos)
         // Underruns while vsync paces, counted once it has settled; too many and this run goes back to the timer.
         var trouble = AudioTroubleWatch()
         var vsyncFallback = false
@@ -2594,8 +2595,15 @@ class EmulatorEngine(
                         vsyncTicks.drainPermits()
                     }
                     runCatching { vsyncTicks.tryAcquire(perFrame, wait, java.util.concurrent.TimeUnit.NANOSECONDS) }
+                    if (pace == VsyncPace.HOLD) {
+                        // Ahead, and the refresh came sooner than a frame lasts: quicker ticks than the rate they read
+                        // as, so no tick is a frame's worth and only the clock can hold the game back.
+                        val early = holdNanos(System.nanoTime() - frameStartedAt)
+                        if (early > 0L) java.util.concurrent.locks.LockSupport.parkNanos(early)
+                    }
                 }
                 next = System.nanoTime()
+                frameStartedAt = next
                 prevSpeed = speed
                 return
             }
@@ -3198,6 +3206,13 @@ internal fun vsyncPace(queued: Int, bufferFrames: Int): VsyncPace = when {
     else -> VsyncPace.ON_TICK
 }
 
+/** [VsyncPace.HOLD]'s wait past its refresh, [since] the last frame started: the rest of a game frame, when the refresh came
+ * well before that was over (a real one is never more than a few ms early). */
+internal fun holdNanos(since: Long): Long {
+    val frame = 1e9 / EmulatorEngine.GBA_FPS
+    return if (since < frame * 0.75) (frame - since).toLong() else 0L
+}
+
 /**
  * The audio left in the device's buffer once it has run low, until it's made up again: [after] a frame, whether the next
  * one should run at once. Under vsync pacing it's low under 3/8 of the buffer ([vsyncPace]) and made up at 7/16: stopping
@@ -3299,8 +3314,9 @@ internal class RefreshAverage {
     /** One tick [interval] after the last ([fast]: the quick average including it); the period, or 0 while too few. */
     fun tick(interval: Long, fast: Double): Double {
         if (fast <= 0.0) return 0.0
-        offTicks = if (refreshes > 0 && kotlin.math.abs(fast * refreshes / nanos - 1.0) > CHANGE) offTicks + 1 else 0
-        if (offTicks >= CHANGED_TICKS) {
+        val off = if (refreshes > 0) kotlin.math.abs(fast * refreshes / nanos - 1.0) else 0.0
+        offTicks = if (off > CHANGE) offTicks + 1 else 0
+        if (offTicks >= CHANGED_TICKS || off > RefreshRateFilter.NEAR) {
             nanos = 0L
             refreshes = 0L
             offTicks = 0
@@ -3312,6 +3328,9 @@ internal class RefreshAverage {
     }
 
     private companion object {
+        /** Off the quick average by this for [CHANGED_TICKS] ticks: started over. By more than [RefreshRateFilter.NEAR]
+         * it's another rate, and at once: a frame's sound was made for the old rate meanwhile, half of it after
+         * 120 -> 60 Hz, and the catch-up for the low buffer ran the game at 75 fps (1.7.3-beta.2). */
         const val CHANGE = 0.03
         const val CHANGED_TICKS = 30
         const val MIN_REFRESHES = 120L
