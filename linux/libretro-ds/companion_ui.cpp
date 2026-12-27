@@ -1210,6 +1210,14 @@ void DsCompanionUi::apply(int row,int v){
   save();
 }
 
+int DsCompanionUi::page_with(int row,int& at){
+  const int page=page_of_row(row);
+  if(page==SubNone)return SubNone;
+  const auto& rows=page==SubQol?qolNow:battleNow;
+  const auto found=std::find(rows.begin(),rows.end(),row);
+  at=int(found-rows.begin());
+  return found==rows.end()?int(SubNone):page;
+}
 /* The settings list: the app's nine groups in its order. ASPECT / ZOOM / AUTO ZOOM IN show on a host with EXPAND, and
  * the DS-only host rows follow the game's own flags. Rebuilt when ASPECT changes and on load. */
 void DsCompanionUi::build_order(){

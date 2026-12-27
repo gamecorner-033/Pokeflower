@@ -229,6 +229,8 @@ struct DsCompanionUi {
   // SPEED OPTIONS / DISPLAY OPTIONS / TWEAKS: their own page over the list, and the row picked on it.
   enum SubPage { SubNone, SubSpeed, SubDisplay, SubTweaks, SubQol, SubBattle };
   int subPage=SubNone, subRow=0;
+  // The page build_order last put a row on, and its place there; SubNone for a row of the list itself.
+  static int page_with(int row,int& at);
   std::string path,error;
   // Per-game settings (SETTINGS FOR): the cart's id (its SHA-1, set by the core before init), its own file
   // (<pokedaisy-ds>/games/<id>.ini), SETTINGS FOR's THIS GAME, and the keys it holds (" key key ").
