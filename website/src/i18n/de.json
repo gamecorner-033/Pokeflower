@@ -869,5 +869,10 @@
   "FADE WHILE WALKING": "BEIM GEHEN AUSBLENDEN",
   "Pokémon in boxes of your own outside every game, to take to another one later.": "Pokémon in eigenen Boxen außerhalb aller Spiele, um sie später in ein anderes mitzunehmen.",
   "The HUD turns see-through as you walk, and a tap brings it back.": "Das HUD wird beim Gehen durchsichtig, und ein Tippen holt es zurück.",
-  "VAULT": "VAULT"
+  "VAULT": "VAULT",
+  "Fewer ROM hacks than on Android.": "Weniger ROM-Hacks als auf Android.",
+  "SAVE GAME": "SPIEL SICHERN",
+  "The game's own save, from the quick menu or HOME.": "Der eigene Spielstand des Spiels, aus dem QUICK MENU oder HOME.",
+  "GBA SLOT": "GBA-SCHACHT",
+  "A GBA game in the DS's second slot.": "Ein GBA-Spiel im zweiten Schacht des DS."
 }

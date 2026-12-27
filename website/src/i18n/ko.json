@@ -869,5 +869,10 @@
   "FADE WHILE WALKING": "걸을 때 흐리게",
   "Pokémon in boxes of your own outside every game, to take to another one later.": "모든 게임 밖에 있는 나만의 박스에 포켓몬을 넣어 두고, 나중에 다른 게임으로 데려가요.",
   "The HUD turns see-through as you walk, and a tap brings it back.": "걸으면 HUD가 투명해지고, 탭하면 돌아와요.",
-  "VAULT": "VAULT"
+  "VAULT": "VAULT",
+  "Fewer ROM hacks than on Android.": "Android보다 롬 핵이 적어요.",
+  "SAVE GAME": "게임 저장",
+  "The game's own save, from the quick menu or HOME.": "게임 자체의 저장을 퀵 메뉴나 HOME에서 해요.",
+  "GBA SLOT": "GBA 슬롯",
+  "A GBA game in the DS's second slot.": "DS의 두 번째 슬롯에 GBA 게임을 넣어요."
 }

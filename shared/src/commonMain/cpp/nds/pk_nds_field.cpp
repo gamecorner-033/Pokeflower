@@ -74,7 +74,7 @@ static const PkNdsFieldGame DIAMOND_PEARL_US = {
     0x1C,
     0x021D767D,   // ov05_021D767C: the field map's main
     0,
-    0,
+    0x021D1E14,   // sSeqPlayer
     0,
     11,
     0x30,         // BattleSystem's BattleContext
