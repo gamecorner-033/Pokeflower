@@ -1869,6 +1869,209 @@ index 77f5600..da07558 100644
  
      void AppendVSConfigProgram(CacheFile& file, const Pica::Shader::Generator::PicaVSConfig& config,
                                 const Pica::ShaderSetup& setup, u64 config_id, u64 program_id);
+diff --git a/src/video_core/renderer_vulkan/vk_stream_buffer.cpp b/src/video_core/renderer_vulkan/vk_stream_buffer.cpp
+index 99daad6..dbbdc33 100644
+--- a/src/video_core/renderer_vulkan/vk_stream_buffer.cpp
++++ b/src/video_core/renderer_vulkan/vk_stream_buffer.cpp
+@@ -8,6 +8,7 @@
+ 
+ #include <algorithm>
+ #include <limits>
++#include <vector>
+ #include "common/alignment.h"
+ #include "common/assert.h"
+ #include "common/literals.h"
+@@ -91,6 +92,27 @@ u32 GetMemoryType(const vk::PhysicalDeviceMemoryProperties& properties, BufferTy
+                     BufferTypeName(type));
+ }
+ 
++/// PokeDaisy: every memory type to try for a buffer, the preferred one first. An NVIDIA card on Windows can refuse
++/// any size from the device local memory the processor sees (a few hundred MB for every program at once), and the game
++/// closed there; the other types the processor can write are system memory, which there is plenty of.
++std::vector<u32> MemoryTypesToTry(const vk::PhysicalDeviceMemoryProperties& properties, u32 preferred) {
++    std::vector<u32> types{preferred};
++    using Flag = vk::MemoryPropertyFlagBits;
++    // Coherent ones before the rest, as those need no flush
++    for (const bool coherent : {true, false}) {
++        for (u32 i = 0; i < properties.memoryTypeCount; i++) {
++            const vk::MemoryPropertyFlags flags = properties.memoryTypes[i].propertyFlags;
++            const bool usable = (flags & Flag::eHostVisible) &&
++                                !(flags & (Flag::eProtected | Flag::eDeviceCoherentAMD |
++                                           Flag::eDeviceUncachedAMD | Flag::eLazilyAllocated));
++            if (i != preferred && usable && static_cast<bool>(flags & Flag::eHostCoherent) == coherent) {
++                types.push_back(i);
++            }
++        }
++    }
++    return types;
++}
++
+ constexpr u64 WATCHES_INITIAL_RESERVE = 0x4000;
+ constexpr u64 WATCHES_RESERVE_CHUNK = 0x1000;
+ 
+@@ -178,10 +200,8 @@ void StreamBuffer::CreateBuffers(u64 preferred_size) {
+     const vk::Device device = instance.GetDevice();
+     const auto memory_properties = instance.GetPhysicalDevice().getMemoryProperties();
+     const u32 preferred_type = GetMemoryType(memory_properties, type);
+-    const vk::MemoryType mem_type = memory_properties.memoryTypes[preferred_type];
+-    const u32 preferred_heap = mem_type.heapIndex;
+-    is_coherent =
+-        static_cast<bool>(mem_type.propertyFlags & vk::MemoryPropertyFlagBits::eHostCoherent);
++    const std::vector<u32> types = MemoryTypesToTry(memory_properties, preferred_type);
++    const u32 preferred_heap = memory_properties.memoryTypes[preferred_type].heapIndex;
+ 
+     // Substract from the preferred heap size some bytes to avoid getting out of memory.
+     const vk::DeviceSize heap_size = memory_properties.memoryHeaps[preferred_heap].size;
+@@ -194,74 +214,89 @@ void StreamBuffer::CreateBuffers(u64 preferred_size) {
+     const vk::DeviceSize min_buffer_size = std::min<vk::DeviceSize>(8_KiB, attempt_size);
+ 
+     while (attempt_size >= min_buffer_size) {
+-        try {
+-            // Create buffer with current attempt size
+-            buffer = device.createBuffer({
+-                .size = attempt_size,
+-                .usage = usage,
+-            });
+-
+-            const auto requirements_chain = device.getBufferMemoryRequirements2<
+-                vk::MemoryRequirements2, vk::MemoryDedicatedRequirements>({.buffer = buffer});
+-
+-            const auto& requirements = requirements_chain.get<vk::MemoryRequirements2>();
+-            const auto& dedicated_requirements =
+-                requirements_chain.get<vk::MemoryDedicatedRequirements>();
+-
+-            if (dedicated_requirements.prefersDedicatedAllocation) {
+-                vk::StructureChain<vk::MemoryAllocateInfo, vk::MemoryDedicatedAllocateInfo>
+-                    alloc_chain{};
+-
+-                auto& alloc_info = alloc_chain.get<vk::MemoryAllocateInfo>();
+-                alloc_info.allocationSize = requirements.memoryRequirements.size;
+-                alloc_info.memoryTypeIndex = preferred_type;
+-
+-                auto& dedicated_alloc_info = alloc_chain.get<vk::MemoryDedicatedAllocateInfo>();
+-                dedicated_alloc_info.buffer = buffer;
+-
+-                memory = device.allocateMemory(alloc_chain.get());
+-            } else {
+-                memory = device.allocateMemory({
+-                    .allocationSize = requirements.memoryRequirements.size,
+-                    .memoryTypeIndex = preferred_type,
++        for (const u32 type_index : types) {
++            const vk::MemoryType mem_type = memory_properties.memoryTypes[type_index];
++            try {
++                // Create buffer with current attempt size
++                buffer = device.createBuffer({
++                    .size = attempt_size,
++                    .usage = usage,
+                 });
+-            }
+-
+-            // Allocation succeeded, bind and map
+-            device.bindBufferMemory(buffer, memory, 0);
+ 
+-            mapped = reinterpret_cast<u8*>(
+-                device.mapMemory(memory, 0, requirements.memoryRequirements.size));
+-
+-            stream_buffer_size = static_cast<u64>(attempt_size);
+-
+-            LOG_INFO(Render_Vulkan, "Created {} buffer with size {} KiB (flags {})",
+-                     BufferTypeName(type), stream_buffer_size / 1024,
+-                     vk::to_string(mem_type.propertyFlags));
+-
+-            if (instance.HasDebuggingToolAttached()) {
+-                SetObjectName(device, buffer, "StreamBuffer({}): {} KiB {}", BufferTypeName(type),
+-                              stream_buffer_size / 1024, vk::to_string(mem_type.propertyFlags));
+-                SetObjectName(device, memory, "StreamBufferMemory({}): {} Kib {}",
+-                              BufferTypeName(type), stream_buffer_size / 1024,
+-                              vk::to_string(mem_type.propertyFlags));
++                const auto requirements_chain = device.getBufferMemoryRequirements2<
++                    vk::MemoryRequirements2, vk::MemoryDedicatedRequirements>({.buffer = buffer});
++
++                const auto& requirements = requirements_chain.get<vk::MemoryRequirements2>();
++                if (!(requirements.memoryRequirements.memoryTypeBits & (1u << type_index))) {
++                    device.destroyBuffer(buffer);
++                    buffer = VK_NULL_HANDLE;
++                    continue;
++                }
++                const auto& dedicated_requirements =
++                    requirements_chain.get<vk::MemoryDedicatedRequirements>();
++
++                if (dedicated_requirements.prefersDedicatedAllocation) {
++                    vk::StructureChain<vk::MemoryAllocateInfo, vk::MemoryDedicatedAllocateInfo>
++                        alloc_chain{};
++
++                    auto& alloc_info = alloc_chain.get<vk::MemoryAllocateInfo>();
++                    alloc_info.allocationSize = requirements.memoryRequirements.size;
++                    alloc_info.memoryTypeIndex = type_index;
++
++                    auto& dedicated_alloc_info = alloc_chain.get<vk::MemoryDedicatedAllocateInfo>();
++                    dedicated_alloc_info.buffer = buffer;
++
++                    memory = device.allocateMemory(alloc_chain.get());
++                } else {
++                    memory = device.allocateMemory({
++                        .allocationSize = requirements.memoryRequirements.size,
++                        .memoryTypeIndex = type_index,
++                    });
++                }
++
++                // Allocation succeeded, bind and map
++                device.bindBufferMemory(buffer, memory, 0);
++
++                mapped = reinterpret_cast<u8*>(
++                    device.mapMemory(memory, 0, requirements.memoryRequirements.size));
++
++                stream_buffer_size = static_cast<u64>(attempt_size);
++                is_coherent =
++                    static_cast<bool>(mem_type.propertyFlags & vk::MemoryPropertyFlagBits::eHostCoherent);
++
++                LOG_INFO(Render_Vulkan, "Created {} buffer with size {} KiB (flags {})",
++                         BufferTypeName(type), stream_buffer_size / 1024,
++                         vk::to_string(mem_type.propertyFlags));
++
++                if (instance.HasDebuggingToolAttached()) {
++                    SetObjectName(device, buffer, "StreamBuffer({}): {} KiB {}", BufferTypeName(type),
++                                  stream_buffer_size / 1024, vk::to_string(mem_type.propertyFlags));
++                    SetObjectName(device, memory, "StreamBufferMemory({}): {} Kib {}",
++                                  BufferTypeName(type), stream_buffer_size / 1024,
++                                  vk::to_string(mem_type.propertyFlags));
++                }
++
++                return;
++            } catch (const vk::SystemError& err) {
++                // Allocation failed, clean up and try the next type
++                LOG_WARNING(Render_Vulkan, "{} buffer: no {} KiB of {}: {}", BufferTypeName(type),
++                            attempt_size / 1024, vk::to_string(mem_type.propertyFlags), err.what());
++                if (buffer) {
++                    device.destroyBuffer(buffer);
++                    buffer = VK_NULL_HANDLE;
++                }
++                if (memory) {
++                    device.freeMemory(memory);
++                    memory = VK_NULL_HANDLE;
++                }
+             }
+-
+-            return;
+-        } catch (const vk::SystemError& err) {
+-            // Allocation failed, clean up and retry smaller
+-            if (buffer) {
+-                device.destroyBuffer(buffer);
+-                buffer = VK_NULL_HANDLE;
+-            }
+-
+-            attempt_size /= 2;
+         }
++        attempt_size /= 2;
+     }
+ 
+     UNREACHABLE_MSG("Failed to allocate {} buffer of preferred size {} KiB (flags {})",
+                     BufferTypeName(type), preferred_size / 1024,
+-                    vk::to_string(mem_type.propertyFlags));
++                    vk::to_string(memory_properties.memoryTypes[preferred_type].propertyFlags));
+ }
+ 
+ void StreamBuffer::ReserveWatches(std::vector<Watch>& watches, std::size_t grow_size) {
 diff --git a/src/video_core/renderer_vulkan/vk_swapchain.cpp b/src/video_core/renderer_vulkan/vk_swapchain.cpp
 index 14b9a57..3dbc239 100644
 --- a/src/video_core/renderer_vulkan/vk_swapchain.cpp

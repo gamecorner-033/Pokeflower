@@ -31,3 +31,9 @@ laid out again keeps its surface, so both 3DS cores compare the window's size wi
 (`PresentWindow::CopyToSwapchain`; Azahar RF: `IsResized`) and ask for the window's own size, not `currentExtent` (the last
 shown frame's). Before that a touch screen first laid out tiny stayed a stretched blur until the game was started again
 (PD-CT8U54). A 1 x 1 layout is a window without its surface: never remade for that.
+
+**A buffer a card refuses comes from other memory** (2026-12-28, a Windows report on an RTX 4070 SUPER: the app closed as any 3DS game
+started, "Failed to allocate Stream buffer ... DeviceLocal | HostVisible | HostCoherent"). The video memory the processor can write to is
+a few hundred MB for every program at once without Resizable BAR, and the driver can refuse even 8 KiB of it. Upstream only asked for less
+of the same; `StreamBuffer::CreateBuffers` (both cores' patches) now goes through every type the processor can write at each size before a
+smaller one, and says in the log which refused. Checked with a made-up driver, not on such a card.
