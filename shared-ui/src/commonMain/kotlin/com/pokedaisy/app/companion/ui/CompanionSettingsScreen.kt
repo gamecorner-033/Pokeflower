@@ -1351,11 +1351,7 @@ private fun homeRows(
             SettingRow(tk("SET CLOCK"), null, labelBadge = NewFeatures.badge(NewFeatures.SET_CLOCK), subtitle = "The game's day and time from this device") {
                 clockAsk(Confirm(tk("SET CLOCK?"), tr("The game's day and time become your device's. Your save is backed up first."), tk("SET CLOCK")) {
                     s.setClockFromDevice { result ->
-                        clockSet(when (result) {
-                            com.pokedaisy.app.companion.data.Gen2Clock.Result.SET -> tr("The clock is set. Save in the game to keep it.")
-                            com.pokedaisy.app.companion.data.Gen2Clock.Result.NOT_LOADED -> tr("Load your save in the game first.")
-                            com.pokedaisy.app.companion.data.Gen2Clock.Result.NO_BACKUP -> tr("Your save couldn't be backed up. Nothing was changed.")
-                        })
+                        clockSet(clockMessage(result))
                         changed()
                     }
                 })

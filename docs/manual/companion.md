@@ -42,7 +42,7 @@ Along its top runs a status bar like the one over the game: your game's name, yo
 - **Shortcuts** along the bottom, up to eight of them. A shortcut either does something in the game or opens a tab. Out of the box they're `PC`, `WILD` (wild encounters on or off), `FF` (fast-forward on or off), `BOXES`, `NUZLOCKE`, `CHEEVOS`, `STATES` and `GUIDE`, each only where your game has it (`NUZLOCKE` only while the tracker is on).
 - **`EDIT`**, the pencil at the end of the shortcuts: opens the page where you choose all of this. BACK or `DONE` there brings you back to HOME.
 
-The shortcuts that do something are the [quick menu](controls.md#the-quick-menu)'s own actions, and work the same way: `WILD`, `FF` and `TURBO A` say whether they're on, `FLY` and the keep-away spray ask where to or which one, and one your game can't do right now (the PC in a battle, say) is dimmed. Tap a dimmed one and it tells you why.
+The shortcuts that do something are the [quick menu](controls.md#the-quick-menu)'s own actions, and work the same way: `WILD`, `FF` and `TURBO A` say whether they're on, `FLY` and the keep-away spray ask where to or which one, `CLOCK` (Gold, Silver and Crystal) shows the game's day and time and [changes them](controls.md#clock), and one your game can't do right now (the PC in a battle, say) is dimmed. Tap a dimmed one and it tells you why.
 
 HOME fits itself to your screen. The party is always six rows. On a small screen (the RG DS, a phone held upright) a row keeps the name, the HP and the status and leaves out the rest, and the shortcuts show icons alone, with a green or grey dot for on and off. Where not every shortcut fits, the first ones show. Nothing scrolls: a card that doesn't fit your screen is left out there.
 
