@@ -37,3 +37,12 @@ started, "Failed to allocate Stream buffer ... DeviceLocal | HostVisible | HostC
 a few hundred MB for every program at once without Resizable BAR, and the driver can refuse even 8 KiB of it. Upstream only asked for less
 of the same; `StreamBuffer::CreateBuffers` (both cores' patches) now goes through every type the processor can write at each size before a
 smaller one, and says in the log which refused. Checked with a made-up driver, not on such a card.
+
+**A 3DS game runs out of memory maps, not memory** (2026-12-28). A process has 65,530 of them, each pipeline costs Adreno's driver
+several, and the next allocation past that ends the app wherever it is: the driver, its compiler, Android's own drawing, our shader compiler
+(`MAP_FAILED`). So a crash in a library that has nothing to do with it, 5 to 40 minutes in and with hundreds of MB free, is this one. Pipelines
+built ahead stop at 32,000 maps (`AheadBuilds::MAX_MAPS`, both cores; 49,000 until 1.7.3 beta 3 left too little for the game itself). In play,
+Azahar's core counts them every 300 frames on a worker (`MapWatch`, in the log as "Memory maps: N"), and from 48,000 frees the half of its
+pipelines longest without a draw (`PipelineCache::FreeUnusedPipelines`); they come back from the driver's cache when a draw needs them. Azahar
+RF only has the lower limit: its pipelines are made of parts that others share. How much Adreno gives back for a freed pipeline isn't
+measured yet: the "running out: A -> B" line in a report says it.

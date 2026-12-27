@@ -1140,10 +1140,10 @@ index 1e82f87..5fb02fc 100644
          }
 diff --git a/src/video_core/renderer_vulkan/pk_ahead.h b/src/video_core/renderer_vulkan/pk_ahead.h
 new file mode 100644
-index 0000000..04d82c5
+index 0000000..6823281
 --- /dev/null
 +++ b/src/video_core/renderer_vulkan/pk_ahead.h
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,134 @@
 +// PokeDaisy: the pipelines a game's shader cache has built ahead, as the game starts.
 +//
 +// All of them used to be queued at once, hundreds in a second, whatever the process had left: each one costs the driver
@@ -1194,8 +1194,9 @@ index 0000000..04d82c5
 +/// One start's builds. Every queued build holds it; with the last one built (or dropped, the game closed) the mark goes.
 +class AheadBuilds {
 +public:
-+    /// Three quarters of Linux's 65,530: the game, its textures and the driver still need room after this.
-+    static constexpr std::size_t MAX_MAPS = 49000;
++    /// Half of Linux's 65,530. It was three quarters, and with a full shader cache every start filled up to that: what
++    /// was left ran out 5 to 40 minutes into the game (1.7.2 to 1.7.3 beta 3, Ultra Sun / Moon and X on a Thor).
++    static constexpr std::size_t MAX_MAPS = 32000;
 +    /// The starts that build nothing ahead after one that died building.
 +    static constexpr char STARTS_LEFT_OUT = 8;
 +
