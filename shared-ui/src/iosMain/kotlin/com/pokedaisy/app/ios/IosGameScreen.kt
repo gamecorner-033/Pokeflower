@@ -435,10 +435,14 @@ internal class IosGameScreen(
         dsBattleSuppressed = dsBattleSuppressed and masked
         val current = masked and dsBattleSuppressed.inv()
         val pressed = current and dsBattlePrevious.inv()
+        val released = dsBattlePrevious and current.inv()
         val now = menuTime()
+        val nowMs = (now * 1000.0).toLong()
         val repeated = if (now >= dsBattleNextRepeat) current and DIRECTIONS else 0
         if (pressed != 0) dsBattleNextRepeat = now + 0.35 else if (repeated != 0) dsBattleNextRepeat = now + 0.1
         dsBattlePrevious = current
+        if (pressed and PkApiCore.KEY_R != 0) dsBattleMenu.onRDown(nowMs)
+        if (released and PkApiCore.KEY_R != 0) dsBattleMenu.onRUp(nowMs)
         for ((bit, key) in DS_BATTLE_KEY_MAP) {
             if (dsBattleMenu.mode == 0) break
             if (pressed and bit != 0 || repeated and bit != 0) {
@@ -457,7 +461,11 @@ internal class IosGameScreen(
         val otherBits = buttons and DS_BATTLE_BUTTONS.inv()
         if (battleBits == 0 && dsBattleTouchPrevious == 0) return false
         val pressed = battleBits and dsBattleTouchPrevious.inv()
+        val released = dsBattleTouchPrevious and battleBits.inv()
+        val nowMs = (menuTime() * 1000.0).toLong()
         dsBattleTouchPrevious = battleBits
+        if (pressed and PkApiCore.KEY_R != 0) dsBattleMenu.onRDown(nowMs)
+        if (released and PkApiCore.KEY_R != 0) dsBattleMenu.onRUp(nowMs)
         DS_BATTLE_KEY_MAP.firstOrNull { (bit, _) -> pressed and bit != 0 }?.let { (_, key) ->
             dsBattleMenu.key(key)
         }
@@ -1092,7 +1100,7 @@ internal class IosGameScreen(
     }
     private companion object {
         const val DIRECTIONS = PkApiCore.KEY_UP or PkApiCore.KEY_DOWN or PkApiCore.KEY_LEFT or PkApiCore.KEY_RIGHT
-        const val DS_BATTLE_BUTTONS = DIRECTIONS or PkApiCore.KEY_A or PkApiCore.KEY_B
+        const val DS_BATTLE_BUTTONS = DIRECTIONS or PkApiCore.KEY_A or PkApiCore.KEY_B or PkApiCore.KEY_R
         val BUTTONS = listOf(PkApiCore.KEY_B to MenuKey.B, PkApiCore.KEY_START to MenuKey.START,
             PkApiCore.KEY_L to MenuKey.L, PkApiCore.KEY_R to MenuKey.R, PkApiCore.KEY_UP to MenuKey.UP,
             PkApiCore.KEY_DOWN to MenuKey.DOWN, PkApiCore.KEY_LEFT to MenuKey.LEFT, PkApiCore.KEY_RIGHT to MenuKey.RIGHT,

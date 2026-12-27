@@ -96,6 +96,39 @@ class DsBattleMenuState {
     var pickMove: (Int) -> Unit = {}
     var back: () -> Unit = {}
 
+    /** Hold R + Left/Right cycles Poké Balls; quick-press R throws the selected Poké Ball immediately. */
+    var rHeld by mutableStateOf(false)
+        private set
+    private var rCycled = false
+    private var rDownAtMs = 0L
+    var quickBallAvailable: () -> Boolean = { false }
+    var throwQuickBall: () -> Unit = {}
+    var cycleQuickBall: (Int) -> Unit = {}
+
+    fun onRDown(nowMs: Long): Boolean {
+        if (mode != 1 || !quickBallAvailable()) return false
+        rHeld = true
+        rCycled = false
+        rDownAtMs = nowMs
+        return true
+    }
+
+    fun onRUp(nowMs: Long): Boolean {
+        if (!rHeld) return false
+        rHeld = false
+        val quickTap = !rCycled && (nowMs - rDownAtMs) in 0L..QUICK_R_THROW_MS
+        rCycled = false
+        if (quickTap && mode == 1 && quickBallAvailable()) {
+            throwQuickBall()
+        }
+        return true
+    }
+
+    fun resetR() {
+        rHeld = false
+        rCycled = false
+    }
+
     /** The moves open for [lead] (null: outside a battle) with [count] moves: on the one last picked if the same Pokemon
      * is still out and that move is still there, else on the first. */
     fun openMoves(lead: Any?, count: Int) {
@@ -107,6 +140,16 @@ class DsBattleMenuState {
     fun key(k: MenuKey): Boolean {
         val moves = mode == 2
         if (mode == 0) return false
+        // While R is held on the action menu, Left/Right cycle through inventory Poké Balls
+        // instead of moving the FIGHT/BAG/POKéMON/RUN cursor.
+        if (!moves && rHeld) {
+            when (k) {
+                MenuKey.LEFT -> { rCycled = true; cycleQuickBall(-1); return true }
+                MenuKey.RIGHT -> { rCycled = true; cycleQuickBall(+1); return true }
+                MenuKey.UP, MenuKey.DOWN -> return true
+                else -> {}
+            }
+        }
         val c = if (moves) moveCursor else actionCursor
         if (sm) {
             if (moves) {
@@ -252,6 +295,8 @@ fun DsBattleMenu(
     }.orEmpty()
     val wild = snapshot.enemyParty.isEmpty()
     val second = snapshot.game.isN3ds && snapshot.isDoubleBattle && snapshot.battleActiveBattler == BATTLE_POS_PLAYER_RIGHT
+    val quickBall = if (wild && !second && !snapshot.isDoubleBattle) battleInput?.lastBall else null
+    val ballCount = battleInput?.ballCount ?: 0
     // A move (or RUN) picked: the strip goes at once, so it never covers what the game says next (a Discord report: it
     // stayed over the foe's next Pokémon). Back after a moment if the game said no (a move it won't let you use).
     var leaving by remember { mutableStateOf(false) }
@@ -266,6 +311,7 @@ fun DsBattleMenu(
             // The moves open on the one last picked while the same Pokemon is out (a player's report: back on the first
             // every turn), else on the first; the actions keep their place. As the game's own cursors do.
             if (mode == 2) state.openMoves(leadKey, moves.size)
+            if (mode != 1) state.resetR()
             state.mode = mode
         }
         // RUN and the Alola games' ball button only in a wild battle.
@@ -276,6 +322,9 @@ fun DsBattleMenu(
         state.pickAction = { if (!busy) { if (it == 3 || it == SM_BALL) leaving = true; battleInput?.selectAction(it) } }
         state.pickMove = { if (!busy) { leaving = true; battleInput?.selectMove(it) } }
         state.back = { if (!busy) battleInput?.back() }
+        state.quickBallAvailable = { quickBall != null && !busy }
+        state.throwQuickBall = { if (!busy && quickBall != null) { leaving = true; battleInput?.throwBall() } }
+        state.cycleQuickBall = { delta -> if (!busy) battleInput?.cycleBall(delta) }
         state.xy = snapshot.game.isN3ds
         state.sm = snapshot.game.isSm
     }
@@ -356,8 +405,11 @@ fun DsBattleMenu(
             }
         }
         if (shownMode == 1) {
-            // The buttons at the strip's right end, the message window filling the rest from the far left.
-            if (!glass) Area(stripL + 2 * ds, buttonsL - gap) {
+            // The buttons at the strip's right end, optional compact Quick-Ball pill right beside them,
+            // and the message window filling the rest from the far left — all cleanly inside the existing battle band.
+            val ballW = if (quickBall != null) (36f * ds).coerceAtMost(((buttonsL - gap) - (stripL + 2 * ds)) * 0.34f).coerceAtLeast(28f * ds) else 0f
+            val msgR = if (quickBall != null) buttonsL - gap - ballW - gap else buttonsL - gap
+            if (!glass) Area(stripL + 2 * ds, msgR) {
                 when (look) {
                     DsLook.PLATINUM -> PtMessageWindow(tr("What will {0} do?", battler), ds)
                     DsLook.UNOVA -> UnovaMessage(tr("What will {0} do?", battler), ds)
@@ -365,8 +417,28 @@ fun DsBattleMenu(
                     else -> DsMessageWindow(tr("What will {0} do?", battler), m, ds, silver = look == DsLook.SOULSILVER)
                 }
             }
+            if (quickBall != null) {
+                Area(buttonsL - gap - ballW, buttonsL - gap) {
+                    val corners = when (look) {
+                        DsLook.PLATINUM -> Modifier.ptCursor(state.rHeld, u, step)
+                        DsLook.UNOVA -> Modifier.unovaCursor(state.rHeld, u, step)
+                        DsLook.UNOVA2 -> Modifier.b2Cursor(state.rHeld, u, step)
+                        else -> Modifier.cursorCorners(state.rHeld, u, step)
+                    }
+                    DsQuickBallButton(
+                        look = look,
+                        ball = quickBall,
+                        canCycle = ballCount > 1,
+                        rHeld = state.rHeld,
+                        enabled = !idle,
+                        ds = ds,
+                        u = u,
+                        modifier = Modifier.fillMaxSize().zIndex(if (state.rHeld) 1f else 0f).then(corners),
+                    ) { state.throwQuickBall() }
+                }
+            }
             Area(buttonsL, stripR - gap, taps = true) {
-                Grid(look, state.actionCursor, u, step) { i, on ->
+                Grid(look, if (state.rHeld) -1 else state.actionCursor, u, step) { i, on ->
                     val enabled = state.actionEnabled(i) && !idle
                     DsActionButton(look, i, enabled, m, u, Modifier.fillMaxSize()) {
                         state.actionCursor = i
@@ -461,6 +533,76 @@ private const val GAME_MESSAGE_END = 0.62f
 private const val HOLD_MS = 300L
 /** How long a picked strip stays away with the game still on its menu. */
 private const val LEAVE_MS = 1000L
+/** Quick press threshold for R to throw the selected Poké Ball (holding longer + Left/Right cycles balls). */
+private const val QUICK_R_THROW_MS = 500L
+
+/** Compact Quick-Ball throw tile inside the DS battle strip: ball sprite, quantity, and tiny R badge. */
+@Composable
+private fun DsQuickBallButton(
+    look: DsLook,
+    ball: com.pokedaisy.app.companion.data.ItemView,
+    canCycle: Boolean,
+    rHeld: Boolean,
+    enabled: Boolean,
+    ds: Float,
+    u: Dp,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val d = kotlin.math.floor(ds).coerceAtLeast(1f)
+    val density = LocalDensity.current
+    val qtyMetrics = dsTextMetrics(ds, 0.56f)
+    val badgeMetrics = dsTextMetrics(ds, 0.44f)
+    val iconSize = with(density) { (19f * ds).toDp() }
+    val darkPlate = look == DsLook.UNOVA || look == DsLook.UNOVA2
+    val qtyInk = if (darkPlate) UNOVA_TEXT else CARD_TEXT
+    val qtyShadow = if (darkPlate) UNOVA_LABEL_OUTLINE else CARD_NAME_SHADOW
+    val badgeBg = if (rHeld) CURSOR else Color(0xFF303038)
+    Box(
+        modifier.alpha(if (enabled) 1f else 0.45f)
+            .drawBehind {
+                when (look) {
+                    DsLook.UNOVA -> drawUnovaPlate(d)
+                    DsLook.UNOVA2 -> drawB2Plate(Color(0xFFE84848), Color(0xFF921818), d)
+                    else -> drawDsButton(Color(0xFFF6F4EC), Color(0xFFDAD4C4), d)
+                }
+            }
+            .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick)
+            .padding(with(density) { (2f * d).toDp() }),
+    ) {
+        // Tiny [R] badge at top-right indicating R quick-throw / Hold R + D-pad cycle
+        Box(
+            Modifier.align(Alignment.TopEnd)
+                .padding(top = with(density) { (1f * d).toDp() }, end = with(density) { (1f * d).toDp() })
+                .background(badgeBg)
+                .padding(horizontal = with(density) { (2f * d).toDp() }, vertical = with(density) { (0.5f * d).toDp() }),
+            contentAlignment = Alignment.Center,
+        ) {
+            GbaText("R", Color.White, Color.Transparent, badgeMetrics, maxLines = 1)
+        }
+        // Ball sprite centered + optional < > cycle indicators when R is held
+        Row(
+            Modifier.align(Alignment.Center).offset(y = with(density) { (-2f * ds).toDp() }),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            if (rHeld && canCycle) {
+                GbaText("<", CURSOR, Color.Transparent, badgeMetrics, maxLines = 1)
+            }
+            LastBallIcon(ball, iconSize)
+            if (rHeld && canCycle) {
+                GbaText(">", CURSOR, Color.Transparent, badgeMetrics, maxLines = 1)
+            }
+        }
+        // Quantity along the bottom
+        Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = with(density) { (1f * d).toDp() }),
+            contentAlignment = Alignment.Center,
+        ) {
+            FittedGbaText("x${ball.quantity}", qtyInk, qtyShadow, qtyMetrics)
+        }
+    }
+}
 
 /** The DS cursors' pulse in whole pixels (0 .. [PULSE_PX]), breathing out and back: for the companion's battle buttons. */
 @Composable

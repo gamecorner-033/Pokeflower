@@ -99,6 +99,35 @@ class GameLastBall(
             if (thrower != null) it.itemId == readyBall else functions != null && removeBagItem() != 0L
         }
 
+    /** Number of distinct throwable Poké Ball stacks currently in the player's bag. */
+    val ballCount: Int
+        get() {
+            val balls = BattleBall.balls(snapshot().items)
+            val t = thrower
+            return if (t != null) balls.count { t.ready(it) } else balls.size
+        }
+
+    /**
+     * Cycles the selected Quick-Ball through all throwable Poké Balls currently in the player's bag
+     * (used by Hold R + Left/Right on the battle menu). Persists the choice per ROM and
+     * immediately refreshes [readyBall] so the HUD updates on the same frame.
+     */
+    fun cycle(delta: Int) = synchronized(lock) {
+        if (delta == 0) return@synchronized
+        val view = snapshot()
+        if (!enabled || !view.connected || view.blocked != null) return@synchronized
+        val rawBalls = BattleBall.balls(view.items)
+        val t = thrower
+        val balls = if (t != null) rawBalls.filter { t.ready(it) } else rawBalls
+        if (balls.size <= 1) return@synchronized
+        val curId = last ?: BattleBall.pick(view.items, last)?.itemId
+        val curIdx = balls.indexOfFirst { it.itemId == curId }.takeIf { it >= 0 } ?: 0
+        val next = balls[(curIdx + delta).mod(balls.size)]
+        last = next.itemId
+        if (key.isNotEmpty()) prefs.setLastBallFor(key, next.itemId)
+        readyBall = t?.let { next.itemId }
+    }
+
     fun throwBall() {
         thrower?.let { t ->
             val item = current ?: return

@@ -45,6 +45,8 @@ class GameBattleInput(
         internal set
     override val lastBall get() = ball?.current
     override fun throwBall() { ball?.throwBall() }
+    override val ballCount get() = ball?.ballCount ?: 0
+    override fun cycleBall(delta: Int) { ball?.cycle(delta) }
 
     override val busy get() = controller.isBusy
     override val menuCursor get() = controller.menuCursor

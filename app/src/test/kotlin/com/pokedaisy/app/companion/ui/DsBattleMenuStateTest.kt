@@ -167,4 +167,43 @@ class DsBattleMenuStateTest {
         state.key(MenuKey.B)
         assertEquals(2, picked.size)
     }
+
+    @Test
+    fun quickPressRThrowsAndHoldRCyclesBallsWithoutMovingCursor() {
+        var thrown = 0
+        val cycles = mutableListOf<Int>()
+        state.mode = 1
+        state.quickBallAvailable = { true }
+        state.throwQuickBall = { thrown++ }
+        state.cycleQuickBall = { cycles += it }
+
+        // Quick tap of R throws immediately on release.
+        assertTrue(state.onRDown(1000L))
+        assertTrue(state.rHeld)
+        assertTrue(state.onRUp(1120L))
+        assertFalse(state.rHeld)
+        assertEquals(1, thrown)
+
+        // Hold R + Left/Right cycles balls without moving actionCursor and does NOT throw on release.
+        state.actionCursor = 0
+        assertTrue(state.onRDown(2000L))
+        assertTrue(state.key(MenuKey.RIGHT))
+        assertTrue(state.key(MenuKey.LEFT))
+        assertEquals(0, state.actionCursor)
+        assertEquals(listOf(1, -1), cycles)
+        assertTrue(state.onRUp(2250L))
+        assertEquals(1, thrown)
+
+        // Long hold without cycling (> 500 ms) cancels safely instead of throwing.
+        assertTrue(state.onRDown(3000L))
+        assertTrue(state.onRUp(3700L))
+        assertEquals(1, thrown)
+
+        // Unavailable in trainer battles or move select.
+        state.quickBallAvailable = { false }
+        assertFalse(state.onRDown(4000L))
+        state.quickBallAvailable = { true }
+        state.mode = 2
+        assertFalse(state.onRDown(4100L))
+    }
 }

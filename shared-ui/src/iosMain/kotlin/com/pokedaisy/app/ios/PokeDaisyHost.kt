@@ -763,6 +763,10 @@ object PokeDaisyHost {
                 snapshot = { telemetry.snapshot.value },
                 readTargetScreen = telemetry::targetScreen,
                 closeCompanionWindow = { onMain { if (screen?.state?.side?.windowOpen == true) screen?.state?.hide() } },
+                readLastBall = { currentRuntime?.lastBall?.current },
+                onThrowBall = { currentRuntime?.lastBall?.throwBall() },
+                readBallCount = { currentRuntime?.lastBall?.ballCount ?: 0 },
+                onCycleBall = { delta -> currentRuntime?.lastBall?.cycle(delta) },
             )
         } else battle
         var fieldTablesCrc = 0L
@@ -961,6 +965,50 @@ object PokeDaisyHost {
                 }
             },
         ).also { dsFieldActions = it }
+        if (nds) {
+            var iosPfqSeq = 0
+            fun hasIosPfq(): Boolean = runCatching {
+                val raw = com.pokedaisy.app.companion.data.InProcessReader.readCoreMemory(0x023C75A0L, 4)
+                raw.size >= 4 && raw[0] == 0x50.toByte() && raw[1] == 0x46.toByte() && raw[2] == 0x51.toByte() && raw[3] == 0x31.toByte()
+            }.getOrDefault(false)
+            fun planIosBall(item: com.pokedaisy.app.companion.data.ItemView): com.pokedaisy.app.companion.data.DsBallThrow? {
+                if (g.ndsTaps.layout.bag == null) return null
+                val r = com.pokedaisy.app.companion.data.InProcessReader
+                val snap = telemetry.snapshot.value
+                val cursor = runCatching {
+                    iosDsSwitchBattle(snap.game)?.let { com.pokedaisy.app.companion.data.gen4BallCursor(r, it) }
+                        ?: iosDsSwitchBattle5(snap.game)?.let { com.pokedaisy.app.companion.data.gen5BallCursor(r, it) }
+                }.getOrNull() ?: return null
+                val balls = com.pokedaisy.app.companion.data.BattleBall.balls(snap.items)
+                return com.pokedaisy.app.companion.data.dsBallThrow(balls, item.itemId, cursor)
+            }
+            p.lastBall?.thrower = object : com.pokedaisy.app.companion.GameLastBall.Thrower {
+                override fun ready(item: com.pokedaisy.app.companion.data.ItemView): Boolean {
+                    if (hasIosPfq()) return item.quantity > 0
+                    return planIosBall(item) != null
+                }
+                override fun throwIt(item: com.pokedaisy.app.companion.data.ItemView) {
+                    if (hasIosPfq()) {
+                        val seq = ++iosPfqSeq
+                        val buf = byteArrayOf(
+                            0x50, 0x46, 0x51, 0x31, 1, 1,
+                            (item.itemId and 0xFF).toByte(), ((item.itemId ushr 8) and 0xFF).toByte(),
+                            (seq and 0xFF).toByte(), ((seq ushr 8) and 0xFF).toByte(),
+                            ((seq ushr 16) and 0xFF).toByte(), ((seq ushr 24) and 0xFF).toByte(),
+                        )
+                        dsFields.writeOnlineRam(0x023C75A0L, buf) { ok ->
+                            onMain {
+                                if (game !== g) return@onMain
+                                if (ok) g.ndsTaps.selectAction(1)
+                                else planIosBall(item)?.let(g.ndsTaps::throwBall)
+                            }
+                        }
+                        return
+                    }
+                    planIosBall(item)?.let(g.ndsTaps::throwBall)
+                }
+            }
+        }
         settings?.canAutoRefill = {
             dsFields.canRepel() || readSupport()?.let { fields -> fields.fns.repelItems.any(fields::canUse) } == true
         }

@@ -56,6 +56,12 @@ interface BattleInput {
     /** Throws [lastBall] from the action menu, without the bag. */
     fun throwBall() {}
 
+    /** Total distinct Poké Ball stacks currently in the player's bag (for R + Left/Right cycling). */
+    val ballCount: Int get() = 0
+
+    /** Cycles the selected Quick-Ball through the player's inventory by [delta] (-1 / +1). */
+    fun cycleBall(delta: Int) {}
+
     /** Whether [switchTo] works in this game (PokeDaisyActivity's switchAddrsFor knows it). */
     val canSwitch: Boolean get() = false
 

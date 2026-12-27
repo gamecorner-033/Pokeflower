@@ -45,6 +45,10 @@ internal fun createIosDsBattleInput(
     readTargetScreen: () -> com.pokedaisy.app.companion.data.TargetScreen? = { null },
     closeCompanionWindow: () -> Unit,
     reader: MemoryReader = InProcessReader,
+    readLastBall: () -> com.pokedaisy.app.companion.data.ItemView? = { null },
+    onThrowBall: () -> Unit = {},
+    readBallCount: () -> Int = { 0 },
+    onCycleBall: (Int) -> Unit = {},
 ): BattleInput = object : BattleInput {
     override val menuCursor: Int get() = -1
     override val busy: Boolean get() = taps.busy
@@ -75,6 +79,11 @@ internal fun createIosDsBattleInput(
         closeCompanionWindow()
         taps.selectTarget(box)
     }
+
+    override val lastBall get() = readLastBall()
+    override fun throwBall() = onThrowBall()
+    override val ballCount get() = readBallCount()
+    override fun cycleBall(delta: Int) = onCycleBall(delta)
 
     override fun switchTo(personality: Long) = switchTo(personality, -1)
 

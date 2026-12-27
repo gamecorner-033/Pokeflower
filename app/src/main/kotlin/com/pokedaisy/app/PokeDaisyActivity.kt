@@ -686,6 +686,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         override val canSwitch get() = n3ds?.canSwitch ?: (::engine.isInitialized && (engine.battleSwitchAddrs != null || dsSwitchWorks()))
         override val lastBall get() = if (::engine.isInitialized) engine.playback.lastBall?.current else null
         override fun throwBall() { if (::engine.isInitialized) engine.battleThrowBall() }
+        override val ballCount get() = if (::engine.isInitialized) engine.playback.lastBall?.ballCount ?: 0 else 0
+        override fun cycleBall(delta: Int) { if (::engine.isInitialized) engine.playback.lastBall?.cycle(delta) }
         override fun switchTo(personality: Long) = switchTo(personality, -1)
         override fun switchTo(personality: Long, slot: Int) {
             closeCompanionWindow()
@@ -1747,6 +1749,25 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
      * bag's cursor is read (Platinum, not Renegade's or the other hacks' battles: [dsSwitchBattle]), the battle waiting at its
      * commands, and only for a ball the taps can reach ([com.pokedaisy.app.companion.data.dsBallThrow]).
      */
+    private var pfqSeq = 0
+
+    private fun hasPfqMailbox(): Boolean = runCatching {
+        val raw = com.pokedaisy.app.companion.data.InProcessReader.readCoreMemory(PFQ_MAILBOX_ADDR, 4)
+        raw.size >= 4 && raw[0] == 0x50.toByte() && raw[1] == 0x46.toByte() && raw[2] == 0x51.toByte() && raw[3] == 0x31.toByte()
+    }.getOrDefault(false)
+
+    private fun pfqPayload(itemId: Int, seq: Int): ByteArray = byteArrayOf(
+        0x50, 0x46, 0x51, 0x31, // "PFQ1"
+        1,                      // version
+        1,                      // pending = 1
+        (itemId and 0xFF).toByte(),
+        ((itemId ushr 8) and 0xFF).toByte(),
+        (seq and 0xFF).toByte(),
+        ((seq ushr 8) and 0xFF).toByte(),
+        ((seq ushr 16) and 0xFF).toByte(),
+        ((seq ushr 24) and 0xFF).toByte(),
+    )
+
     private val dsBallThrower = object : com.pokedaisy.app.companion.GameLastBall.Thrower {
         private fun plan(item: com.pokedaisy.app.companion.data.ItemView): com.pokedaisy.app.companion.data.DsBallThrow? {
             if (!::engine.isInitialized || engine.dsBagTapsMapped.not()) return null
@@ -1758,8 +1779,25 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             val balls = com.pokedaisy.app.companion.data.BattleBall.balls(telemetry.snapshot.value.items)
             return com.pokedaisy.app.companion.data.dsBallThrow(balls, item.itemId, cursor)
         }
-        override fun ready(item: com.pokedaisy.app.companion.data.ItemView) = plan(item) != null
+        override fun ready(item: com.pokedaisy.app.companion.data.ItemView): Boolean {
+            if (!::engine.isInitialized) return false
+            // HeartGold Reloaded PFQ1 mailbox: supports instant zero-bag throw for ANY ball in inventory.
+            if (hasPfqMailbox()) return item.quantity > 0
+            return plan(item) != null
+        }
         override fun throwIt(item: com.pokedaisy.app.companion.data.ItemView) {
+            if (!::engine.isInitialized) return
+            if (hasPfqMailbox()) {
+                val seq = ++pfqSeq
+                dsFieldActions.writeOnlineRam(PFQ_MAILBOX_ADDR, pfqPayload(item.itemId, seq)) { ok ->
+                    runOnUiThread {
+                        if (!::engine.isInitialized) return@runOnUiThread
+                        if (ok) engine.battleSelectAction(1)
+                        else plan(item)?.let(engine::battleDsThrowBall)
+                    }
+                }
+                return
+            }
             val how = plan(item) ?: return
             engine.battleDsThrowBall(how)
         }
@@ -7597,12 +7635,25 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         return true
     }
 
-    /** A DS battle's Gen 3 menu is up ([dsBattleMenu]): the D-pad, A and B are its, kept from the game until let go. */
+    /** A DS battle's Gen 3 menu is up ([dsBattleMenu]): the D-pad, A, B, and R quick-ball are its, kept from the game until let go. */
     private fun dsBattleTakes(event: KeyEvent): Boolean? {
         val code = event.keyCode
         if (dsBattleMenu.mode == 0 && code !in menuHeld) return null
         if (code == KeyEvent.KEYCODE_BACK) return null
         val key = menuKeyFor(input.buttonFor(code) ?: 0) ?: return null
+        if (key == MenuKey.R) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                if (dsBattleMenu.mode == 0) return null
+                if (event.repeatCount > 0) return if (code in menuHeld) true else null
+                if (!dsBattleMenu.onRDown(android.os.SystemClock.uptimeMillis())) return null
+                menuHeld.add(code)
+                return true
+            } else {
+                val wasHeld = menuHeld.remove(code)
+                val handled = dsBattleMenu.onRUp(android.os.SystemClock.uptimeMillis())
+                return if (wasHeld || handled) true else null
+            }
+        }
         if (event.action != KeyEvent.ACTION_DOWN) return if (menuHeld.remove(code)) true else null
         if (dsBattleMenu.mode == 0) return null
         if (event.repeatCount == 0 && !dsBattleMenu.key(key)) return null
@@ -8461,5 +8512,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         private const val EWRAM_SIZE = 0x40000
         private const val IWRAM_BASE = 0x03000000L
         private const val IWRAM_SIZE = 0x8000
+        /** HeartGold Reloaded PFQ1 instant zero-bag Quick-Ball mailbox (16 bytes in Main RAM). */
+        private const val PFQ_MAILBOX_ADDR = 0x023C75A0L
     }
 }
