@@ -249,6 +249,12 @@ kotlin = 'Boolean'
 type = 'bool'
 default = false
 
+# The entry starts with a u16 id into this table of category names, entryCategoryLen bytes each (Azul Agua). 0 = its text.
+[field.entryCategoryNames]
+kotlin = 'Long'
+type = 'long'
+default = 0
+
 # gBaseStats' shape, where it isn't vanilla's 28-byte one.
 [field.baseStats]
 kotlin = 'BaseStatsLayout'

@@ -138,6 +138,7 @@ written here by hand.
 | Super Dark Worship | 2.0.3 (English) ⁷⁷ | ✅ ⁸⁶ | ✅ | ✅ ⁷⁷ | — | — | — | — | ✅ ⁸⁶ | — | ✅ ⁹⁷ | — | ✅ ¹⁶ | — | — | — | — | ✅ | — |
 | Azoth | Beta 32, Beta 33 (English) ⁸¹ ¹²⁵ | ✅ ⁸⁶ | ✅ | ✅ ⁸¹ | ✅ ⁸¹ | — | — | — | ✅ ⁸⁶ | — | ◐ ⁹⁷ | — | ✅ ¹⁶ | — | — | — | — | ✅ | — |
 | FireRed & LeafGreen+ | 1.5.1 ⁷⁸ | ✅ ⁸⁸ | ✅ | ✅ ⁷⁸ | ✅ ⁷⁸ | — | — | — | ✅ ⁸⁸ | — | — | — | — ⁷⁸ | — | — | — | — | ✅ | — |
+| Azul Agua | Beta 1.4 (multilingual) ¹⁴² | — | ✅ | ✅ ¹⁴² | — ¹⁴² | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | FireRed Reignited | 2.19.5 ¹³⁵ | ✅ ¹³⁵ | ✅ | ✅ | ✅ | ✅ | ✅ | — ¹³⁵ | ✅ | ✅ | ✅ | ✅ | ✅ | — ¹³⁵ | ✅ ¹⁹ | ✅ | ✅ | ✅ | ✅ |
 | Pisces | 1.5.4 ⁷⁹ | ✅ ⁸⁷ | ✅ | ✅ ⁷⁹ | ✅ ⁷⁹ | — | — | — | ✅ ⁸⁷ | — | ✅ ⁹⁷ | — | — | — | — | — | — | ✅ | — |
 | Platinum Emerald | 0.52.1, 0.54.8 ⁸² ¹²⁴ | ✅ ⁸⁹ ¹²⁴ | ✅ | ✅ ⁸² | ✅ ⁸² | — | ✅ ¹²⁸ | — | ◐ ⁶ | — | ✅ ¹³³ | ✅ ¹²⁸ | — | — | — | — | — | ◐ ³⁶ | — |
@@ -2899,3 +2900,12 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     (the US cart; Europe and Japan by their own new game and `conquest_ja`). Left out: the damage numbers don't count height,
     facing or stat changes; which legendary Pokémon show up when isn't listed; on iPhone and iPad both screens stay as the DS
     has them; the Windows, Linux and Mac cores play it without a companion or EXPAND.
+142. Azul Agua (beta 1.4, the multilingual build: English, Spanish and Portuguese in one ROM; 2026-12-26; sha1 `7f557088…`):
+    FireRed rev 0 rebuilt with Kanto's map sections and FireRed's species, moves and item ids, so it runs as FireRed with
+    FireRed's names at addresses of its own (`NATIVE_AZUL_AGUA`). Its key is at SaveBlock2 +0xF24, its items are 80-byte
+    records, its dex entries name their category by an id into a table (`PokedexTables.entryCategoryNames`) and its seen bits
+    start at +0x5D. One-press picks, headless in a wild battle on a save of its own: a written move cell + A took 1 PP off
+    that move for each of three moves; written action cells + A opened FIGHT, BAG and POKéMON, and RUN ran. The companion's
+    text is English whatever language the game is set to. Left off: the POKéMON switch (no gPartyMenu found), the target
+    screen in double battles, EVOLVE in the dex (its evolutions aren't FireRed's rows), footprints, the guide, the card and
+    everything that calls the game's code. The save editor turns its saves away. No RAM fixture is in the fixtures checkout.
