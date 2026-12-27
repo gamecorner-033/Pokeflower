@@ -143,6 +143,12 @@ interface CompanionSettings : StoredCompanionSettings {
      * a game ([hasGameClock]). */
     val gameClockOff: String? get() = null
     val hasGameClock: Boolean get() = false
+    /** GAMEPLAY > SET CLOCK: Gold / Silver / Crystal's own day and time from the device ([com.pokedaisy.app.companion.data.Gen2Clock]).
+     * [done] on the UI thread. */
+    val clockSettable: Boolean get() = false
+    fun setClockFromDevice(done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit) {}
+    /** The CLOCK action's pick. An hour or the device's time puts GAME CLOCK back on REAL, or it would move them again. */
+    fun setClock(pick: com.pokedaisy.app.companion.data.Gen2Clock.Pick, done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit) {}
     /** The game has seasons (Black / White and their sequels): the SEASON row. */
     val gameSeasons: Boolean get() = false
     val fieldPoisonBadge: String? get() = null

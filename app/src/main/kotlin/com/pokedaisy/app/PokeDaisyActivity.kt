@@ -1605,6 +1605,11 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
 
                 override fun run(action: com.pokedaisy.app.companion.QuickAction) = runPlatformQuickAction(action)
 
+                override fun readClock(done: (com.pokedaisy.app.companion.data.Gen2Clock.Reading?) -> Unit) {
+                    if (!::engine.isInitialized || !engine.running) return done(null)
+                    engine.postToEmu { val r = engine.readGen2Clock(); runOnUiThread { done(r) } }
+                }
+
                 override fun riding() = ::engine.isInitialized && engine.riding
 
                 override fun flying() = ::engine.isInitialized && engine.flightState != MgbaCore.FLIGHT_IDLE
@@ -2218,6 +2223,22 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         override val gameSeasons get() = with(com.pokedaisy.app.companion.data.GameClockKinds) { com.pokedaisy.app.companion.data.activeGame.hasSeasons }
         override val gameClock get() = Prefs(this@PokeDaisyActivity).gameClockFor(romKey)
         override fun setGameClock(id: Int) { Prefs(this@PokeDaisyActivity).setGameClockFor(romKey, id); applyGameClock() }
+        override val clockSettable get() = romKey.isNotEmpty() && !romIs3ds && !romIsNds &&
+            com.pokedaisy.app.companion.data.Gen2Clock.supported(com.pokedaisy.app.companion.data.activeGame)
+        override fun setClockFromDevice(done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit) {
+            if (::engine.isInitialized && engine.running) engine.setGen2Clock { result -> runOnUiThread { done(result) } }
+        }
+        override fun setClock(
+            pick: com.pokedaisy.app.companion.data.Gen2Clock.Pick, done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit,
+        ) {
+            if (!::engine.isInitialized || !engine.running) return
+            engine.setGen2Clock(pick) { result -> runOnUiThread {
+                // The engine took GAME CLOCK's shift off for it: the setting says so too.
+                if (result == com.pokedaisy.app.companion.data.Gen2Clock.Result.SET && pick !is com.pokedaisy.app.companion.data.Gen2Clock.Pick.Day &&
+                    gameClock != com.pokedaisy.app.companion.data.GameClock.Time.REAL.id) setGameClock(com.pokedaisy.app.companion.data.GameClock.Time.REAL.id)
+                done(result)
+            } }
+        }
         override val gameSeason get() = Prefs(this@PokeDaisyActivity).gameSeasonFor(romKey)
         override fun setGameSeason(id: Int) { Prefs(this@PokeDaisyActivity).setGameSeasonFor(romKey, id); applyGameClock() }
         override val hasSpeedChip get() = true

@@ -47,7 +47,7 @@ In part:
 
 - **The companion:** [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu).
-- **Quality of life:** [OTHER VERSION](controls.md#other-version), [GAME CLOCK](controls.md#game-clock).
+- **Quality of life:** [OTHER VERSION](controls.md#other-version), [GAME CLOCK](controls.md#game-clock), [SET CLOCK](controls.md#set-clock).
 - **The game's screen:** [EXPAND MENUS](screen.md#expand-more-of-the-map), [SPEED ON SCREEN](screen.md#speed-on-screen).
 - **DS and 3DS games:** [DS 60 FPS](screen.md#ds-60-fps-smoother-3d), [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices).
 - **Speed and sound:** [FF SOUNDS](fast-forward.md#music-while-fast-forwarding-ff-music).
@@ -68,7 +68,7 @@ In part:
 
 - **The companion:** [TYPES](types.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS RESOLUTION](screen.md#ds-resolution-sharper-3d), [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
@@ -125,7 +125,7 @@ In part:
 
 - **The companion:** [TYPES](types.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS RESOLUTION](screen.md#ds-resolution-sharper-3d), [DS CPU BOOST](screen.md#ds-cpu-boost-fewer-slowdowns), [DS 60 FPS](screen.md#ds-60-fps-smoother-3d), [BATTLE ZOOM](screen.md#battle-zoom-see-more-of-the-battle).
@@ -184,7 +184,7 @@ In part:
 
 - **The companion:** [TYPES](types.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
@@ -241,7 +241,7 @@ In part:
 
 - **The companion:** [TYPES](types.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [RIDE ON](companion.md#ride-on).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **DS and 3DS games:** [DS CORE](screen.md#ds-core-ds-games-on-weaker-devices), [3DS CORE](3ds-games.md#two-3ds-cores).
@@ -298,7 +298,7 @@ In part:
 
 - **The companion:** [TYPES](types.md), [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Getting around:** [TEACH A TM](bag.md#teaching-a-tm-or-hm).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [OTHER VERSION](controls.md#other-version), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SMOOTHING](screen.md#smoothing).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music), [FF SOUNDS](fast-forward.md#music-while-fast-forwarding-ff-music).
 - **Saves and tools:** [VAULT](vault.md), [RANDOMIZE](library.md#randomize-a-game), [COVERS AND GAME MEDIA](library.md#cover-art), [ADD TO STEAM](linux.md#add-a-game-to-steam), [DISCORD STATUS](discord-status.md).
@@ -343,7 +343,7 @@ In part:
 
 - **The companion:** [DEX: ALL MY GAMES](dex.md#all-your-games), [TYPES](types.md), [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [BATTLE FOCUS](battle.md#battle-focus).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music), [FF SOUNDS](fast-forward.md#music-while-fast-forwarding-ff-music), [REWIND](fast-forward.md#rewind).
@@ -375,7 +375,7 @@ In part:
 
 - **The companion:** [DEX: ALL MY GAMES](dex.md#all-your-games), [TYPES](types.md), [RETROACHIEVEMENTS](achievements.md), [RAOfflineProxy](achievements.md#playing-offline-with-raofflineproxy).
 - **Battles:** [BATTLE BUTTONS](battle.md#on-one-screen-battle-buttons), [HIDE BATTLE MENU](battle.md#on-two-screens-hide-battle-menu), [BATTLE FOCUS](battle.md#battle-focus).
-- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames).
+- **Quality of life:** [LEVEL UP ALL](controls.md#level-up-all), [MIRAGE ISLAND](controls.md#mirage-island), [SKIP NICKNAMES](controls.md#skip-nicknames), [SET CLOCK](controls.md#set-clock).
 - **Makeover:** [FOLLOWER](companion.md#follower), [RIDE ON](companion.md#ride-on), [DAY AND NIGHT](companion.md#day-and-night).
 - **The game's screen:** [LOOK AROUND](screen.md#zoom-and-looking-around), [WINGS](hud.md#wings), [FADE WHILE WALKING](hud.md#fade-while-walking), [HUD LAYOUTS OF YOUR OWN](hud.md#your-own-layout), [SHADERS](screen.md#shaders), [SMOOTHING](screen.md#smoothing), [OVERLAY](screen.md#overlay-a-frame-around-the-game).
 - **Speed and sound:** [STEADY MUSIC](fast-forward.md#music-while-fast-forwarding-ff-music), [FF SOUNDS](fast-forward.md#music-while-fast-forwarding-ff-music), [REWIND](fast-forward.md#rewind).

@@ -317,6 +317,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "FIELD POISON" to "field poison overworld walking damage poisoned steps faint hurt outside battle",
     "ALWAYS CATCH" to "always catch never miss poke ball pokeball catch rate capture guaranteed sure catch break free",
     "GAME CLOCK" to "clock time day night morning rtc time of day evolution berries hour change time",
+    "SET CLOCK" to "set clock time day weekday wrong day wrong time fix correct sync device real rtc retroarch week",
     "SEASON" to "season spring summer autumn fall winter month deerling sawsbuck",
     "EASY FISHING" to "fishing rod bite always bites nibble firered style fish easier hooked one round",
     "MIRAGE ISLAND" to "mirage island route 130 appear appears always there hidden island secret berry daily",
@@ -402,7 +403,7 @@ val SETTINGS_PAGES: Map<String, List<String>> = mapOf(
     QOL_PAGE to listOf(
         "WILD ENCOUNTERS", "INSTANT TEXT", "AUTO-RUN", "RUN INDOORS", "RUNNING SHOES", "AUTO REFILL", "REUSABLE TMS", "NO HMS NEEDED",
         "EXP SHARE", "LEVEL CAP", "LEVEL UP ALL", "TRADE EVOS", "QUICK HATCH", "WILD PIN", "OTHER VERSION", "SHINY ODDS", "SHINY ALERT", "UNCAUGHT ALERT", "ALWAYS CATCH", "EASY FISHING", "MIRAGE ISLAND", "SKIP NICKNAMES", "BOSS RETRY", "UNDO TURN", "LOW HP BEEP",
-        "FIELD POISON", "GAME CLOCK", "SEASON",
+        "FIELD POISON", "GAME CLOCK", "SET CLOCK", "SEASON",
     ),
     // The rarer rows of a group that would pass MAX_GROUP_ROWS (2026-12-24).
     EXPAND_PAGE to listOf("AUTO ZOOM IN", "AUTO ZOOM", "EXPAND MENUS", "LOOK AROUND"),
