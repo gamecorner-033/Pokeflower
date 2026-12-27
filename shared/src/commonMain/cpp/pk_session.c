@@ -487,6 +487,11 @@ void pk_api_text_erase(uint32_t* px, int w, int h, int dx, int dy) {
     if (g.text) pk_text_erase(g.text, (const uint32_t*) g.video, (int) g.vw, px, w, w, h, dx, dy);
 }
 
+void pk_api_gb_effects_only(uint16_t flags, uint16_t stride, uint8_t mask, uint16_t alarm) {
+    const struct pk_gb_effects effects = { .flags = flags, .stride = stride, .alarm = alarm, .mask = mask };
+    pk_gb_audio_effects_only(&g.gbAudio, &effects);
+}
+
 void pk_api_set_audio_rate(double rate) {
 #ifdef PK_NDS_ENABLED
     if (pk_nds_active()) {

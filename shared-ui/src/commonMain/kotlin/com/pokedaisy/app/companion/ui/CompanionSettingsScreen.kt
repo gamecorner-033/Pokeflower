@@ -2031,6 +2031,9 @@ private fun speedRows(s: CompanionSettings, changed: () -> Unit, select: (Select
             val modes = s.ffMusicModes
             select(Selector(tk("FF MUSIC"), modes.map { it.label }, s.ffMusicMode.label) { l -> s.setFfMusicMode(modes.first { it.label == l }); changed() })
         },
+        // STEADY's song with the game's attacks, cries and jingles over it (Game Boy games: notInThisGame drops it elsewhere).
+        SettingRow(tk("FF SOUNDS"), if (s.ffSounds) tk("ON") else tk("OFF"), setting = SharedSetting.FF_SOUNDS,
+            labelBadge = NewFeatures.badge(NewFeatures.FF_SOUNDS), subtitle = "Game Boy sounds with the steady music") { s.setFfSounds(!s.ffSounds); changed() },
     )
 
 /** DISPLAY OPTIONS: what's around the game (the status bar, the shaders, an overlay) and an upright phone's companion. */

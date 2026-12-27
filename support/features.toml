@@ -2016,6 +2016,23 @@ homebrew = "no"
 vita = "no"
 
 [[feature]]
+id = "ff-sounds"
+group = "speed"
+label = "FF SOUNDS"
+says = "The game's own sounds play over the steady music while you fast-forward."
+systems = ["gb"]
+manual = "fast-forward.md#music-while-fast-forwarding-ff-music"
+needs = "nothing"
+new = ["FF_SOUNDS"]
+flag = { shared = "FF_SOUNDS" }
+[feature.on]
+android = "1.7.3"
+ios = "no"
+desktop = "no"
+homebrew = "no"
+vita = "no"
+
+[[feature]]
 id = "rewind"
 group = "speed"
 label = "REWIND"

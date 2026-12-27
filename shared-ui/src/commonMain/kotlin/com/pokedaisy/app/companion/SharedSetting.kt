@@ -89,6 +89,7 @@ enum class SharedSetting {
     // Rows given an id for per-game settings (GameSettings.kt); the Android companion's alone so far ([ANDROID_ONLY]).
     FF_MODE,
     FF_MUSIC,
+    FF_SOUNDS,
     SCENE_SPEEDS,
     RUNNING_SHOES,
     DS_CORE,
@@ -124,7 +125,7 @@ enum class SharedSetting {
 
     companion object {
         /** Rows only the Android companion draws: an iPad's SETTINGS (its shownRows) leaves them out as before. */
-        val ANDROID_ONLY = setOf(DS_CORE, N3DS_CORE, HIDE_BATTLE_MENU)
+        val ANDROID_ONLY = setOf(DS_CORE, N3DS_CORE, HIDE_BATTLE_MENU, FF_SOUNDS)
 
         /** Rows with nothing to act on in Pokemon Conquest: no field to walk, no party battle, no wild Pokemon, TMs or
          * EXP, and nothing the companion could spoil (it lists what the game's own lists show). */

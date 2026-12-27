@@ -278,6 +278,10 @@ class EmulatorEngine(
     /** What fast-forward sounds like (Settings: STEADY / SPED-UP / OFF). */
     @Volatile var ffMusicMode = FfMusicMode.STEADY
 
+    /** FF SOUNDS: the game's sound effects over STEADY's song, where they can be told from its music ([ffSoundsSupported]). */
+    @Volatile var ffSounds = false
+    val ffSoundsSupported: Boolean get() = musicSource?.effectChannels != null
+
     /** The game's own audio is paused this frame (FF with a STEADY clip or none yet, slow-mo, rewind, a held frame). */
     @Volatile var gameAudioPaused = false
     /** SMART: 1x while a menu screen or the region map is up ([FfMenuWatch], [RegionMapWatch]) - not a shop's ([ShopWatch]). */
@@ -871,7 +875,7 @@ class EmulatorEngine(
     }
 
     private fun withSoundNote(label: String, speed: Float): String =
-        listOfNotNull(label, PlaybackPolicy.soundNote(speed, ffMusicMode)?.let { tr(it) }).joinToString("\n")
+        listOfNotNull(label, PlaybackPolicy.soundNote(speed, ffMusicMode, ffSounds && ffSoundsSupported)?.let { tr(it) }).joinToString("\n")
 
     /** What a game that starts at another speed than 1x says: GAME SPEED (kept per game) or the FF toggle, left on last time. */
     val startSpeedNotice: String? get() = when {
@@ -1579,6 +1583,8 @@ class EmulatorEngine(
         var frameCoop: CoopFrameHook? = null
         var speed = 1f
         var wantPaused = false
+        /** The core leaves its music out (FF SOUNDS): told only when it changes. */
+        var effectsOnly = false
         var perFrame = 0
         var dsBattleExitPollPending = false
 
@@ -2172,8 +2178,16 @@ class EmulatorEngine(
             // only as SPED-UP (which STEADY falls back to only for a song or ROM it can't
             // render). Slow-mo stays muted.
             val spedUp = speed > 1f && clip == null && !PlaybackPolicy.muteFastAudio(speed, mode) && !awaitingClip && !dsMusicOn
+            // FF SOUNDS: the game's own audio plays along with the clip (or its wait), its music channels left out. At
+            // SMART's 1x too, where the clip plays on.
+            val effects = if (ffSounds && (clip != null || awaitingClip)) musicSource?.effectChannels else null
+            if ((effects != null) != effectsOnly) {
+                effectsOnly = effects != null
+                if (effects != null) MgbaCore.pkGbEffectsOnly(effects.flags, effects.stride, effects.mask, effects.alarm)
+                else MgbaCore.pkGbEffectsOnly(0, 0, 0, 0)
+            }
             wantPaused = rewinding || battleInput.holdFrame ||
-                !((speed == 1f && clip == null) || spedUp || dsMusicOn)
+                !((speed == 1f && clip == null) || spedUp || dsMusicOn || effectsOnly && speed >= 1f)
         }
 
         /** 1x's pacing (vsync or the timer), FF's groups and the track's buffer / volume / pause. */

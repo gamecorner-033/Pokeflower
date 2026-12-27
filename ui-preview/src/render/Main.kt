@@ -3975,6 +3975,10 @@ fun main(args: Array<String>) {
         Shot("$g-settings-scenes", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("SPEED OPTIONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
+        Shot("$g-settings-ffsounds", bw, bh, bd, companion("SETTINGS")) {
+            onNodeWithText("SPEED OPTIONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            onNodeWithText("FF SOUNDS").performScrollTo()
+        },
         Shot("$g-settings-scenes-battle", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("SPEED OPTIONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onNodeWithText("BATTLE SPEED").performClick()

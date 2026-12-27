@@ -129,6 +129,12 @@ Java_com_pokedaisy_app_MgbaCore_pkSetAudioRate(JNIEnv* env, jobject thiz, jdoubl
 }
 
 JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkGbEffectsOnly(JNIEnv* env, jobject thiz, jint flags, jint stride, jint mask, jint alarm) {
+    if (pk_nds_active()) return;
+    pk_api_gb_effects_only((uint16_t) flags, (uint16_t) stride, (uint8_t) mask, (uint16_t) alarm);
+}
+
+JNIEXPORT void JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkSetKeys(JNIEnv* env, jobject thiz, jint mask) {
     if (pk_nds_active()) {
         pk_nds_set_keys((uint32_t) mask);
