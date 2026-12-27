@@ -69,7 +69,15 @@ object OnlineOverworldBridge {
     private const val PFOI_RESP_ACCEPTED = 1
     private const val PFOI_RESP_DECLINED = 2
 
-    private const val POLL_INTERVAL_MS = 650L
+    // PFF1 — Overworld Multiplayer Remote Follower Pokemon Mailbox (0x023C7520..0x023C759F, 128 B)
+    private const val PFOF_MAILBOX_ADDR = 0x023C7520L
+    private const val PFOF_MAGIC = 0x50464631L // "PFF1"
+    private const val PFOF_VERSION = 1
+    private const val PFOF_HEADER_SIZE = 0x20
+    private const val PFOF_SLOT_SIZE = 0x0C
+    private const val PFOF_MAILBOX_SIZE = PFOF_HEADER_SIZE + PFO_MAX_REMOTE * PFOF_SLOT_SIZE // 128 B
+
+    private const val POLL_INTERVAL_MS = 320L
     private const val LOBBY_POLL_INTERVAL_MS = 2_500L
     private const val KEEPALIVE_INTERVAL_MS = 6_000L
     private const val MAX_NET_ERRORS = 3
@@ -161,10 +169,11 @@ object OnlineOverworldBridge {
     }
 
     suspend fun clearMailbox(itemUse: ItemUse) {
-        // Keep localSpriteOverride at 0x14 if user picked one; disable MP (byte 0x05 = 0) & wipe remote slots + PFOI.
+        // Keep localSpriteOverride at 0x14 if user picked one; disable MP (byte 0x05 = 0) & wipe remote slots + PFOI + PFOF.
         itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x05L, byteArrayOf(0, 0))
         itemUse.writeOwRam(PFO_MAILBOX_ADDR + PFO_HEADER_SIZE.toLong(), ByteArray(PFO_MAX_REMOTE * PFO_SLOT_SIZE))
         itemUse.writeOwRam(PFOI_MAILBOX_ADDR, ByteArray(PFOI_MAILBOX_SIZE))
+        itemUse.writeOwRam(PFOF_MAILBOX_ADDR, ByteArray(PFOF_MAILBOX_SIZE))
     }
 
     private suspend fun writeInboundPrompt(
@@ -233,6 +242,20 @@ object OnlineOverworldBridge {
             putLe32(initPfoi, 0x00, PFOI_MAGIC)
             initPfoi[0x04] = PFOI_VERSION.toByte()
             itemUse.writeOwRam(PFOI_MAILBOX_ADDR, initPfoi)
+
+            // Initialize PFF1 follower mailbox cleanly so ROM can publish local follower & render remote followers.
+            val initPfof = ByteArray(PFOF_MAILBOX_SIZE)
+            putLe32(initPfof, 0x00, PFOF_MAGIC)
+            initPfof[0x04] = PFOF_VERSION.toByte()
+            itemUse.writeOwRam(PFOF_MAILBOX_ADDR, initPfof)
+
+            // Seed peer lead Pokemon map from lobby right away so remote followers appear immediately.
+            val peerLeadMon = mutableMapOf<String, HubMonSummary>()
+            runCatching {
+                withContext(Dispatchers.IO) { hub.fetchLobby(playerId) }
+            }.getOrNull()?.players?.forEach { pl ->
+                pl.party.firstOrNull()?.takeIf { it.species > 0 }?.let { peerLeadMon[pl.playerId] = it }
+            }
 
             var lastFrame = -1L
             var hasSeenValidFrame = false
@@ -321,6 +344,29 @@ object OnlineOverworldBridge {
                 if (frame != lastFrame && mapId in 1..2000 && x in 1..4096 && z in 1..4096) {
                     hasSeenValidFrame = true
                     lastFrame = frame
+
+                    // Read local follower Pokemon pose from PFF1 header (0x023C7520..0x023C753F)
+                    var locFolSpecies = 0
+                    var locFolForm = 0
+                    var locFolShiny = false
+                    var locFolTag = 0
+                    var locFolX = 0
+                    var locFolZ = 0
+                    var locFolFacing = 0
+                    val fHdr = itemUse.readOwRam(PFOF_MAILBOX_ADDR, PFOF_HEADER_SIZE)
+                    if (fHdr != null && fHdr.size >= PFOF_HEADER_SIZE && getLe32(fHdr, 0x00) == PFOF_MAGIC) {
+                        val fActive = (fHdr[0x05].toInt() and 0xFF) != 0
+                        if (fActive) {
+                            locFolFacing = fHdr[0x06].toInt() and 3
+                            locFolShiny = (fHdr[0x07].toInt() and 0xFF) != 0
+                            locFolSpecies = getLe16(fHdr, 0x08)
+                            locFolTag = getLe16(fHdr, 0x0A)
+                            locFolX = getLe16(fHdr, 0x0C)
+                            locFolZ = getLe16(fHdr, 0x0E)
+                            locFolForm = fHdr[0x10].toInt() and 0xFF
+                        }
+                    }
+
                     val syncRes = try {
                         withContext(Dispatchers.IO) {
                             hub.overworldSync(
@@ -334,6 +380,13 @@ object OnlineOverworldBridge {
                                 state = state,
                                 gender = gender,
                                 spriteTag = wantedTag,
+                                followerSpecies = locFolSpecies,
+                                followerForm = locFolForm,
+                                followerShiny = locFolShiny,
+                                followerSpriteTag = locFolTag,
+                                followerX = locFolX,
+                                followerZ = locFolZ,
+                                followerFacing = locFolFacing,
                             )
                         }
                     } catch (e: CancellationException) {
@@ -359,6 +412,7 @@ object OnlineOverworldBridge {
                     lastRemotePlayers = remote
                     val count = minOf(remote.size, PFO_MAX_REMOTE)
                     val slotsBuf = ByteArray(PFO_MAX_REMOTE * PFO_SLOT_SIZE)
+                    val folSlotsBuf = ByteArray(PFO_MAX_REMOTE * PFOF_SLOT_SIZE)
                     for (i in 0 until count) {
                         val p = remote[i]
                         val off = i * PFO_SLOT_SIZE
@@ -375,10 +429,28 @@ object OnlineOverworldBridge {
                         for (c in 0 until 8) {
                             putLe16(slotsBuf, off + 0x10 + c * 2, enc[c])
                         }
+
+                        // Populate remote follower slot (direct Hub follower if echoed, else lead party mon from lobby)
+                        val fOff = i * PFOF_SLOT_SIZE
+                        val leadFallback = peerLeadMon[p.playerId]
+                        val fSpecies = if (p.followerSpecies > 0) p.followerSpecies else (leadFallback?.species ?: 0)
+                        val fTag = p.followerSpriteTag.coerceIn(0, 4095)
+                        if (fTag > 0 || fSpecies > 0) {
+                            val fShiny = if (p.followerSpecies > 0 || p.followerSpriteTag > 0) p.followerShiny else (leadFallback?.shiny == true)
+                            folSlotsBuf[fOff + 0x00] = 1 // active
+                            folSlotsBuf[fOff + 0x01] = (if (p.followerX > 0 && p.followerZ > 0) p.followerFacing else p.facing).and(3).toByte()
+                            folSlotsBuf[fOff + 0x02] = if (fShiny) 1 else 0
+                            folSlotsBuf[fOff + 0x03] = (p.followerForm and 0xFF).toByte()
+                            putLe16(folSlotsBuf, fOff + 0x04, fSpecies.coerceIn(0, 65535))
+                            putLe16(folSlotsBuf, fOff + 0x06, fTag)
+                            putLe16(folSlotsBuf, fOff + 0x08, p.followerX.coerceIn(0, 4096))
+                            putLe16(folSlotsBuf, fOff + 0x0A, p.followerZ.coerceIn(0, 4096))
+                        }
                     }
 
                     val w1 = itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x06L, byteArrayOf(count.toByte()))
                     val w2 = itemUse.writeOwRam(PFO_MAILBOX_ADDR + PFO_HEADER_SIZE.toLong(), slotsBuf)
+                    itemUse.writeOwRam(PFOF_MAILBOX_ADDR + PFOF_HEADER_SIZE.toLong(), folSlotsBuf)
                     if (!w1 || !w2) {
                         consecutiveSyncErrors++
                     } else {
@@ -588,6 +660,13 @@ object OnlineOverworldBridge {
                                     null
                                 }
                                 if (lobby != null) {
+                                    // Refresh peer lead Pokemon cache for remote follower rendering
+                                    for (pl in lobby.players) {
+                                        val lead = pl.party.firstOrNull()
+                                        if (lead != null && lead.species > 0) {
+                                            peerLeadMon[pl.playerId] = lead
+                                        }
+                                    }
                                     // 3a. Incoming PENDING battle/trade invite addressed to us
                                     val incoming = lobby.challenges.firstOrNull { ch ->
                                         ch.toId == playerId &&

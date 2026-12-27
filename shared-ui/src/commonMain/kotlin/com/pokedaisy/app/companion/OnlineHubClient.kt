@@ -1304,6 +1304,13 @@ object OnlineHubClient {
         state: Int,
         gender: Int,
         spriteTag: Int = 0,
+        followerSpecies: Int = 0,
+        followerForm: Int = 0,
+        followerShiny: Boolean = false,
+        followerSpriteTag: Int = 0,
+        followerX: Int = 0,
+        followerZ: Int = 0,
+        followerFacing: Int = 0,
     ): HubOverworldSyncResult {
         val res = postJson("/api/v1/overworld/sync", buildJsonObject {
             put("player_id", playerId)
@@ -1316,6 +1323,15 @@ object OnlineHubClient {
             put("state", state)
             put("gender", gender)
             put("sprite_tag", spriteTag)
+            if (followerSpecies > 0 || followerSpriteTag > 0) {
+                put("follower_species", followerSpecies)
+                put("follower_form", followerForm)
+                put("follower_shiny", followerShiny)
+                put("follower_sprite_tag", followerSpriteTag)
+                put("follower_x", followerX)
+                put("follower_z", followerZ)
+                put("follower_facing", followerFacing)
+            }
         })
         val onlineOpt = (res["online_count"] as? JsonPrimitive)?.intOrNull
         if (onlineOpt != null) liveOnlineCount = onlineOpt
@@ -1340,6 +1356,13 @@ object OnlineHubClient {
                 state = o.int("state"),
                 gender = o.int("gender"),
                 spriteTag = o.int("sprite_tag"),
+                followerSpecies = o.int("follower_species"),
+                followerForm = o.int("follower_form"),
+                followerShiny = o.bool("follower_shiny"),
+                followerSpriteTag = o.int("follower_sprite_tag"),
+                followerX = o.int("follower_x"),
+                followerZ = o.int("follower_z"),
+                followerFacing = o.int("follower_facing"),
             )
         }
         return HubOverworldSyncResult(ok = true, players = players, onlineCount = onlineOpt)
@@ -1502,6 +1525,13 @@ data class HubOverworldPlayer(
     val state: Int,
     val gender: Int,
     val spriteTag: Int = 0,
+    val followerSpecies: Int = 0,
+    val followerForm: Int = 0,
+    val followerShiny: Boolean = false,
+    val followerSpriteTag: Int = 0,
+    val followerX: Int = 0,
+    val followerZ: Int = 0,
+    val followerFacing: Int = 0,
 )
 
 data class HubBankMon(
