@@ -25,7 +25,8 @@ off for good. Three things in `pk_host.c` (measured headless, 2026-12-27; `pk_gb
   (mGBA writes the 48 bytes after the data then). An older save state brings its own clock.
 - CLOCK (`QuickAction.CLOCK`, the user's ask, 2026-12-27; HOME and QUICK MENU): a weekday, an hour or the device's time through the same
   `Gen2Clock.count` (`Pick`), each row saying the days it adds (`daysAhead`). An hour or the device's time puts GAME CLOCK on REAL (in the engine,
-  after the backup), since its shift is worked out again at each start; SET CLOCK leaves it on top. First off the RING when it's full.
+  after the backup), since its shift is worked out again at each start; SET CLOCK leaves it on top. `pk_api_set_clock_offset` is only noted until the next
+  frame, so `pk_api_gb_clock` / `_set` take it first (`takeClockOffset`): set under the old shift, the clock moved by it a frame later. First off the RING when it's full.
 
 **FF MODE** (SETTINGS,`FfMode`: SMART default / NORMAL). NORMAL = fast everywhere. SMART = 1x while a
 menu screen or the region map is up, FF (still on) resuming when it closes. **A battle stays fast but where it waits

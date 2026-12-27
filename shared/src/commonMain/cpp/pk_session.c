@@ -664,8 +664,15 @@ int pk_api_field_step(bool runIndoors, int wildKeep) {
 
 static bool pk_clockMoved;
 
+/** The offset pk_api_set_clock_offset noted, taken by the core. Before a frame, and before the cartridge's clock is read
+ * or set: set under the old offset, it moved by the difference a frame later. */
+static void takeClockOffset(void) {
+    if (g.core && __atomic_exchange_n(&pk_clockMoved, false, __ATOMIC_ACQUIRE)) pk_apply_clock_offset(g.core);
+}
+
 int64_t pk_api_gb_clock(void) {
     pthread_rwlock_wrlock(&pk_coreLock);
+    takeClockOffset();
     int64_t clock = g.core ? pk_gb_clock_get(g.core) : -1;
     pthread_rwlock_unlock(&pk_coreLock);
     return clock;
@@ -673,6 +680,7 @@ int64_t pk_api_gb_clock(void) {
 
 bool pk_api_gb_clock_set(int64_t seconds) {
     pthread_rwlock_wrlock(&pk_coreLock);
+    takeClockOffset();
     bool ok = g.core && pk_gb_clock_set(g.core, seconds);
     pthread_rwlock_unlock(&pk_coreLock);
     return ok;
@@ -931,7 +939,7 @@ void pk_api_run_frame(void) {
     if (!g.core) {
         return;
     }
-    if (__atomic_exchange_n(&pk_clockMoved, false, __ATOMIC_ACQUIRE)) pk_apply_clock_offset(g.core);
+    takeClockOffset();
     if (g.rewindEntries > 0) {
         if (g.rewinding) {
             // Back one entry, then that frame runs to draw it. At the oldest one, stand still.

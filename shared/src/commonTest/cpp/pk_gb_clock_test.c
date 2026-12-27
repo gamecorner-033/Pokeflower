@@ -76,6 +76,28 @@ int main(int argc, char** argv) {
         CHECK(!(word(save, 32768 + 16) & 0x80));
     }
 
+    // CLOCK's pick of an hour ends GAME CLOCK's shift and sets the clock in one go, with no frame between: what's set stays.
+    for (int shift = -13; shift <= 5; shift += 18) {
+        const int64_t start = 3 * (int64_t) DAY + 3600, want = 4 * (int64_t) DAY + 18 * 3600;
+        unlink(save);
+        pk_api_set_clock_offset(0);
+        CHECK(pk_api_init(rom, save));
+        CHECK(pk_api_gb_clock_set(start));
+        pk_api_set_clock_offset(shift * 3600);
+        pk_api_run_frame();
+        CHECK(near(pk_api_gb_clock(), start + shift * 3600));
+        pk_api_set_clock_offset(0);
+        CHECK(near(pk_api_gb_clock(), start));
+        CHECK(pk_api_gb_clock_set(want) && near(pk_api_gb_clock(), want));
+        pk_api_run_frame();
+        CHECK(near(pk_api_gb_clock(), want));
+        saved();
+        pk_api_deinit();
+        CHECK(pk_api_init(rom, save));
+        CHECK(near(pk_api_gb_clock(), want));
+        pk_api_deinit();
+    }
+
     // A state made before the game closed still belongs to its save, whatever the clock after its data says by then.
     CHECK(pk_api_init(rom, save));
     saved();
