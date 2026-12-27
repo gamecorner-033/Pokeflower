@@ -199,6 +199,23 @@ class DsBattleMenuStateTest {
         assertTrue(state.onRUp(3700L))
         assertEquals(1, thrown)
 
+        // Pressing A while holding R throws the highlighted ball instead of picking FIGHT, and release does not double-throw.
+        val pickedActions = mutableListOf<Int>()
+        state.pickAction = { pickedActions += it }
+        assertTrue(state.onRDown(3800L))
+        assertTrue(state.key(MenuKey.A))
+        assertFalse(state.rHeld)
+        assertEquals(2, thrown)
+        assertTrue(pickedActions.isEmpty())
+        assertFalse(state.onRUp(3900L))
+        assertEquals(2, thrown)
+
+        // Pressing B while holding R cancels cleanly without throwing.
+        assertTrue(state.onRDown(3950L))
+        assertTrue(state.key(MenuKey.B))
+        assertFalse(state.rHeld)
+        assertEquals(2, thrown)
+
         // Unavailable in trainer battles or move select.
         state.quickBallAvailable = { false }
         assertFalse(state.onRDown(4000L))

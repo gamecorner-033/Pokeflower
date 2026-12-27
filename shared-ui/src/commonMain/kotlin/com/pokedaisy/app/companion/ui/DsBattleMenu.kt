@@ -141,11 +141,20 @@ class DsBattleMenuState {
         val moves = mode == 2
         if (mode == 0) return false
         // While R is held on the action menu, Left/Right cycle through inventory Poké Balls
-        // instead of moving the FIGHT/BAG/POKéMON/RUN cursor.
+        // instead of moving the FIGHT/BAG/POKéMON/RUN cursor; A throws the highlighted ball and B cancels.
         if (!moves && rHeld) {
             when (k) {
                 MenuKey.LEFT -> { rCycled = true; cycleQuickBall(-1); return true }
                 MenuKey.RIGHT -> { rCycled = true; cycleQuickBall(+1); return true }
+                MenuKey.A -> {
+                    if (quickBallAvailable()) {
+                        rHeld = false
+                        rCycled = false
+                        throwQuickBall()
+                    }
+                    return true
+                }
+                MenuKey.B -> { resetR(); return true }
                 MenuKey.UP, MenuKey.DOWN -> return true
                 else -> {}
             }

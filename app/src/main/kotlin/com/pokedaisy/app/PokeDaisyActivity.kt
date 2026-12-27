@@ -7488,7 +7488,11 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         input.releaseAll()
         menuHat = 0
         hatRepeat.stop()
-        if (open) view.camera.let { it.stickX = 0f; it.stickY = 0f }
+        if (open) {
+            dsBattleMenu.resetR()
+            dsBattleHeld.clear()
+            view.camera.let { it.stickX = 0f; it.stickY = 0f }
+        }
     }
 
     /**
@@ -7635,29 +7639,33 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         return true
     }
 
+    /** Keys taken by [dsBattleTakes] while a DS battle menu is up (kept separate from [menuHeld] so [menuKeyTakes]
+     * doesn't swallow their ACTION_UP before [dsBattleTakes] handles R release). */
+    private val dsBattleHeld = HashSet<Int>()
+
     /** A DS battle's Gen 3 menu is up ([dsBattleMenu]): the D-pad, A, B, and R quick-ball are its, kept from the game until let go. */
     private fun dsBattleTakes(event: KeyEvent): Boolean? {
         val code = event.keyCode
-        if (dsBattleMenu.mode == 0 && code !in menuHeld) return null
+        if (dsBattleMenu.mode == 0 && code !in dsBattleHeld && !dsBattleMenu.rHeld) return null
         if (code == KeyEvent.KEYCODE_BACK) return null
         val key = menuKeyFor(input.buttonFor(code) ?: 0) ?: return null
         if (key == MenuKey.R) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 if (dsBattleMenu.mode == 0) return null
-                if (event.repeatCount > 0) return if (code in menuHeld) true else null
+                if (event.repeatCount > 0) return if (code in dsBattleHeld) true else null
                 if (!dsBattleMenu.onRDown(android.os.SystemClock.uptimeMillis())) return null
-                menuHeld.add(code)
+                dsBattleHeld.add(code)
                 return true
             } else {
-                val wasHeld = menuHeld.remove(code)
+                val wasHeld = dsBattleHeld.remove(code)
                 val handled = dsBattleMenu.onRUp(android.os.SystemClock.uptimeMillis())
                 return if (wasHeld || handled) true else null
             }
         }
-        if (event.action != KeyEvent.ACTION_DOWN) return if (menuHeld.remove(code)) true else null
+        if (event.action != KeyEvent.ACTION_DOWN) return if (dsBattleHeld.remove(code)) true else null
         if (dsBattleMenu.mode == 0) return null
         if (event.repeatCount == 0 && !dsBattleMenu.key(key)) return null
-        menuHeld.add(code)
+        dsBattleHeld.add(code)
         return true
     }
 
