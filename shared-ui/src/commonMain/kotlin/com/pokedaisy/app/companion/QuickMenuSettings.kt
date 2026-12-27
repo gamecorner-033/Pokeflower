@@ -27,6 +27,8 @@ enum class QuickAction(val label: String) {
     ROD(tk("ROD")),
     /** WILD ENCOUNTERS off, or back to what it was. */
     WILD(tk("WILD ENCOUNTERS")),
+    /** Gold / Silver / Crystal's own weekday and time, picked from a list (companion.data.Gen2Clock). */
+    CLOCK(tk("CLOCK")),
     SAVE_STATE(tk("SAVE STATE")),
     LOAD_STATE(tk("LOAD STATE")),
     FF(tk("FF")),
@@ -65,7 +67,8 @@ const val RING_MAX = 12
 
 /** What the RING leaves out first when a game offers more than [RING_MAX]: what a hotkey or the game's own menu does as well. */
 private val RING_LEAVES_OUT = listOf(
-    QuickAction.SOFT_RESET, QuickAction.TURBO, QuickAction.ROD, QuickAction.SAY_AGAIN, QuickAction.FLASH, QuickAction.FLIGHT, QuickAction.READ_ALOUD,
+    // First: it came last, and takes no tile from a ring that was full.
+    QuickAction.CLOCK, QuickAction.SOFT_RESET, QuickAction.TURBO, QuickAction.ROD, QuickAction.SAY_AGAIN, QuickAction.FLASH, QuickAction.FLIGHT, QuickAction.READ_ALOUD,
     QuickAction.BIKE, QuickAction.LOAD_STATE,
 )
 

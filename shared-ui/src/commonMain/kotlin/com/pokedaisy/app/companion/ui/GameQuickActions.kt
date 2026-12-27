@@ -12,11 +12,19 @@ import com.pokedaisy.app.companion.QuickAction
 import com.pokedaisy.app.companion.REPEL_KINDS
 import com.pokedaisy.app.companion.data.CenterResult
 import com.pokedaisy.app.companion.data.FlyResult
+import com.pokedaisy.app.companion.data.Gen2Clock
 import com.pokedaisy.app.companion.data.FlyTargets
 import com.pokedaisy.app.companion.data.FlashResult
 import com.pokedaisy.app.companion.data.ItemUseResult
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.i18n.tr
+
+/** What came of setting the game's clock (SET CLOCK, the CLOCK action). */
+internal fun clockMessage(result: Gen2Clock.Result): String = when (result) {
+    Gen2Clock.Result.SET -> tr("The clock is set. Save in the game to keep it.")
+    Gen2Clock.Result.NOT_LOADED -> tr("Load your save in the game first.")
+    Gen2Clock.Result.NO_BACKUP -> tr("Your save couldn't be backed up. Nothing was changed.")
+}
 
 /** The menu's existing game actions, shared by both hosts. Native-only actions stay with [extra].
  * Field operations retain ItemUse/FlyAction's queued core transactions and lifetime checks. */
@@ -42,6 +50,7 @@ class GameQuickActions(
         menu.onRun = ::run
         menu.onRepel = ::repel
         menu.onFly = ::flyTo
+        menu.onClock = ::setClock
         menu.onRoom = prefs::setQuickMenuRoom
     }
 
@@ -55,6 +64,7 @@ class GameQuickActions(
         QuickAction.WILD -> settings.wildEncountersSupported
         QuickAction.SAVE_STATE, QuickAction.LOAD_STATE, QuickAction.FF -> true
         QuickAction.HUD -> !settings.fieldHudNotHere
+        QuickAction.CLOCK -> settings.clockSettable
         else -> extra.offered(action)
     }
 
@@ -82,6 +92,15 @@ class GameQuickActions(
                     if (active() && menu.open && menu.visit == visit) {
                         if (targets.result == FlyResult.OK) menu.fly = targets
                         else { menu.close(); notice(flyMessage(targets.result)) }
+                    }
+                }
+            }
+            QuickAction.CLOCK -> {
+                val visit = menu.visit
+                extra.readClock { reading ->
+                    if (active() && menu.open && menu.visit == visit) {
+                        if (reading != null) menu.startClock(reading)
+                        else { menu.close(); notice(clockMessage(Gen2Clock.Result.NOT_LOADED)) }
                     }
                 }
             }
@@ -116,6 +135,12 @@ class GameQuickActions(
         fly()?.fly(mapsec, targets) { result ->
             if (active() && result != FlyResult.OK) notice(flyMessage(result))
         }
+    }
+
+    override fun readClock(done: (Gen2Clock.Reading?) -> Unit) = extra.readClock(done)
+
+    override fun setClock(pick: Gen2Clock.Pick) {
+        if (active()) settings.setClock(pick) { result -> if (active()) notice(clockMessage(result)) }
     }
 
     override fun repel(itemId: Int) {

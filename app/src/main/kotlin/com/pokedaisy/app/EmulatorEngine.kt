@@ -2704,20 +2704,37 @@ class EmulatorEngine(
         }, "pokedaisy-backup").start()
     }
 
+    /** Gold / Silver / Crystal's clock as it is, or null with no save loaded. Emu thread. */
+    fun readGen2Clock(): com.pokedaisy.app.companion.data.Gen2Clock.Reading? {
+        val count = MgbaCore.pkGbClock().takeIf { it >= 0 } ?: return null
+        return com.pokedaisy.app.companion.data.Gen2Clock.start(InProcessReader)
+            ?.let { com.pokedaisy.app.companion.data.Gen2Clock.Reading(count, it) }
+    }
+
     /** SET CLOCK ([com.pokedaisy.app.companion.data.Gen2Clock]): the cartridge's clock put on the device's day and time, GAME CLOCK's
      *  pick kept on top. The save file is backed up first, whatever SAVE BACKUPS says, and only the clock after its data
-     *  changes, when the game saves next. [done] runs on the emu thread. */
-    fun setGen2Clock(done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit) {
+     *  changes, when the game saves next. [pick]: the CLOCK action's instead; an hour or the device's time ends GAME CLOCK's
+     *  shift first. [done] runs on the emu thread. */
+    fun setGen2Clock(pick: com.pokedaisy.app.companion.data.Gen2Clock.Pick? = null, done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit) {
         postToEmu {
-            if (MgbaCore.pkSaveDirty()) return@postToEmu setGen2Clock(done)   // the game is writing it: a frame later
+            if (MgbaCore.pkSaveDirty()) return@postToEmu setGen2Clock(pick, done)   // the game is writing it: a frame later
             val clock = com.pokedaisy.app.companion.data.Gen2Clock
-            val count = MgbaCore.pkGbClock()
-            val start = if (count < 0) null else clock.start(InProcessReader)
+            val start = readGen2Clock()?.start
             val save = playSave
+            // The clock as it is once GAME CLOCK's shift is off, where the pick ends it.
+            fun reading(): com.pokedaisy.app.companion.data.Gen2Clock.Reading? {
+                if (pick != null && pick !is com.pokedaisy.app.companion.data.Gen2Clock.Pick.Day) {
+                    com.pokedaisy.app.companion.data.gameClockShiftSeconds = 0L
+                    MgbaCore.pkSetClockOffset(0L)
+                }
+                return readGen2Clock()
+            }
             done(when {
                 start == null -> com.pokedaisy.app.companion.data.Gen2Clock.Result.NOT_LOADED
                 save != null && save.length() > 0L && !SaveBackups.has(save) -> com.pokedaisy.app.companion.data.Gen2Clock.Result.NO_BACKUP
-                MgbaCore.pkSetGbClock(clock.count(count, start, com.pokedaisy.app.companion.data.gameNow())) ->
+                reading()?.let { r ->
+                    MgbaCore.pkSetGbClock(clock.count(r, pick ?: com.pokedaisy.app.companion.data.Gen2Clock.Pick.Device, com.pokedaisy.app.companion.data.gameNow()))
+                } == true ->
                     com.pokedaisy.app.companion.data.Gen2Clock.Result.SET
                 else -> com.pokedaisy.app.companion.data.Gen2Clock.Result.NOT_LOADED
             })

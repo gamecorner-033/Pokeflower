@@ -8572,7 +8572,7 @@
    "id": "set-clock",
    "group": "helpers",
    "label": "SET CLOCK",
-   "says": "Set a wrong weekday or time in Gold, Silver and Crystal to your device's.",
+   "says": "Change the weekday or time in Gold, Silver and Crystal, or set them to your device's.",
    "systems": [
     "gb"
    ],

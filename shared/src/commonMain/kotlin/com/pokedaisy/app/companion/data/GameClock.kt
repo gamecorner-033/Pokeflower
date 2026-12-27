@@ -60,6 +60,23 @@ object Gen2Clock {
 
     enum class Result { SET, NOT_LOADED, NO_BACKUP }
 
+    /** The clock as it is: the cartridge's [count] and the game's [start], both in seconds. */
+    data class Reading(val count: Long, val start: Long) {
+        /** What the game shows, in seconds from Sunday 0:00. */
+        val shown: Long get() = (start + count).mod(WEEK)
+        /** Sunday 0 ... Saturday 6. */
+        val day: Int get() = (shown / DAY).toInt()
+        val hour: Int get() = (shown % DAY / 3600).toInt()
+        val minute: Int get() = (shown % 3600 / 60).toInt()
+    }
+
+    /** What the CLOCK action sets: a day (Sunday 0) at the time it is, an hour of the day it is, or the device's day and time. */
+    sealed interface Pick {
+        data class Day(val day: Int) : Pick
+        data class Hour(val hour: Int) : Pick
+        data object Device : Pick
+    }
+
     fun supported(game: GameKind?, cfg: Gen2Config = activeGen2): Boolean =
         (game == GameKind.CRYSTAL || game == GameKind.GOLD || game == GameKind.SILVER) && Gen2TrainerCard.ramFor(cfg) != null
 
@@ -77,12 +94,23 @@ object Gen2Clock {
      * The cartridge's count for [now], from its [count] now and the game's [start]. Forwards, by less than a week: a day
      * back is 139 forwards to the game, and everything it counts in days would run out. Back only within the same day.
      */
-    fun count(count: Long, start: Long, now: LocalDateTime): Long {
-        val want = now.dayOfWeek.isoDayNumber % 7 * DAY + now.time.toSecondOfDay()
-        val shown = (start + count).mod(WEEK)
-        val back = want - shown
-        val next = if (back < 0 && want / DAY == shown / DAY && count + back >= 0) count + back else count + back.mod(WEEK)
-        return next.mod(CYCLE)
+    fun count(count: Long, start: Long, now: LocalDateTime): Long = count(Reading(count, start), Pick.Device, now)
+
+    /** The same for [pick]; [now] is the device's time. */
+    fun count(r: Reading, pick: Pick, now: LocalDateTime): Long = next(r, pick, now).mod(CYCLE)
+
+    /** How many days the game moves on with [pick]: 0 within the day, 7 where the clock can't go back within it. */
+    fun daysAhead(r: Reading, pick: Pick, now: LocalDateTime): Int =
+        ((r.start + next(r, pick, now)) / DAY - (r.start + r.count) / DAY).toInt()
+
+    private fun next(r: Reading, pick: Pick, now: LocalDateTime): Long {
+        val want = when (pick) {
+            is Pick.Day -> pick.day * DAY + r.shown % DAY
+            is Pick.Hour -> r.day * DAY + pick.hour * 3600L
+            Pick.Device -> now.dayOfWeek.isoDayNumber % 7 * DAY + now.time.toSecondOfDay()
+        }
+        val back = want - r.shown
+        return if (back < 0 && want / DAY == r.day.toLong() && r.count + back >= 0) r.count + back else r.count + back.mod(WEEK)
     }
 }
 
