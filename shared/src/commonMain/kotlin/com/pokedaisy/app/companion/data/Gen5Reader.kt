@@ -341,6 +341,13 @@ fun gen5Image(r: (Long, Int) -> ByteArray, cfg: Gen5Config): Long {
     return if (img in MAIN_RAM until MAIN_RAM_END - cfg.imageSize) img else -1
 }
 
+/** A working Repel's steps alone ([Gen5Config.repelStepsOff]), as the sample reads them: for between samples. */
+fun readGen5RepelSteps(r: MemoryReader, cfg: Gen5Config): Int? = runCatching {
+    val off = cfg.repelStepsOff ?: return@runCatching null
+    val img = gen5Image({ a, n -> r.readCoreMemory(a, n) }, cfg)
+    if (img < 0) null else u8(r.readCoreMemory(img + off, 1), 0)
+}.getOrNull()
+
 /** Reads a single live Gen 5 party slot directly from main RAM (for emu-thread action validation). */
 fun readGen5LivePartySlot(read: (Long, Int) -> ByteArray, cfg: Gen5Config, slot: Int): Mon? {
     if (slot !in 0 until PARTY_SIZE) return null
