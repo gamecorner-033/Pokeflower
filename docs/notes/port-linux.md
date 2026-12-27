@@ -47,6 +47,10 @@ code ends with IMPORT FILE, which reads a usrcheat.dat
 through `usrcheat.h` (header only, the app's `UsrCheat.kt` in C; `linux-usrcheat-test`) and adds the codes OFF. A save
 writes back only the entries it read, so `CHEAT_MAX` (256) must stay above what the app's own files hold.
 
+**`ds-settings` (`linux/libretro-ds/test/settings.cpp`) only runs here**: CI has no RAM fixtures and skips it, so it went stale from
+2026-11-29 to 2026-12-27 without anyone noticing. Run it after a change to the DS companion's settings, their pages or `pd_style.c`'s RETRO
+colours. A row on the QUALITY OF LIFE or BATTLE page isn't in `order`: the test reaches it with `open_row` / `go_to_row`, never `ui.setting=`.
+
 ## The game list's folders, waits and pickers
 
 - `host.ini` repeats `rom_dir=`, `rom_file=` and `also_look_in=` lines. An empty `rom_dir=` is DATA/roms, which stays in
