@@ -5858,6 +5858,34 @@ static bool boss_retry(void) {
   return ok;
 }
 
+#ifdef PD_ARMGBA
+/* armGBA's state is the whole console, the cartridge's save memory with it, and its unserialize puts that back ("A loaded
+ * state has every console's save as it was"): whoever writes the save file afterwards would take the player's in-game save
+ * back to the state's. The save stays the cartridge's here, as in the mGBA core (states load with SAVESTATE_RTC only) and
+ * the DS core (load_state_keeping_save): a state load or a rewind step never touches it. LINK PLAY has two to four consoles
+ * here, their saves written by armGBA itself and SAVE_RAM empty, so it's each console's own save memory that is kept, all of
+ * it: its size reads differently in a state from before the game showed its save type. Put back after a load that failed
+ * too: a linked one may have loaded player 1 before it stopped at player 2.
+ * Not a linked netplay rollback: every device must run the host's machine, saves included, and armGBA keeps the player's own
+ * apart until the session ends (saves.c). */
+static bool unserialize_keeping_saves(const void *d, size_t n) {
+  static uint8_t *keep; // MAX_PLAYERS saves, made at the first load and kept: a rewind loads a state every step
+  const size_t one = sizeof gbas[0]->savedata.storage;
+  if (gbaTogether && checkNetplay())
+    return mgba_retro_unserialize(d, n);
+  if (!keep && !(keep = malloc(MAX_PLAYERS * one)))
+    return false; // no load rather than one that takes the saves back
+  for (int i = 0; i < MAX_PLAYERS; i++)
+    if (gbas[i])
+      memcpy(keep + i * one, gbas[i]->savedata.storage, one);
+  const bool ok = mgba_retro_unserialize(d, n);
+  for (int i = 0; i < MAX_PLAYERS; i++)
+    if (gbas[i])
+      memcpy(gbas[i]->savedata.storage, keep + i * one, one);
+  return ok;
+}
+#endif
+
 RETRO_API bool retro_unserialize(const void *d, size_t n) {
 #ifndef PD_ARMGBA
   if (gbFollow)
@@ -5873,24 +5901,9 @@ RETRO_API bool retro_unserialize(const void *d, size_t n) {
     return false;
   }
 #ifdef PD_ARMGBA
-  /* armGBA's state is the whole console, the cartridge's save memory with it, and its unserialize puts that back ("A
-   * loaded state has every console's save as it was"): a frontend that writes the save file afterwards would take the
-   * player's in-game save back to the state's. The save stays the cartridge's here, as in the mGBA core (states load
-   * with SAVESTATE_RTC only) and the DS core (load_state_keeping_save): a state load or a rewind step never touches it. */
-  static uint8_t keep[0x20000]; /* the largest GBA save, 1 Mbit flash */
-  uint8_t *save = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
-  size_t saveSize = retro_get_memory_size(RETRO_MEMORY_SAVE_RAM);
-  bool kept = save && saveSize && saveSize <= sizeof keep;
-  if (kept)
-    memcpy(keep, save, saveSize);
-#endif
+  bool r = unserialize_keeping_saves(d, n);
+#else
   bool r = mgba_retro_unserialize(d, n);
-#ifdef PD_ARMGBA
-  if (r && kept) {
-    uint8_t *now = retro_get_memory_data(RETRO_MEMORY_SAVE_RAM);
-    if (now && retro_get_memory_size(RETRO_MEMORY_SAVE_RAM) == saveSize)
-      memcpy(now, keep, saveSize);
-  }
 #endif
   if (r && haveGame)
     layer_jump();

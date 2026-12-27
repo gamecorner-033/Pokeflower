@@ -28,6 +28,13 @@ state and before `pkDeinit`): frames run unheard while mGBA's savedata `dirty` f
 then swiping the app from recents used to leave the newer slot half written ("The save file is corrupted"; checked
 headless on Emerald: 276 frames to finish).
 
+**The armGBA core's states hold every console's save** (`unserialize_keeping_saves` in `libretro/pd_libretro.c`): its unserialize
+puts them back, so each console's own `savedata.storage` is copied out before and back in after, for any load (a slot, rewind, UNDO
+TURN, BOSS RETRY). Not through `RETRO_MEMORY_SAVE_RAM`: with LINK PLAY's pair file armGBA writes the players' saves itself and gives
+no SAVE_RAM, and until 2026-12-27 a state load there wrote every linked player's old save over the newer file. Anything new that
+loads a state goes through `retro_unserialize`, never `mgba_retro_unserialize`. `libretro/test/state_save_test.c` (its own made-up
+game, one to four players, run by `scripts/ci/libretro.sh`). A linked netplay rollback is left to armGBA.
+
 **The SDL host writes the battery save on a thread of its own** (`linux/save_writer.c`, from `sram_write` in `linux/main.c`,
 every 120 frames when it changed): on a Switch the main thread's write, flush and rename held the picture for 80 to 265 ms at
 each save. One write at a time, from a copy; only a finished write moves the comparison on, so a failed one is written
