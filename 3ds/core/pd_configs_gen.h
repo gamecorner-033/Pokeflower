@@ -11024,7 +11024,7 @@ static const struct pd_config PD_CONFIG_LAZARUS = {
 
 // gamedata/gen3/hacks/wishes.toml: wishes (ram, foes, icons, dex, guide, battle, engine, boxes)
 static const struct pd_config PD_CONFIG_WISHES = {
-    .itemDescs = &(const struct pd_item_descs){ .base = 141227912, .stride = 44, .descOff = -8, .idOff = -1 },
+    .itemDescs = &(const struct pd_item_descs){ .base = 141227912, .stride = 44, .descOff = -8, .count = 924, .idOff = -1 },
     .playerParty = 0x02031EBC,
     .partyLayout = &pd_party_layout_vanilla,
     .playerPartyCount = 0x02031C5D,

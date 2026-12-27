@@ -251,7 +251,7 @@ internal val SUPPORT_GAMES: List<SupportGame> by lazy { listOf(
     SupportGame("Epsilon Emerald", 1, "yyypnpynnyyyyvnyyypyyyyvpnvpynynynvnvyyvyynvvyvnvvnnnvyyvvyvyvvvnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Elite Redux", 1, "yyyyypynnyyyyvnyyypyyyyvpnvpnnnnnnvnvyyvyyavvvvnvvnnmvynvvyvyvvvnvvvnnyyyyyyyyyyyyyyyyyyyvnyyyyyyyyynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Team Rocket Dragonsden", 1, "ymmpppynnyyyyvnyyypyyyyvpnvpnnnnnnvnvppvpvmvvyvnvvnnmvmyvvyvyvvvnvvvnyppppyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
-    SupportGame("Wishes of Tomorrow", 1, "yyyyppynnyyyyvnyyypyyyyvpnvpnnnnnnvnvppvyyyvyyvnvvnnnvyyyvyvyyvvnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyynypnnnpyppppnnyynyyvyyyyyyyyyyyyyyyy"),
+    SupportGame("Wishes of Tomorrow", 1, "yyyyppynnyyyyvnyyypyyyyvpnvpnnmnnnvnvppvyyyvyyvnvvnnmvyyyvyvyyvvnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyynypnnnpyppppnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Crestfall", 1, "ynnpnnynnyyyyvnyyypnnnnvpnvpnnnnnnvnvnnvnynvvvvnvvnnnvnyvvyvyvvvnvvvnynnnnyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Petalburg Dynasty", 1, "ynnpnnynnyyyyvnyyypnnnnvpnvpnnnnnnvnvmmvnvnvvvvnvvnnnvnyyvnvyyvvnvvvnymmmmyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Mercury", 1, "ynnpnnynnyyyyvnyyypnnnnvpnvpnnnnnnvnvnnvnvnvvvvnvvnnnvnvvvvvyvvvnvvvnynnnnyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),

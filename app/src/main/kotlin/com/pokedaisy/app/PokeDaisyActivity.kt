@@ -2525,7 +2525,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             lookSession.apply()
         }
         override val autoRunBuiltIn get() =
-            com.pokedaisy.app.companion.data.activeGame in com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN
+            com.pokedaisy.app.companion.data.gameRunsByItself
         override val reusableTmsBuiltIn get() = com.pokedaisy.app.companion.data.ReusableTms.builtIn || currentGameOptions()?.reusableTmsBuiltIn == true
         // While a co-op shared speed rules the row shows it (on past 1x), not the player's own FF left underneath.
         override val ffToggled get() = if (romIs3ds) n3dsFfOn

@@ -170,7 +170,8 @@ written here by hand.
 | Team Rocket Dragonsden | 1.5 | ✅ ⁹¹ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ | — | ✅ ⁹⁷ | — | — | — | ✅ ¹⁹ | — | — | ◐ ³⁶ | — |
 | Team Rocket Dragonsden | 2026 3.0.9, 3.1 (Spanish) | ◐ ⁹¹ | ✅ | ✅ | ✅ | — | — | — | ◐ ⁶ ⁹¹ | — | ◐ ⁹⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
 | Wishes of Tomorrow | 1.2.6 | ✅ ⁹⁰ | ✅ ²¹ | ✅ ²¹ | ✅ ²¹ | — | — | — | ◐ ⁶ | — | ✅ ²¹ | — | ✅ ¹⁵ | — | — | — | — | ◐ ³⁶ | — |
-| Wishes of Tomorrow | 1.3.0, 1.3.2 | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | — | — | — | ◐ ⁶ | — | ✅ ¹²⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
+| Wishes of Tomorrow | 1.3.0 | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | — | — | — | ◐ ⁶ | — | ✅ ¹²⁷ | — | ✅ ¹⁶ | — | — | — | — | ◐ ³⁶ | — |
+| Wishes of Tomorrow | 1.3.2 | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹²⁷ | — | — | — | ◐ ⁶ | — | ✅ ¹²⁷ | ✅ ¹²⁷ | ✅ ¹⁶ | — | ✅ ¹²⁷ | — | — | ◐ ³⁶ | — |
 | Crestfall | 2.0.0, 2.1.0 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Petalburg Dynasty | 1.11.1 ⁷⁴ | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Petalburg Dynasty | 1.9.1 ¹²⁶ | ✅ ¹²⁶ | — | — | — | — | — | — | ✅ ¹²⁶ | — | — | — | — | — | — | — | — | — | — |
@@ -896,7 +897,8 @@ written here by hand.
     balls and hidden items sit on it as
     markers (`AreaMarkers.kt`, read from each map's events; tap one for its name), greyed once the save's flag for it is set;
     with it off there are no markers, no minimap dots and no names, and a small room doesn't open on its items;
-    the ROM's row carries `itemBallScript`, `hiddenFlagBase` and `hiddenIdWide` (written by `gen_area_maps.py --markers`),
+    the ROM's row carries `itemBallScript`, `hiddenFlagBase`, `hiddenIdWide` and `groundBalls` (written by `gen_area_maps.py --markers`; the last one for
+    Wishes of Tomorrow 1.3.2, whose Walnut Woods and Munen Village paint their balls into the map, picked up through a sign's script),
     and `AreaMarkersRomTest` checks retail FireRed, LeafGreen and Emerald against the guide's HERE rows. Every GBA ROM in `gamedata/gen3/area_maps.toml`, by CRC32, written by `scripts/gen_area_maps.py
     --scan` (gMapGroups from EXPAND's rows or a scan of the ROM, the rest read from it) and drawn by `AreaMapTest` for every
     ROM on this machine. Monomyth LZ77-packs its indoor maps' grids (unpacked by their header); Heart and Soul mixes
@@ -1159,7 +1161,7 @@ written here by hand.
 - **FLY**: the MAP tab's FLY button (`Fly.kt`); ³⁴ marks FREE FLIGHT and the scenic FLY too (`Flight.kt`).
 - **Trainer card**: the CARD tab (`TrainerCard.kt`).
 - **Wild pin**: GUIDE > HERE's and the HUD's PIN, the next encounter that way (grass / cave, surfing, rock smash, a rod) on the map (`WildPin.kt`). The Game Boy's (grass / cave and surfing, `GbWildPin.kt`): note 110.
-- **AUTO-RUN**: never while surfing or diving (B surfaces: `TrySetupDiveEmergeScript`, GitHub #338; Ruby / Sapphire by the map's type). SoulGold's Autorun option and Odyssey's L are their own, on by default, so the row is ON and greyed there (`GAMES_WITH_OWN_AUTO_RUN`): our flip of B made them walk. Other hacks have one that starts off (Unbound, Radical Red, Lazarus, Seaglass, Imperium, Quetzal, R.O.W.E., Heart and Soul, Elite Redux, the Recharged games): with both on, B flips back.
+- **AUTO-RUN**: never while surfing or diving (B surfaces: `TrySetupDiveEmergeScript`, GitHub #338; Ruby / Sapphire by the map's type). SoulGold's Autorun option and Odyssey's L are their own, on by default, so the row is ON and greyed there (`GAMES_WITH_OWN_AUTO_RUN`): our flip of B made them walk. Wishes of Tomorrow 1.3 too (`gameRunsByItself`): its AUTO SPRINT is TOGGLE by default, each press of B switching, so AUTO-RUN changed the speed at every start (played headless on 1.3.2; 1.3.0 taken as the same, 1.2.6 not checked). With AUTO SPRINT on HOLD B the player holds B, as our row doesn't press it there. Its map-name and quest banner (6 rows across the top) isn't read as a window on 1.3.2 (`topBanner`, pk_wide.c). Other hacks have one that starts off (Unbound, Radical Red, Lazarus, Seaglass, Imperium, Quetzal, R.O.W.E., Heart and Soul, Elite Redux, the Recharged games): with both on, B flips back.
 - **Field reads**: SCENE SPEEDS' TEXT SPEED, CONTROLS > AUTO-RUN and RUN INDOORS (`pk_field_state`). BATTLE / MENU
   SPEED and GUIDE > HERE's caught count need no per-ROM table: every game.
 - **Bike / surf**: SCENE SPEEDS' BIKE / SURF SPEED, from the game's own player state (and AUTO-RUN's bike check).
@@ -2644,9 +2646,25 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     behaviour on MELTING MILE, met nothing with that byte set and started a wild battle with it clear. REUSABLE TMS:
     1.3 builds its TMs reusable (every TM record carries the HMs' byte), so the row shows ON, greyed (`ReusableTms
     .alreadyReusable`). EXP SHARE, NO HMS NEEDED and INSTANT TEXT find 1.2.6's shapes (their tests pin each build's
-    addresses) but weren't played on 1.3. GUIDE: 1.3 added to MELTING MILE's grass and gave GENERAL EDWARDS a new six; the
+    addresses), played headless on 1.3.2: the save question and a whole battle with instant text; `checkfieldmove` answered the
+    lead for every field move with NO HMS NEEDED, nobody without; EXP SHARE changes nothing (the game's own shares already: the
+    same EXP, a message each). GUIDE: 1.3 added to MELTING MILE's grass and gave GENERAL EDWARDS a new six; the
     ROM's party for trainer 885 equals what the battle put in gEnemyParty. Left out as on 1.2.6: field items, FLY, the card,
     NEXT BOSS; also the save editor (its SaveBlock1 grew).
+    PC anywhere (1.3.2 alone, `FIELD_ITEMS_WISHES_V1_3_2`): special 63 through ScriptContext_SetupScript 0x082021B4, the lock
+    byte 0x0300171C. Played headless from a new game: deposited, back on the field, walked, saved, rebooted, withdrawn.
+    STEADY music (1.3.2): a song call of its own shape (`M4aSongs`: 0x0817E968, gSongTable 0x09101E98; song 413 played
+    through it on a parked core).
+    SHINY ODDS / SHINY ALERT (1.3.2): its own 1 in 256 (`HACK_SHINY_BELOW` 256, SetBoxMonData's IS_SHINY at 0x081B945C, with the
+    shinyModifier of `HNS_PARTY_MON`), on National Dex ids. `verify_shiny.py`'s check, headless: the game drew shiny values 8,
+    128, 254 and 255 shiny and 256 not, gBattleMons read the same (its otId is at +0x80, not expansion's +0x58:
+    `WISHES_BATTLE_MON`); a foe made shiny was caught, saved in game and still shiny after a reboot. No recoloured icons (the
+    ROM has no retail palette tables). FIELD POISON has nothing to turn off: a poisoned lead lost no HP over eight walks.
+    LOW HP BEEP (1.3.2, 0x0807B03A): about three seconds of beeps as the lead at 3 / 33 HP comes in, the battle's sound without
+    them the same samples as at full HP. TM names (1.3.2): the bag and the AREA map's balls add the move (`ExpansionMachines`,
+    gTMHMItemMoveIds 0x086E9270). LEARN and a TM's party row (1.3.2): the effects are learned from gMovesInfo by the original
+    games' moves (`ExpansionAdvice`), read over by eye for the 730 moves its Pokémon and TMs teach; about 140 get no verdict.
+    Its TMs have no icon in the bag: the game picks theirs by the move's type (iconPic is 0), not read yet.
 128. Platinum Emerald (0.52.1, 0.54.8) and Super Emerald (1.8) PC anywhere and FLY (2026-12-18; `FIELD_ITEMS_PLATINUM_EMERALD*`
     in `gamedata/gen3/records/platinum_emerald.toml`, `FIELD_ITEMS_SUPER_EMERALD` in `super_emerald.toml`): expansion 1.17.1
     and 1.18.0 builds, each function found through the game's own callers (the script command table's `special` /
@@ -2805,8 +2823,9 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     101, far-off people drawn. WILD ENCOUNTERS: the switch 0x02037818, about 3,800 frames of pacing in grass with none, a
     battle at once without it. REUSABLE TMS: its 41 TMs are named after their moves ("Swift") and only the spare ones "TM42",
     so note 15's search also takes every item on the TMs' routine; played headless with `rompatch`, its one Body Slam TM gone
-    from the bag without, still there with. INSTANT TEXT, EXP SHARE and LOW HP BEEP find their code in the ROM (not played
-    through here); NO HMS NEEDED, FIELD POISON and ALWAYS CATCH don't. PC anywhere is special 63. FLY was checked to be the
+    from the bag without, still there with. INSTANT TEXT and EXP SHARE find their code in the ROM (not played
+    through here); LOW HP BEEP is gcc's shape (0x080798C4; the search first took a random pick's call at 0x080155AA, so the
+    beep stayed), played headless at 3 / 33 HP: the same sound as at full HP; NO HMS NEEDED, FIELD POISON and ALWAYS CATCH don't. PC anywhere is special 63. FLY was checked to be the
     game's own before it was mapped: a script hands the HM out and sets flag 0x6E, the one its party menu asks (no badge;
     without it the menu has no FLY), all sixteen Hoenn towns have a landing spot on their own map and town scripts that mark
     them visited (its system flags sit 0x84 above Emerald's). Its Fly map opened and refused an unvisited town; the shortcut

@@ -1419,7 +1419,7 @@ private fun homeRows(
             if (s.nuzlockeSupported) { s.setNuzlocke(!s.nuzlocke); changed() }
         },
         // B held for the player while walking on the field; holding it walks. Never on a bike or in a menu.
-        // A game that runs by itself (GAMES_WITH_OWN_AUTO_RUN) shows ON, greyed, and says so: flipping B there would walk.
+        // A game that runs by itself (gameRunsByItself) shows ON, greyed, and says so: flipping B there would walk.
         SettingRow(
             tk("AUTO-RUN"),
             when { s.autoRunBuiltIn -> tk("ON"); s.fieldReadable -> onOff(s.autoRun); else -> tk("N/A") }, setting = SharedSetting.AUTO_RUN,

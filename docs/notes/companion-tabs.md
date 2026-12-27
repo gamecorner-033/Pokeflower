@@ -213,7 +213,11 @@ forgetting a weaker move of the new move's type. Data: `MoveStatsGen.kt` (`scrip
 gBattleMoves - shared by FR/LG/R/S/E, `movesAreVanilla` = FIRERED / EMERALD kinds), TM items 289..346 -> `DexDetails.tmhmMoves`.
 `MoveLearning` gathers a mon's next 4 level-up moves + bag TMs (`options`) and a TM's party fit (`learners`), on IO, cached for
 the UI to start from. UI: the summary's LEARN button (`CanLearnSection`, moves left with a FORGET tag on the pick's victim) and
-the ITEMS bar's `TmLearnersRow` (`ItemsScreen(itemExtra = ...)`); verdicts follow BATTLE HINTS, facts don't. Hacks need their
+the ITEMS bar's `TmLearnersRow` (`ItemsScreen(itemExtra = ...)`); verdicts follow BATTLE HINTS, facts don't.
+An expansion hack gets it with `machineItems` in its `[pokedex]` (gTMHMItemMoveIds; Wishes 1.3.2 is the only one so far): `ExpansionAdvice`
+names each effect number by a vote of the original games' moves, and a move it can't name gets no verdict. Read its whole list
+(`WishesLearnTest` writes `app/build/wishes_learn.txt`) before turning on another game: that's how recoil read from the shared argument
+byte was caught. The type numbers there aren't the old games' (9 is Steel, not ???). Other hacks need their
 own move stats (their generators read gBattleMoves already) and TM item -> move mapping; phase 3 (the game's "forget a move?"
 prompt) needs per-game addresses.
 
