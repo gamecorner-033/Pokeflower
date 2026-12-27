@@ -2548,11 +2548,17 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             stored.setFfMusicMode(mode)
             if (::engine.isInitialized) engine.ffMusicMode = mode
         }
+        override fun setFfSounds(on: Boolean) {
+            stored.setFfSounds(on)
+            if (::engine.isInitialized) engine.ffSounds = on
+        }
         override val rewindSupported get() = !romIsNds && !romIs3ds
         // A 3DS game runs on Azahar, which draws its own surface: the GBA / DS engine's picture passes, cheats, music
         // clips and scene watches never touch it. SPEED OPTIONS goes with them (its page holds nothing else).
         // A Game Boy game has no CHEATS: the cores run GBA and DS codes only (a code was taken and did nothing).
-        override val notInThisGame get() = if (romIs3ds) N3DS_ABSENT_ROWS else if (romPlaysLower) com.pokedaisy.app.companion.SharedSetting.NOT_IN_CONQUEST else if (romIsNds) NDS_ABSENT_ROWS else if (romIsGameBoy) GB_ABSENT_ROWS else emptySet()
+        override val notInThisGame get() = (if (romIs3ds) N3DS_ABSENT_ROWS else if (romPlaysLower) com.pokedaisy.app.companion.SharedSetting.NOT_IN_CONQUEST else if (romIsNds) NDS_ABSENT_ROWS else if (romIsGameBoy) GB_ABSENT_ROWS else emptySet()) +
+            // Only a Game Boy game whose sound engine we know has effect channels to play over STEADY's song.
+            (if (::engine.isInitialized && engine.ffSoundsSupported) emptySet() else setOf(com.pokedaisy.app.companion.SharedSetting.FF_SOUNDS))
         override fun setRewind(on: Boolean) {
             stored.setRewind(on)
             if (::engine.isInitialized) {
@@ -3648,6 +3654,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             onResumeResult = { loaded -> if (!loaded) { telemetry.dropCached(); runOnUiThread { waitForPlay() } } }
             ffMaxSpeed = Prefs(this@PokeDaisyActivity).ffMaxSpeed
             ffMusicMode = Prefs(this@PokeDaisyActivity).ffMusicMode
+            ffSounds = Prefs(this@PokeDaisyActivity).ffSounds
             ffMode = Prefs(this@PokeDaisyActivity).ffMode
             rewindEntries = rewindEntries(Prefs(this@PokeDaisyActivity).rewind)
             restoreFastForwardToggled(Prefs(this@PokeDaisyActivity).ffToggled)
@@ -3753,6 +3760,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             val p = Prefs(this)
             engine.ffMaxSpeed = p.ffMaxSpeed
             engine.ffMusicMode = p.ffMusicMode
+            engine.ffSounds = p.ffSounds
             engine.ffMode = p.ffMode
             engine.rewindEntries = rewindEntries(p.rewind)
             applyFieldPrefs(engine)
@@ -3872,6 +3880,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         if (::engine.isInitialized) {
             engine.ffMaxSpeed = Prefs(this).ffMaxSpeed
             engine.ffMusicMode = Prefs(this).ffMusicMode
+            engine.ffSounds = Prefs(this).ffSounds
             engine.ffMode = Prefs(this).ffMode
             engine.rewindEntries = rewindEntries(Prefs(this).rewind)
             applyFieldPrefs(engine)

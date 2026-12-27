@@ -38,6 +38,9 @@ object MgbaCore {
     external fun pkSampleRate(): Int
     /** Resample the core's audio to [rate] samples per emulated second (default [pkSampleRate]). Emu thread. */
     external fun pkSetAudioRate(rate: Double)
+    /** A Game Boy game's sound effects without its music ([com.pokedaisy.app.companion.data.GbEffectChannels]); [flags] 0 =
+     * all of its sound again. Emu thread. */
+    external fun pkGbEffectsOnly(flags: Int, stride: Int, mask: Int, alarm: Int)
 
     /** Runs the game's Thumb function [fn] (r0-r3 = [a0]-[a3]) to its return on the player's
      * core and gives back its r0, or -1 if it never returned. Emu thread, between frames. */

@@ -204,6 +204,9 @@ const int16_t* pk_api_audio(int* count);
 /** The rate the sound is resampled to, in samples per emulated second: PK_API_SAMPLE_RATE normally, a little off it
  * while frames are paced by the display, so the device still gets PK_API_SAMPLE_RATE a real second. */
 void pk_api_set_audio_rate(double rate);
+/** A Game Boy game's sound effects without its music (pk_gb_audio.h's pk_gb_effects, bus addresses); [flags] 0 = all of
+ * its sound again. Nothing for another system's game. Game thread only. */
+void pk_api_gb_effects_only(uint16_t flags, uint16_t stride, uint8_t mask, uint16_t alarm);
 /** Keep [entries] rewind snapshots, sampled every two game frames; zero/negative frees the history.
  * Game thread only. Uses the existing mGBA diff ring without battery-save data. Reconfiguring releases rewind. */
 void pk_api_set_rewind(int entries);

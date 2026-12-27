@@ -11692,6 +11692,65 @@
    }
   },
   {
+   "id": "ff-sounds",
+   "group": "speed",
+   "label": "FF SOUNDS",
+   "says": "The game's own sounds play over the steady music while you fast-forward.",
+   "systems": [
+    "gb"
+   ],
+   "manual": "fast-forward.md#music-while-fast-forwarding-ff-music",
+   "needs": "nothing",
+   "on": {
+    "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "linux-pc": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "linux-handheld": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "mac": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "switch": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "3ds": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "vita": {
+     "gb": {
+      "state": "no"
+     }
+    }
+   }
+  },
+  {
    "id": "rewind",
    "group": "speed",
    "label": "REWIND",
