@@ -748,7 +748,10 @@ object PokeDaisyHost {
             caller = { fn, a0, a1, a2, a3 ->
                 if (PkApiCore.callSafe()) PkApiCore.call(fn, a0, a1, a2, a3) else com.pokedaisy.app.BattleInputController.CALL_NOT_NOW
             }, ballWriter = PkApiCore::write).also { b ->
-            if (nds) b.stateObserved = g.ndsTaps::onState
+            if (nds) {
+                b.stateObserved = g.ndsTaps::onState
+                g.ndsTaps.takesTaps = telemetry::dsPanelTakesTaps
+            }
             // UNDO TURN from the BATTLE page (the main thread): its load parks the loop like BOSS RETRY's.
             b.onUndoTurn = { if (game === g) currentRuntime?.undoTurn() }
             g.frameKeys = if (nds) ({ it }) else b::keys

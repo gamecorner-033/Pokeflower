@@ -101,6 +101,12 @@ Its party records (the save's too) keep their pre-battle HP until the battle end
 those objects (`withManagedBattle`). HP comes from the second set (manager +0x150, the one the game's party screen shows),
 status and level from the first.
 No GUIDE. Fixtures `origin_heartgold(_battle, _trainer)`; docs/DEVELOPMENT.md's "Origin HeartGold".
+Its battle's touch words, each of which has misled a read: the input handler (controller +0x10) stays set for ~18 frames after a
+pick while a panel that asks nothing runs (`quietPanelFns`), but the party after a faint runs under a *different* handler with that
+same quiet panel still set, so check both. The panel object's +0x508 is the last message's first argument, not a question: a double
+leaves it set for good. The touch menu's work (static 0x02255B94) is the one to ask: +0x3D0 which panel it shows (4 a YES / NO),
++0x1B1 set once it takes a tap (the game's own hit test 0x0221400C checks it first). A panel is reported up to 40 frames before
+that and drops taps meanwhile, so `NdsBattleTaps.takesTaps` waits for it.
 
 **Heartfelt Gold v1.0.15 (2026-11-16)**: hg-engine over the *US* HeartGold (`HeartfeltGold.matches`: ARM9 / overlay table sizes),
 the US RAM and battle system, so the native side (EXPAND, FLY, PC, WILD, battle buttons) runs it as HeartGold unchanged. Its species ids are

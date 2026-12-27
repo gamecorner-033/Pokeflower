@@ -176,9 +176,16 @@ static const PkNdsFieldGame ORIGIN_HEARTGOLD = {
     // (0x02202955 the bag, 0x0220270D the party; a wild and a trainer battle headless).
     0x02255BAC, 0x238, 0x10, 0x234, 0x57C, 0x02202445, 0x02202F4D,
     // The move-learning prompts (headless, a level-up with four moves known): the handler is 0 through them. The manager's
-    // u32 at +0x26C reads 9 while the forget list is up (it is also 9 in the bag and the party, whose handler is set), and the
-    // panel object's u32 at +0x508 is 0x62 while a YES / NO question waits (0 elsewhere).
-    0x26C, 9, 0x508,
+    // u32 at +0x26C reads 9 while the forget list is up (it is also 9 in the bag and the party, whose handler is set). A
+    // YES / NO is the touch menu's panel 4 (1 the commands, 2 the moves). Not the panel object's +0x508: that is the last
+    // message's first argument, which a double battle leaves set through whole turns.
+    0x26C, 9, 0x02255B94,
+    0, 0,
+    0, 0, 0,
+    // The panel sliding away once a pick is made, the empty one it leaves until the turn starts (18 frames together after a
+    // move, headless), and RUN's, which stays for the refusal in a trainer's battle.
+    { 0x02202125, 0x022021F1, 0x022025CD }, 0x0220368D,
+    0x3D0, 0x1B1, 4,
 };
 
 // Black (USA / Europe, IRBO rev 0): no decomp, so from headless captures (nds_dump dumps of the field, a text box, the X
@@ -1028,6 +1035,22 @@ static uint32_t managedBattleInput(const PkNdsFieldGame* g, uint32_t (*read32)(u
     return inMainRam(ui) ? read32(ui + g->offUiHandler) : 0;
 }
 
+// battleManagerPtr's touch menu has a YES / NO up that takes a tap.
+static bool menuAsks(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t))
+{
+    uint32_t menu = g->touchMenuPtr ? read32(g->touchMenuPtr) : 0;
+    if (!inMainRam(menu)) return false;
+    auto byteAt = [&](int off) { return (int)(read32(menu + (off & ~3)) >> (8 * (off & 3)) & 0xFF); };
+    return byteAt(g->offMenuReady) == 1 && byteAt(g->offMenuKind) == g->menuAsks;
+}
+
+static bool quietPanel(const PkNdsFieldGame* g, uint32_t fn)
+{
+    for (uint32_t quiet : g->quietPanelFns)
+        if (quiet && fn == quiet) return true;
+    return false;
+}
+
 // The commands' / the moves' panel is still drawn after the choice was made (the controller past SELECTION_SCREEN_INPUT):
 // ~6 frames of it going (headless, HeartGold on Route 29, a move picked by touch). Not a prompt: read as one, the touch
 // screen flashed in before every move (Discord, 1.6.1 and 1.6.2-beta.1). Cleared once no panel is drawn, before any
@@ -1044,15 +1067,17 @@ static int battleTouch(const PkNdsFieldGame* g, const PkNdsTouchRules* t, uint32
     // A battle of its own (Origin HeartGold): its commands and moves sit where HeartGold's do, so BATTLE BUTTONS press
     // them; anything else waiting for a tap (the party, a prompt) is the touch screen's.
     if (g->battleManagerPtr) {
-        if (!managedBattleInput(g, read32)) {
-            uint32_t mgr = read32(g->battleManagerPtr);
-            if (!inMainRam(mgr) || !g->offBattleStage) return 0;
-            if (read32(mgr + g->offBattleStage) == g->learnListStage) return PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_TOUCH_FADES;
-            uint32_t ui = read32(mgr + g->offBattlePanels);
-            return inMainRam(ui) && read32(ui + g->offPanelPrompt) ? PK_NDS_FIELD_TOUCH : 0;
-        }
-        uint32_t panels = read32(read32(g->battleManagerPtr) + g->offBattlePanels);
+        uint32_t mgr = read32(g->battleManagerPtr);
+        if (!inMainRam(mgr)) return 0;
+        uint32_t panels = read32(mgr + g->offBattlePanels);
         uint32_t fn = inMainRam(panels) ? read32(panels + g->offPanelFn) : 0;
+        uint32_t input = managedBattleInput(g, read32);
+        if (!input) {
+            if (!g->offBattleStage) return 0;
+            if (read32(mgr + g->offBattleStage) == g->learnListStage) return PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_TOUCH_FADES;
+            return menuAsks(g, read32) ? PK_NDS_FIELD_TOUCH : 0;
+        }
+        if (input == g->panelInputFn && quietPanel(g, fn)) return 0;
         return fn == g->commandsFn || fn == g->movesFn ? PK_NDS_FIELD_TOUCH_BATTLE_MENU : PK_NDS_FIELD_TOUCH;
     }
     uint32_t bs = read32(child + 0x1C);

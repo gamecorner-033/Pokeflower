@@ -71,10 +71,10 @@ typedef struct PkNdsFieldGame {
     uint32_t movesFn;
     // The learn prompts run with the touch controller's input handler at 0, so neither the panel's function nor the handler
     // says the touch screen is wanted. offBattleStage is a u32 in the manager that reads learnListStage while the forget-a-move
-    // list is up; offPanelPrompt is a u32 in the panel object that is non-zero while a YES / NO question waits.
+    // list is up; touchMenuPtr is the static pointer to the touch menu's work, which knows a YES / NO (offMenuKind).
     int offBattleStage;
     uint32_t learnListStage;
-    int offPanelPrompt;
+    uint32_t touchMenuPtr;
     // Black 2's battle engine as a Gen 4 game's child process (Platinum Reforged): the template that child starts from and,
     // while it runs, the static pointer to the engine's proc system (offCurrentProc, offProcWork, offClient, ... as in Gen 5).
     // battleTemplate stays the game's own engine, which its link and Battle Frontier battles still use. 0 = no such engine.
@@ -88,6 +88,16 @@ typedef struct PkNdsFieldGame {
     uint32_t mapPicture;
     // Where it keeps the pointer to its running story's state (the scene in bits 8-11 of its first word); 0: not such a game.
     uint32_t session;
+    // battleManagerPtr's engine: panel handlers that run with the touch controller's handler still set while the touch screen
+    // asks for nothing. Read as a prompt, one put the touch screen over the companion after every move. 0 = none. Quiet only
+    // under panelInputFn: after a faint the party waits under a handler of its own with the last quiet panel still set.
+    uint32_t quietPanelFns[3];
+    uint32_t panelInputFn;
+    // In touchMenuPtr's work: the panel it shows (a byte, menuAsks for a YES / NO) and the byte set while that panel takes a
+    // tap. Both are needed: the kind outlives its panel, and the ready byte stays set after a battle was fled.
+    int offMenuKind;
+    int offMenuReady;
+    int menuAsks;
 } PkNdsFieldGame;
 
 // pk_wide.h's PK_FIELD_* bits, which the engine already reads, plus two the DS sets:

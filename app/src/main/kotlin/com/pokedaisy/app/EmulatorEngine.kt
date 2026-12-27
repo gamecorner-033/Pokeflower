@@ -376,7 +376,7 @@ class EmulatorEngine(
     private val battleInput = battle.controller
 
     /** A DS game's battle picks: the game's own touch-screen buttons pressed with the stylus ([NdsBattleTaps]). */
-    private val ndsTaps = NdsBattleTaps(MgbaCore::pkNdsTouch)
+    private val ndsTaps = NdsBattleTaps(MgbaCore::pkNdsTouch).also { it.takesTaps = telemetry::dsPanelTakesTaps }
 
     /** The DS game's header code: where its battle panels have their buttons ([NdsBattleTaps.layoutFor]). */
     var ndsGameCode: String = ""

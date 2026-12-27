@@ -1523,6 +1523,13 @@ class TelemetrySampler {
         }.getOrNull()
     }
 
+    /** Whether a DS battle's panel takes a tap yet ([com.pokedaisy.app.NdsBattleTaps.takesTaps]): only Origin HeartGold's
+     * engine reports its panels before they do. */
+    fun dsPanelTakesTaps(reader: MemoryReader): Boolean {
+        val b = gen4Cfg?.managedBattle?.takeIf { originHeartGold && kind == GameKind.HEARTGOLD } ?: return true
+        return runCatching { managedPanelTakesTaps(reader, b) }.getOrDefault(true)
+    }
+
     fun sampleBattleInputFast(reader: MemoryReader): Pair<Int, Int>? {
         // A DS game: HeartGold / SoulSilver's and Platinum's battle panels, Black / White's and their sequels' (their
         // states for BATTLE BUTTONS).
