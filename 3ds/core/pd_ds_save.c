@@ -1018,6 +1018,7 @@ const char* pd_ds_live_deposit(struct pd_ds_save* s, int partySlot, int box) {
     if (box < 0 || box >= s->l.boxes) return "no such box";
     struct pd_ds_mon going;
     if (!pd_ds_party_mon(s, partySlot, &going) || going.empty) return "no such party slot";
+    if (!going.checksumOk) return "That POKéMON's data doesn't check out";
     if (mail_item(going.heldItem)) return "Take the Mail off first.";
     if (!others_fight(s, partySlot)) return "That's your last POKéMON that can fight.";
     int target = -1;
@@ -1044,6 +1045,7 @@ const char* pd_ds_live_swap(struct pd_ds_save* s, int partySlot, int box, int sl
     const char* why = box_mon_ready(s, box, slot, &mon);
     if (why) return why;
     if (!pd_ds_party_mon(s, partySlot, &going) || going.empty) return "no such party slot";
+    if (!going.checksumOk) return "That POKéMON's data doesn't check out";
     if (mail_item(going.heldItem)) return "Take the Mail off first.";
     // The box one comes in at full HP: it can fight unless it's an egg.
     if (mon.egg && !others_fight(s, partySlot)) return "That's your last POKéMON that can fight.";

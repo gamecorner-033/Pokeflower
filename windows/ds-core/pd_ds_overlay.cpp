@@ -385,6 +385,15 @@ bool field_free() { return field_free(pk_ndsm_field_bits()); }
 // The BOXES tab's moves write the running game's save image in RAM, as the app's PC moves do: only on a free field (no
 // battle, menu, text or script, where the game holds the party or the box itself), never Mail (a letter in the box
 // is lost) and never the party's last Pokemon that can fight. Null = allowed, else the reason shown.
+// A move waits for a frame that leaves the party whole (ds_party_settled): the very next one, nearly always.
+void settle_party()
+{
+    for (int i = 0; i < 8 && !ds_party_settled(ram, ramSize, companionGame); ++i) {
+        pk_ndsm_set_keys(0);
+        pk_ndsm_run_frame();
+    }
+}
+
 const char* box_move_refused(int action, int partySlot, int box, int slot)
 {
     if (!field_free()) return "Move POKéMON on the field, out of battles and menus.";
@@ -1822,6 +1831,8 @@ void overlay_load(const char* romPath, const char* saveDir)
             why = refused;
             return false;
         }
+        settle_party();
+        if (!field_free()) return false;
         return ds_box_move(ram, ramSize, companionGame, action, party, box, slot, why, &shell.dexArt);
     };
     shell.init(saveDir ? saveDir : "", 0, true);
