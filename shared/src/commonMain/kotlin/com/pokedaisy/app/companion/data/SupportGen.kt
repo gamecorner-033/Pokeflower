@@ -232,7 +232,7 @@ internal val SUPPORT_GAMES: List<SupportGame> by lazy { listOf(
     SupportGame("Pisces", 1, "ynnpynynnyyyyvnyyypyyyyvpnvpnnnnnnvnvyyvyvnvvyvnvvnnnvnyyvyvyvvvnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Platinum Emerald", 1, "ynnppnynnyyyyvnyyypyyyyvpnvpnnynynvnvppvyynvvyvnvvnnnvnyyvyvyvyvnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Ceruleum", 1, "ynnppnynnyyyyvnyyypyyyyvpnvpnnnnnnvnvppvyyyvyvvnvvnnnvnyyvyvyvvvnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
-    SupportGame("RecordKeepers", 1, "ynnppnynnyyyyvnyyypnnnnvpnvpnnnnnnvnvppvyynvvvvnvvnnnvnyyvyvyyvvnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
+    SupportGame("RecordKeepers", 1, "ynnppnynnyyyyvnyyypnpnnvpnvpnnnnnnvnvppvyynvvvvnvvnnnvnyyvyvyyvvnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Generation 3 Evolved", 1, "ynnpmnynnyyyyvnyyypmmmmvpnvpnnmnmnvnvmmvmymvnvvnvvnnnvnyyvyvyyyvnvvvnymmmmyyyyyyyyyyyyyyyvnyyyyyyynynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Journey", 1, "ynnpnnynnyyyyvnyyypyyyyvpnvpnnynnnvnvyyvnynvvvvnvvnnnvnnvvyvyvvvnvvvnynnnnyyyyyyyyyyyyyyyvnyyyyyyyyynnnnnynnnnnnyynyyvyyyyyyyyyyyyyyyy"),
     SupportGame("Emerald Kaizo", 1, "yyyyyyyyyyyyyvnyyypyyyyvpnvpyyynyyyyvyyvyvyvvvvnvvnnyvyvvvyvyvvvyvvvyyyyyyyyyyyyyyyyyyyyyvnyyyyyyyyyynnnyyyyyynnyynyyvyyyyyyyyyyyyyyyy"),

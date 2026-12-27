@@ -1225,7 +1225,7 @@ parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [config.recordkeepers]
 name = 'RECORDKEEPERS'
-parts = ['ram', 'foes', 'icons', 'engine']
+parts = ['ram', 'foes', 'icons', 'battle', 'engine']
 
 [config.oops_all_eevees]
 name = 'OOPS_ALL_EEVEES'
