@@ -302,8 +302,11 @@ with tempfile.TemporaryDirectory(prefix='pd-host-') as d:
     assert (d/'states/diagnostic.gb.ss').exists(),'the SAVE STATE hotkey wrote nothing'
     # LINK PLAY's pair file: both games in the picture, side by side in a wide window, stacked once it's a square one.
     (d/'roms/pair.gba2').write_text(f"{d/'roms/diagnostic.gba'}\n{d/'roms/diagnostic.gba'}\n")
+    window=env.get('POCKET_WINDOW');env['POCKET_WINDOW']='1280x720' # an old SDL's dummy screen opens a square one
     log=run(d,str(d/'roms/pair.gba2'),'--frames','120','--shot',str(d/'pair.png'))
     assert 'LINK PLAY: 2 players' in log and 'Frame: 480x160' in log,log
+    if window is None:del env['POCKET_WINDOW']
+    else:env['POCKET_WINDOW']=window
     w,h,bpp,rows=png_pixels(d/'pair.png')
     assert all(min(rows[h//2][w*at//4*bpp:w*at//4*bpp+2])>120 for at in (1,3)),'a linked game is not in the picture'
     env['POCKET_RESIZE']='40:720x720'
