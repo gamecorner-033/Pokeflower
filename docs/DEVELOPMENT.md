@@ -3445,6 +3445,15 @@ Gen II Graphics patches on Red's / Yellow's.
   headless on both games in all five languages: the film's middle rebuilt pixel for pixel but for 2 frames, the titles but for a
   few sprite pixels in 3 to 6% of the frames (likely the 10 sprites a line; the middle is always the game's own picture);
   in German Gold the field, START, OPTION (the main menu's too), a battle's start and the battle byte for byte as before.
+- **Gen 2's Hall of Fame and credits** (`gbEnding`, 2026-12-27, the user's ask): told by what the BG map holds, so every language works.
+  The credits are a pattern four tiles wide (rows 0-3 the Pokémon, 4 and 17 the wavy borders; Gold / Silver's lower border is row 13,
+  with the Pokémon again below it), so the strips go on with it at each line's own scroll (`gbLineScx`), the names' rows in their
+  paper. Rows 0-3 are filled in 20 columns only, the borders in all 32. In the Hall of Fame one picture on an empty map is moved
+  by SCX, and it starts and stops inside the strips: it fades in over 8 frames (from when its colours are set: they come last),
+  and the back picture, which stops at SCX $70 for the ~11 frames the front one takes to load, runs on out of the view. The front
+  picture is on the map with the back one's SCY first, so it only counts at SCY 0. Checked headless on German Crystal from
+  the Hall of Fame to the end, and on English and German Gold (HallOfFame called through a trampoline; Gold's `rst $08` takes the
+  bank in A and the address in HL, not `gbinject`'s inline bytes).
 - **Gen 1's openings and Red / Blue's title** (`gbIntro1Now`, `gbIn1Column`, `gbInRbTitle`, 2026-12-07): told by what the BG map holds
   (the black bars' rows, the logo's tiles; Yellow's scenes only with hLoadedROMBank $3E), so every language works. The bars' rows
   go on from the map (the plain bars' bands stood a pixel or more off them), Yellow's speed lines cross the whole view (OAM's x wraps at
