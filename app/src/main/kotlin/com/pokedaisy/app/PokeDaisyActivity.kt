@@ -2218,6 +2218,11 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         override val gameSeasons get() = with(com.pokedaisy.app.companion.data.GameClockKinds) { com.pokedaisy.app.companion.data.activeGame.hasSeasons }
         override val gameClock get() = Prefs(this@PokeDaisyActivity).gameClockFor(romKey)
         override fun setGameClock(id: Int) { Prefs(this@PokeDaisyActivity).setGameClockFor(romKey, id); applyGameClock() }
+        override val clockSettable get() = romKey.isNotEmpty() && !romIs3ds && !romIsNds &&
+            com.pokedaisy.app.companion.data.Gen2Clock.supported(com.pokedaisy.app.companion.data.activeGame)
+        override fun setClockFromDevice(done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit) {
+            if (::engine.isInitialized && engine.running) engine.setGen2Clock { result -> runOnUiThread { done(result) } }
+        }
         override val gameSeason get() = Prefs(this@PokeDaisyActivity).gameSeasonFor(romKey)
         override fun setGameSeason(id: Int) { Prefs(this@PokeDaisyActivity).setGameSeasonFor(romKey, id); applyGameClock() }
         override val hasSpeedChip get() = true

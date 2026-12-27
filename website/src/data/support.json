@@ -8569,6 +8569,73 @@
    }
   },
   {
+   "id": "set-clock",
+   "group": "helpers",
+   "label": "SET CLOCK",
+   "says": "Set a wrong weekday or time in Gold, Silver and Crystal to your device's.",
+   "systems": [
+    "gb"
+   ],
+   "manual": "controls.md#set-clock",
+   "others": "no",
+   "games": [
+    "Gold / Silver",
+    "Crystal"
+   ],
+   "without": [
+    "Red / Blue",
+    "Yellow"
+   ],
+   "on": {
+    "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "linux-pc": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "linux-handheld": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "mac": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "switch": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "3ds": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "vita": {
+     "gb": {
+      "state": "no"
+     }
+    }
+   }
+  },
+  {
    "id": "player-look",
    "group": "makeover",
    "label": "PLAYER LOOK",

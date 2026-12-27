@@ -1394,6 +1394,25 @@ vita = [
     { since = "1.7.3", state = "part", systems = ["gb"], note = "Gold, Silver and Crystal only." },
 ]
 
+[[feature]]
+id = "set-clock"
+group = "helpers"
+label = "SET CLOCK"
+says = "Set a wrong weekday or time in Gold, Silver and Crystal to your device's."
+systems = ["gb"]
+manual = "controls.md#set-clock"
+labels = ["SET CLOCK"]
+new = ["SET_CLOCK"]
+games = ["Gold / Silver", "Crystal"]
+without = ["gen1"]
+others = "no"
+[feature.on]
+android = "1.7.3"
+ios = "no"
+desktop = "no"
+homebrew = "no"
+vita = "no"
+
 # ==== Makeover ======================================================================================================
 
 [[group]]

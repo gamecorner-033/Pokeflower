@@ -325,7 +325,15 @@ On the Game Boy it works in Gold, Silver and Crystal (the English and German rel
 
 Some Pokémon only come out at night, some evolve only by day, and Black and White change with the seasons. If you can't play at the right time, set `GAME CLOCK` in the companion's `GAMEPLAY` > `QUALITY OF LIFE`: `MORNING`, `DAY` or `NIGHT` starts this game at that time of day, and its clock keeps running from there. `REAL` gives it your device's time again. In Black, White, Black 2 and White 2, `SEASON` picks the season the same way.
 
-Each game keeps its own pick, and it's set again each time the game starts. A save you make in the game keeps the time it was made at, the way changing the clock on a real console would. It works for the Game Boy, Game Boy Advance and DS games with a clock. On a DS game it needs the melonDS or DSperate core (`DS CORE` in Settings); on `BANANADS` the row says so. On the Linux, Steam Deck, Windows and Switch versions it works for the Game Boy Advance games, for Gold, Silver and Crystal and for the DS games on the melonDS core, and the change takes effect at once.
+Each game keeps its own pick, and it's set again each time the game starts. A save you make in the game keeps the time it was made at, the way changing the clock on a real console would. In Gold, Silver and Crystal, `REAL` also puts the weekday and time back to where they'd be without your pick. It works for the Game Boy, Game Boy Advance and DS games with a clock. On a DS game it needs the melonDS or DSperate core (`DS CORE` in Settings); on `BANANADS` the row says so. On the Linux, Steam Deck, Windows and Switch versions it works for the Game Boy Advance games, for Gold, Silver and Crystal and for the DS games on the melonDS core, and the change takes effect at once.
+
+### SET CLOCK
+
+Gold, Silver and Crystal count the time in the cartridge. If the game's day or hour is wrong, load your save and choose `SET CLOCK` in `GAMEPLAY` > `QUALITY OF LIFE`: the weekday and time become your device's. PokeDaisy backs your save up first. Save in the game afterwards, or the old time comes back the next time you start from that save. A save state made before keeps its own clock, so choose `SET CLOCK` again if you load one.
+
+The clock usually only moves forward, by less than a week, so to the game it's as if you hadn't played for a few days. If you use `GAME CLOCK` as well, its time of day stays on top until you pick `REAL`. `SET CLOCK` is in the Android app, for the original games in English, German, French, Italian and Spanish.
+
+A save from RetroArch keeps its clock in a second file that ends in `.rtc`. Put it beside the save under the same name, and PokeDaisy takes the time from it as the game starts. Without it, the clock starts over and the day is wrong until you use `SET CLOCK`.
 
 ## LOW HP BEEP and FIELD POISON
 

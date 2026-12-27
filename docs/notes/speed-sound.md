@@ -13,6 +13,17 @@ save data, and a save dumped off a real cartridge with a dead battery (power-fai
 say "The internal battery has run dry" - such a clock goes back to a fresh 24-hour one (checked headless: sErrorStatus
 0x20 / 0x10 -> 0).
 
+**The Game Boy's clock (Gold / Silver / Crystal's MBC3)** is not read from the device but counts up: mGBA adds the device's time
+since the last latch, and the game adds the day and time it was set at (wStartDay..., days modulo 140). So whatever is lost once is
+off for good. Three things in `pk_host.c` (measured headless, 2026-12-27; `pk_gb_clock_test.c`):
+- `pk_gb_clock_settle`: mGBA can't count backwards (`& 0x1FF`), so GAME CLOCK to an earlier hour gave day 511 or the carry flag, and
+  REAL never brought the day back. Every place that moves the clock or loads a state goes through `pk_core_clock_offset`.
+- `pk_gb_clock_import`: a save with nothing after its data (RetroArch) takes its clock from the `.rtc` file beside it: 8 bytes
+  (Gambatte: when it was zero) or 48 (mGBA). Read only, never written, and never over a save's own clock.
+- SET CLOCK (`Gen2Clock`, Android only): works out the count for the device's day and time. Forwards by less than a week, back only
+  within the day: a day back is 139 forwards to the game. The save file is backed up first and changes only when the game saves next
+  (mGBA writes the 48 bytes after the data then). An older save state brings its own clock.
+
 **FF MODE** (SETTINGS,`FfMode`: SMART default / NORMAL). NORMAL = fast everywhere. SMART = 1x while a
 menu screen or the region map is up, FF (still on) resuming when it closes. **A battle stays fast but where it waits
 for the player** (the user's rule, 2026-10-19: the bobbing Pokémon and boxes at 1x while choosing): in battle the game's
