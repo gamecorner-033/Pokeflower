@@ -51,7 +51,7 @@ interface CompanionSettings : StoredCompanionSettings {
 
     /** AUTO-RUN: B held while walking (holding it walks) - see [com.pokedaisy.app.Prefs.autoRun]. */
     val fieldOptionsBadge: String? get() = null
-    /** The game has its own, on by default ([com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN]): the row says so. */
+    /** The game has its own, on by default ([com.pokedaisy.app.companion.data.gameRunsByItself]): the row says so. */
     val autoRunBuiltIn: Boolean get() = false
 
     val runIndoorsSupported: Boolean get() = false

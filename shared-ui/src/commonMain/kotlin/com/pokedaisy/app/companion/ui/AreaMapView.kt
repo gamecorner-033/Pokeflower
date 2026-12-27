@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.IntSize
 import com.pokedaisy.app.companion.data.AreaMap
 import com.pokedaisy.app.companion.data.AreaMaps
 import com.pokedaisy.app.companion.data.AreaMarkers
+import com.pokedaisy.app.companion.data.ExpansionMachines
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.areaMapFirst
 import com.pokedaisy.app.companion.data.gameCase
@@ -191,6 +192,7 @@ internal fun markerColor(kind: AreaMarkers.Kind): Color = when (kind) {
 /** What a tap on [m] says: the item's name, "(hidden)" for a hidden one, "picked up" once the save has taken it. */
 internal fun markerLabel(m: AreaMarkers.Marker, taken: Boolean): String = buildString {
     append(itemName(m.item))
+    ExpansionMachines.moveName(m.item)?.let { append(' ').append(it) }   // "TM14 Blizzard"
     if (m.kind == AreaMarkers.Kind.HIDDEN) append(' ').append(tr("(hidden)"))
     if (taken) append(' ').append(tr("picked up"))
 }

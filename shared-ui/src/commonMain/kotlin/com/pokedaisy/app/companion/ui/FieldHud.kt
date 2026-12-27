@@ -2160,7 +2160,7 @@ internal fun HudPanelScrim(onClose: () -> Unit, alignment: Alignment, clear: Boo
     Box(
         Modifier.fillMaxSize().then(
             if (clear) Modifier
-            else Modifier.background(Color(0x66000000)).soundClickable(interactionSource = tapSource, indication = null, onClick = onClose),
+            else Modifier.bleedingScrim(Color(0x66000000)).soundClickable(interactionSource = tapSource, indication = null, onClick = onClose),
         ),
         contentAlignment = alignment,
     ) { content(keep) }

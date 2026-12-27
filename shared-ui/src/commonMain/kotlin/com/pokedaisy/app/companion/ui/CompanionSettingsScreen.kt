@@ -1419,7 +1419,7 @@ private fun homeRows(
             if (s.nuzlockeSupported) { s.setNuzlocke(!s.nuzlocke); changed() }
         },
         // B held for the player while walking on the field; holding it walks. Never on a bike or in a menu.
-        // A game that runs by itself (GAMES_WITH_OWN_AUTO_RUN) shows ON, greyed, and says so: flipping B there would walk.
+        // A game that runs by itself (gameRunsByItself) shows ON, greyed, and says so: flipping B there would walk.
         SettingRow(
             tk("AUTO-RUN"),
             when { s.autoRunBuiltIn -> tk("ON"); s.fieldReadable -> onOff(s.autoRun); else -> tk("N/A") }, setting = SharedSetting.AUTO_RUN,
@@ -2031,6 +2031,9 @@ private fun speedRows(s: CompanionSettings, changed: () -> Unit, select: (Select
             val modes = s.ffMusicModes
             select(Selector(tk("FF MUSIC"), modes.map { it.label }, s.ffMusicMode.label) { l -> s.setFfMusicMode(modes.first { it.label == l }); changed() })
         },
+        // STEADY's song with the game's attacks, cries and jingles over it (Game Boy games: notInThisGame drops it elsewhere).
+        SettingRow(tk("FF SOUNDS"), if (s.ffSounds) tk("ON") else tk("OFF"), setting = SharedSetting.FF_SOUNDS,
+            labelBadge = NewFeatures.badge(NewFeatures.FF_SOUNDS), subtitle = "Game Boy sounds with the steady music") { s.setFfSounds(!s.ffSounds); changed() },
     )
 
 /** DISPLAY OPTIONS: what's around the game (the status bar, the shaders, an overlay) and an upright phone's companion. */
@@ -2061,7 +2064,8 @@ private fun displayRows(s: CompanionSettings, changed: () -> Unit, navigate: (Pa
             }
         },
         // A phone's front camera in the screen: the game kept clear of it, or under it as before.
-        cameraNotchRow(s.avoidNotch) { s.setAvoidNotch(it); changed() }.takeIf { s.hasNotch },
+        cameraNotchRow(s.avoidNotch) { s.setAvoidNotch(it); changed() }
+            .let { r -> s.rowBadge(SharedSetting.CAMERA_NOTCH)?.let(r::withLabelBadge) ?: r }.takeIf { s.hasNotch },
         // A slow device: the companion redrawn less, without animations, so the game's buttons don't wait on it.
         lightCompanionRow({ title, choices, current, onPick -> select(Selector(title, choices, current) { onPick(it); changed() }) }) { s.setLightCompanion(it) },
         // A phone upright: the companion along the screen's bottom, or right under the game (the touch controls below it).

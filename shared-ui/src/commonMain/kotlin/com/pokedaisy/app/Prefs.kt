@@ -146,6 +146,11 @@ class Prefs(
             ?: if (p.getBoolean("ff_music_enabled", true)) defaults.ffMusicMode else FfMusicMode.OFF
         set(v) = p.edit().putString("ff_music_mode", v.name).apply()
 
+    /** FF SOUNDS: with [ffMusicMode] STEADY, a Game Boy game's sound effects play over the song (sped up), off by default. */
+    var ffSounds: Boolean
+        get() = p.getBoolean("ff_sounds", false)
+        set(v) = p.edit().putBoolean("ff_sounds", v).apply()
+
     /** Where fast-forward applies: SMART (1x on menus and the region map) or NORMAL. */
     /** REWIND: the last ~20 s kept for the rewind hotkey (memory and a little CPU while on). */
     var rewind: Boolean

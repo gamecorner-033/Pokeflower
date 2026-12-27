@@ -431,6 +431,8 @@ data class AreaMapTables(
     val hiddenFlagBase: Int = -1,
     /** A hidden item's id is a u16 at +10 of its background event (Emerald), not a u8 (FireRed). */
     val hiddenIdWide: Boolean = false,
+    /** Some item balls are painted into the map, picked up through a background event's script (Wishes of Tomorrow 1.3.2). */
+    val groundBalls: Boolean = false,
 ) {
     /** Where secondary tiles and metatiles start, and the palettes the primary loads. */
     data class Numbers(val tiles: Int, val metatiles: Int, val palettes: Int)

@@ -1,4 +1,4 @@
-# GAME SPEED, RTC, FF MODE, FF MUSIC, clips, clicks, AUDIO EFFECTS
+# GAME SPEED, RTC, FF MODE, FF MUSIC, clips, FF SOUNDS, clicks, AUDIO EFFECTS
 
 **GAME SPEED / RTC (GitHub #50)**: the companion's FF / SPEED group has GAME SPEED (0.25x ... 4x, a pick-list): it sets
 `EmulatorEngine`'s speed step, saved per ROM like SPEED CYCLE's (`Prefs.speedIndexFor`). `SPEED_STEPS` appends 0.5x / 0.25x
@@ -87,6 +87,17 @@ off for a moment) picks up where the song is by now (`Clip.songStartedAt`). Debu
 render core headless with `native-capture/mgba_dump`'s `call` / `park` / `bgm` / `wav`. The
 SETTINGS title also shows the device battery (`BatteryIndicator`, fed by the activity through
 `DeviceBattery`).
+
+**FF SOUNDS** (SPEED OPTIONS, `Prefs.ffSounds` OFF, NEW tag; Android, 2026-12-26): a Game Boy game's sound effects over STEADY's clip.
+The game's own audio keeps running on SPED-UP's path (and on 1x's through SMART's menus), but only the hardware channels an effect
+holds are mixed: `pk_gb_audio_effects_only` sets mGBA's `forceDisableCh` from the sound engine's own flags (`Gen1MusicTables.effectChannels`:
+Gen 1 wChannelSoundIDs CHAN5-8, Gen 2 wChannel5-8Flags1, plus wLowHealthAlarm, which plays on channel 1 with no effect flagged). Read
+every 32 samples in the core's sample callback, not per frame: the engine moves channels in the VBlank handler, so a per-frame mask
+leaked a frame of music after each effect. Nothing is written to the game. Any game with a `Gen1MusicTables` has it; the alarm's
+address is only set for the retail carts (the hacks' wasn't checked). GBA mixes music and effects in software into the same two
+channels and DS on the ARM7, so there the row is left out (`notInThisGame`). iOS would need the same mask in `IosSteadyMusic`'s path
+(`pk_api_gb_effects_only` is shared), the desktop in `pd_libretro.c`. Yellow's PCM cries play outside the channels' flags: not heard.
+Headless: `mgba_dump`'s `gbeffects`.
 
 **AUDIO EFFECTS** (SOUND on both screens, `Prefs.audioEffects` OFF, NEW tag; GitHub #336): low-latency tracks skip the device's audio effects, so JamesDSP never touched the game (and since 1.4.0 not STEADY's clips either). On, `AudioEffectsTrack` builds the game's and the clips' tracks as media with no low latency, on one shared session announced by Android's open / close broadcasts; from the next game start (a track keeps what it was built with). The Thor's own system-wide equalizer applies then too. Not yet tried on a device.
 

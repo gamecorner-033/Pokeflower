@@ -183,6 +183,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "FF SPEED" to "fast forward speed rate cap multiplier turbo",
     "FF MODE" to "smart fast forward menus battles normal",
     "FF MUSIC" to "fast forward audio sound music steady sped up mute",
+    "FF SOUNDS" to "fast forward audio sound effects sfx cries attacks battle steady",
     "REWIND" to "rewind undo go back time",
     "TOUCH CONTROLS" to "touch controls on screen controls virtual gamepad overlay touch buttons layout edit move resize size scale opacity transparency see through haptic haptics vibration vibrate turbo dpad d-pad stick analog analogue joystick thumbstick circle pad slide pad 3ds fade hide phone look colors colours style theme skin skins deltaskin delta left handed lefty mirrored",
     "LOOK" to "style appearance glass solid outline console window touch controls buttons hud",
@@ -1416,6 +1417,7 @@ fun fontSubtitle(): String =
 fun cameraNotchRow(avoid: Boolean, set: (Boolean) -> Unit): SettingRow = SettingRow(
     tk("CAMERA NOTCH"), if (avoid) tk("AVOID") else tk("IGNORE"), subtitle = "Keep the game clear of the front camera",
     labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.CAMERA_NOTCH),
+    setting = com.pokedaisy.app.companion.SharedSetting.CAMERA_NOTCH,
 ) { set(!avoid) }
 
 /** SETTINGS > DETAILED LOG, under SEND A BUG REPORT on both screens ([com.pokedaisy.app.companion.DetailedLog]). */
