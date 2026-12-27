@@ -1768,7 +1768,7 @@ void overlay_load(const char* romPath, const char* saveDir)
         for (int i = 0; i < 20; ++i) std::snprintf(hex + 2 * i, 3, "%02x", digest[i]);
         // ds_open_cart, as the Linux DS core: a language port in pd_ds_data::ports reads as its US game with the port's
         // own globals (German White had no companion on Windows: GitLab #5).
-        const char* id = ds_open_cart(hex);
+        const char* id = ds_open_cart(hex, rom);
         shell.gameId = hex; // SETTINGS FOR: this cart's own settings file, by the file's SHA-1
         supported = std::strcmp(id, pd_ds_data::sha1) == 0;
         soulSilver = std::strcmp(id, pd_ds_data::soulSilverSha1) == 0;

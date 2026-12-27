@@ -201,6 +201,8 @@ That's why the version matters:
 - If you patched a hack yourself, make sure you used the right patch on the right base ROM (most hacks want a clean, unmodified US FireRed or Emerald). [Patch a ROM hack](library.md#patch-a-rom-hack) finds the right base ROM by itself.
 - If the hack has a newer version than the one listed, it may not be recognised until it's added. [Best effort](#best-effort-for-games-pokedaisy-doesnt-know) may still read it.
 
+A DS game can be dumped from the same cartridge in more than one way, so two good files of one game can have different checksums. PokeDaisy knows those by the game inside them, and both get the companion.
+
 ## Check your ROM before you play
 
 The website's [ROM check](https://pokedaisy.com/compatibility/#rom-check) tells you whether a file is supported. Pick the ROM and it runs the same checks the app does, right in your browser. **The ROM never leaves your device**: nothing is uploaded.

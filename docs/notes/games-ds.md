@@ -114,7 +114,10 @@ JP rev 1, Spanish / Italian Platinum, Diamond / Pearl in every language (Europe'
 `NdsPortsGen.kt` (`DsPorts`: configs, detection, titles, DS LAYOUT). A new cart: its row, then headless beside its US cart (docs/DEVELOPMENT.md's "Language ports"). Korean HG / SS saves have their own
 footer magic (0x20070903); JP / KR text banks are numbered their own way (`NdsArt`'s `*_JA` / `*_KO`).
 A dump with an encrypted secure area (0x4000 to 0x47FF; another SHA-1 than No-Intro's decrypted one) doesn't boot on our cores: the
-row's SHA-1 is the decrypted dump's. Three helpers keep a table of their own per cart, easy to miss on a new port: EXP SHARE
+row's SHA-1 is the decrypted dump's. The desktop companion (Linux, Windows, Mac, Switch) takes a cart by SHA-1, and one cart has several (a DSi
+cart's DSi area whole or blank; most of ours are No-Intro's `[b]` ones): an unlisted digest is looked up by what the cart holds from 0x8000 to its
+header's end (`ds_open_cart(digest, rom)`, `gamedata/nds/contents.toml` from `scripts/gen_nds_contents.py`; a new desktop port needs its row, and
+`gen_data.py` says so). No hack has a listed cart's content (`ds-dumps`). Three helpers keep a table of their own per cart, easy to miss on a new port: EXP SHARE
 (`EXP_GEN4_CARTS`), CATCH (`gen_ds_catch_code.py`) and the task queue's black screen fix (`TASK_QUEUE_GAMES`).
 
 **DS RESOLUTION** (SCREEN group on both screens, `Prefs.dsResolution`, ORIGINAL default / 2x-8x, NEW tag; GitHub discussion #241):

@@ -290,6 +290,14 @@ out.insert(-1, 'struct Port { const char* sha1; const char* base; const char* co
 out.insert(-1, 'inline constexpr Port ports[] = {'+', '.join(
     '{"%s", %s, "%s", 0x%08x, 0x%08x}' % (digest, port_base[kind], code, save, system)
     for digest, kind, code, save, system in port_rows)+'};')
+# Every listed cart by what it holds, for its other dumps (scripts/gen_nds_contents.py).
+contents = re.findall(r'code = "(\w{4})"\nrev = (\d+)\nused = (0x[0-9a-f]+)\ncrc32 = (0x[0-9a-f]+)\nsha1 = "([a-f0-9]{40})"',
+                      (root / 'gamedata/nds/contents.toml').read_text())
+missing = {row[0] for row in port_rows} - {row[4] for row in contents}
+assert not missing, f'Run python3 scripts/gen_nds_contents.py: no contents for {missing}'
+out.insert(-1, 'struct Content { const char* code; int rev; uint32_t used, crc32; const char* sha1; };')
+out.insert(-1, 'inline constexpr Content contents[] = {'+', '.join(
+    '{"%s", %s, %s, %s, "%s"}' % row for row in contents)+'};')
 generated = '\n'.join(out)+'\n'
 # --output: the libretro DS core's build writes it there; no flag: the Linux host's checked-in data_gen.h; --check: that
 # file matches (the Linux host's ds-generated-data test).
