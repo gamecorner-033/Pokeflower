@@ -267,9 +267,9 @@ object MoveAdvisor {
     // A 3DS game's moves carry no effect the advice knows: its status moves are never rated.
     // Nor do some of a CFRU game's (effect numbers the original games never had).
     // An expansion game's say for themselves, hits too ([ExpansionAdvice]).
-    fun unsure(id: Int): Boolean = ExpansionAdvice.current?.let { it.fact(id) == null } ?: (activeGame.isDsGame || activeGame.isN3ds || CfruMoves.known) &&
+    fun unsure(id: Int): Boolean = ExpansionAdvice.current?.let { it.fact(id) == null } ?: ((activeGame.isDsGame || activeGame.isN3ds || CfruMoves.known) &&
         moveStats(id)?.effect.isNullOrEmpty() &&
-        lookupMove(id).power.let { it == 0 || it == 1 }
+        lookupMove(id).power.let { it == 0 || it == 1 })
 
     /** [id]'s effect by the name the advice knows it by. */
     private fun effectOf(id: Int, st: MoveStats): String = ExpansionAdvice.current?.let { it.fact(id)?.effect.orEmpty() } ?: st.effect

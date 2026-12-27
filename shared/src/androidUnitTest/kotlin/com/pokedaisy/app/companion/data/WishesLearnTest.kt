@@ -122,6 +122,8 @@ class WishesLearnTest {
         advise(fire, "Flamethrower").let { assertEquals(Verdict.REPLACE, it.verdict); assertEquals(id("Ember"), it.forget) }
         assertEquals(Verdict.SKIP, advise(fire, "Leer").verdict)
         assertEquals(Verdict.UNSURE, advise(fire, "Trick Room").verdict)
+        // A hit it can't weigh too, whatever its power says.
+        for (name in listOf("Burn Up", "Glaive Rush", "Last Resort", "Belch")) assertEquals(name, Verdict.UNSURE, advise(fire, name).verdict)
         assertEquals(Verdict.KNOWN, advise(fire, "Ember").verdict)
         assertEquals(Verdict.LEARN, advise(fire.copy(moves = fire.moves.take(3)), "Trick Room").verdict)
         // A move it can't weigh is never the one to forget, nor is an HM.
