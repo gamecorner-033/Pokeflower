@@ -2033,6 +2033,25 @@ homebrew = "no"
 vita = "no"
 
 [[feature]]
+id = "text-click"
+group = "speed"
+label = "TEXT CLICK"
+says = "Turn off the click when you go on to the next page of a dialogue."
+systems = ["gb", "gba"]
+manual = "fast-forward.md#game-volume-and-mute-sound"
+labels = ["TEXT CLICK"]
+new = ["TEXT_CLICK"]
+flag = { app = "textClickSupported" }
+games = ["gba", "gen1", "gen2", "Green (Translated)", "Unbound"]
+others = "varies"
+[feature.on]
+android = "1.7.3"
+ios = "1.7.3"
+desktop = "no"
+homebrew = "no"
+vita = "no"
+
+[[feature]]
 id = "rewind"
 group = "speed"
 label = "REWIND"

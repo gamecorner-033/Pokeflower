@@ -2337,6 +2337,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             if (!coopRefuses()) stored.setMirageIsland(on)
         }
         override val mirageIslandSupported get() = currentGameOptions()?.mirageIslandSupported == true
+        override fun setTextClick(on: Boolean) {
+            if (!coopRefuses()) stored.setTextClick(on)
+        }
+        override val textClickSupported get() = currentGameOptions()?.textClickSupported == true
         override fun setSkipNicknames(on: Boolean) {
             if (!coopRefuses()) stored.setSkipNicknames(on)
         }
@@ -6146,12 +6150,13 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
 
     private val GB_ABSENT_ROWS = setOf(com.pokedaisy.app.companion.SharedSetting.CHEATS)
     /** A DS game never rewinds (RewindPolicy.capacity: the DS cores keep no ring), so REWIND isn't offered there (a player
-     * turned it on in Platinum and the hotkey did nothing). */
-    private val NDS_ABSENT_ROWS = setOf(com.pokedaisy.app.companion.SharedSetting.REWIND)
+     * turned it on in Platinum and the hotkey did nothing). TEXT CLICK is a Game Boy / GBA patch (TextClick). */
+    private val NDS_ABSENT_ROWS = setOf(com.pokedaisy.app.companion.SharedSetting.REWIND, com.pokedaisy.app.companion.SharedSetting.TEXT_CLICK)
     /** Gen 6 and 7's shiny odds without a Shiny Charm: 1 in 4096 (SHINY HUNT's GAME'S odds). */
     private val N3DS_SHINY_ODDS = 4096
 
     private val N3DS_ABSENT_ROWS = setOf(
+        com.pokedaisy.app.companion.SharedSetting.TEXT_CLICK,
         // FF MODE stays (SMART: N3dsSpeed); SPEED OPTIONS opens it alone.
         com.pokedaisy.app.companion.SharedSetting.REWIND, com.pokedaisy.app.companion.SharedSetting.FF_MUSIC,
         com.pokedaisy.app.companion.SharedSetting.SHADERS, com.pokedaisy.app.companion.SharedSetting.FILTER, com.pokedaisy.app.companion.SharedSetting.GRID,

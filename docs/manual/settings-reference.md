@@ -291,6 +291,7 @@ The `SPEED OPTIONS` page:
 | `GAME VOLUME` | as on the top screen | How loud the game is, from your device's volume (`100%`) down. You hear it change right away. | [Fast-forward](fast-forward.md#game-volume-and-mute-sound) |
 | `MUTE GAME` | as on the top screen | The game's sound off, or back on. | [Fast-forward](fast-forward.md#game-volume-and-mute-sound) |
 | `CLICK SOUND` | **`ON`**, `OFF` | The game's own menu click on every companion button. | [The companion](companion.md) |
+| `TEXT CLICK` | **`ON`**, `OFF` | `OFF` stops the click when you go on to the next page of a dialogue. Game Boy and GBA games; `N/A` where it can't work. | [Fast-forward](fast-forward.md#game-volume-and-mute-sound) |
 | `AUDIO EFFECTS` | as on the top screen | Equalizer apps on the game's sound, from the next game start. | [Fast-forward](fast-forward.md#game-volume-and-mute-sound) |
 
 ### Gameplay
