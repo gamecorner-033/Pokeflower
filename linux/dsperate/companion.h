@@ -36,7 +36,7 @@ int ds_egg_icon(DsGame game);
 struct DsMon {
   int species=0, level=0, hp=0, maxHp=0, heldItem=0;
   uint32_t personality=0, experience=0, status=0;
-  // Its own OT (trainer ID | secret ID << 16, block A +0x0C) and the Gen 4 / 5 shiny rule's answer.
+  // Its own OT (trainer ID | secret ID << 16, block A +4, the record's +0x0C) and the Gen 4 / 5 shiny rule's answer.
   uint32_t otId=0;
   bool shiny=false;
   bool egg=false;

@@ -118,7 +118,7 @@ bool decode_mon(const uint8_t* raw,size_t size,DsMon& mon,DsGame game) {
   else {crypt(party,partySize,pid);if(!sane(party,unova)){std::memcpy(party,raw+pd_ds_data::boxSize,partySize);if(!sane(party,unova))return false;} }
   mon={};mon.species=ds_form_species(species,b[24]>>3,game);mon.personality=pid;mon.level=party[4];mon.hp=u16(party+6);mon.maxHp=u16(party+8);
   mon.status=u32(party);mon.heldItem=u16(a+2);mon.experience=u32(a+8);mon.egg=(u32(b+16)>>30)&1;
-  mon.otId=u32(a+0x0c);
+  mon.otId=u32(a+4); // the record's +0x0c
   mon.shiny=ds_shiny(mon.personality,mon.otId,mon.egg);
   mon.gender=(b[24]&4)?0:(b[24]&2)?2:1;
   mon.nature=unova?b[25]:pid%25;
