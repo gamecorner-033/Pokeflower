@@ -11848,6 +11848,111 @@
    }
   },
   {
+   "id": "text-click",
+   "group": "speed",
+   "label": "TEXT CLICK",
+   "says": "Turn off the click when you go on to the next page of a dialogue.",
+   "systems": [
+    "gb",
+    "gba"
+   ],
+   "manual": "fast-forward.md#game-volume-and-mute-sound",
+   "others": "varies",
+   "games": [
+    "FireRed",
+    "LeafGreen",
+    "Emerald",
+    "Ruby",
+    "Sapphire",
+    "FireRed / Emerald, randomized",
+    "Emerald, MWisBest's RTC + RNG fix",
+    "Red / Blue",
+    "Yellow",
+    "Gold / Silver",
+    "Crystal",
+    "Green (Translated)",
+    "Unbound"
+   ],
+   "on": {
+    "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "linux-pc": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "linux-handheld": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "mac": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "switch": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "3ds": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "vita": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    }
+   }
+  },
+  {
    "id": "rewind",
    "group": "speed",
    "label": "REWIND",

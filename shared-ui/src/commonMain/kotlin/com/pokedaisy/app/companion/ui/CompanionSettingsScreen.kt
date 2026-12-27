@@ -238,7 +238,7 @@ fun CompanionSettingsScreen(
             val textOptions = if (page == Page.HOME) settings?.textLooks else null
             val shinyAlertSupported = if (page == Page.HOME) settings?.shinyAlertSupported else null
             val shinyHuntCount = if (page == Page.HOME && settings?.shinyAlert == true) settings.shinyHuntCount else null
-            val quietOptions = if (page == Page.HOME) settings?.let { listOf(it.lowHpBeepSupported, it.fieldPoisonSupported, it.alwaysCatchSupported, it.easyFishingSupported, it.mirageIslandSupported, it.skipNicknamesSupported) } else null
+            val quietOptions = if (page == Page.HOME) settings?.let { listOf(it.lowHpBeepSupported, it.fieldPoisonSupported, it.alwaysCatchSupported, it.easyFishingSupported, it.mirageIslandSupported, it.skipNicknamesSupported, it.textClickSupported) } else null
             val nuzlockeSupported = if (page == Page.HOME) settings?.nuzlockeSupported else null
             val refillSupported = if (page == Page.HOME) settings?.repelRefillSupported else null
             // The host's own rows with their values: one that flips in place (iOS's CRASH REPORTS) showed its old value.
@@ -1116,6 +1116,12 @@ private fun homeRows(
         },
         SettingRow(tk("MUTE GAME"), onOff(s.gameMuted), setting = SharedSetting.MUTE_GAME,
             labelBadge = NewFeatures.badge(NewFeatures.GAME_VOLUME)) { s.setGameMuted(!s.gameMuted); changed() },
+        // The game's click as a button turns a dialogue's page: ON = the game's own, OFF = patched out (TextClick.kt).
+        SettingRow(tk("TEXT CLICK"), if (s.textClickSupported) onOff(s.textClick) else tk("N/A"), setting = SharedSetting.TEXT_CLICK,
+            enabled = s.textClickSupported, labelBadge = NewFeatures.badge(NewFeatures.TEXT_CLICK),
+            subtitle = "The game's click on the next page of text") {
+            if (s.textClickSupported) { s.setTextClick(!s.textClick); changed() }
+        },
         // Equalizer apps and the like on the game's sound (AudioEffects): the game's tracks take it at their next start.
         SettingRow(tk("AUDIO EFFECTS"), onOff(s.audioEffects),
             labelBadge = NewFeatures.badge(NewFeatures.AUDIO_EFFECTS),

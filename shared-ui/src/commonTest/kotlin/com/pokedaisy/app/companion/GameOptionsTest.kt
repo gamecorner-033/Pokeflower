@@ -143,6 +143,28 @@ class GameOptionsTest {
         } finally { options.close(); FileSystem.SYSTEM.delete(file) }
     }
 
+    /** TEXT CLICK is ON until the player turns it off, also when that was before the ROM was read. */
+    @Test fun textClickOffIsPatchedInAndBackOutAgain() = runBlocking {
+        val file = FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "pokedaisy-options-${Random.nextLong().toULong()}.gbc"
+        val rom = ByteArray(0x8000)
+        rom[0x104] = 0xCE.toByte(); rom[0x105] = 0xED.toByte()
+        // Gen 2's PromptButton (TextClickTest).
+        intArrayOf(0xFA, 0xDC, 0xC2, 0xA7, 0x20, 0x0E, 0xCD, 0xC5, 0x0A, 0xD5, 0x11, 8, 0, 0xCD, 0xB6, 0x3C, 0xD1, 0xC9, 0x0E, 0x41, 0xC3, 0x41, 4)
+            .forEachIndexed { i, v -> rom[0xAAF + i] = v.toByte() }
+        FileSystem.SYSTEM.sink(file).use { it.write(okio.Buffer().write(rom), rom.size.toLong()) }
+        val core = Core(); val options = GameOptions(core, { true }, Dispatchers.Unconfined)
+        try {
+            assertFalse(options.textClickSupported)
+            options.setTextClick(false)
+            val ready = CompletableDeferred<Unit>()
+            options.start(file, { _, _ -> false }, { ready.complete(Unit) }, gameBoy = true)
+            withTimeout(10_000) { ready.await() }
+            assertTrue(options.textClickSupported)
+            assertTrue(options.tick()!!.click); assertEquals(setOf(0x10000ABCL), core.active)
+            options.setTextClick(true); assertFalse(options.tick()!!.click); assertTrue(core.active.isEmpty())
+        } finally { options.close(); FileSystem.SYSTEM.delete(file) }
+    }
+
     @Test fun retiringForAnEngineOwnedCoreNeverUnpatchesOnTheClosingThread() {
         val core = Core()
         val options = GameOptions(core, { true })
