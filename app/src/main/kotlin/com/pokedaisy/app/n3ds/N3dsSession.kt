@@ -219,7 +219,8 @@ class N3dsSession(
             cameraRestore()
             N3dsNative.saveState(file.absolutePath)
         }
-        if (!ok) return false
+        // The state from before stays: a report's log then says why the game opened further back.
+        if (!ok) { Log.w(TAG, "resume state not written, the one before stays"); return false }
         return runCatching { N3dsResume.note(file, saveFolder, core.name, before) }
             .getOrElse { Log.w(TAG, "resume digest failed", it); N3dsResume.drop(file); false }
     }

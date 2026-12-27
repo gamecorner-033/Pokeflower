@@ -160,6 +160,12 @@ boots formatted away. So does an edited copy that couldn't be brought in: played
 over the edit at the close, with no backup of it. And the game thread checks `retired` after it and after the bind: `stop` gives up waiting after 5 s and
 would leave a core booting with nobody in charge.
 
+**A 3DS game's resume state is asked for with the game already paused** (`pauseGame`: `setPaused`, then `saveResume`; `endN3ds` after it).
+Azahar can't take a state while the game's own file or network work runs, and that work only ends as the run loop runs. Until 1.7.3 beta 4 a
+paused game skipped the state at once, and the one before it stayed: its save digest still matched, so the game opened far back without a
+word. Now a paused game runs on for that work, up to `ASYNC_WAITS` passes (`settlePaused` in `pk_n3ds_jni.cpp`), with stand-in surfaces for
+any that went away, since a frame that meets a dead surface never ends. A state still not written says so in the log ("resume state not written").
+
 **A DS form's stats in the editor** (`Gen4GameData.stats` / `Gen5GameData.stats`, 2026-12-22): a party Pokemon's stats are worked out
 from its form's own base stats (`formSpecies` + `formPersonal`, the game's GetMonBaseStat_HandleAlternateForm), falling back to the
 species' where the cart has no record for the form. Before, a Rotom or Deoxys form put in the party got plain Rotom's / Deoxys's stats
