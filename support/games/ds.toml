@@ -39,7 +39,7 @@ name = "Diamond / Pearl"
 system = "DS"
 official = true
 manual = [
-  "Pokémon Diamond and Pearl: the USA releases (revision 5), the English ones sold in Europe (revision 13), the French, Spanish, German and Italian ones (revision 5), the Korean ones, and the Japanese ones (Diamond's first release and revision 5, Pearl's first release and revisions 1, 5 and 6). The companion has their party, bag, Town Map, Pokédex, guide and battles, with the pictures and pages read from your cart, and each version with its own wild Pokémon. `EXPAND`, the battle buttons, `CATCH`, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH`, `EXP SHARE`, `UNDO TURN` and `DS LAYOUT`'s floating touch screen work in them. The Japanese ones don't show the chance `CATCH` gives.",
+  "Pokémon Diamond and Pearl: the USA releases (revision 5), the English ones sold in Europe (revision 13), the French, Spanish, German and Italian ones (revision 5), the Korean ones, and the Japanese ones (Diamond's first release and revision 5, Pearl's first release and revisions 1, 5 and 6). The companion has their party, bag, Town Map, Pokédex, guide and battles, with the pictures and pages read from your cart, and each version with its own wild Pokémon. `EXPAND`, the battle buttons, `CATCH`, `WILD ENCOUNTERS`, `PC`, `FLY`, `QUICK HATCH`, `EXP SHARE` and `DS LAYOUT`'s floating touch screen work in them. The Japanese ones don't show the chance `CATCH` gives.",
 ]
 
   [[game.tabs]]

@@ -113,9 +113,6 @@ static int migration(const char* rom, const char* save, const char* gbaRom, cons
     CHECK(times == 1);             // a load is no write
     CHECK(pk_nds_save_state(after.c_str()));
     CHECK(holds(file(after), changed, 0xF80));
-    const Bytes bytes = file(old);
-    CHECK(pk_nds_load_state_keeping_save(bytes.data(), bytes.size()));
-    CHECK(pk_nds_save_state(after.c_str()) && holds(file(after), changed, 0xF80));
 
     // The same state with the slot empty: it loads, and there's no cart.
     CHECK(pk_nds_init(rom, save, 48000) && !pk_nds_slot2_in());

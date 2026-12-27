@@ -16,7 +16,7 @@ class GbaSlotGame(private val context: Context, private val prefs: Prefs, privat
     override fun open(): GbaSlotHost.Cart? = runCatching {
         val format = SaveFileEdits.formatFor(rom) ?: return null
         // A trade the app was stopped in the middle of is put right before the save is read.
-        if (!SaveFileEdits.recover(context)) return null
+        if (!SaveFileEdits.recover(context, prefs, rom)) return null
         val file = SavesLocation.saveFor(context, prefs, rom)
         save = file.takeIf { it.isFile }?.let { GbaSlotSave(it.readBytes(), format, SaveFileEdits.rulesFor(rom, format)) }
         GbaSlotHost.Cart(RomArchive.readAll(rom), GbaSlotSave.chipOf(save))

@@ -29,7 +29,6 @@ bool pk_nds_slot2_in(void) { return pk_ndsd_slot2_in(); }
 size_t pk_nds_slot2_save(uint8_t* out, size_t cap) { return pk_ndsd_slot2_save(out, cap); }
 bool pk_nds_save_state(const char* path) { return pk_ndsd_save_state(path); }
 bool pk_nds_load_state(const char* path) { return pk_ndsd_load_state(path); }
-bool pk_nds_load_state_keeping_save(const uint8_t* data, size_t len) { return pk_ndsd_load_state_keeping_save(data, len); }
 }
 
 #include "../../shared/src/commonTest/cpp/pk_nds_slot2_test.cpp"
