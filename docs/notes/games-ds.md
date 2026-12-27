@@ -100,6 +100,8 @@ manager +0x234 -> +0x57C, never its id), the touch screen floats in for the rest
 Its party records (the save's too) keep their pre-battle HP until the battle ends: HP, status and level during one come from
 those objects (`withManagedBattle`). HP comes from the second set (manager +0x150, the one the game's party screen shows),
 status and level from the first.
+Each trainer has a group of battle objects of its own (player +0x60, foe +0x7C, computer partner +0x98, second foe trainer +0xB4) and the
+Pokémon out leads its group, so a double's second Pokémon is the partner's or second trainer's first when that group has any.
 No GUIDE. Fixtures `origin_heartgold(_battle, _trainer)`; docs/DEVELOPMENT.md's "Origin HeartGold".
 
 **Heartfelt Gold v1.0.15 (2026-11-16)**: hg-engine over the *US* HeartGold (`HeartfeltGold.matches`: ARM9 / overlay table sizes),

@@ -4931,7 +4931,8 @@ text banks renumbered (species 232, moves 739, items 219, places 272, types 724)
 engine is its own**: `gOverlayTemplate_Battle` runs overlay 14's init, which makes a 0x274-byte manager (0x02255BAC) with
 battle objects (0x414 bytes each) pointing at the parties' (encrypted) records: no BattleSystem / BattleContext. The BATTLE
 tab reads those objects instead (`Gen4ManagedBattle`: HP, item, level, stats, types, stages, moves and PP, ability; the
-player's six from manager +0x60, the foe's from +0x7C, each side in battle order, the one out first - a switch reorders them -
+player's six from manager +0x60, the foe's from +0x7C, a computer partner's from +0x98, a second foe trainer's from +0xB4, each
+group in battle order, the one out first - a switch reorders them -
 and the BattleSetup's type for trainer battles; found by diffing dumps across a Leer, an Agility and a switch). Its touch
 screen's controller (manager +0x238) has an input handler at +0x10 while the battle waits for a tap (`pk_nds_field.cpp`'s
 `managedBattleInput`), and another UI object (manager +0x234) runs the waiting panel's handler at +0x57C: 0x02202445 the
