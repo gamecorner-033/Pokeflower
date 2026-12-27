@@ -65,6 +65,10 @@ added to gen_wide_tables.py's REFERENCES (Emerald's / Ruby's are 0). **Replacing
 overworld was tried ten ways and dropped** - the user found none good (see docs/DEVELOPMENT.md's WIDE section); don't
 bring it back without a genuinely different idea.
 Removed NPCs are drawn where last seen, not at home (`rememberObjects`).
+**An object just spawned past the edge has someone else's tiles for a frame** (every game: the camera spawns it after AnimateSprites,
+and its own are copied a frame later). `markFresh` in `pk_wide.c` keeps it a ghost until then; don't draw a live object's sprite
+straight from its first snapshot. Seen in SoulGold's Game Corner, 2026-12-26: a crowded room, so a slot is reused at once.
+
 **SoulGold's far-off objects** (`FAR_OBJECTS` in `pk_wide.c`, by build; other games' are unchanged) do more, 2026-12-25: overworld Pokémon
 are drawn (graphicsId 0x4000 + species: the record in `gSpeciesInfo`, its palette at +0x50, NOT the icon palettes 0x2C before it, which look
 nearly right), a removed wanderer walks back home along the way it came (`rememberTrail`; not known until it has been seen at home, so

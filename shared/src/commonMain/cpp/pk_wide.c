@@ -260,6 +260,7 @@ struct Snap {
     uint8_t sprites[SPRITES_CAP * 0x44];   // gSprites' first PK_WIDE_MAX_SPRITES entries
     uint8_t order[SPRITES_CAP];
     uint8_t objects[16 * 0x24];
+    bool fresh[16];                    // just spawned, past the frame, its tiles not copied yet (markFresh)
     int coordX, coordY;
     struct Ghost ghosts[MAX_GHOSTS];   // the map's objects the game hasn't spawned (far off), front first
     int nghosts;
@@ -557,6 +558,30 @@ static void addGhost(struct Snap* s, uint32_t sb1, uint32_t t, int ox, int oy, i
     g->palData = mon ? r32(info + 0x50) : 0;
 }
 
+/** Which object sprites still show whatever had their tiles before. The camera spawns an object after the frame's
+ * AnimateSprites, so its own picture is only copied a frame later: past the screen's edge, where the game never shows it,
+ * people flashed up as someone else as they came near. Until then they're drawn as if not spawned. One on the frame is
+ * left as the game has it. */
+static void markFresh(struct Snap* s) {
+    const struct Snap* was = prev >= 0 && &snaps[prev] != s && snaps[prev].ok ? &snaps[prev] : NULL;
+    int at = C[PK_WIDE_SPRITE_ID_OFF];
+    for (int k = 0; k < 16; k++) {
+        const uint8_t* oe = s->objects + 0x24 * k;
+        s->fresh[k] = false;
+        if (!was || at < 0 || at >= 0x24 || !(oe[0] & 1) || oe[8] == 0xFF || oe[at] >= C[PK_WIDE_MAX_SPRITES]) continue;
+        const uint8_t* old = was->objects + 0x24 * k;
+        bool same = (old[0] & 1) && !memcmp(old + 8, oe + 8, 3) && old[at] == oe[at];   // localId, mapNum, mapGroup
+        if (same && !was->fresh[k]) continue;
+        const uint8_t* sp = s->sprites + 0x44 * oe[at];
+        uint32_t fl = le16(sp + 0x3E);
+        if (!(fl & 1) || !(fl & 0x400)) continue;   // animBeginning: AnimateSprites hasn't been round to it
+        int cvx = (signed char) sp[0x28], cvy = (signed char) sp[0x29];
+        int x = (int16_t) le16(sp + 0x20) + (int16_t) le16(sp + 0x24) + (fl & 2 ? s->coordX : 0);
+        int y = (int16_t) le16(sp + 0x22) + (int16_t) le16(sp + 0x26) + (fl & 2 ? s->coordY : 0);
+        s->fresh[k] = x - cvx <= 0 || x + cvx >= PK_WIDE_W || y - cvy <= 0 || y + cvy >= PK_WIDE_H;
+    }
+}
+
 /** The objects the game hasn't spawned: the current map's templates (SaveBlock1 keeps them, positions as the game
  * last saved them) that aren't spawned, then each connected map's from its header (the game never spawns those; the
  * ones it shows across the border are the current map's clones of them, spawned like any other). */
@@ -577,7 +602,7 @@ static void takeGhosts(struct Snap* s, uint32_t sb1, uint32_t hdr) {
         bool live = false;
         for (int k = 0; k < 16 && !live; k++) {
             const uint8_t* oe = s->objects + 0x24 * k;
-            live = (oe[0] & 1) && oe[8] == localId && oe[9] == mapNum && oe[10] == mapGroup;
+            live = (oe[0] & 1) && !s->fresh[k] && oe[8] == localId && oe[9] == mapNum && oe[10] == mapGroup;
         }
         if (!live) addGhost(s, sb1, t, MAP_OFFSET, MAP_OFFSET, s->width, s->height, seenFind(mapGroup, mapNum, localId));
     }
@@ -744,6 +769,7 @@ static void take(struct Snap* s) {
     s->coordX = s16((uint32_t) C[PK_WIDE_COORD_OFFSET]);
     s->coordY = s16((uint32_t) C[PK_WIDE_COORD_OFFSET_Y]);
     bool ok = !badRead;
+    markFresh(s);
     takeGhosts(s, sb1, hdr);
     s->ok = ok;   // the ghosts are extras: a bad read among them doesn't sink the map
 }
@@ -1778,11 +1804,13 @@ static void hardwareWrap(struct Piece* p) {
 static int buildPieces(const struct Snap* s, struct Piece* out) {
     int nspr = C[PK_WIDE_MAX_SPRITES];
     bool offscreen[SPRITES_CAP] = { false };   // sprites the game hid only for being off screen
+    bool fresh[SPRITES_CAP] = { false };       // another's picture so far (markFresh): takeGhosts has these
     for (int i = 0; i < 16; i++) {
         const uint8_t* oe = s->objects + 0x24 * i;
         uint32_t flags = (uint32_t) oe[0] | (uint32_t) oe[1] << 8;
         int id = C[PK_WIDE_SPRITE_ID_OFF] >= 0 && C[PK_WIDE_SPRITE_ID_OFF] < 0x24 ? oe[C[PK_WIDE_SPRITE_ID_OFF]] : 0xFF;
         if ((flags & 1) && (flags & (1 << 14)) && !(flags & (1 << 13)) && id < nspr) offscreen[id] = true;
+        if (s->fresh[i] && id < nspr) fresh[id] = true;
     }
     int n = 0;
     for (int k = 0; k < nspr && n < PIECES_MAX; k++) {
@@ -1791,6 +1819,7 @@ static int buildPieces(const struct Snap* s, struct Piece* out) {
         const uint8_t* sp = s->sprites + 0x44 * id;
         uint32_t fl = le16(sp + 0x3E);
         if (!(fl & 1) || ((fl & 4) && !offscreen[id])) continue;   // !inUse, or invisible for its own reasons
+        if (fresh[id]) continue;
         uint32_t a0 = le16(sp), a1 = le16(sp + 2), a2 = le16(sp + 4);
         int rot = (a0 >> 8) & 3;                                    // 2: hidden
         if (rot == 2) continue;
