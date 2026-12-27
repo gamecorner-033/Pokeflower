@@ -85,6 +85,8 @@ class GameScreenScreenshotTest {
     @Test fun iphoneHud() = iphone { Scene(hud = true, sidePanel = SidePanelState(enabled = true), notch = notch) }
     @Test fun iphoneQuickMenu() = iphone { Scene(quick = true, sidePanel = SidePanelState(enabled = true), notch = notch) }
     @Test fun iphoneBattleButtons() = iphone { Scene(battleOverlay = true, sidePanel = SidePanelState(enabled = true), notch = notch) }
+    /** Little height between the touch controls' rows: each button's word whole, its icon only where both fit. */
+    @Test fun iphoneBattleButtonsGen5() = iphone { Scene(battleOverlay = true, battleStyle = com.pokedaisy.app.companion.BattleStyle.GEN5, sidePanel = SidePanelState(enabled = true), notch = notch) }
     @Test fun iphoneMoveList() = iphone { Scene(battleOverlay = true, battleWindow = BattleButtonsWindow.MOVES, sidePanel = SidePanelState(enabled = true), notch = notch) }
     @Test fun iphonePartyList() = iphone { Scene(battleOverlay = true, battleWindow = BattleButtonsWindow.PARTY, sidePanel = SidePanelState(enabled = true), notch = notch) }
     @Test fun iphoneWindow() = iphone { Scene(sidePanel = SidePanelState(enabled = true, open = true), notch = notch) }
@@ -118,6 +120,7 @@ class GameScreenScreenshotTest {
         ds: Boolean = false,
         sidePanel: SidePanelState = SidePanelState(enabled = true, open = true, window = false, docked = true),
         notch: ScreenBleed = ScreenBleed.NONE, battleWindow: BattleButtonsWindow? = null,
+        battleStyle: com.pokedaisy.app.companion.BattleStyle = com.pokedaisy.app.companion.BattleStyle.GEN4,
     ) {
         AppTheme {
             val style = TouchControlsStyle(xyButtons = false, extras = setOf(TouchButton.FF) +
@@ -165,7 +168,7 @@ class GameScreenScreenshotTest {
                             val frame = fittedGamePicture(maxWidth.value * dp, maxHeight.value * dp, 1.5f, false)
                             val placed = TouchGeometry.place(style, maxWidth.value * dp, maxHeight.value * dp, dp, false)
                             val clear = TouchGeometry.hudClear(placed, frame.left, frame.right)
-                            BattleButtons(BattleButtonsScreenshotTest.battle, true, BattleButtonsScreenshotTest.input, true,
+                            BattleButtons(BattleButtonsScreenshotTest.battle, true, BattleButtonsScreenshotTest.input, true, style = battleStyle,
                                 core = frame, clearTop = clear.first, clearBottom = clear.second, initialWindow = battleWindow,
                                 allowPictureOverlap = notch != ScreenBleed.NONE, // as iOS
                                 avoid = placed.items.map { androidx.compose.ui.geometry.Rect(it.left, it.top, it.right, it.bottom) })
