@@ -530,10 +530,7 @@ static void help_clock(void* ctx, int64_t offset) {
     struct pd_session* s = ctx;
     if (pd_armgba_is(s->core)) pd_armgba_set_clock(offset);
     else if (pd_gpsp_is(s->core)) pd_gpsp_set_clock(offset);
-    else {
-        s->core->rtc.override = offset ? RTC_WALLCLOCK_OFFSET : RTC_NO_OVERRIDE;
-        s->core->rtc.value = offset * 1000;
-    }
+    else pk_core_clock_offset(s->core, offset);
 }
 
 static struct pd_helper_now help_now(const struct pd_session* s) {

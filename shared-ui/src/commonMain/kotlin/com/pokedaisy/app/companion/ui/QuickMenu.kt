@@ -1,5 +1,7 @@
 package com.pokedaisy.app.companion.ui
 
+import com.pokedaisy.app.companion.data.GameClock
+import com.pokedaisy.app.companion.data.Gen2Clock
 import com.pokedaisy.app.companion.data.FLY_MOVE
 import com.pokedaisy.app.companion.data.FlyWithoutMoveGame
 import com.pokedaisy.app.companion.data.HmFree
@@ -92,6 +94,12 @@ interface QuickActions {
     /** FLY to [mapsec], one of [targets]' destinations. */
     fun flyTo(mapsec: Int, targets: FlyTargets) {}
 
+    /** The game's own clock, read between frames ([done] on the UI thread); null = no save loaded, or no such clock. */
+    fun readClock(done: (Gen2Clock.Reading?) -> Unit) = done(null)
+
+    /** CLOCK's [pick]. */
+    fun setClock(pick: Gen2Clock.Pick) {}
+
     /** Uses one [itemId] of the bag's REPEL kinds ([REPEL_KINDS]). */
     fun repel(itemId: Int) {}
 
@@ -131,8 +139,20 @@ interface QuickActions {
         menu.onRun = ::run
         menu.onFly = ::flyTo
         menu.onRepel = ::repel
+        menu.onClock = ::setClock
     }
 }
+
+/** CLOCK's two lists, in the order its first one names them. */
+enum class ClockPage(val picks: List<Gen2Clock.Pick>) {
+    /** Monday first. */
+    DAY((1..7).map { Gen2Clock.Pick.Day(it % 7) }),
+
+    /** MORNING, DAY and NIGHT ([CLOCK_TIMES]), then every hour. */
+    HOUR((CLOCK_TIMES.map { it.hour } + (0..23)).map { Gen2Clock.Pick.Hour(it) }),
+}
+
+private val CLOCK_TIMES get() = GameClock.Time.entries.filter { it != GameClock.Time.REAL }
 
 /**
  * The QUICK MENU (the QUICK MENU hotkey, L3 by default): a press opens it, the D-pad (or, as a [ring], the left stick)
@@ -189,6 +209,12 @@ class QuickMenuState(
     /** REPEL's kinds in the bag (item ids) when there's more than one: the menu turns into their list. */
     var repels by mutableStateOf<List<Int>?>(null)
 
+    /** CLOCK's reading once asked for: the menu turns into its list (weekday, time of day, the device's), then [clockPage]'s. */
+    var clock by mutableStateOf<Gen2Clock.Reading?>(null)
+        private set
+    var clockPage by mutableStateOf<ClockPage?>(null)
+        private set
+
     /** An action that asks first (HEAL: heal the whole party?): the menu turns into its YES / NO, [pickIndex] 0 = YES. */
     var confirm by mutableStateOf<QuickAction?>(null)
 
@@ -212,6 +238,7 @@ class QuickMenuState(
     var onRun: (QuickAction) -> Unit = {}
     var onFly: (Int, FlyTargets) -> Unit = { _, _ -> }
     var onRepel: (Int) -> Unit = {}
+    var onClock: (Gen2Clock.Pick) -> Unit = {}
 
     /** It closed (any way: a pick, B, the button, a tap outside). */
     var onClose: () -> Unit = {}
@@ -219,11 +246,12 @@ class QuickMenuState(
     /** The left stick moved the highlight to another tile ([aim]): the activity's haptic tick. */
     var onAimMove: () -> Unit = {}
 
-    /** A list or a question is up (FLY's places, REPEL's kinds, HEAL's YES / NO). */
-    val listing: Boolean get() = fly != null || repels != null || confirm != null
+    /** A list or a question is up (FLY's places, REPEL's kinds, CLOCK's, HEAL's YES / NO). */
+    val listing: Boolean get() = fly != null || repels != null || confirm != null || clock != null
     private val listSize get() = when {
         confirm != null -> 2
         fly != null -> flyIds.size
+        clock != null -> clockPage?.picks?.size ?: (ClockPage.entries.size + 1)
         else -> repels?.size ?: 0
     }.coerceAtLeast(1)
 
@@ -242,6 +270,8 @@ class QuickMenuState(
             fly = null
             repels = null
             confirm = null
+            clock = null
+            clockPage = null
         }
     }
 
@@ -253,6 +283,8 @@ class QuickMenuState(
         fly = null
         repels = null
         confirm = null
+        clock = null
+        clockPage = null
         if (was) onClose()
     }
 
@@ -268,16 +300,26 @@ class QuickMenuState(
         fly = null
         repels = null
         confirm = null
+        clock = null
+        clockPage = null
         activate()
     }
 
     /** From a list back to the tiles. */
     fun back() {
+        // From the weekdays or the hours to CLOCK's first list.
+        clockPage?.let { page ->
+            pickIndex = page.ordinal
+            clockPage = null
+            return
+        }
         if (single) return close()
         visit++
         fly = null
         repels = null
         confirm = null
+        clock = null
+        clockPage = null
     }
 
     /** A game button while it's open: true = taken. */
@@ -372,7 +414,28 @@ class QuickMenuState(
         fly = targets
     }
 
+    fun startClock(reading: Gen2Clock.Reading) {
+        pickIndex = 0
+        clockPage = null
+        clock = reading
+    }
+
+    private fun pickClock(now: Gen2Clock.Reading) {
+        val page = clockPage
+        if (page == null) ClockPage.entries.getOrNull(pickIndex)?.let { next ->
+            // On what it is now.
+            val here = if (next == ClockPage.DAY) Gen2Clock.Pick.Day(now.day) else Gen2Clock.Pick.Hour(now.hour)
+            pickIndex = next.picks.lastIndexOf(here).coerceAtLeast(0)
+            clockPage = next
+            return
+        }
+        val pick = if (page == null) Gen2Clock.Pick.Device else page.picks.getOrNull(pickIndex) ?: return
+        close(instant = true)
+        onClock(pick)
+    }
+
     private fun pick() {
+        clock?.let { return pickClock(it) }
         confirm?.let { a ->
             if (pickIndex == 0) { close(instant = true); onRun(a) } else back()
             return
@@ -392,7 +455,7 @@ class QuickMenuState(
         com.pokedaisy.app.diag.Trail.note { "quick menu: ${a.name}" + (why?.let { " (not now: $it)" } ?: "") }
         if (why != null) return
         when {
-            a == QuickAction.FLY -> onRun(a)
+            a == QuickAction.FLY || a == QuickAction.CLOCK -> onRun(a)
             // Healing the whole party isn't undone, nor is a reset (what wasn't saved is gone): asked first, YES
             // highlighted for HEAL, NO for SOFT RESET.
             a == QuickAction.SOFT_RESET -> {
@@ -525,7 +588,7 @@ fun QuickMenu(state: QuickMenuState, snapshot: SnapshotView, actions: QuickActio
     state.repelKinds = repelKindsIn(snapshot)
     val m = rememberGbaTextMetrics(1f)
     val u = m.u
-    CompanionBackHandler(enabled = state.open) { if (state.fly != null || state.repels != null || state.confirm != null) state.back() else state.close() }
+    CompanionBackHandler(enabled = state.open) { if (state.listing) state.back() else state.close() }
     CompositionLocalProvider(LocalHudLook provides look.resolved()) {
         BoxWithConstraints(
             Modifier.fillMaxSize().bleedingScrim(Color.Black) { 0x55 / 255f * fan }
@@ -548,9 +611,6 @@ fun QuickMenu(state: QuickMenuState, snapshot: SnapshotView, actions: QuickActio
             val items = if (ring) ringItems else all
             state.items = items
             LaunchedEffect(items.size) { state.clamp() }
-            val fly = state.fly
-            val repels = state.repels
-            val confirm = state.confirm
             val current = items.getOrNull(state.index)
             val why = current?.let { quickBlocked(it, snapshot, repelSteps, dark, flying) }
             val hint = current?.let { why ?: quickHint(it, actions) }
@@ -560,7 +620,7 @@ fun QuickMenu(state: QuickMenuState, snapshot: SnapshotView, actions: QuickActio
                 val a = items.getOrNull(i)
                 if (a != null) QuickTile(a, snapshot, actions, selected = i == state.index, blocked = quickBlocked(a, snapshot, repelSteps, dark, flying) != null, m, label = state.labels) { state.tap(i) }
             }
-            if (fly != null || repels != null || confirm != null || items.isEmpty() || !ring) {
+            if (state.listing || items.isEmpty() || !ring) {
                 Column(
                     // Taps on the panel stay in it (the dim around it closes the menu).
                     Modifier.graphicsLayer { alpha = fan }.widthIn(max = maxWidth * 0.92f).hudPanel(u).pointerInput(Unit) { detectTapGestures { } }.padding(u * 6),
@@ -805,7 +865,9 @@ internal fun ringPlaces(n: Int, w: Float, h: Float, gap: Float, limW: Float, lim
 internal fun QuickAsk(state: QuickMenuState, snapshot: SnapshotView, m: GbaTextMetrics) {
     val fly = state.fly
     val repels = state.repels
+    val clock = state.clock
     when {
+        clock != null -> ClockPicks(state, clock, m)
         fly != null -> FlyDestinations(state, fly, m)
         state.confirm == QuickAction.SOFT_RESET -> ResetConfirm(state, m)
         state.confirm != null -> HealConfirm(state, snapshot, m)
@@ -902,7 +964,8 @@ private fun PickList(
                     .background(if (i == state.pickIndex) ink.text.copy(alpha = 0.18f) else Color.Transparent)
                     .gbaFocusRing(i == state.pickIndex, PixelRoundedShape(u * 2))
                     .soundClickable { state.tapPick(i) }
-                    .padding(horizontal = u * 6, vertical = u * 3),
+                    // A list that scrolls: its notes end before the arrows.
+                    .padding(start = u * 6, end = u * if (notes != null && rows.size > 4) 20 else 6, top = u * 3, bottom = u * 3),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(u * 3),
             ) {
@@ -959,6 +1022,67 @@ private fun QuickTile(
     }
 }
 
+private val WEEKDAYS = listOf(tk("SUNDAY"), tk("MONDAY"), tk("TUESDAY"), tk("WEDNESDAY"), tk("THURSDAY"), tk("FRIDAY"), tk("SATURDAY"))
+/** In one line: SUN is a game too, and MON half a Pokémon. */
+private val WEEKDAYS_SHORT = tk("SUN MON TUE WED THU FRI SAT")
+
+private fun clockTime(hour: Int, minute: Int) = "$hour:${minute.toString().padStart(2, '0')}"
+
+/** The game's day and time on CLOCK's tile: "FRI 20:15". */
+internal fun clockLabel(r: Gen2Clock.Reading): String {
+    val day = tr(WEEKDAYS_SHORT).split(" ")[r.day]
+    // ModernCase keeps a short form without a vowel in capitals: "Di" beside "FR".
+    return (if (modernView) day.take(1) + day.drop(1).lowercase() else day) + " " + clockTime(r.hour, r.minute)
+}
+
+/** CLOCK's lists: what to change, then the weekdays or the hours, each saying how many days it moves the game on. */
+@Composable
+private fun ClockPicks(state: QuickMenuState, r: Gen2Clock.Reading, m: GbaTextMetrics) {
+    val device = remember(r) { com.pokedaisy.app.companion.data.localNow() }
+    fun ahead(pick: Gen2Clock.Pick) = when (val days = Gen2Clock.daysAhead(r, pick, device)) {
+        0 -> ""
+        1 -> tr("+1 day")
+        else -> tr("+{0} days", days)
+    }
+    val page = state.clockPage
+    // A list of its own each, or the next one starts where this one was scrolled to.
+    androidx.compose.runtime.key(page) {
+        when (page) {
+            null -> PickList(
+                clockLabel(r), listOf(tr("WEEKDAY"), tr("TIME OF DAY"), tr("SYSTEM TIME")), state, m,
+                notes = listOf(tr(WEEKDAYS[r.day]), clockTime(r.hour, r.minute), ahead(Gen2Clock.Pick.Device)),
+            )
+            ClockPage.DAY -> PickList(tr("WEEKDAY"), page.picks.map { tr(WEEKDAYS[(it as Gen2Clock.Pick.Day).day]) }, state, m, notes = page.picks.map(::ahead))
+            ClockPage.HOUR -> PickList(
+                tr("TIME OF DAY"),
+                page.picks.mapIndexed { i, p ->
+                    val time = clockTime((p as Gen2Clock.Pick.Hour).hour, 0)
+                    CLOCK_TIMES.getOrNull(i)?.let { tr(it.label) + " " + time } ?: time
+                },
+                state, m, notes = page.picks.map(::ahead),
+            )
+        }
+    }
+}
+
+/** CLOCK: a clock face, K its rim, W the face, R the hands. */
+internal val CLOCK_ICON = listOf(
+    "...KKKKKK...",
+    "..KWWWWWWK..",
+    ".KWWWRWWWWK.",
+    "KWWWWRWWWWWK",
+    "KWWWWRWWWWWK",
+    "KWWWWRWWWWWK",
+    "KWWWWRRRRWWK",
+    "KWWWWWWWWWWK",
+    "KWWWWWWWWWWK",
+    ".KWWWWWWWWK.",
+    "..KWWWWWWK..",
+    "...KKKKKK...",
+)
+
+internal val CLOCK_COLORS = mapOf('K' to Color(0xFF304878), 'W' to Color(0xFFF8F8F8), 'R' to Color(0xFFE05038))
+
 /** A red slash with a dark edge, over an icon that's switched off. */
 internal val SLASH_ICON = listOf(
     "..........KK",
@@ -1002,6 +1126,7 @@ internal fun QuickIcon(action: QuickAction, s: SnapshotView, actions: QuickActio
         QuickAction.BIKE -> item(KeyItems.BIKES, BIKE_ROW_ICON, BIKE_ROW_COLORS)
         QuickAction.ROD -> item(KeyItems.RODS, ROD_ROW_ICON, ROD_ROW_COLORS)
         QuickAction.WILD -> PixelArt(GRASS_ICON, GRASS_COLORS, Modifier.size(size * 0.8f))
+        QuickAction.CLOCK -> PixelArt(CLOCK_ICON, CLOCK_COLORS, Modifier.size(size * 0.8f))
         QuickAction.FLASH -> PixelArt(FLASH_ICON, FLASH_COLORS, Modifier.size(size * 0.8f))
         QuickAction.SAVE_STATE -> PixelArt(SAVE_STATE_ICON, STATE_COLORS, Modifier.size(size * 0.8f))
         QuickAction.LOAD_STATE -> PixelArt(LOAD_STATE_ICON, STATE_COLORS, Modifier.size(size * 0.8f))
@@ -1049,6 +1174,7 @@ fun quickMenuRows(
         val badge = actionBadge(a) ?: when (a) {
             QuickAction.BIKE, QuickAction.ROD -> NewFeatures.badge(NewFeatures.REGISTERED_ITEMS)
             QuickAction.FLASH -> NewFeatures.badge(NewFeatures.QUICK_FLASH)
+            QuickAction.CLOCK -> NewFeatures.badge(NewFeatures.QUICK_CLOCK)
             QuickAction.FLIGHT -> NewFeatures.badge(NewFeatures.FREE_FLIGHT)
             QuickAction.HEAL -> NewFeatures.badge(NewFeatures.POKEMON_CENTER)
             QuickAction.TOUCH_SCREEN -> NewFeatures.badge(NewFeatures.QUICK_TOUCH)
@@ -1079,6 +1205,7 @@ internal fun quickRowIcon(action: QuickAction): @Composable () -> Unit = {
         QuickAction.BIKE -> PixelArt(BIKE_ROW_ICON, BIKE_ROW_COLORS, fill)
         QuickAction.ROD -> PixelArt(ROD_ROW_ICON, ROD_ROW_COLORS, fill)
         QuickAction.WILD -> PixelArt(GRASS_ICON, GRASS_COLORS, fill)
+        QuickAction.CLOCK -> PixelArt(CLOCK_ICON, CLOCK_COLORS, fill)
         QuickAction.FLASH -> PixelArt(FLASH_ICON, FLASH_COLORS, fill)
         QuickAction.SAVE_STATE -> PixelArt(SAVE_STATE_ICON, STATE_COLORS, fill)
         QuickAction.LOAD_STATE -> PixelArt(LOAD_STATE_ICON, STATE_COLORS, fill)
@@ -1097,6 +1224,7 @@ internal fun quickRowIcon(action: QuickAction): @Composable () -> Unit = {
 fun quickMenuBadge(): String? = NewFeatures.badge(NewFeatures.QUICK_MENU) ?: NewFeatures.badge(NewFeatures.QUICK_FLASH)
     ?: NewFeatures.badge(NewFeatures.FREE_FLIGHT) ?: NewFeatures.badge(NewFeatures.QUICK_TOUCH) ?: NewFeatures.badge(NewFeatures.QUICK_TURBO)
     ?: NewFeatures.badge(NewFeatures.REGISTERED_ITEMS) ?: NewFeatures.badge(NewFeatures.QUICK_SOFT_RESET) ?: NewFeatures.badge(NewFeatures.QUICK_HUD)
+    ?: NewFeatures.badge(NewFeatures.QUICK_CLOCK)
 
 /** MOVE_FLASH (the quick menu's FLASH tile, the party check). */
 const val FLASH_MOVE = 148

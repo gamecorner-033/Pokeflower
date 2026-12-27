@@ -156,6 +156,7 @@ fun CompanionSettingsScreen(
     var removingOverlays by remember(page) { mutableStateOf(false) }
     var overlayNotice by remember { mutableStateOf<Pair<String, String>?>(null) }
     var cheatNotice by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var clockNotice by remember { mutableStateOf<String?>(null) }
     var removingCheats by remember(page) { mutableStateOf(false) }
     var selector by remember { mutableStateOf<Selector?>(null) }
     // L2 / R2 step HOME's group tabs (the top-screen Settings' L / R, which the companion's window gives to the tab bar).
@@ -251,7 +252,7 @@ fun CompanionSettingsScreen(
                             subtitle = if (k.official) tr("An official kit") else tr("Made by {0}, not by PokeDaisy", k.author)) {})
                     }).orEmpty() + homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
                         { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } },
-                        { startLevelUp(settings) { levelUp = it } })
+                        { startLevelUp(settings) { levelUp = it } }, { confirm = it }, { clockNotice = it })
                         .let { if (settings.gameBlocked) withoutGameRows(it) else it }
                         .let { withoutRows(it, settings.notInThisGame) }
                         // The groups and pages where the whole list shows (iOS keeps the rows it has on HOME, filtered below).
@@ -443,7 +444,7 @@ fun CompanionSettingsScreen(
                     Page.GAME_LIST, Page.APP_OPTIONS -> settingsPageRows(
                         homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
                             { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } },
-                            { startLevelUp(settings) { levelUp = it } }),
+                            { startLevelUp(settings) { levelUp = it } }, { confirm = it }, { clockNotice = it }),
                         page.title,
                     ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     // EXPAND's AUTO ZOOM, a row per kind of screen.
@@ -661,6 +662,9 @@ fun CompanionSettingsScreen(
         }
         overlayNotice?.let { (title, message) ->
             OptionConfirm(title, message, tk("OK"), m, onConfirm = { overlayNotice = null }, onDismiss = { overlayNotice = null }, cancelLabel = null)
+        }
+        clockNotice?.let { message ->
+            OptionConfirm(tk("SET CLOCK"), message, tk("OK"), m, onConfirm = { clockNotice = null }, onDismiss = { clockNotice = null }, cancelLabel = null)
         }
         cheatNotice?.let { (title, message) ->
             OptionConfirm(title, message, tk("OK"), m, onConfirm = { cheatNotice = null },
@@ -983,6 +987,8 @@ private fun homeRows(
     select: (Selector) -> Unit,
     askLock: (CoopLockAsk) -> Unit = {},
     levelUpAll: () -> Unit = {},
+    clockAsk: (Confirm) -> Unit = {},
+    clockSet: (String) -> Unit = {},
 ): List<SettingRow> {
     fun onOff(on: Boolean) = if (on) tk("ON") else tk("OFF")
     val rateLabels = FF_RATES.map(::rateLabel)
@@ -1337,6 +1343,17 @@ private fun homeRows(
                 if (off == null) select(Selector(tk("GAME CLOCK"), times.map { tk(it.label) }, current) { l ->
                     times.firstOrNull { tk(it.label) == l }?.let { s.setGameClock(it.id) }
                     changed()
+                })
+            }
+        },
+        // SET CLOCK: Gold / Silver / Crystal's own day and time put right (Gen2Clock).
+        s.takeIf { it.clockSettable }?.let {
+            SettingRow(tk("SET CLOCK"), null, labelBadge = NewFeatures.badge(NewFeatures.SET_CLOCK), subtitle = "The game's day and time from this device") {
+                clockAsk(Confirm(tk("SET CLOCK?"), tr("The game's day and time become your device's. Your save is backed up first."), tk("SET CLOCK")) {
+                    s.setClockFromDevice { result ->
+                        clockSet(clockMessage(result))
+                        changed()
+                    }
                 })
             }
         },

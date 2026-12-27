@@ -333,6 +333,7 @@ The `SPEED OPTIONS` page:
 | `LOW HP BEEP` | **`ON`**, `OFF` | `OFF` stops the beeping while your Pokémon's health is in the red. `N/A` where it can't work. | [Controls](controls.md#low-hp-beep-and-field-poison) |
 | `FIELD POISON` | **`ON`**, `OFF` | `OFF` stops poison hurting your Pokémon while you walk. `N/A` where it can't work. | [Controls](controls.md#low-hp-beep-and-field-poison) |
 | `GAME CLOCK` | **`REAL`**, `MORNING`, `DAY`, `NIGHT` | The time of day this game starts at, its clock running on from there. Kept per game. | [Controls](controls.md#game-clock) |
+| `SET CLOCK` | | Gold, Silver and Crystal: sets the game's weekday and time to your device's, after backing up your save. | [Controls](controls.md#set-clock) |
 | `SEASON` | **`REAL`**, `SPRING`, `SUMMER`, `AUTUMN`, `WINTER` | Black, White, Black 2 and White 2: the season this game is in. Kept per game. | [Controls](controls.md#game-clock) |
 | `EASY FISHING` | `ON`, **`OFF`** | `ON` makes a rod always bite, reeled in with one press. `N/A` where it can't work. | [Controls](controls.md#easy-fishing) |
 | `MIRAGE ISLAND` | `ON`, **`OFF`** | Ruby, Sapphire and Emerald: the island off Route 130 is there every day. Pauses achievements while on. `N/A` where it can't work. | [Controls](controls.md#mirage-island) |

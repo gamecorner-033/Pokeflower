@@ -152,6 +152,7 @@ The quick menu puts the things you'd otherwise dig through menus for under one b
 | `BIKE` | Gets on your bike. While you're riding it says `GET OFF` and gets you off. |
 | `ROD` | Casts your best fishing rod. Face the water first. |
 | `WILD` | Turns `WILD ENCOUNTERS` off, and back on the next time. An `OFF` tag on its corner says they're off. It shows in games where `WILD ENCOUNTERS` works. |
+| `CLOCK` | In Gold, Silver and Crystal: changes the game's [weekday or time](#clock). On the `HOME` tab its tile shows what they are now. |
 | `SAVE STATE`, `LOAD STATE` | Saves or loads the current state slot. |
 | `FF` | Turns fast-forward on or off. |
 | `TURBO A` | Makes your A button a turbo button: hold it and A is pressed over and over, like [`TURBO A`](#turbo-a-and-b) without binding a button. Tap it again to switch it off; it's off each time you open a game. |
@@ -168,7 +169,7 @@ Its actions can also be shortcuts on the companion's [`HOME` tab](companion.md#h
 
 Pick which actions show, and turn the rest off, in `QUICK MENU` (in the `CONTROLS` group of Settings on either screen): each action's row carries the icon of its tile. While a game is open, the companion's page lists only the actions that game has, so one your game can't do (`HEAL` in some ROM hacks, say) isn't there to turn on. Its `STYLE` picks how they're laid out (tap it to switch):
 
-- `RING` (to start with): the actions round a circle, like the weapon wheel in a modern game, each the same distance from the next. Point the left stick at one, and its name shows in the middle, with a light tick of vibration each time you move onto another one. The D-pad steps round it too. The ring holds 12 actions at most: past that, the rest stay off it until you turn another one off, and the row says so. On a screen too small for the circle (a small window, a split screen), the menu shows the grid instead, and `STYLE` stays on `GRID` and says why.
+- `RING` (to start with): the actions round a circle, like the weapon wheel in a modern game, each the same distance from the next. Point the left stick at one, and its name shows in the middle, with a light tick of vibration each time you move onto another one. The D-pad steps round it too. The ring holds 12 actions at most: past that, the rest (`CLOCK` first) stay off it until you turn another one off, and the row says so. On a screen too small for the circle (a small window, a split screen), the menu shows the grid instead, and `STYLE` stays on `GRID` and says why.
 - `GRID`: rows of tiles, all the same size, with every action you have on. Left and right on the D-pad move along a row, up and down go to the row above or below.
 
 `LABELS` (on to start with) puts each action's name under its icon. Turn it off for icons alone, smaller and closer together: the highlighted one is then named under the row, or in the middle of the ring.
@@ -325,7 +326,29 @@ On the Game Boy it works in Gold, Silver and Crystal (the English and German rel
 
 Some Pokémon only come out at night, some evolve only by day, and Black and White change with the seasons. If you can't play at the right time, set `GAME CLOCK` in the companion's `GAMEPLAY` > `QUALITY OF LIFE`: `MORNING`, `DAY` or `NIGHT` starts this game at that time of day, and its clock keeps running from there. `REAL` gives it your device's time again. In Black, White, Black 2 and White 2, `SEASON` picks the season the same way.
 
-Each game keeps its own pick, and it's set again each time the game starts. A save you make in the game keeps the time it was made at, the way changing the clock on a real console would. It works for the Game Boy, Game Boy Advance and DS games with a clock. On a DS game it needs the melonDS or DSperate core (`DS CORE` in Settings); on `BANANADS` the row says so. On the Linux, Steam Deck, Windows and Switch versions it works for the Game Boy Advance games, for Gold, Silver and Crystal and for the DS games on the melonDS core, and the change takes effect at once.
+Each game keeps its own pick, and it's set again each time the game starts. A save you make in the game keeps the time it was made at, the way changing the clock on a real console would. In Gold, Silver and Crystal, `REAL` also puts the weekday and time back to where they'd be without your pick. It works for the Game Boy, Game Boy Advance and DS games with a clock. On a DS game it needs the melonDS or DSperate core (`DS CORE` in Settings); on `BANANADS` the row says so. On the Linux, Steam Deck, Windows and Switch versions it works for the Game Boy Advance games, for Gold, Silver and Crystal and for the DS games on the melonDS core, and the change takes effect at once.
+
+### SET CLOCK
+
+Gold, Silver and Crystal count the time in the cartridge. If the game's day or hour is wrong, load your save and choose `SET CLOCK` in `GAMEPLAY` > `QUALITY OF LIFE`: the weekday and time become your device's. PokeDaisy backs your save up first. Save in the game afterwards, or the old time comes back the next time you start from that save. A save state made before keeps its own clock, so choose `SET CLOCK` again if you load one.
+
+The clock usually only moves forward, by less than a week, so to the game it's as if you hadn't played for a few days. If you use `GAME CLOCK` as well, its time of day stays on top until you pick `REAL`. `SET CLOCK` is in the Android app, for the original games in English, German, French, Italian and Spanish.
+
+### CLOCK
+
+Some things in Gold, Silver and Crystal only happen on one day of the week. `CLOCK` lets you pick the day. It's an action of the [quick menu](#the-quick-menu), and you can put it on the companion's [`HOME` tab](companion.md#home), where the tile shows the game's day and time. Load your save, then choose:
+
+- `WEEKDAY`: Monday to Sunday, at the time it is now.
+- `TIME OF DAY`: `MORNING`, `DAY`, `NIGHT` or any full hour.
+- `SYSTEM TIME`: your device's weekday and time.
+
+The clock counts days forward only, so going from Friday to Tuesday moves the game on by four days. Each choice says how many days it adds. What happens daily or weekly in the game comes round again, and anything with a time limit can run out. An hour earlier on the same day usually adds none, but on a clock that has just started it adds a week.
+
+As with `SET CLOCK`, PokeDaisy backs up your save first, you save in the game to keep the new time, and an older save state brings its own clock back. `TIME OF DAY` and `SYSTEM TIME` also set `GAME CLOCK` to `REAL`, so it doesn't move the time again. `CLOCK` works in the same games as `SET CLOCK`, in the Android app.
+
+### A save from RetroArch
+
+A save from RetroArch keeps its clock in a second file that ends in `.rtc`. Put it beside the save under the same name, and PokeDaisy takes the time from it as the game starts. Without it, the clock starts over and the day is wrong until you use `SET CLOCK`.
 
 ## LOW HP BEEP and FIELD POISON
 

@@ -335,6 +335,10 @@ class FakeSettings(showHintsInitially: Boolean = true, initialTabs: List<String>
     override val gameSeasons get() = with(com.pokedaisy.app.companion.data.GameClockKinds) { com.pokedaisy.app.companion.data.activeGame.hasSeasons }
     override val gameClock get() = clockPick
     override fun setGameClock(id: Int) { clockPick = id }
+    // SET CLOCK: Gold, Silver and Crystal (-Pgame=CRYSTAL).
+    override val clockSettable get() = com.pokedaisy.app.companion.data.Gen2Clock.supported(com.pokedaisy.app.companion.data.activeGame)
+    override fun setClockFromDevice(done: (com.pokedaisy.app.companion.data.Gen2Clock.Result) -> Unit) =
+        done(com.pokedaisy.app.companion.data.Gen2Clock.Result.SET)
     override val gameSeason get() = seasonPick
     override fun setGameSeason(id: Int) { seasonPick = id }
     private var fishOn = false
@@ -732,9 +736,15 @@ class PreviewQuick : com.pokedaisy.app.companion.ui.QuickActions {
     override fun run(action: com.pokedaisy.app.companion.QuickAction) {
         if (action == com.pokedaisy.app.companion.QuickAction.WILD) wild = 100 - wild
         if (action == com.pokedaisy.app.companion.QuickAction.FF) ff = !ff
+        if (action == com.pokedaisy.app.companion.QuickAction.CLOCK) menu?.startClock(clock)
     }
     override fun wildEncounters() = wild
     override fun fastForward() = ff
+    // CLOCK: a Friday, 20:15.
+    private var clock = com.pokedaisy.app.companion.data.Gen2Clock.Reading(21 * 86_400L, 5 * 86_400L + 20 * 3600L + 15 * 60)
+    private var menu: com.pokedaisy.app.companion.ui.QuickMenuState? = null
+    override fun readClock(done: (com.pokedaisy.app.companion.data.Gen2Clock.Reading?) -> Unit) = done(clock)
+    override fun on(menu: com.pokedaisy.app.companion.ui.QuickMenuState, notice: (String) -> Unit) = super.on(menu, notice).also { this.menu = menu }
 }
 
 /** HOME's party in every state a row can show: healthy, hurt with a status, fainted, an Egg, two empty places. */
@@ -2900,6 +2910,19 @@ fun main(args: Array<String>) {
         })),
         // HOME over the real save (the <game>_vanilla fixture; -Prom for its map and art).
         Shot("$g-home-real", bw, bh, bd, companion("HOME", snap = ::realSnapshot)),
+        // HOME's CLOCK: its tile, its first list, the weekdays and the hours (-Pgame=CRYSTAL).
+        Shot("$g-home-clock", bw, bh, bd, companion("HOME", shortcuts = listOf("QUICK.CLOCK", "QUICK.PC", "QUICK.WILD", "QUICK.FF", "BOXES", "GUIDE"))),
+        Shot("$g-home-clock-list", bw, bh, bd, companion("HOME", shortcuts = listOf("QUICK.CLOCK", "QUICK.PC", "QUICK.WILD", "QUICK.FF"))) {
+            onNodeWithTag("home-QUICK.CLOCK").performClick()
+        },
+        Shot("$g-home-clock-day", bw, bh, bd, companion("HOME", shortcuts = listOf("QUICK.CLOCK", "QUICK.PC", "QUICK.WILD", "QUICK.FF"))) {
+            onNodeWithTag("home-QUICK.CLOCK").performClick()
+            onAllNodesWithText("WEEKDAY", ignoreCase = true).onFirst().performClick()
+        },
+        Shot("$g-home-clock-hour", bw, bh, bd, companion("HOME", shortcuts = listOf("QUICK.CLOCK", "QUICK.PC", "QUICK.WILD", "QUICK.FF"))) {
+            onNodeWithTag("home-QUICK.CLOCK").performClick()
+            onAllNodesWithText("TIME OF DAY", ignoreCase = true).onFirst().performClick()
+        },
         // SETTINGS > HOME TAB, and a card's pick-list.
         Shot("$g-home-settings", bw, bh, bd, companion("SETTINGS", settingsRow = "HOME TAB")) {
             onAllNodesWithText("HOME TAB", ignoreCase = true).onFirst().performClick()
@@ -3749,6 +3772,12 @@ fun main(args: Array<String>) {
         Shot("$g-settings-qol-clock", bw, bh, bd, companion("SETTINGS")) {
             onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
             onAllNodesWithText("SEASON").let { if (it.fetchSemanticsNodes().isNotEmpty()) it.onFirst().performScrollTo() else onNodeWithText("GAME CLOCK").performScrollTo() }
+        },
+        // SET CLOCK's question, in the games that have it (-Pgame=CRYSTAL).
+        Shot("$g-settings-qol-set-clock", bw, bh, bd, companion("SETTINGS")) {
+            onNodeWithText("QUALITY OF LIFE").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+            if (onAllNodesWithText("SET CLOCK").fetchSemanticsNodes().isNotEmpty())
+                onNodeWithText("SET CLOCK").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
         // WILD PIN's pick-list: OFF / ONE BATTLE / UNTIL UNPINNED.
         Shot("$g-settings-qol-pin-pick", bw, bh, bd, companion("SETTINGS")) {

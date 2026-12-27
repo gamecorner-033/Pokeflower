@@ -349,6 +349,7 @@ bool pk_api_init(const char* romPath, const char* savePath) {
 
     struct VFile* saveVf = NULL;
     g.saveReadOnly = false;
+    int64_t saveSize = -1;
     if (savePath) {
         // O_CREAT so a fresh game starts with an empty SRAM file we own; fall
         // back to read-only if the file exists but isn't writable (e.g. an
@@ -364,6 +365,7 @@ bool pk_api_init(const char* romPath, const char* savePath) {
         // A map the file can't give (read-only, or a file system without shared mappings) becomes a copy in memory:
         // mGBA never checks its map, and a NULL one crashed the first flash read (pk_savevf.c).
         saveVf = pk_save_vf(saveVf);
+        if (saveVf) saveSize = saveVf->size(saveVf);   // as it came: mGBA grows a short one
         if (saveVf) {
             core->loadSave(core, saveVf);
         } else {
@@ -375,6 +377,7 @@ bool pk_api_init(const char* romPath, const char* savePath) {
     bool perf = pkPerfOn();
     pk_idle_detect(core, perf);   // the game's wait for VBlank skipped, not run (pk_perf.h)
     pk_heal_rtc(core);
+    if (pk_gb_clock_import(core, savePath, saveSize)) LOGI("clock taken from the save's .rtc file");
     pk_rest_reset();   // a new game: its own main loop depth
     pk_crash_reset();
 #ifdef PK_WIDE_CACHE
@@ -661,6 +664,28 @@ int pk_api_field_step(bool runIndoors, int wildKeep) {
 
 static bool pk_clockMoved;
 
+/** The offset pk_api_set_clock_offset noted, taken by the core. Before a frame, and before the cartridge's clock is read
+ * or set: set under the old offset, it moved by the difference a frame later. */
+static void takeClockOffset(void) {
+    if (g.core && __atomic_exchange_n(&pk_clockMoved, false, __ATOMIC_ACQUIRE)) pk_apply_clock_offset(g.core);
+}
+
+int64_t pk_api_gb_clock(void) {
+    pthread_rwlock_wrlock(&pk_coreLock);
+    takeClockOffset();
+    int64_t clock = g.core ? pk_gb_clock_get(g.core) : -1;
+    pthread_rwlock_unlock(&pk_coreLock);
+    return clock;
+}
+
+bool pk_api_gb_clock_set(int64_t seconds) {
+    pthread_rwlock_wrlock(&pk_coreLock);
+    takeClockOffset();
+    bool ok = g.core && pk_gb_clock_set(g.core, seconds);
+    pthread_rwlock_unlock(&pk_coreLock);
+    return ok;
+}
+
 void pk_api_set_clock_offset(int64_t seconds) {
     // Any thread, a game perhaps still closing on its own: only noted here, and the core takes it before its next frame
     // (a core that starts takes it by itself: pk_host.c).
@@ -914,7 +939,7 @@ void pk_api_run_frame(void) {
     if (!g.core) {
         return;
     }
-    if (__atomic_exchange_n(&pk_clockMoved, false, __ATOMIC_ACQUIRE)) pk_apply_clock_offset(g.core);
+    takeClockOffset();
     if (g.rewindEntries > 0) {
         if (g.rewinding) {
             // Back one entry, then that frame runs to draw it. At the oldest one, stand still.
