@@ -274,6 +274,15 @@ test-shiny-odds: $(BUILD)/pd_shiny_odds_test
 test-hunt: $(BUILD)/pd_hunt_test
 	$(BUILD)/pd_hunt_test
 
+# make test-save-note: the note of the loaded save after a state load (pd_save_note); no ROM or fixture needed.
+.PHONY: test-save-note
+$(BUILD)/pd_save_note_test: core/pd_save_note.c core/pd_save_note.h core/pd_game.h test/save_note_test.c
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) -Icore -o $@ core/pd_save_note.c test/save_note_test.c
+
+test-save-note: $(BUILD)/pd_save_note_test
+	$(BUILD)/pd_save_note_test
+
 # make test-party-refill: INFINITE HP / PP's party side (pd_party_refill) on each form of record; no ROM or fixture needed.
 test-party-refill: $(BUILD)/pd_party_refill_test
 	$(BUILD)/pd_party_refill_test

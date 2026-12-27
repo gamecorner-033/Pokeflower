@@ -177,6 +177,8 @@ internal fun kitBuildNativeConfig(t: KitNode, base: NativeConfig?): NativeConfig
         gMain = t.long("gMain", b.gMain, null),
         saveBlock1Ptr = t.long("saveBlock1Ptr", b.saveBlock1Ptr, null),
         saveBlock2Ptr = t.long("saveBlock2Ptr", b.saveBlock2Ptr, null),
+        saveCounter = t.long("saveCounter", b.saveCounter, null),
+        loadedSave = t.long("loadedSave", b.loadedSave, null),
         objectEvents = t.long("objectEvents", b.objectEvents, null),
         mapHeader = t.long("mapHeader", b.mapHeader, null),
         bagPockets = t.long("bagPockets", b.bagPockets, null),
@@ -2226,6 +2228,8 @@ internal fun kitConfigField(c: NativeConfig, name: String): Any? = when (name) {
     "gMain" -> c.gMain
     "saveBlock1Ptr" -> c.saveBlock1Ptr
     "saveBlock2Ptr" -> c.saveBlock2Ptr
+    "saveCounter" -> c.saveCounter
+    "loadedSave" -> c.loadedSave
     "objectEvents" -> c.objectEvents
     "mapHeader" -> c.mapHeader
     "bagPockets" -> c.bagPockets

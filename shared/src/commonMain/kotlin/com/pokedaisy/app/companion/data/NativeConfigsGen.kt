@@ -7075,6 +7075,7 @@ val NATIVE_SOULGOLD = NATIVE_EMERALD.copy(
     gMain = 0x030055C0L,
     saveBlock1Ptr = 0x030040C4L,
     saveBlock2Ptr = 0x030040C0L,
+    saveCounter = 0x03005AF4L,
     // BOXES: gPokemonStoragePtr is the third save pointer here (gSaveBlock2Ptr + 8), 15 boxes of 76-byte plaintext records
     // (headless on the user's save, soulgold_party: box names, wallpapers, 31 Pokémon whose stats work out as the party's).
     pokemonStoragePtr = 0x030040C8L,
@@ -7192,6 +7193,7 @@ val NATIVE_SOULGOLD_V1_2_DE_ALPHA1 = NATIVE_SOULGOLD_V1_2B.copy(
     moveCursor = 0,
     partyMenu = 0,
     battlerControllerFuncs = 0,
+    saveCounter = 0,
     shinyBelow = 0,
 )
 
@@ -7223,6 +7225,8 @@ val NATIVE_SOULGOLD_V1_2C = NATIVE_SOULGOLD_V1_2.copy(
 // globals -0x1BC / -0x1C0. ROM data moved 0x7A38 (gItemsInfo), 0x7BA0 (gSpeciesInfo) or 0xB61C - 0xBEE8
 // (dex, wild and map tables). Its tables are byte for byte v1.2's, TM75 included.
 val NATIVE_SOULGOLD_V1_2_1 = NATIVE_SOULGOLD_V1_2.copy(
+    saveCounter = 0x03005B0CL,
+    loadedSave = 0x03005AF4L,
     // Its Pokemon's attacks are bit-packed (SOULGOLD_V1_2_1_PARTY_MON: the 4th move across two u16s, the PP 7-bit fields of
     // a u32), found with the game's own SetMonData headless.
     partyMonLayout = SOULGOLD_V1_2_1_PARTY_MON,

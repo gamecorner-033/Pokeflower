@@ -34,6 +34,15 @@ TURN, BOSS RETRY). Not through `RETRO_MEMORY_SAVE_RAM`: with LINK PLAY's pair fi
 no SAVE_RAM, and until 2026-12-27 a state load there wrote every linked player's old save over the newer file. Anything new that
 loads a state goes through `retro_unserialize`, never `mgba_retro_unserialize`. `libretro/test/state_save_test.c` (its own made-up
 game, one to four players, run by `scripts/ci/libretro.sh`). A linked netplay rollback is left to armGBA.
+
+**SoulGold checks the chip for the save it loaded before it saves** (2026-12-28, a Steam Deck report: "Please exchange the backup
+memory"). With the newer save kept, a state from two or more in-game saves back names one that is gone, and the game then refuses every
+save, in each later session too, as RESUME carries that RAM on. `pd_save_note_refresh` (`3ds/core/pd_save_note.c`, called by
+`unserialize_keeping_saves` and `pd_armgba_load_state`) writes the chip's newest save into the game's own record after a load: the
+configs' `saveCounter`, and 1.2.1's `loadedSave` too. It leaves a state made mid-save alone (the game goes on writing by that counter),
+told from the save memory the state itself holds, so it runs before the kept save goes back. A new SoulGold version needs both addresses.
+Not covered: 1.1.4 / 1.2 with no save on the chip, LINK PLAY, a core whose states hold no save. Android's manual loads bring the
+state's own save back, so the two agree there. `make -C 3ds test-save-note`.
 **GBA SLOT** (library menu of Diamond to SoulSilver, `Prefs.romGbaSlot`, NEW tag): the DS game writes the GBA game's save itself when it
 migrates, but never the file. The core gets the 128 KB chip at the start and hands it back once (`pk_nds_slot2_save`) when nothing wrote
 it for 60 frames **and** the DS save is on the disk: a stop in between leaves the six in both games, never in neither. `GbaSlotSave`
