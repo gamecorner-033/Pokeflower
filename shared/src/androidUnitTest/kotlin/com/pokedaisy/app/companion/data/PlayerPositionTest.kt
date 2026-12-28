@@ -29,9 +29,38 @@ class PlayerPositionTest {
         for (b in t.varBanks) for (id in b.firstId until b.firstId + b.count) assertEquals("%04x".format(id), all.variable(id), readSaveVariable(r, cfg, t, id))
     }
 
-    @Test fun aVarAloneMatchesTheSampleInEmerald() = varsMatch("emerald_double_battle", NATIVE_EMERALD_RETAIL)
-    @Test fun aVarAloneMatchesTheSampleInFireRed() = varsMatch("firered_rev0_card", NATIVE_FIRERED_REV0_RETAIL)
+    @Test fun aVarAloneMatchesTheSampleInEmerald() = varsMatch("emerald_vanilla", NATIVE_EMERALD_RETAIL)
+    @Test fun aVarAloneMatchesTheSampleInFireRed() = varsMatch("firered_vanilla", NATIVE_FIRERED_REV1)
     /** Its SaveBlock1 is at a fixed address. */
-    @Test fun aVarAloneMatchesTheSampleInSapphiresCode() = varsMatch("royal_sapphire", NATIVE_ROYAL_SAPPHIRE)
-    @Test fun aVarAloneMatchesTheSampleInHeartAndSoul() = varsMatch("heart_and_soul_goldenrod", NATIVE_HEART_AND_SOUL)
+    @Test fun aVarAloneMatchesTheSampleInSapphire() = varsMatch("sapphire_rev1", NATIVE_SAPPHIRE)
+    @Test fun aVarAloneMatchesTheSampleInHeartAndSoul() = varsMatch("heart_and_soul", NATIVE_HEART_AND_SOUL)
+
+    /** A DS game's count is a byte of its save block: with 77 steps put there, both reads give 77. */
+    private fun stepsMatch(fixture: String, base: Long, sample: (MemoryReader) -> Int?, alone: (MemoryReader) -> Int?) {
+        val r = FixtureMemoryReader.load(fixture)
+        val walking = object : MemoryReader {
+            override fun readCoreMemory(address: Long, length: Int) = r.readCoreMemory(address, length).also {
+                if (base in address until address + length) it[(base - address).toInt()] = 77
+            }
+        }
+        assertEquals(77, sample(walking))
+        assertEquals(77, alone(walking))
+    }
+
+    @Test fun theStepsAloneMatchTheSampleInHeartGoldAndPlatinum() {
+        for ((fixture, cfg) in listOf("heartgold" to GEN4_HEARTGOLD_US, "platinum" to GEN4_PLATINUM_US)) {
+            val save = FixtureMemoryReader.load(fixture).readCoreMemory(cfg.saveDataPtr, 4)
+                .foldRight(0L) { b, all -> all shl 8 or (b.toLong() and 0xFF) }
+            stepsMatch(fixture, save + cfg.bodyOff + cfg.repelStepsOff!!,
+                { readGen4Telemetry(it, cfg).repelSteps }, { readGen4RepelSteps(it, cfg) })
+        }
+    }
+
+    @Test fun theStepsAloneMatchTheSampleInBlackAndBlack2() {
+        for ((fixture, cfg) in listOf("black" to GEN5_BLACK, "black2" to GEN5_BLACK2)) {
+            val r = FixtureMemoryReader.load(fixture)
+            stepsMatch(fixture, gen5Image({ a, n -> r.readCoreMemory(a, n) }, cfg) + cfg.repelStepsOff!!,
+                { readGen5Telemetry(it, cfg).repelSteps }, { readGen5RepelSteps(it, cfg) })
+        }
+    }
 }
