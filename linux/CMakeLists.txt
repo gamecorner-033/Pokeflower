@@ -78,7 +78,7 @@ string(REGEX MATCH "\"[^\"]+\"" POCKET_VERSION "${POCKET_VERSION_LINE}")
 file(STRINGS ${CMAKE_CURRENT_SOURCE_DIR}/../app/build.gradle.kts POCKET_BUILD_LINE REGEX "versionCode = [0-9]+")
 string(REGEX MATCH "[0-9]+" POCKET_BUILD "${POCKET_BUILD_LINE}")
 add_executable(pokedaisy-linux main.c battery.c library.c system_theme.c support_ask.c update.c update_files.c licenses.c test_runs.c bug_report.c cover_png.c steam.c side_bars.c save_writer.c save_journal.c vault_files.c rom_zip.c texture_pack.c shared_save.c status_bar.c names_font_gen.c web.c ra.c settings_file.c
-  discord.c pick.c osk.c browse.c kit_files.c screenscraper.c second_panel.c)
+  discord.c open_file.c pick.c osk.c browse.c kit_files.c screenscraper.c second_panel.c)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   include(CheckIncludeFile)
   check_include_file(drm/drm_mode.h HAVE_DRM_HEADERS) # the kernel's
@@ -367,6 +367,10 @@ if(BUILD_TESTING)
       add_test(NAME steam-host COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_steam.py
         $<TARGET_FILE:pokedaisy-linux> ${CMAKE_CURRENT_BINARY_DIR})
       set_tests_properties(steam-host PROPERTIES FIXTURES_REQUIRED diagnostics TIMEOUT 120)
+      # A game file opened from a file manager, and a second start's handed to the open one.
+      add_test(NAME open-file-host COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_open_file.py
+        $<TARGET_FILE:pokedaisy-linux> ${CMAKE_CURRENT_BINARY_DIR})
+      set_tests_properties(open-file-host PROPERTIES FIXTURES_REQUIRED diagnostics TIMEOUT 180)
     endif()
   endif()
   set_tests_properties(diagnostic-roms PROPERTIES FIXTURES_SETUP diagnostics)
@@ -388,6 +392,9 @@ if(BUILD_TESTING)
       add_test(NAME steam-host-cores COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_steam.py
         $<TARGET_FILE:pokedaisy-linux> ${CMAKE_CURRENT_BINARY_DIR} ${POCKET_TEST_CORES})
       set_tests_properties(steam-host-cores PROPERTIES FIXTURES_REQUIRED diagnostics TIMEOUT 120)
+      add_test(NAME open-file-host-cores COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_open_file.py
+        $<TARGET_FILE:pokedaisy-linux> ${CMAKE_CURRENT_BINARY_DIR} ${POCKET_TEST_CORES})
+      set_tests_properties(open-file-host-cores PROPERTIES FIXTURES_REQUIRED diagnostics TIMEOUT 180)
     endif()
     add_test(NAME linux-dual-screen-test COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/test_dual_screen.py
       $<TARGET_FILE:pokedaisy-linux> ${POCKET_TEST_CORES} ${CMAKE_CURRENT_BINARY_DIR})

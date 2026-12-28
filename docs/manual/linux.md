@@ -460,6 +460,21 @@ The `+` at the top of the game list opens `ADD GAMES`:
 - `PATCH A ROM` makes a patched copy of a game (the same tool as in `TOOLS`).
 - `ADD A GAME KIT` takes a `.pdkit` file and shows whose it is before you add it. See [Game kits](game-kits.md).
 
+### Open a game from its folder
+
+A `.gba`, `.gb`, `.gbc`, `.nds` or `.3ds` file can open in PokeDaisy straight from your computer's file manager. On a Mac
+that works from the start. On Windows and on a Linux desktop, turn on `SETTINGS` > `OPEN GAME FILES` first: PokeDaisy is
+then one of the programs your file manager offers for those files. It doesn't take the place of a program you already
+open them with, so pick PokeDaisy under **Open with** if another one starts. Turning the row off takes PokeDaisy out
+again. If you move PokeDaisy to another folder, start it once from there.
+
+You can also drop a game file on PokeDaisy's window. Either way the file stays where it is, and the game is in the list
+from then on. If a game is already running, PokeDaisy asks before it leaves it: `CANCEL` keeps playing, and
+`OPEN THE OTHER GAME` saves your place as `QUIT TO GAME LIST` does, then starts the new one. The row isn't there on
+handhelds or in the Steam Deck's Game Mode.
+
+### Find games again
+
 The round arrow beside it looks for games again, after you copied some in while PokeDaisy was open.
 
 The program's game list shows the `.gb`, `.gbc`, `.gba` and `.nds` files in the `roms` folder of its data folder (and, on

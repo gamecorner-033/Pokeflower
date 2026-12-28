@@ -2654,6 +2654,25 @@ homebrew = "no"
 vita = "no"
 
 [[feature]]
+id = "open-game-files"
+group = "saves"
+label = "OPEN GAME FILES"
+says = "A game file opens in PokeDaisy straight from your file manager."
+systems = ["gb", "gba", "ds", "3ds"]
+manual = "linux.md#open-a-game-from-its-folder"
+needs = "nothing"
+device = { switch = "no" }
+[feature.on]
+android = "yes"
+ios = "1.7.3"
+desktop = "1.7.3"
+ds-melonds = "1.7.3"
+ds-dsperate = "1.7.3"
+desktop-3ds = "1.7.3"
+homebrew = "no"
+vita = "no"
+
+[[feature]]
 id = "discord-status"
 group = "saves"
 label = "DISCORD STATUS"
