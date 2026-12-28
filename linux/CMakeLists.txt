@@ -263,6 +263,11 @@ if(BUILD_TESTING)
   target_compile_definitions(linux-settings-file-test PRIVATE _GNU_SOURCE)
   file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/settings-file-test)
   add_test(NAME settings-file COMMAND linux-settings-file-test ${CMAKE_CURRENT_BINARY_DIR}/settings-file-test)
+  # A 3DS game's backups (n3ds_backups.h): short enough for Windows, and the ones made before moved in, in a folder of the build's.
+  add_executable(linux-n3ds-backups-test test_n3ds_backups.c)
+  target_compile_options(linux-n3ds-backups-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)
+  target_compile_definitions(linux-n3ds-backups-test PRIVATE _GNU_SOURCE)
+  add_test(NAME n3ds-backups COMMAND linux-n3ds-backups-test ${CMAKE_CURRENT_BINARY_DIR}/n3ds-backups-test)
   # ADD TO STEAM (steam.c): Steam's shortcuts file, its backup and the artwork, in a made-up Steam folder of the build's.
   add_executable(linux-steam-test test_steam.c steam.c cover_png.c ../3ds/desktop/pd_png.c)
   target_compile_options(linux-steam-test PRIVATE -UNDEBUG -Wall -Wextra -Werror)

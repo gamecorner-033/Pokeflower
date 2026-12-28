@@ -119,6 +119,7 @@ static bool open_url(const char *url) {
 #include "bug_report.h"
 #include "cover_png.h"
 #include "library.h"
+#include "n3ds_backups.h"
 #include "osk.h"
 #include "modern.h"
 #include "pick.h"
@@ -2188,12 +2189,17 @@ static bool same_save(const unsigned char *a, size_t an, const unsigned char *b,
     return an == bn && !memcmp(a, b, an);
   return !memcmp(a, b, n);
 }
+// A file with nothing in it (read_file gives NULL for one, as for a file it can't read).
+static bool is_empty(const char *path) {
+  struct stat st;
+  return !stat(path, &st) && S_ISREG(st.st_mode) && !st.st_size;
+}
 static int newest_first(const void *a, const void *b) { return -strcmp(*(char *const *)a, *(char *const *)b); }
 static bool save_backup_as(const char *sav, const char *name, const char *dir, bool exact) {
   size_t n;
   unsigned char *d = read_file(sav, &n, 64u << 20);
   if (!d)
-    return !exists(sav); // nothing to keep yet
+    return !exists(sav) || is_empty(sav); // nothing to keep yet
   if (!n) {
     free(d);
     return true;
@@ -2544,8 +2550,8 @@ static bool gc_cards_backup(const char *saves, const char *backups) {
 
 /* A 3DS game's saves (Azahar's core keeps them under the saves folder's Azahar/sdmc, the console's SD card): each
  * title's data folder and the extra data, into DIR/3DS the same way (the newest 10 distinct a file). The installed
- * updates and DLC beside them (a title's content folder) aren't saves and stay out. A save that can't be backed up
- * keeps the game closed, as a battery save does. */
+ * updates and DLC beside them (a title's content folder) aren't saves and stay out. The console's all-zero ids are "0" there
+ * (n3ds_backups.h: Windows' path limit). A save that can't be backed up keeps the game closed, as a battery save does. */
 static bool n3ds_saves_backup_in(const char *from, const char *into, int depth) {
   DIR *d = opendir(from);
   if (!d)
@@ -2556,7 +2562,7 @@ static bool n3ds_saves_backup_in(const char *from, const char *into, int depth) 
       continue;
     char src[PATH_MAX * 2], dest[PATH_MAX * 2];
     if (snprintf(src, sizeof src, "%s/%s", from, e->d_name) >= (int)sizeof src ||
-        snprintf(dest, sizeof dest, "%s/%s", into, e->d_name) >= (int)sizeof dest) {
+        snprintf(dest, sizeof dest, "%s/%s", into, pd_n3ds_backup_name(e->d_name)) >= (int)sizeof dest) {
       ok = false;
       break;
     }
@@ -2584,6 +2590,7 @@ static bool n3ds_saves_backup(const char *saves, const char *backups) {
     return false;
   if (!exists(into) && pd_mkdir(into) != 0)
     return false;
+  pd_n3ds_backups_tidy(into);
   return n3ds_saves_backup_in(sd, into, 0);
 }
 /* A save put in by hand needs its format file beside its folder (data/00000001.metadata): without one the game is told
