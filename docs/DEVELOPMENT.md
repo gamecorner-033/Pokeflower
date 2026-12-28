@@ -510,6 +510,12 @@ Its extras (2026-11-16), each from the ROM and headless runs of that save:
   this 1000; without the subsprite change every person was missing from the rebuild. verify_wide.py: map 440/440, battle
   1133/1133. The field lock is a plain byte (0x03000F2C; the FlagSet(0x4005) in ScriptContext_SetupScript is something
   else). Its graphics records are 0x20 bytes (no reflection palette tag), which the far-off people don't read: none drawn.
+  A map cell of elevation 14 (Rustboro's lamps, four more maps) isn't a metatile but a place in a RAM table of the map's own
+  (`PK_WIDE_PAIR_CELLS`, 0x02037F98 in every build: MapGridGetMetatileIdAt, 0x088B0414 in v1.0.6): a metatile and, in bits
+  16-25, one more whose first four tiles go on BG1 with ^ 0x1000, the lamp's light. The game shows that light only inside an
+  OBJ window sprite on each lamp: off by day (WINOUT without BG1), BLDALPHA's blend at night (`underLight`). Read as metatile
+  0 (until 2026-12-28), a few lamps in view failed the field's check and the margins went. verify_wide.py's walk has no lamp:
+  check a change by warping to map 0.3 (21, 20) and walking down, by day and at night (the capture's clock moved on).
 - **WILD ENCOUNTERS**: `WildEncounters.find` gives 0x020398E0; OFF walked 180 steps of Route 101's grass, NORMAL met a
   battle within 20.
 - **PC / FLY** (`FIELD_ITEMS_EPSILON_EMERALD`): through ScriptContext_SetupScript's pool (gScriptCmdTable 0x08A49548) to
