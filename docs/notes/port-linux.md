@@ -107,6 +107,16 @@ Discord, so a refused connect is normal.
   in place. Two games with one title need two numbers (`appid`): the artwork in `config/grid` goes by it.
 - Not on a Mac (never tried with Steam there). `POKEDAISY_STEAM_DIR` names a Steam folder: tests always set it, this Mac has a real one.
 
+## A game file opened from a file manager (`open_file.c`, `open_ask` in `main.c`)
+
+- `--open FILE` (what OPEN GAME FILES registers) and SDL's drop event (Finder's double click, a file dropped on the window) both end in
+  `openAsked`; only the game list starts it. A bare path stays what frontends and Steam use: that game alone, then the program ends.
+- **One PokeDaisy a data folder**: two could play one game, and the last closed would write its save over the other's. `DATA/pokedaisy.lock`
+  is held for the whole run, and a second `--open` leaves its path in `DATA/open-game.txt` and ends. Only `--open` starts hand over.
+- The question over a running game opens the host menu's page by itself: `menu` was never set up then, so the frame that answers must put
+  `menuOpen` back (it crashed or hung). `test_open_file.py` answers it every way.
+- OPEN GAME FILES never takes a file type from another program: Windows gets a default only where there's none, Linux only a desktop entry.
+
 **LINK PLAY on the computers** (a `.gba2` pair file, armGBA's own linked consoles; Android's is `helpers`): only the games, `linkOnly` in
 `libretro/pd_libretro.c`. The companion, HUD and EXPAND know one console, so `haveGame` stays false, armGBA's picture goes to the frontend
 as it is and each port reads its own buttons. Until 2026-12-27 the picture was blank (the capture holds 256x160) and ports 1 to 3 read 0. What a later
