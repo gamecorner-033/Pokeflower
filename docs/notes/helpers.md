@@ -131,6 +131,10 @@ every frame (`ExpShare.mark`, mask from each sample; per frame because the battl
 `bl __divsi3` after `adds r1, r5` `nop`ed, a game-option patch with the others. Pauses RetroAchievements (`setExpShareActive`, like SHINY ODDS).
 MODERN (2026-11-23, Gold / Silver / Crystal, `ExpShare.Found.modern`, `GbGamePatches.expModern`; Red / Blue / Yellow since 2026-11-24, `expModernGen1`: wBoostExpByExpAll = 2 as the pass, wPartyFoughtCurrentEnemyFlags as the fighters): fighters paid first (boxes, level ups), then one
 line, then the rest at half with their level ups only (a second pass of the loop, wGivingExperienceToExpShareHolders = 2); offered only where found (`expShareModernSupported`), a saved MODERN runs as FULL elsewhere (`Mode.effective`). A Game Boy battle holds an EXP SHARE change until it ends (`GameOptions.gbBattleSeen`): MODERN prints its line from a routine in the padding and returns into it.
+On the GBA (agbcc's getexp, `ExpShare.modernWrites`) and Gen 4 (`EXP_MODERN` in `pk_nds_field.cpp`) MODERN never marks the party: it pays by
+the game's own who-fought bits, each Pokémon in its own box. Every word it changes has to match or it isn't there (GBA: not offered; DS: runs as
+FULL EXP). Japanese Diamond / Pearl have another compiler's routine: not offered. Headless proof on the DS: `nds_dump`'s `expshare 3`, a party
+written on a frame where every slot decrypts (the game re-encrypts one slot at a time, and a write into that makes a Bad Egg).
 
 Builds that changed that read (2026-12-22, `ExpShare.findByWriter`, tried after `findNewer`): the array from the loop that sets it, taken only
 when the getexp in the battle's own command table reads it. Odyssey / Let's Go pay everyone always (`sharedByGame`): row ON, greyed. The C hosts
