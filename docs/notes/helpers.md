@@ -159,6 +159,8 @@ loaded by `(battler & 2) >> 1`; the bits alone, no patch, so the row is OFF / ON
 each helper finds its code in. Heart and Soul (gcc) has a cap of its own in getexp behind its challenge option (`tx_Challenges_LevelCap`):
 `LevelCap.findChallengeCap` makes that test a `nop` and its GetCurrentLevelCap call `movs r0, #cap` (getexp only; `Found.writer`).
 N/A without a NEXT BOSS list (`LevelCap.hasBosses`). Doesn't pause achievements.
+On the DS the cap is read back from the code each frame, never remembered: a state saved in a battle brings its own along, and taken for the game's own it
+kept every level under the old cap for good (ARM9's check outlives the battle; 2026-12-28, SoulSilver, EXP past the next level). Same for any patch a state can carry.
 The C hosts have retail's checks and Heart and Soul's own cap (`pd_qol_challenge_cap`), not Modern Emerald's, and only where `pd_guide_gen.c` has bosses.
 
 **AUTO REFILL** (2026-11-15, GAMEPLAY on the companion, `Prefs.repelRefill` OFF, NEW tag; `RepelRefill.kt`): a REPEL with 1..20 steps left

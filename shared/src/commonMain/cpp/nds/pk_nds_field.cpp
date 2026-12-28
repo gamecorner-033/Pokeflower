@@ -2047,15 +2047,16 @@ bool pk_nds_exp_share_tick(const PkNdsFieldGame* g, int mode, uint32_t mask, boo
 // the EXP - so the cap there is GBA's rule exactly: nothing at the cap, a crossing win's rest lost. White is Black's code
 // 0x20 higher, Black 2's overlay 167 by the same bytes, White 2 Black 2's 0x40 higher.
 namespace {
-struct CapSite { uint32_t addr; uint16_t orig; uint16_t patched; bool imm; bool arm9; };   // imm: the cap into the low byte
+// imm: the cap into the low byte. next: the halfword after an imm site while ours is in, which tells a cap from other code there.
+struct CapSite { uint32_t addr; uint16_t orig; uint16_t patched; bool imm; bool arm9; uint16_t next; };
 struct CapGame { int callSet; CapSite sites[3]; int n; };
 const CapGame CAP_GAMES[] = {
-    {1, {{0x02249008, 0x2864, 0x2800, true, false}, {0x0224900A, 0xD100, 0xD300, false, false}, {0x02076B68, 0x2964, 0x2900, true, true}}, 3},
-    {2, {{0x02245A2C, 0x2864, 0x2800, true, false}, {0x02245A2E, 0xD100, 0xD300, false, false}, {0x02070E08, 0x2964, 0x2900, true, true}}, 3},
-    {3, {{0x021C5384, 0x2864, 0x2800, true, false}, {0x021D69C4, 0x2A64, 0x2A00, true, false}}, 2},   // Black (overlay 93)
-    {4, {{0x021C53A4, 0x2864, 0x2800, true, false}, {0x021D69E4, 0x2A64, 0x2A00, true, false}}, 2},   // White
-    {5, {{0x021A8E9C, 0x2864, 0x2800, true, false}, {0x021BC1C4, 0x2A64, 0x2A00, true, false}}, 2},   // Black 2 (overlay 167)
-    {6, {{0x021A8EDC, 0x2864, 0x2800, true, false}, {0x021BC204, 0x2A64, 0x2A00, true, false}}, 2},   // White 2
+    {1, {{0x02249008, 0x2864, 0x2800, true, false, 0xD300}, {0x0224900A, 0xD100, 0xD300, false, false, 0}, {0x02076B68, 0x2964, 0x2900, true, true, 0xD902}}, 3},
+    {2, {{0x02245A2C, 0x2864, 0x2800, true, false, 0xD300}, {0x02245A2E, 0xD100, 0xD300, false, false, 0}, {0x02070E08, 0x2964, 0x2900, true, true, 0xD902}}, 3},
+    {3, {{0x021C5384, 0x2864, 0x2800, true, false, 0xDA3D}, {0x021D69C4, 0x2A64, 0x2A00, true, false, 0xD300}}, 2},   // Black (overlay 93)
+    {4, {{0x021C53A4, 0x2864, 0x2800, true, false, 0xDA3D}, {0x021D69E4, 0x2A64, 0x2A00, true, false, 0xD300}}, 2},   // White
+    {5, {{0x021A8E9C, 0x2864, 0x2800, true, false, 0xDA3C}, {0x021BC1C4, 0x2A64, 0x2A00, true, false, 0xD300}}, 2},   // Black 2 (overlay 167)
+    {6, {{0x021A8EDC, 0x2864, 0x2800, true, false, 0xDA3C}, {0x021BC204, 0x2A64, 0x2A00, true, false, 0xD300}}, 2},   // White 2
 };
 uint16_t capValue(const CapSite& s, int cap) { return s.imm ? (uint16_t) (s.patched | (cap & 0xFF)) : s.patched; }
 }
@@ -2069,6 +2070,21 @@ int pk_nds_level_cap_tick(const PkNdsFieldGame* g, int cap, int written, uint32_
     if (!e) return 0;
     if (cap < 1 || cap > 99) cap = 0;
     auto r16 = [&](uint32_t a) { return (uint16_t) (read32(a & ~3u) >> ((a & 2) * 8)); };
+    // The cap the code holds, read from it: a state saved in a battle brings its own back, whatever [written] says. Taken for
+    // the game's own it was never moved nor put back, and ARM9's check kept every level under the old cap from then on.
+    int held = 0;
+    bool arm9Site = false;
+    for (int k = 0; k < e->n; k++) arm9Site |= e->sites[k].arm9;
+    for (int k = 0, first = 1; k < e->n; k++) {
+        const CapSite& s = e->sites[k];
+        if (!s.imm || s.arm9 != arm9Site) continue;   // Gen 4: ARM9's place, always there; Gen 5: both of the battle's
+        const uint16_t now = r16(s.addr);
+        const int in = now & 0xFF;
+        const int c = (now & 0xFF00) == s.patched && in >= 1 && in <= 99 && r16(s.addr + 2) == s.next ? in : 0;
+        held = first || c == held ? c : 0;
+        first = 0;
+    }
+    if (held) written = held;
     // The battle's sites (an overlay: there only in a battle) as the game has them, or ours at the written cap.
     bool orig = true, ours = written != 0;
     for (int k = 0; k < e->n; k++) {
