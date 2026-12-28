@@ -212,6 +212,8 @@ val GEN2_MUSIC_AMBROSIA = crystalMusic(TelemetrySampler.AMBROSIA_V3_2_1_SHA1, pl
 val GEN2_MUSIC_AMBROSIA_V3_2_0 = crystalMusic(TelemetrySampler.AMBROSIA_V3_2_0_SHA1, playMusic = 0x3C35, spin = 0x2954, lastSong = 0x6C, lowHealthAlarm = 0L)
 /** Ambrosia v3.2.2: 3.2.1's sound engine with bank 0 three bytes later from its start on, and five songs more. */
 val GEN2_MUSIC_AMBROSIA_V3_2_2 = crystalMusic(TelemetrySampler.AMBROSIA_V3_2_2_SHA1, playMusic = 0x3C38, spin = 0x2957, lastSong = 0x73, lowHealthAlarm = 0L)
+/** The replaced v3.2.2 release: the same sound engine, places and songs. */
+val GEN2_MUSIC_AMBROSIA_V3_2_2_ALT1 = GEN2_MUSIC_AMBROSIA_V3_2_2.copy(sha1 = TelemetrySampler.AMBROSIA_V3_2_2_ALT1_SHA1)
 
 /**
  * Crystal Clear (v2.5.11, v2.6.0, each with its Color Filter build: the same bank 0): Crystal's engine and channels, its bank 0
@@ -294,7 +296,7 @@ object Gen1Music {
         GEN1_MUSIC_RED, GEN1_MUSIC_RED_GEN2_GRAPHICS, GEN1_MUSIC_BLUE, GEN1_MUSIC_RED_DE, GEN1_MUSIC_BLUE_DE, GEN1_MUSIC_RED_FR, GEN1_MUSIC_BLUE_FR,
         GEN1_MUSIC_RED_IT, GEN1_MUSIC_BLUE_IT, GEN1_MUSIC_RED_ES, GEN1_MUSIC_BLUE_ES, GEN1_MUSIC_GREEN_LANDAR, GEN1_MUSIC_PURE_RED, GEN1_MUSIC_PURE_BLUE, GEN1_MUSIC_PURE_GREEN, GEN1_MUSIC_YELLOW_LEGACY, GEN2_MUSIC_CRYSTAL, GEN2_MUSIC_CRYSTAL_REV1,
         GEN2_MUSIC_CRYSTAL_AU, GEN2_MUSIC_CRYSTAL_DE, GEN2_MUSIC_CRYSTAL_FR, GEN2_MUSIC_CRYSTAL_IT, GEN2_MUSIC_CRYSTAL_ES, GEN2_MUSIC_CRYSTAL_LEGACY, GEN2_MUSIC_AMBROSIA, GEN2_MUSIC_AMBROSIA_V3_2_0,
-        GEN2_MUSIC_AMBROSIA_V3_2_2) +
+        GEN2_MUSIC_AMBROSIA_V3_2_2, GEN2_MUSIC_AMBROSIA_V3_2_2_ALT1) +
         GEN1_MUSIC_PURE_V278 + GEN2_MUSIC_CRYSTAL_CLEAR + GEN2_MUSIC_GOLD_SILVER + GEN2_MUSIC_GOLD_SILVER_DE + GEN2_MUSIC_GOLD_SILVER_EU + GEN2_MUSIC_POLISHED_CRYSTAL
 
     fun forSha1(sha1: String): Gen1MusicTables? = GAMES.firstOrNull { it.sha1 == sha1 }

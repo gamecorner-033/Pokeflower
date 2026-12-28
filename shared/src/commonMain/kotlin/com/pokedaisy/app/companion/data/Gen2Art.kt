@@ -266,11 +266,11 @@ object Gen2Art {
     val AMBROSIA_V3_2_0 = ambrosiaArt(TelemetrySampler.AMBROSIA_V3_2_0_SHA1, followers = 0x79 to 0x43E7)
 
     /** Ambrosia v3.2.2 (no source of its own to hand): every table here is 3.2.1's, the places the cart's own code names. */
-    val AMBROSIA_V3_2_2 = ambrosiaArt(TelemetrySampler.AMBROSIA_V3_2_2_SHA1, followers = 0x79 to 0x43E5)
+    val AMBROSIA_V3_2_2 = ambrosiaArt(TelemetrySampler.AMBROSIA_V3_2_2_SHA1, TelemetrySampler.AMBROSIA_V3_2_2_ALT1_SHA1, followers = 0x79 to 0x43E5)
 
-    private fun ambrosiaArt(sha1: String, followers: Pair<Int, Int>) = Gen2ArtTables(
+    private fun ambrosiaArt(vararg sha1: String, followers: Pair<Int, Int>) = Gen2ArtTables(
         name = "ambrosia",
-        sha1s = setOf(sha1),
+        sha1s = sha1.toSet(),
         font = 0x3E to 0x4200,
         fontPath = AMBROSIA_FONT,
         icons = followers,           // unused: [followerIcons]
