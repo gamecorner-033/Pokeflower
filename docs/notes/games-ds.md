@@ -237,7 +237,8 @@ event's parents, touch-only apps by overlay, the battle's btlv_scd / btlv_input 
 White 2 the same, their own offsets and overlays, 2026-11-02), or by hand (the HUD's TOUCH, the TOUCH SCREEN hotkey: L2; DS LAYOUT's, R2, steps the layouts - the user's pick: the triggers are
 theirs only in a DS game on one screen, SPEED CYCLE / FF HOLD's elsewhere, `Action.dsOnly` / `Hotkeys.dsActive`). Games without rules
 (`DsLayout.followed`: German HG/SS) get ONE SCREEN as PIP (`DsLayout.forGame`). The party's, the Pokédex's first and the options' pages float alone over the overworld
-(`PK_NDS_FIELD_TOUCH_ONLY`, the user's call); other menu screens show both side by side (`dsMenuScreen`); a tap on the dim closes
+(`PK_NDS_FIELD_TOUCH_ONLY`, the user's call); the Dowsing Machine, walked with, makes ONE SCREEN PIP while it's on
+(`PK_NDS_FIELD_TOUCH_BESIDE`, `DsLayout.shown`; HG/SS's touch mode 4, Gen 5's field_subscreen.c kind 6 at the field map's +0x24, headless in all four); other menu screens show both side by side (`dsMenuScreen`); a tap on the dim closes
 / presses B; outside the field and battles EXPAND gives way to the 4:3 (`dsWideScene`). A battle (HG/SS, Platinum, Black / White and their sequels) stays wide: a strip
 over the text box's rows, the game's message at its far left (SoulSilver's: its gold line silver-blue), the game's four buttons at its right (the user's call:
 `DsBattleMenu`, red corners in a white rim, pulsing; the D-pad its own; moves one line a card), pressing the game's touch buttons with the stylus (`NdsBattleTaps`,
