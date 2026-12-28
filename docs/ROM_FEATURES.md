@@ -2473,6 +2473,7 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     and item texts are 3.2.1's, and it has five songs more. 3.2.1's save loads in it. Checked headless: EXPAND exact on 1,835 of
     1,835 walking frames, the POKEMON switch, FIGHT + a move and RUN through the app's controller, the new songs' loops; PC and
     FLY (to Violet City) in the 3DS app's simulator.
+    3.2.2's replaced release (2026-12-28, sha1 `e53be24c…`): the same tables, RAM and sound places, on the same config.
     The 3DS app and the desktop cores read all three since 2026-12-20 (`pd_gb_ambrosia`, `linux/gb_field.c`'s `CR_ADDRS_AMBROSIA`).
 115. Generation 3 Evolved 1.1.6 (2026-12-15, `NATIVE_GEN3_EVOLVED_V1_1_6`): the same pokeemerald-expansion 1.16.3 FireRed
     build, rebuilt: every RAM global and ROM table moved (found by `EngineSites` and checked in dumps; its species, types and
