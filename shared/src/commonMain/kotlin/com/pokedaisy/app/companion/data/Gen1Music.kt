@@ -247,20 +247,21 @@ private val GEN2_MUSIC_GOLD_SILVER_EU = listOf(
  * LastMusicAddress +3, Flags +7, NoteDuration +0x12, LoopCount +0x14 - and 196 songs. PlayMusic moved between releases; the normal
  * / debug builds share it, the faithful ones sit 0xE lower. The park is the `18 FE` inside a `jr z` / `cp 1` in bank 0. Checked
  * headless on 3.2.3 (`gbloop N polished`): NEW BARK TOWN loops at 37.6 s, the Johto wild battle at 37.6 s after 16.1 s.
+ * 3.3.0 has the same struct at C2F5 and the same songs.
  */
-private fun polishedCrystalMusic(sha1: String, playMusic: Int, spin: Int) = Gen1MusicTables(
+private fun polishedCrystalMusic(sha1: String, playMusic: Int, spin: Int, channel1: Long = 0xCB7FL) = Gen1MusicTables(
     sha1 = sha1,
     playMusic = playMusic,
     spin = spin,
     audioRomBank = 0L,
-    channelSoundIds = 0xCB7FL,
+    channelSoundIds = channel1,
     channelState = (0 until 4).flatMap { ch ->
-        val b = 0xCB7FL + 0x24L * ch
+        val b = channel1 + 0x24L * ch
         listOf(b + 7 to 1, b + 3 to 4, b + 0x12 to 1, b + 0x14 to 1)
     },
     songs = (1..0xC4).map { 0 to it },
     crystal = true,
-    musicChannelFlags = (0 until 4).map { 0xCB86L + 0x24L * it },
+    musicChannelFlags = (0 until 4).map { channel1 + 7 + 0x24L * it },
     musicIdBack = 7,
 )
 private val GEN2_MUSIC_POLISHED_CRYSTAL = with(TelemetrySampler) {
@@ -281,6 +282,10 @@ private val GEN2_MUSIC_POLISHED_CRYSTAL = with(TelemetrySampler) {
         polishedCrystalMusic(POLISHED_CRYSTAL_V3_2_1_Faithful_Debug_SHA1, 0x3941, 0x21FC),
         polishedCrystalMusic(POLISHED_CRYSTAL_V3_2_2_Faithful_Debug_SHA1, 0x3959, 0x21FC),
         polishedCrystalMusic(POLISHED_CRYSTAL_V3_2_3_Faithful_Debug_SHA1, 0x3959, 0x21FC),
+        polishedCrystalMusic(POLISHED_CRYSTAL_V3_3_0_SHA1, 0x399F, 0x21D9, 0xC2F5L),
+        polishedCrystalMusic(POLISHED_CRYSTAL_V3_3_0_Debug_SHA1, 0x399F, 0x21D9, 0xC2F5L),
+        polishedCrystalMusic(POLISHED_CRYSTAL_V3_3_0_Faithful_SHA1, 0x3991, 0x21CB, 0xC2F5L),
+        polishedCrystalMusic(POLISHED_CRYSTAL_V3_3_0_Faithful_Debug_SHA1, 0x3991, 0x21CB, 0xC2F5L),
     )
 }
 

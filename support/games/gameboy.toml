@@ -407,16 +407,16 @@ manual = [
 name = "Polished Crystal"
 system = "GBC"
 manual = [
-  "Polished Crystal: versions 3.2.0 to 3.2.3, each in its normal and its faithful build (and their debug builds), drawn in the game's own look, with its own Pokédex. The faithful builds keep the original types and moves, and the companion shows them that way.",
+  "Polished Crystal: versions 3.2.0 to 3.2.3 and 3.3.0, each in its normal and its faithful build (and their debug builds), drawn in the game's own look, with its own Pokédex. The faithful builds keep the original types and moves, and the companion shows them that way. Version 3.3.0 does not open a save from 3.2 as it is: update the save with the hack's own save patcher first.",
 ]
 
   [[game.tabs]]
-  versions = "3.2.0-3.2.3 (16 builds)"
+  versions = "3.2.0-3.3.0 (20 builds)"
   yes = ["Party", "Bag", "Map", "Dex", "Guide"]
   part = ["Battle"]
 
   [[game.features]]
-  versions = "3.2.0 - 3.2.3 (16 builds)"
+  versions = "3.2.0 - 3.3.0 (20 builds)"
   yes = ["Battle buttons", "One-press picks 1", "POKéMON switch 8", "Reusable TMs 16"]
   part = ["EXPAND 12"]
   no = ["Field items", "FLY", "Trainer card", "Shiny odds", "TMs from the bag", "FLASH", "Area map 36", "Wild pin"]

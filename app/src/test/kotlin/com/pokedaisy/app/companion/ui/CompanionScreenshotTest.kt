@@ -2096,6 +2096,12 @@ open class CompanionScreenshotTest {
     @Test fun polishedDex() = crystal("polished_crystal", "DEX", polished = true)
     @Test fun polishedDexEntry() = crystal("polished_crystal", "DEX", dexEntry = 155, polished = true)
     @Test fun polishedDexEntryOwn() = crystal("polished_crystal", "DEX", dexEntry = 255, polished = true)   // past the 8th bit
+    // 3.3.0: its own addresses, picture and text coding.
+    @Test fun polishedV330Party() = crystal("polished_crystal_3_3_0", "PARTY", polished = true, polishedV330 = true)
+    @Test fun polishedV330Battle() = crystal("polished_crystal_3_3_0_trainer", "BATTLE", polished = true, polishedV330 = true)
+    @Test fun polishedV330Map() = crystal("polished_crystal_3_3_0", "MAP", polished = true, polishedV330 = true)
+    @Test fun polishedV330DexEntry() = crystal("polished_crystal_3_3_0", "DEX", dexEntry = 155, polished = true, polishedV330 = true)
+    @Test fun polishedV330Guide() = crystal("polished_crystal_3_3_0", "GUIDE", polished = true, polishedV330 = true)
     // Its GUIDE (the first Game Boy one): HERE on ROUTE 29 by day, FALKNER next, the generated WHERE IS, the TIPS.
     @Test fun polishedGuide() = crystal("polished_crystal", "GUIDE", polished = true)
     @Test fun polishedGuideNextBoss() =
@@ -2222,10 +2228,11 @@ open class CompanionScreenshotTest {
     private fun crystal(fixture: String, tab: String, controls: Boolean = false, dexEntry: Int? = null, statusBar: Boolean = false,
                         clear: Boolean = false, prism: Boolean = false, gold: Boolean = false, silver: Boolean = false,
                         polished: Boolean = false, describe: Boolean = false, guidePage: String? = null,
-                        guideOpen: Pair<String, Int>? = null, legacy: Boolean = false, pokemonPictures: Boolean = false, settingsRow: String? = null, shinySlot: Int? = null, shinyFoe: Boolean = false, summaryOf: Int? = null, ambrosia: Boolean = false, huntTarget: Int? = null) {
+                        guideOpen: Pair<String, Int>? = null, legacy: Boolean = false, pokemonPictures: Boolean = false, settingsRow: String? = null, shinySlot: Int? = null, shinyFoe: Boolean = false, summaryOf: Int? = null, ambrosia: Boolean = false, huntTarget: Int? = null, polishedV330: Boolean = false) {
         val game = if (ambrosia) GameKind.AMBROSIA else if (legacy) GameKind.CRYSTAL_LEGACY else if (polished) GameKind.POLISHED_CRYSTAL else if (prism) GameKind.PRISM else if (clear) GameKind.CRYSTAL_CLEAR else if (gold) GameKind.GOLD
             else if (silver) GameKind.SILVER else GameKind.CRYSTAL
-        var cfg = if (ambrosia) com.pokedaisy.app.companion.data.GEN2_AMBROSIA else if (legacy) com.pokedaisy.app.companion.data.GEN2_CRYSTAL_LEGACY else if (polished) com.pokedaisy.app.companion.data.GEN2_POLISHED_CRYSTAL
+        var cfg = if (ambrosia) com.pokedaisy.app.companion.data.GEN2_AMBROSIA else if (legacy) com.pokedaisy.app.companion.data.GEN2_CRYSTAL_LEGACY else if (polishedV330) com.pokedaisy.app.companion.data.GEN2_POLISHED_CRYSTAL_V330
+            else if (polished) com.pokedaisy.app.companion.data.GEN2_POLISHED_CRYSTAL
             else if (prism) com.pokedaisy.app.companion.data.GEN2_PRISM
             else if (clear) com.pokedaisy.app.companion.data.GEN2_CRYSTAL_CLEAR_V2_6_0
             else if (gold) com.pokedaisy.app.companion.data.GEN2_GOLD else if (silver) com.pokedaisy.app.companion.data.GEN2_SILVER
@@ -2237,7 +2244,7 @@ open class CompanionScreenshotTest {
         val rom = java.io.File(java.io.File(RETAIL_ROM_DIR).parentFile,
             if (ambrosia) "gbc/Pokemon Ambrosia (v3.2.1).gbc"
             else if (legacy) "gbc/Pokemon Crystal Legacy (v1.3.1).gbc"
-            else if (polished) "gbc/Pokemon Polished Crystal (v3.2.3).gbc"
+            else if (polished) "gbc/Pokemon Polished Crystal (v${if (polishedV330) "3.3.0" else "3.2.3"}).gbc"
             else if (prism) "gbc/Pokemon Prism (v0.95 build 254 Hotfix 5).gbc"
             else if (gold) "gbc/Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible).gbc"
             else if (silver) "gbc/Pokemon - Silver Version (USA, Europe) (SGB Enhanced) (GB Compatible).gbc"
@@ -2247,7 +2254,8 @@ open class CompanionScreenshotTest {
         com.pokedaisy.app.companion.data.Gen1Dex.rom = if (rom.isFile) rom.readBytes() else null
         // Polished Crystal's dex tables come from the ROM by build (the Poller sets them on detection).
         if (polished && rom.isFile) {
-            cfg = cfg.copy(pokedex = com.pokedaisy.app.companion.data.polishedCrystalPokedex(com.pokedaisy.app.companion.data.TelemetrySampler.POLISHED_CRYSTAL_V3_2_3_SHA1))
+            cfg = cfg.copy(pokedex = com.pokedaisy.app.companion.data.polishedCrystalPokedex(
+                com.pokedaisy.app.companion.data.TelemetrySampler.let { if (polishedV330) it.POLISHED_CRYSTAL_V3_3_0_SHA1 else it.POLISHED_CRYSTAL_V3_2_3_SHA1 }))
             com.pokedaisy.app.companion.data.activeGen2 = cfg
         }
         val t = com.pokedaisy.app.companion.data.readGen2Telemetry(FixtureMemoryReader.load(fixture), cfg)

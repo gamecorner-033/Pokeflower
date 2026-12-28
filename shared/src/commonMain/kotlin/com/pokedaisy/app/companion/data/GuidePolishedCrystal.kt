@@ -1,7 +1,7 @@
 package com.pokedaisy.app.companion.data
 
 /**
- * Polished Crystal 3.2.x's guide, the first Game Boy one. Its live pages don't read the GBA tables [GuideTables] knows:
+ * Polished Crystal's guide (3.2.x's data and, in [PolishedCrystalV330World], 3.3.0's own), the first Game Boy one. Its live pages don't read the GBA tables [GuideTables] knows:
  * the wild Pokémon, the bosses' teams and the area data are generated from every release build by
  * scripts/gen_polished_crystal_guide.py (GuidePolishedCrystalGen.kt: each build's ROM read through its own .sym, all 16
  * checked to agree, the faithful builds with a few boss moves of their own), and [PolishedCrystalWorld] picks from them
@@ -52,10 +52,10 @@ fun SaveProgress?.polishedTimeOfDay(): Int = this?.variable(PC_VAR_TIME_OF_DAY)?
  * (ChooseWildEncounter's boost), rods with CORSOLA by day and STARYU at night in species 0's slot, and a level past
  * MAX_LEVEL counted from BadgeBaseLevels (AdjustLevelForBadges).
  */
-object PolishedCrystalWorld : GuideWorld {
-    private val wild by lazy { Gen2WildTables(PC_WILD_RAW) }
-    private val normalBosses by lazy { Gen2BossTables(PC_BOSSES_RAW) }
-    private val faithfulBosses by lazy { normalBosses.teams + Gen2BossTables(PC_BOSSES_FAITHFUL_RAW).teams }
+sealed class PolishedWorld(wildRaw: () -> List<String>, bossesRaw: () -> List<String>, faithfulRaw: () -> List<String>) : GuideWorld {
+    private val wild by lazy { Gen2WildTables(wildRaw()) }
+    private val normalBosses by lazy { Gen2BossTables(bossesRaw()) }
+    private val faithfulBosses by lazy { normalBosses.teams + Gen2BossTables(faithfulRaw()).teams }
 
     /** The trainer key NEXT BOSS uses for boss [name] (the generator's key: FALKNER, WILL_2, ...). */
     fun trainer(name: String): Int = normalBosses.trainer(name)
@@ -119,9 +119,14 @@ object PolishedCrystalWorld : GuideWorld {
     }
 
     // GrassMonProbTable / WaterMonProbTable (data/wild/probabilities.asm).
-    private val GRASS_ODDS = listOf(30, 30, 20, 10, 5, 3, 2)
-    private val WATER_ODDS = listOf(60, 30, 10)
+    private companion object {
+        val GRASS_ODDS = listOf(30, 30, 20, 10, 5, 3, 2)
+        val WATER_ODDS = listOf(60, 30, 10)
+    }
 }
+
+object PolishedCrystalWorld : PolishedWorld({ PC_WILD_RAW }, { PC_BOSSES_RAW }, { PC_BOSSES_FAITHFUL_RAW })
+object PolishedCrystalV330World : PolishedWorld({ PC_WILD_RAW_V330 }, { PC_BOSSES_RAW_V330 }, { PC_BOSSES_FAITHFUL_RAW_V330 })
 
 private fun pcLeague(own: Int): (SaveProgress) -> Boolean = { p -> p.flag(PC_EVENT_BEAT_ELITE_FOUR) || p.flag(own) }
 
@@ -129,10 +134,10 @@ private fun pcLeague(own: Int): (SaveProgress) -> Boolean = { p -> p.flag(PC_EVE
 private fun pcRematch(own: Int): (SaveProgress) -> Boolean =
     { p -> p.flag(PC_EVENT_BEAT_ELITE_FOUR_AGAIN) || (p.polishedBadges() == 16 && p.flag(own)) }
 
-private fun pcBoss(title: String, where: String, done: Int, key: String, doneIf: ((SaveProgress) -> Boolean)? = null) =
-    Boss(title, where, done, doneIf = doneIf) { PolishedCrystalWorld.trainer(key) }
+private fun PolishedWorld.pcBoss(title: String, where: String, done: Int, key: String, doneIf: ((SaveProgress) -> Boolean)? = null) =
+    Boss(title, where, done, doneIf = doneIf) { trainer(key) }
 
-private val BOSSES_POLISHED_CRYSTAL = listOf(
+private fun PolishedWorld.bosses() = listOf(
     pcBoss("LEADER FALKNER", "VIOLET CITY GYM", PC_EVENT_BEAT_FALKNER, "FALKNER"),
     pcBoss("LEADER BUGSY", "AZALEA TOWN GYM", PC_EVENT_BEAT_BUGSY, "BUGSY"),
     pcBoss("LEADER WHITNEY", "GOLDENROD CITY GYM", PC_EVENT_BEAT_WHITNEY, "WHITNEY"),
@@ -164,7 +169,7 @@ private val BOSSES_POLISHED_CRYSTAL = listOf(
 
 internal val GUIDE_POLISHED_CRYSTAL = GameGuide(
     verified = false,
-    bosses = BOSSES_POLISHED_CRYSTAL,
+    bosses = PolishedCrystalWorld.bosses(),
     world = PolishedCrystalWorld,
     pages = listOf(
         page(
@@ -220,4 +225,14 @@ internal val GUIDE_POLISHED_CRYSTAL = GameGuide(
             ),
         ),
     ),
+)
+
+/** 3.3.0's: the same pages less the shore's, whose rod lists no longer change with the clock (3ds/tools/gen_guide.py drops it too). */
+internal val GUIDE_POLISHED_CRYSTAL_V330 = GameGuide(
+    verified = false,
+    bosses = PolishedCrystalV330World.bosses(),
+    world = PolishedCrystalV330World,
+    pages = GUIDE_POLISHED_CRYSTAL.pages.map { p ->
+        p.copy(sections = p.sections.map { s -> s.copy(entries = s.entries.filter { it.title != "Which rod catches what at the shore?" }) })
+    },
 )

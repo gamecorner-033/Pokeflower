@@ -40,6 +40,7 @@ static const struct want WANT[] = {
     W("crystal_de", CRYSTAL_DE, 251), W("gold_de", GOLD_DE, 251), W("silver_de", SILVER_DE, 251),
     W("ambrosia_v320", AMBROSIA, 253),
     { "polished_crystal", &PD_GB_CONFIG_POLISHED, 0x123, POLISHED_CAUGHT, POLISHED_SEEN },
+    { "polished_crystal_3_3_0", &PD_GB_CONFIG_POLISHED_V330, 0x123, POLISHED_CAUGHT, POLISHED_SEEN },
 };
 
 static bool in(const int* l, int v) {
@@ -126,6 +127,39 @@ int main(int argc, char** argv) {
         for (int d = 1; d <= 151; d++) {
             if (!pd_dex_entry(&g, d, &e) || !e.category[0] || !e.description[0] || !pd_dex_sprite(&g, d, sprite)) {
                 printf("FAIL %s page %d\n", CARTS[k].title, d);
+                bad++;
+                break;
+            }
+        }
+        pages++;
+    }
+    // Polished Crystal 3.3.0: its own coding of compressed text (polished_pair_text), its guide by its own map numbers.
+    static const char* const POLISHED[] = {"Pokemon Polished Crystal (v3.3.0).gbc", "Pokemon Polished Crystal (v3.3.0) (Faithful).gbc",
+        "Pokemon Polished Crystal (v3.3.0) (Debug).gbc", "Pokemon Polished Crystal (v3.3.0) (Faithful) (Debug).gbc"};
+    for (size_t k = 0; argc > 2 && k < sizeof POLISHED / sizeof POLISHED[0]; k++) {
+        char p[2048];
+        snprintf(p, sizeof p, "%s/%s", argv[2], POLISHED[k]);
+        FILE* f = fopen(p, "rb");
+        if (!f) { printf("skip %s pages (no ROM)\n", POLISHED[k]); continue; }
+        static uint8_t rom[2 << 20];
+        size_t n = fread(rom, 1, sizeof rom, f);
+        fclose(f);
+        static struct pd_game g;
+        memset(&g, 0, sizeof g);
+        pd_game_detect(&g, rom, n);
+        g.rom = rom; g.romSize = n; g.loadId = (unsigned) k + 200;
+        pd_game_identify(&g);
+        if (!g.cfg || g.cfg->gb != &pd_gb_polished_v330 || g.guide != PD_GUIDE_GB_POLISHED_V330) { printf("FAIL %s: not 3.3.0's config\n", POLISHED[k]); bad++; continue; }
+        struct pd_dex_entry e;
+        static const char START[] = "While it is young, it uses the nutrients";
+        if (!pd_dex_entry(&g, 1, &e) || strcmp(e.category, "Seed") || strncmp(e.description, START, sizeof START - 1)) {
+            printf("FAIL %s BULBASAUR's page ('%s': %s)\n", POLISHED[k], e.category, e.description);
+            bad++;
+        }
+        static uint32_t sprite[PD_SPRITE * PD_SPRITE];
+        for (int d = 1; d <= 289; d++) {
+            if (!pd_dex_entry(&g, d, &e) || !e.category[0] || strlen(e.description) < 20 || !pd_dex_sprite(&g, e.species, sprite)) {
+                printf("FAIL %s page %d ('%s': %s)\n", POLISHED[k], d, e.category, e.description);
                 bad++;
                 break;
             }

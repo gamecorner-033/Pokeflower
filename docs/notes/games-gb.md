@@ -192,6 +192,10 @@ data, `gen_polished_crystal_guide.py`, every build checked; `readGen2Telemetry` 
 trade flags as banks 0x10000+ / 0x20000+ and the clock as var 0x10000). Its controls were run through the real controller headless:
 the Game Boy battle menus drop presses as they open and after a cursor move, so every Game Boy pick (FIGHT / BAG / RUN / a move) now
 steers on the menu read each frame (`driveGbPickLocked`, `GbPartySwitch.battleMenu`) - docs/DEVELOPMENT.md's Polished section.
+**3.3.0 (2026-12-28, 4 builds, `GEN2_POLISHED_CRYSTAL_V330`)** isn't 3.2.x with new tables: WRAM bank 0 moved (bank 1 didn't), some
+maps were renumbered (own landmarks and GUIDE world), 0x39 cosmetic forms, and its compressed text and its LZ (pictures, maps) are coded anew. A check for
+"is it Polished" goes by `GameKind` / `cfg->gb->polished`, never by one config or `pd_gb_polished`. The generators' 3.3.0 mode needs only
+the 3.3.0 releases, and leaves the 3.2.x files alone. A 3.2.x save doesn't load in it until the author's web patcher converts it.
 
 **GUIDE on Yellow, Red, Blue and Crystal (2026-10-27, a player's request)**: HERE + NEXT BOSS + the generated WHERE IS over
 `GuideWorld`, like Polished Crystal. Gen 1: `scripts/gen_gen1_guide.py` reads pokeyellow / pokered's builds through their .sym

@@ -7,15 +7,17 @@
 #include "pd_games.h"
 
 const struct pd_gbw_world* pd_gbw_for(const struct pd_game* g) {
-    return g && g->cfg && g->cfg->gb == &pd_gb_polished ? &pd_gbw_polished : NULL;
+    return g && g->cfg && g->cfg->gb ? g->cfg->gb->world : NULL;
 }
 
-// The faithful builds' teams where they have their own (Polished Crystal's faithful config is its own text set).
-extern const struct pd_text pd_text_gb_polished_faithful;
-static bool faithful(const struct pd_game* g) { return g->cfg && g->cfg->text == &pd_text_gb_polished_faithful; }
+// The faithful builds' teams where they have their own (Polished Crystal's faithful configs are text sets of their own).
+extern const struct pd_text pd_text_gb_polished_faithful, pd_text_gb_polished_v330_faithful;
+static bool faithful(const struct pd_game* g) {
+    return g->cfg && (g->cfg->text == &pd_text_gb_polished_faithful || g->cfg->text == &pd_text_gb_polished_v330_faithful);
+}
 
 void pd_gbw_read(struct pd_snapshot* s, const struct pd_gb_config* c, pd_read_fn read, void* ctx) {
-    const struct pd_gbw_world* w = &pd_gbw_polished;
+    const struct pd_gbw_world* w = c->world;
     int bytes = w->eventBytes < PD_FLAG_BYTES ? w->eventBytes : PD_FLAG_BYTES;
     if (!read(ctx, w->eventFlags, s->flags, (size_t) bytes)) return;
     for (int i = 0; i < w->bankCount && i < 4; i++) {

@@ -1391,8 +1391,7 @@ class TelemetrySampler {
             GAME_BOY_SUPPORT && hash == PRISM_V0_95_254_SHA1 -> { kind = GameKind.PRISM; gen2Cfg = GEN2_PRISM }
             GAME_BOY_SUPPORT && hash in POLISHED_CRYSTAL_SHA1S ->
                 { kind = GameKind.POLISHED_CRYSTAL
-                  gen2Cfg = (if (hash in POLISHED_CRYSTAL_FAITHFUL_SHA1S) GEN2_POLISHED_CRYSTAL_FAITHFUL else GEN2_POLISHED_CRYSTAL)
-                      .copy(pokedex = polishedCrystalPokedex(hash!!)) }
+                  gen2Cfg = polishedCrystalConfigFor(hash!!) }
             else -> {
                 kind = GameKind.FIRERED
                 unsupportedHackLabel = "this Game Boy game isn't supported yet (sha1 ${hash?.take(12) ?: "unknown"}…)"
@@ -2161,8 +2160,12 @@ class TelemetrySampler {
         // program that fills the screen with "LOL" and halts - nothing to read.
         const val PRISM_V0_95_254_SHA1 = "752076692ae3387cf426ce5f51a98c6b60e8df6a"
 
-        // Polished Crystal 3.2.0 - 3.2.3 (Rangi42's open-source Crystal hack): every official release build - normal,
+        // Polished Crystal 3.2.0 - 3.2.3 and 3.3.0 (Rangi42's open-source Crystal hack): every official release build - normal,
         // faithful (the original games' types / moves / item names) and their debug builds - plain `shasum`s.
+        const val POLISHED_CRYSTAL_V3_3_0_SHA1 = "fd653cd1cef00c167c58b61b90bf8944ce02dfa1"
+        const val POLISHED_CRYSTAL_V3_3_0_Debug_SHA1 = "5784cacac6374bd09fbcc66ac62d6f4d39d00f15"
+        const val POLISHED_CRYSTAL_V3_3_0_Faithful_SHA1 = "0c79305c4c9f2ac7c1f7cd7ecdeaad0c58402d15"
+        const val POLISHED_CRYSTAL_V3_3_0_Faithful_Debug_SHA1 = "d40c0ff58d2a3327cc0253fcd6c7f36365cfd9c7"
         const val POLISHED_CRYSTAL_V3_2_3_SHA1 = "6930b48af5844d373e3c9130f26d6dd1084cf4ed"
         const val POLISHED_CRYSTAL_V3_2_2_SHA1 = "beb8b38280af59e9ef84be12684a6ecf09021c9b"
         const val POLISHED_CRYSTAL_V3_2_1_SHA1 = "79ebf9984eac8081f488d15a35a6c5d11b4f84e2"
@@ -2179,12 +2182,18 @@ class TelemetrySampler {
         const val POLISHED_CRYSTAL_V3_2_2_Faithful_Debug_SHA1 = "772858dd5a3e66dea4454d5f83b48c83d732ca69"
         const val POLISHED_CRYSTAL_V3_2_1_Faithful_Debug_SHA1 = "c4bd263e58325c6c04c34462c1b4a37fba085e9c"
         const val POLISHED_CRYSTAL_V3_2_0_Faithful_Debug_SHA1 = "c0a2c70d73ce68830a891ddd292300c90766acdd"
+        /** The 3.3.0 builds: battle and menu RAM of their own, some maps renumbered, their own text coding. */
+        val POLISHED_CRYSTAL_V3_3_0_SHA1S = setOf(
+            POLISHED_CRYSTAL_V3_3_0_SHA1, POLISHED_CRYSTAL_V3_3_0_Debug_SHA1, POLISHED_CRYSTAL_V3_3_0_Faithful_SHA1,
+            POLISHED_CRYSTAL_V3_3_0_Faithful_Debug_SHA1,
+        )
         val POLISHED_CRYSTAL_FAITHFUL_SHA1S = setOf(
+            POLISHED_CRYSTAL_V3_3_0_Faithful_SHA1, POLISHED_CRYSTAL_V3_3_0_Faithful_Debug_SHA1,
             POLISHED_CRYSTAL_V3_2_3_Faithful_SHA1, POLISHED_CRYSTAL_V3_2_2_Faithful_SHA1, POLISHED_CRYSTAL_V3_2_1_Faithful_SHA1,
             POLISHED_CRYSTAL_V3_2_0_Faithful_SHA1, POLISHED_CRYSTAL_V3_2_3_Faithful_Debug_SHA1, POLISHED_CRYSTAL_V3_2_2_Faithful_Debug_SHA1,
             POLISHED_CRYSTAL_V3_2_1_Faithful_Debug_SHA1, POLISHED_CRYSTAL_V3_2_0_Faithful_Debug_SHA1,
         )
-        val POLISHED_CRYSTAL_SHA1S = POLISHED_CRYSTAL_FAITHFUL_SHA1S + setOf(
+        val POLISHED_CRYSTAL_SHA1S = POLISHED_CRYSTAL_FAITHFUL_SHA1S + POLISHED_CRYSTAL_V3_3_0_SHA1S + setOf(
             POLISHED_CRYSTAL_V3_2_3_SHA1, POLISHED_CRYSTAL_V3_2_2_SHA1, POLISHED_CRYSTAL_V3_2_1_SHA1, POLISHED_CRYSTAL_V3_2_0_SHA1,
             POLISHED_CRYSTAL_V3_2_3_Debug_SHA1, POLISHED_CRYSTAL_V3_2_2_Debug_SHA1, POLISHED_CRYSTAL_V3_2_1_Debug_SHA1,
             POLISHED_CRYSTAL_V3_2_0_Debug_SHA1,
