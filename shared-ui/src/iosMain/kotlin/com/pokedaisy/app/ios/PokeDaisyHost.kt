@@ -906,6 +906,12 @@ object PokeDaisyHost {
                         cadenceClock.elapsedNow().inWholeMilliseconds, com.pokedaisy.app.companion.data.InProcessReader,
                     )
                 }
+                // AUTO REFILL's count between samples.
+                if (g.playingForward) runCatching {
+                    p.autoRefill.poll(
+                        cadenceClock.elapsedNow().inWholeMilliseconds, com.pokedaisy.app.companion.data.InProcessReader,
+                    )
+                }
             }
         }
         val p = playback!!
@@ -1322,7 +1328,7 @@ object PokeDaisyHost {
                             ?: readSupport()?.takeIf { fields -> fields.canUse(item) }?.let { fields ->
                                 { calls, busy -> com.pokedaisy.app.companion.data.refillRepel(fields.fns, item, busy, calls) }
                             }
-                    }) { item ->
+                    }, read = com.pokedaisy.app.companion.liveRepelSteps(sharedItems)) { item ->
                         onMain {
                             if (companionLive()) {
                                 screen?.showItemNotice(item, tr("Another {0} went on", com.pokedaisy.app.companion.data.itemName(item)))

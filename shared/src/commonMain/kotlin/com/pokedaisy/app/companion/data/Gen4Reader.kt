@@ -1624,6 +1624,14 @@ fun gen4RegisterAddr(cfg: Gen4Config, read: (addr: Long, len: Int) -> ByteArray)
     return ptr + cfg.bodyOff + cfg.bagOff + cfg.pocketSizes.sum() * 4L
 }
 
+/** A working Repel's steps alone ([Gen4Config.repelStepsOff]), as the sample reads them: for between samples. */
+fun readGen4RepelSteps(r: MemoryReader, cfg: Gen4Config): Int? = runCatching {
+    val off = cfg.repelStepsOff ?: return@runCatching null
+    val ptr = u32(r.readCoreMemory(cfg.saveDataPtr, 4), 0)
+    if (ptr !in MAIN_RAM until MAIN_RAM_END - 0x20000) return@runCatching null
+    u8(r.readCoreMemory(ptr + cfg.bodyOff + off, 1), 0)
+}.getOrNull()
+
 /** Gen 4's BICYCLE and SUPER / GOOD / OLD ROD (the best first). */
 val GEN4_BIKES = listOf(450)
 val GEN4_RODS = listOf(447, 446, 445)

@@ -21,6 +21,7 @@ class TelemetrySampler {
 
     init {
         activePositionReader = null
+        activeRepelReader = null
         resetNativeBagCache()
         RomItemText.use(null)
         RomMissionText.clear()
@@ -39,6 +40,17 @@ class TelemetrySampler {
         gen2Cfg?.takeIf { k.isGen2 }?.let { c -> return { r -> readGen2Position(r, c) } }
         val cfg = if (k == GameKind.UNBOUND) nativeCfg ?: unboundCfg else nativeCfg
         return cfg?.let { c -> { r -> readNativePosition(r, c) } }
+    }
+
+    /** What [activeRepelReader] reads with for this game: the config its sample reads the steps from. */
+    private fun repelReader(): ((MemoryReader, Int?) -> Int?)? {
+        val k = kind ?: return null
+        if (k.isGameBoyGame) return { r, _ -> gbRepelSteps(r, k) }
+        gen5Cfg?.takeIf { k.isDsGame }?.let { c -> return { r, _ -> readGen5RepelSteps(r, c) } }
+        gen4Cfg?.takeIf { k.isDsGame }?.let { c -> return { r, _ -> readGen4RepelSteps(r, c) } }
+        val cfg = (if (k == GameKind.UNBOUND) nativeCfg ?: unboundCfg else nativeCfg) ?: return null
+        val t = cfg.guideTables ?: return null
+        return { r, id -> id?.let { readSaveVariable(r, cfg, t, it) } }
     }
     private var nativeCfg: NativeConfig? = null
         set(v) {
@@ -700,6 +712,7 @@ class TelemetrySampler {
             }
 
             activePositionReader = positionReader()
+            activeRepelReader = repelReader()
             val telemetry = when (kind) {
                 // English Unbound leaves nativeCfg null (see detect()); its French translation sets its own.
                 GameKind.UNBOUND -> readNativeTelemetry(reader, nativeCfg ?: unboundCfg, moveWatch)

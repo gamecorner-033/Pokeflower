@@ -1861,6 +1861,8 @@ class EmulatorEngine(
             }
             // The player's tile between samples, for the AREA maps to follow (LivePosition: a few bytes every 50 ms).
             runCatching { com.pokedaisy.app.companion.LivePosition.poll(nowMs, com.pokedaisy.app.companion.data.InProcessReader) }
+            // AUTO REFILL's count between samples (a sample a second misses a Repel's last steps in fast-forward).
+            if (!rewinding) runCatching { playback.autoRefill.poll(nowMs, com.pokedaisy.app.companion.data.InProcessReader) }
             val fieldBattle = nds && (fieldState and MgbaCore.FIELD_BATTLE) != 0
             if (fieldBattle) dsBattleExitPollPending = true
             if (cadence.shouldPollBattle(nowMs, battleInput.holdFrame)) {

@@ -405,7 +405,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 support != null -> { calls, busy -> com.pokedaisy.app.companion.data.refillRepel(support.fns, item, busy, calls) }
                 else -> null
             }
-        }) { item ->
+        }, read = com.pokedaisy.app.companion.liveRepelSteps(itemUse)) { item ->
             val name = com.pokedaisy.app.companion.data.itemName(item)
             runOnUiThread { if (engine === current) showHud(com.pokedaisy.app.companion.i18n.tr("Another {0} went on", name)) }
         }

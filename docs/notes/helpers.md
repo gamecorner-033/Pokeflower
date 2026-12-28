@@ -154,7 +154,8 @@ N/A without a NEXT BOSS list (`LevelCap.hasBosses`). Doesn't pause achievements.
 The C hosts have retail's checks and Heart and Soul's own cap (`pd_qol_challenge_cap`), not Modern Emerald's, and only where `pd_guide_gen.c` has bosses.
 
 **AUTO REFILL** (2026-11-15, GAMEPLAY on the companion, `Prefs.repelRefill` OFF, NEW tag; `RepelRefill.kt`): a REPEL with 1..20 steps left
-(samples come once a second out of battle, ~15 bike steps) gets one more on top, from the activity's `updateRepelRefill` (each sample, a
+gets one more on top, from the activity's `updateRepelRefill` (each sample makes it ready; `GameAutoRefill.poll` reads the count alone
+every 50 ms between samples, `activeRepelReader`: the once-a-second sample missed the last 20 steps in FF, 0.7 s surfing at 4x; a
 field item job): GBA `refillRepel` (the field items' VarSet / RemoveBagItem past the "still working" check), DS `useGen4Repel` /
 `useGen5Repel(topUp = true)`. The kind working isn't kept by the game: `kindOf` the first count after none, else the smallest in the bag.
 
