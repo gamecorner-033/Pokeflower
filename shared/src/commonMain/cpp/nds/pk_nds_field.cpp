@@ -675,12 +675,24 @@ static int pageIn(const PkNdsTouchApp* apps, int n, uint32_t (*read32)(uint32_t)
 // frames: headless, SEE YA! in the PC job's menu), 10 the pick handed back. A Mart and the bank were headless on the
 // player's HeartGold save (their scripts run through nds_dump): mode 2 / 5 at phase 1 while the list / the pad waits.
 // Struct offsets, not addresses: the same in every language. A SysTask's data is at +0x10 (sys_task.h).
+static uint32_t fieldTouchData(const PkNdsTouchRules* t, uint32_t (*read32)(uint32_t), uint32_t fs)
+{
+    uint32_t task = t->offFieldTouch ? read32(fs + t->offFieldTouch) : 0;
+    uint32_t data = inMainRam(task) ? read32(task + 0x10) : 0;
+    return inMainRam(data) ? data : 0;
+}
+
+// Mode 4, up and running: the Dowsing Machine, which the player walks with.
+static int fieldDowsing(const PkNdsTouchRules* t, uint32_t (*read32)(uint32_t), uint32_t fs)
+{
+    uint32_t data = fieldTouchData(t, read32, fs);
+    return data && (read32(data) & 0xFFFF) == 0x0104;
+}
+
 static int fieldScriptMenu(const PkNdsTouchRules* t, uint32_t (*read32)(uint32_t), uint32_t fs)
 {
-    if (!t->offFieldTouch) return 0;
-    uint32_t task = read32(fs + t->offFieldTouch);
-    uint32_t data = inMainRam(task) ? read32(task + 0x10) : 0;
-    if (!inMainRam(data)) return 0;
+    uint32_t data = fieldTouchData(t, read32, fs);
+    if (!data) return 0;
     const uint32_t head = read32(data), mode = head & 0xFF, phase = (head >> 8) & 0xFF;
     if (mode == 2 || mode == 5) return phase == 1;
     if (mode != 3) return 0;
@@ -1230,6 +1242,14 @@ static uint32_t battle5Proc(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t
     return inMainRam(main) && read32(main) == read32(proc + 0x10) ? proc : 0;
 }
 
+// The field's touch screen (field_subscreen.c) is an object at the field map's +0x24: its kind at 0 (0 the C-Gear, 1 the X
+// menu, 6 the Dowsing Machine), the field map again at +0x14. The same in Black, White, Black 2 and White 2 (headless).
+static int gen5Dowsing(uint32_t (*read32)(uint32_t), uint32_t fieldMap)
+{
+    uint32_t sub = read32(fieldMap + 0x24);
+    return inMainRam(sub) && read32(sub + 0x14) == fieldMap && read32(sub) == 6;
+}
+
 static uint32_t gen5BattleProc(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t))
 {
     uint32_t gs = read32(g->fieldSystemPtr);
@@ -1676,6 +1696,7 @@ static int gen5FieldState(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t),
             if (read32(e + 4) == touch->startMenuEvent) { bits |= PK_NDS_FIELD_TOUCH; break; }
         }
     }
+    if (touch && gen5Dowsing(read32, fieldMap)) bits |= PK_NDS_FIELD_TOUCH_BESIDE;
     uint32_t gd = read32(gs + g->offGameData);
     if (!inMainRam(gd)) return bits;
     uint32_t form = read32(gd + g->offMoveForm);
@@ -2460,6 +2481,7 @@ int pk_nds_field_state(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), vo
     // the bank's number pad): it floats in like the X menu (players' reports: PC anywhere's DEPOSIT / WITHDRAW, and Cut's
     // "cut it?", never came up on one screen).
     else if (touch && task && running && fieldScriptMenu(touch, read32, fs)) bits |= PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_OVERWORLD_TOUCH;
+    if (touch && running && fieldDowsing(touch, read32, fs)) bits |= PK_NDS_FIELD_TOUCH_BESIDE;
     // WILD ENCOUNTERS: the current map's rates, held at 0 while it's off.
     uint32_t data = read32(fs + g->offMapHeaderData);
     uint32_t loc = read32(fs + g->offLocation);

@@ -640,8 +640,9 @@ ScreenScraper first and SteamGridDB only for the games it doesn't know. A game i
 a week. If the day's requests run out, the rest come the next time you start PokeDaisy.
 
 Pick the row again for `FETCH AGAIN`, which looks every game up once more, or `SIGN OUT`. Covers and facts you already have
-stay. Your username and password are kept in `screenscraper.txt` in the data folder, which only your user account can
-read, and never go into a settings file or a bug report. The row is only in official builds, and the program
+stay. Your username and password are kept in `screenscraper.txt` in the data folder. The password can't be read there, so
+the folder is safe to copy or share: on another computer you sign in again. A few handhelds have nowhere to keep the key to
+it, and there the file holds the password as you typed it. Neither goes into a settings file or a bug report. The row is only in official builds, and the program
 needs `curl`, as the other covers do.
 
 **Filling the screen.** Games start on `EXPAND`, the picture rebuilt out to the screen's edges. `ASPECT` in `SETTINGS`
