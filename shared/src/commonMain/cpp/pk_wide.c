@@ -86,7 +86,9 @@ static const int32_t FAMILIES[][PK_WIDE_CONFIG_SIZE - PK_WIDE_ADDRS] = {
     // Epsilon Emerald: EX (Emerald's map and tilesets, expansion's objects) whose tilesets keep FireRed's u32 attributes (the
     // layer type in bits 29-30), still at the Emerald tileset's +0x10: the u16 reading scored 830 of 1000 on its field, this 1000.
     // Its struct Subsprite is 6 bytes (s16 x, y; a tile offset byte; shape / size / priority in a byte: buildPieces).
-    [PK_WIDE_FAMILY_EX32] = { 512, 0x10, 4, 29, 3, 0, 0, 0x439, 6, 0x23, 0, 0, 0, 6, 3, 0, 64 },
+    // Its map cells of elevation 14 are two metatiles in one (PK_WIDE_PAIR_CELLS, the same address in every build): Rustboro's
+    // street lamps. Read as metatile 0, a few of them in view made the field fail its check (margins gone, or EXPAND MENUS').
+    [PK_WIDE_FAMILY_EX32] = { 512, 0x10, 4, 29, 3, 0, 0, 0x439, 6, 0x23, 0, 0, 0, 6, 3, 0, 64, 0, 0, 0, 0x02037F98 },
     // pokeemerald-expansion's FireRed build (Generation 3 Evolved): EX with 80 sprites and two kinds of layout
     // (LAYOUT_VERSIONED 2, layoutKind): Emerald's as above, FireRed's with FireRed's tilesets and a sized border.
     [PK_WIDE_FAMILY_EX80] = { 512, 0x10, 2, 12, 0xF, 1, 0, 0x439, 4, 0x23, 0, 0, 0, 6, 3, 0, 80 },
@@ -701,7 +703,34 @@ static void probeLayers(void) {
     badRead = bad;
 }
 
+// PK_WIDE_PAIR_CELLS: a cell of two metatiles is PAIR_CELL + its place in the game's table (that game's own ids are 10 bits).
+#define PAIR_CELL 0x400
+#define PAIR_CELLS 0x400
+
+/** A map cell's metatile id as [metatileIn] takes it. */
+static int cellId(uint32_t cell) {
+    uint32_t mask = (uint32_t) C[PK_WIDE_METATILE_MASK];
+    if (C[PK_WIDE_PAIR_CELLS] && cell >> 12 == 14) return (int) (PAIR_CELL + (cell & 0x3FF));
+    return (int) (cell & mask);
+}
+
+static const uint16_t* metatileIn(struct Tilesets* t, int mid, int bg);
+
+/** A cell of two metatiles, as the game's DrawMetatileAt draws it: the first as ever, then the second's lower tiles alone on BG1,
+ * one palette bit flipped (their ids there are the ROM's ^ 0x1000). The table is each map's own, so nothing is kept of it. */
+static const uint16_t* pairIn(struct Tilesets* t, int mid, int bg) {
+    uint32_t pair = r32((uint32_t) C[PK_WIDE_PAIR_CELLS] + 4 * (uint32_t) (mid - PAIR_CELL));
+    int over = (int) (pair >> 16 & 0x3FF);
+    if (bg != 1 || !over) return metatileIn(t, (int) (pair & 0x3FF), bg);
+    uint32_t ts = over < split ? t->primary : t->secondary;
+    uint32_t tiles = r32(ts + 0xC) + (uint32_t) C[PK_WIDE_METATILE_SIZE] * (uint32_t) (over < split ? over : over - split);
+    uint16_t* e = t->mt[mid][0];
+    for (int k = 0; k < 4; k++) e[k] = (uint16_t) (r16(tiles + 2 * (uint32_t) k) ^ 0x1000);
+    return e;
+}
+
 static const uint16_t* metatileIn(struct Tilesets* t, int mid, int bg) {
+    if (C[PK_WIDE_PAIR_CELLS] && mid >= PAIR_CELL && mid < PAIR_CELL + PAIR_CELLS) return pairIn(t, mid, bg);
     uint16_t (*mtTiles)[3][4] = t->mt;
     uint8_t* mtDone = t->done;
     if (mid > NUM_METATILES_TOTAL) mid = 0;     // DrawMetatileAt's own clamp
@@ -913,7 +942,7 @@ static int blockIn(const struct Snap* s, int x, int y, int* conn, bool real) {
     }
     // MAPGRID_UNDEFINED is the whole cell, collision and elevation bits clear: the game compares the u16 as it is, so a
     // map's own metatile 0x3FF (Unbound's treetop corners, 0x33FF) is drawn, not the border (its water, past the edges).
-    if (b != mask) return (int) (b & mask);
+    if (b != mask) return cellId(b);
     *conn = -1;
     return borderAt(s, s->border, s->bw, s->bh, x, y, MAP_OFFSET, MAP_OFFSET);
 }
@@ -1478,9 +1507,45 @@ static struct Foreign* connForeign[MAX_CONNS];   // this frame's: each connectio
 
 /** One map pixel: its colour (BGR555; the backdrop's when nothing's there), the priority of the BG it's
  * from (4 = backdrop) and that BG (5 = backdrop: BLDCNT's bit numbering). */
+/** Whether a cell's BG1 is a second metatile's (PK_WIDE_PAIR_CELLS): a lamp's light. The game lays an OBJ window sprite on each,
+ * and only inside those is the light drawn as it should be: gone by day (WINOUT leaves BG1 out there), thinned at night. */
+static bool lightCell(int mid) {
+    return C[PK_WIDE_PAIR_CELLS] && mid >= PAIR_CELL && mid < PAIR_CELL + PAIR_CELLS &&
+           (r32((uint32_t) C[PK_WIDE_PAIR_CELLS] + 4 * (uint32_t) (mid - PAIR_CELL)) >> 16 & 0x3FF);
+}
+
+/** What the light looks like now: 0 off, else BLDALPHA (the cache's key has it too). */
+static uint32_t lightNow(void) {
+    if (!C[PK_WIDE_PAIR_CELLS]) return 0;
+    return (io(0) & 0x8000) && (io(0x4A) & 0x200) && (io(0x50) & 0xC2) == 0x42 ? 0x10000u | (uint32_t) io(0x52) : 0;
+}
+
+/** [below], a map pixel at (mx, my), under the light's tile entry [e]. */
+static uint16_t underLight(uint16_t below, uint16_t e, const struct Foreign* f, int mx, int my) {
+    uint32_t light = lightNow();
+    int tile = e & 0x3FF, pal = e >> 12, px = e & 0x400 ? 7 - (mx & 7) : mx & 7, py = e & 0x800 ? 7 - (my & 7) : my & 7;
+    uint32_t at = (uint32_t) (tile * 32 + py * 4 + px / 2);
+    uint8_t v;
+    if (!light) return below;
+    if (f && (f->ownPrimary || tile >= C[PK_WIDE_PRIMARY_METATILES])) v = f->tiles[at];
+    else if (bgChar[1] + at < 0x10000) v = ((const uint8_t*) G->video.vram)[bgChar[1] + at];
+    else return below;
+    int ci = px & 1 ? v >> 4 : v & 15;
+    if (!ci) return below;
+    uint16_t c = f && (f->ownPrimary || pal >= C[PK_WIDE_PRIMARY_PALS]) ? f->pal[pal * 16 + ci] : P[pal * 16 + ci];
+    unsigned eva = light & 0x1F, evb = light >> 8 & 0x1F, out = 0;
+    if (eva > 16) eva = 16;
+    if (evb > 16) evb = 16;
+    for (int k = 0; k < 15; k += 5) {
+        unsigned n = ((c >> k & 31) * eva + (below >> k & 31) * evb) >> 4;
+        out |= (n > 31 ? 31 : n) << k;
+    }
+    return (uint16_t) out;
+}
+
 // The 64 pixels of one 8x8 map tile share its metatile, connection and BG entries: found once per tile in a draw
 // (foreignFrame counts the draws), not once per pixel.
-static struct { uint32_t epoch; int tx, ty, enabled; bool real, ok; const struct Snap* snap; struct Foreign* f; uint16_t e[3]; } tc;
+static struct { uint32_t epoch; int tx, ty, enabled; bool real, ok; const struct Snap* snap; struct Foreign* f; uint16_t e[3]; bool light; uint16_t lightE; } tc;
 
 static void loadTile(const struct Snap* s, int mx, int my, int enabled, bool real) {
     int tx = mx >> 3, ty = my >> 3;
@@ -1492,19 +1557,24 @@ static void loadTile(const struct Snap* s, int mx, int my, int enabled, bool rea
     // On the real screen a connected map's strip is drawn as the game draws it: with the current map's tilesets.
     struct Foreign* f = !real && conn >= 0 && conn < MAX_CONNS ? connForeign[conn] : NULL;
     int q = ((my >> 3) & 1) * 2 + ((mx >> 3) & 1);
+    tc.light = (enabled & 2) && lightCell(mid);
+    tc.lightE = 0;
     for (int i = 0; i < 3; i++) {
         int b = order3[i];
         tc.e[i] = 0;
         if (!(enabled & (1 << b))) continue;
         if (f) syncSplit(s);
         tc.e[i] = f ? metatileIn(&f->t, mid, b)[q] : metatile(s, mid, b)[q];
+        if (tc.light && b == 1) {
+            tc.lightE = tc.e[i];
+            tc.e[i] = 0;
+        }
     }
     tc.epoch = foreignFrame; tc.snap = s; tc.tx = tx; tc.ty = ty; tc.enabled = enabled; tc.real = real; tc.f = f; tc.ok = true;
 }
 
-static uint16_t mapPixel(const struct Snap* s, int mx, int my, int enabled, int* prio, int* layer, bool real) {
+static uint16_t tilePixel(int mx, int my, int enabled, int* prio, int* layer) {
     const uint8_t* vram = (const uint8_t*) G->video.vram;
-    loadTile(s, mx, my, enabled, real);
     struct Foreign* f = tc.f;
     int nt = C[PK_WIDE_PRIMARY_METATILES], np = C[PK_WIDE_PRIMARY_PALS];
     for (int i = 0; i < 3; i++) {
@@ -1533,6 +1603,12 @@ static uint16_t mapPixel(const struct Snap* s, int mx, int my, int enabled, int*
     *prio = 4;
     *layer = 5;
     return P[0];
+}
+
+static uint16_t mapPixel(const struct Snap* s, int mx, int my, int enabled, int* prio, int* layer, bool real) {
+    loadTile(s, mx, my, enabled, real);
+    uint16_t c = tilePixel(mx, my, enabled, prio, layer);
+    return tc.light ? underLight(c, tc.lightE, tc.f, mx, my) : c;
 }
 
 /** Up to 8 map pixels of one tile row at once ([mx, mx + n) on map row my, all in one 8x8 tile): the same answers as n
@@ -1585,6 +1661,7 @@ static void mapTileRow(const struct Snap* s, int mx, int my, int n, int enabled,
             outLayer[k] = 5;
             out[k] = P[0];
         }
+        if (tc.light) out[k] = underLight(out[k], tc.lightE, f, mx + k, my);
     }
 }
 
@@ -1602,11 +1679,17 @@ static void mapSpan(const struct Snap* s, int mx, int my, int n, int enabled, ui
     const uint16_t* pals[3];
     bool flip[3];
     int count = 0, bgs[3];
+    bool light = (enabled & 2) && lightCell(mid);
+    uint16_t lightE = 0;
     for (int i = 0; i < 3; i++) {
         int b = order3[i];
         if (!(enabled & (1 << b))) continue;
         if (f) syncSplit(s);
         uint16_t e = f ? metatileIn(&f->t, mid, b)[q] : metatile(s, mid, b)[q];
+        if (light && b == 1) {
+            lightE = e;
+            continue;
+        }
         int py = my & 7;
         if (e & 0x800) py = 7 - py;
         int tile = e & 0x3FF, pal = e >> 12;
@@ -1639,6 +1722,7 @@ static void mapSpan(const struct Snap* s, int mx, int my, int n, int enabled, ui
             prios[k] = 4;
             layers[k] = 5;
         }
+        if (light) out[k] = underLight(out[k], lightE, f, mx + k, my);
     }
 }
 
@@ -3301,6 +3385,7 @@ static int followBehaviorAt(int x, int y) {
     uint32_t mask = F.mtMask ? F.mtMask : 0x3FF;
     uint32_t cell = r16(r32(F.vmap + 8) + 2 * (uint32_t) (x + w * y));
     if (cell == mask || (cell & mask) == mask) return -1;
+    if (F.family == PK_WIDE_FAMILY_EX32 && cell >> 12 == 14) return -1;   // PK_WIDE_PAIR_CELLS: a lamp, never ice or water
     int mid = (int) (cell & mask);
     uint32_t layout = r32(F.mapHeader);
     uint32_t ts = r32(layout + (mid < F.primary ? 0x10 : 0x14));
@@ -5280,7 +5365,7 @@ static void cacheDraw(const struct Snap* s, const uint32_t* frame, uint32_t* out
     uint32_t key = 2166136261u;
 #define MIX(n) (key = (key ^ (uint32_t) (n)) * 16777619u)
     MIX(s->group); MIX(s->num); MIX(s->primary); MIX(s->secondary); MIX(s->width); MIX(s->height); MIX(s->vw); MIX(s->vh);
-    MIX(s->split); MIX(enabled); MIX(alpha); MIX(tintShown); MIX(tintR); MIX(tintG); MIX(tintB);
+    MIX(s->split); MIX(enabled); MIX(alpha); MIX(lightNow()); MIX(tintShown); MIX(tintR); MIX(tintG); MIX(tintB);
     for (int b = 1; b <= 3; b++) { MIX(bgChar[b]); MIX(bgPrio[b]); MIX(order3[b - 1]); }
 #undef MIX
     if (key != ringKey || memcmp(ringPal, P, sizeof(ringPal))) {

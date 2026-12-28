@@ -6182,12 +6182,15 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private var n3dsSpeedSet = -1
 
     /** The pace [session] should run at now ([com.pokedaisy.app.n3ds.N3dsSpeed]: FF, its holds, GAME SPEED, SMART). */
-    private fun n3dsSpeedFor(session: com.pokedaisy.app.n3ds.N3dsSession): Int = com.pokedaisy.app.n3ds.N3dsSpeed.wanted(
-        n3dsFfOn, n3dsFfHeld, n3dsSlowHeld, Prefs(this).ffMode == FfMode.SMART,
+    private fun n3dsSpeedFor(session: com.pokedaisy.app.n3ds.N3dsSession): Int =
+        n3dsWanted(session, Prefs(this).ffMode == FfMode.SMART).also { n3dsSpeedSet = it }
+
+    private fun n3dsWanted(session: com.pokedaisy.app.n3ds.N3dsSession, smart: Boolean): Int = com.pokedaisy.app.n3ds.N3dsSpeed.wanted(
+        n3dsFfOn, n3dsFfHeld, n3dsSlowHeld, smart,
         session.battle?.input ?: com.pokedaisy.app.companion.data.BATTLE_INPUT_NONE, session.scene,
         n3dsBasePercent(), n3dsFfPercent(),
         n3dsScenePercent(Prefs(this).battleSpeed), n3dsScenePercent(Prefs(this).menuSpeed),
-    ).also { n3dsSpeedSet = it }
+    )
 
     /** A SCENE SPEEDS step (1x ... 4x; 0 = SAME, GAME SPEED's) as Azahar's frame limit. */
     private fun n3dsScenePercent(v: Float): Int = if (v <= 0f) 0 else (v * 100).toInt().coerceIn(25, 400)
@@ -6543,10 +6546,14 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private fun SpeedContent() {
         val speed by produceState(1f to false) {
             while (true) {
-                if (::engine.isInitialized && engine.running) {
+                val session = n3ds
+                value = if (session != null) {   // A 3DS game: the engine stands idle, its core has the speed.
+                    val ff = (n3dsFfOn || n3dsFfHeld) && !n3dsSlowHeld
+                    com.pokedaisy.app.n3ds.N3dsSpeed.shown(n3dsWanted(session, smart = false), N3DS_FF_UNCAPPED) to ff
+                } else if (::engine.isInitialized && engine.running) {
                     val p = engine.playback
-                    value = p.requestedSpeedNow() to p.fastForward
-                } else value = 1f to false
+                    p.requestedSpeedNow() to p.fastForward
+                } else 1f to false
                 delay(250)
             }
         }
