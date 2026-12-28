@@ -6164,7 +6164,8 @@
     "Black",
     "White",
     "Black 2",
-    "White 2"
+    "White 2",
+    "SoulGold"
    ],
    "on": {
     "android": {
@@ -6531,7 +6532,8 @@
     "Black 2",
     "White 2",
     "Boundless Black 2",
-    "Light Platinum"
+    "Light Platinum",
+    "SoulGold"
    ],
    "without": [
     "Red / Blue",

@@ -3324,7 +3324,7 @@ only keeps a 256x256 ring of tiles in VRAM (`field_camera.c`), so the rest would
   every real sprite. An object the game has removed is drawn where it was last seen live, facing the way it faced
   (`rememberObjects` / `seenFind`): the game removes one once both its tile and its home are ~2 tiles past its own view
   and spawns it again at its home, so drawn from its template a wandering NPC jumped home the moment it went (zoomed
-  out, in plain sight). It still jumps home when the game spawns it again, as in the game; the memory is per map and
+  out, in plain sight). It still jumps home when the game spawns it again, as in the game (SoulGold's walk home first: `FAR_OBJECTS`); the memory is per map and
   goes with a warp (the map no longer current or beside it) or a reset. A template whose object is still live - the
   map you just crossed from keeps its objects until they leave the view - isn't drawn either (it was a double at home).
   Never on the real frame (the game shows what's there), and only with an NPC palette from the ROM's table - Lazarus's
@@ -3332,7 +3332,7 @@ only keeps a 256x256 ring of tiles in VRAM (`field_camera.c`), so the rest would
   real glows, so those tags are never drawn: its ROM's table has them (GitHub #208: they glowed by day past the frame). A ROM palette is tinted as the game tinted its loaded ones (`measureTint`: palette RAM vs the ROM, per channel,
   darkening only): SoulGold's night, a fade. CFRU's ids are 16-bit (`OBJ_GFX_TABLES`: template byte 3 picks a table,
   0xFF a var; Unbound, Radical Red, Amethyst, Orange Islands, Sword and Shield), expansion's too (`TEMPLATE_KIND` 3:
-  graphicsId at +1, kind at +3; ids past `OBJ_GFX_VAR_FROM` + 16 are overworld Pokémon, not drawn). Unbound's palette
+  graphicsId at +1, kind at +3; ids past `OBJ_GFX_VAR_FROM` + 16 are overworld Pokémon, drawn in SoulGold only: `FAR_OBJECTS`). Unbound's palette
   table runs on past an empty entry (0x1200s after 0x1100s); `romPalette` caches 64 tags. Each hack's SaveBlock1 is its
   own (`SB1_OFFSETS`; Recharged Yellow keeps its flags before its templates: `SB1_FLAGS_AT`); `mgba_dump`'s `wideghosts`
   lists them and the connected maps they come from, `NO PALETTE` where neither source has one.

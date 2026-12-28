@@ -271,7 +271,7 @@ internal val SUPPORT_GAMES: List<SupportGame> by lazy { listOf(
     SupportGame("Emerald Ex", 1, "yyyyypynnyyyyvnyyypyyyyvpnvpnnynynvnvyyvyvyvvvvnvvnnnvyvvvvvyvvvnnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyvyyyynnnnnynnnnnnnyynyyvyyyyyyyyyyyyyyyyvy"),
     SupportGame("Monomyth", 1, "yyyyypynnyyyyvnyyypyyyyvpnvpnnynynvnvyyvynnvyyvyvvmnnvyyvvyvyyvvnnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyvyynynnnnnynnnnnnnyynyyvyyyyyyyyyyyyyyyyyy"),
     SupportGame("Emerald Rogue", 1, "yyyyynynnyyyyvnnyyynnnnvynvynnnnnnvnvppvnynvvvvnvvnnnvyvyvyvyyvvnnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyvyynynnnnnynnnnnnnyynyyvyyyyyyyyyyyyyyyyny"),
-    SupportGame("SoulGold", 1, "ymmpmmyymyyyyvnyyypmmmmvpnvpmnynmyymvmmvmymyyyvnvvnnmvmyyvyvyyvvnnvvvnymmmmyyyyyyyyyyyyyyyvnyyyyyyvyynypnnnpyppppnnnyynyyvyyyyyyyyyyyyyyyyyy"),
+    SupportGame("SoulGold", 1, "ymmpmmyymyyyyvnyyypmmmmvpnvpmnynmyymvmmvmymyyypnvpmnmvmyyvyvyyvvnnvvvnymmmmyyyyyyyyyyyyyyyvnyyyyyyvyynypnnnpyppppnnnyynyyvyyyyyyyyyyyyyyyyyy"),
     SupportGame("R.O.W.E.", 1, "yppyynynnyyyyvnyyypyyyyvpnvpnnynyyynvyyvyvnvvyvnvvnnyvpyyvyvyvvvnnvvvnyyyyyyyyyyyyyyyyyyyyvnyyyyyyvyyyynnnnnynnnnnnnyynyyvyyyyyyyyyyyyyyyyyy"),
 ) }
 
