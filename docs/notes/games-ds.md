@@ -124,7 +124,11 @@ A dump with an encrypted secure area (0x4000 to 0x47FF; another SHA-1 than No-In
 row's SHA-1 is the decrypted dump's. The desktop companion (Linux, Windows, Mac, Switch) takes a cart by SHA-1, and one cart has several (a DSi
 cart's DSi area whole or blank; most of ours are No-Intro's `[b]` ones): an unlisted digest is looked up by what the cart holds from 0x8000 to its
 header's end (`ds_open_cart(digest, rom)`, `gamedata/nds/contents.toml` from `scripts/gen_nds_contents.py`; a new desktop port needs its row, and
-`gen_data.py` says so). No hack has a listed cart's content (`ds-dumps`). Three helpers keep a table of their own per cart, easy to miss on a new port: EXP SHARE
+`gen_data.py` says so). No hack has a listed cart's content (`ds-dumps`). **Which languages it reads**: every
+port the app has (`gen_data.py` takes all of `NdsPortsGen.kt` and the French / German configs; until 1.7.3 beta 4 only the German ones, while the website
+said "supported" for Spanish White), but German Platinum, whose cart isn't here. A new one: `gen_data.py`, `gen_nds_contents.py`, `gen_data.py` again,
+`support/platforms.toml`'s `carts`, then `ds-ports-test <ROMs> <captures>` (the US save loaded in it with nds_dump, two frames in a row: the party is
+decrypted on every other one). Japanese and Korean carts number their text banks their own way. Three helpers keep a table of their own per cart, easy to miss on a new port: EXP SHARE
 (`EXP_GEN4_CARTS`), CATCH (`gen_ds_catch_code.py`) and the task queue's black screen fix (`TASK_QUEUE_GAMES`).
 
 **DS RESOLUTION** (SCREEN group on both screens, `Prefs.dsResolution`, ORIGINAL default / 2x-8x, NEW tag; GitHub discussion #241):

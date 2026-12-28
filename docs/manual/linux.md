@@ -115,8 +115,8 @@ In Platinum, L2 opens the companion, L3 opens the quick menu, and holding L2 ope
 wants them. R2 switches to the bottom or top screen by hand. Hold SELECT and press Y to show or hide a floating
 touch screen in `ONE SCREEN` or `PICTURE IN PICTURE`. SELECT + D-pad moves the stylus and SELECT + A taps.
 
-The DS companion reads Platinum (the US carts, both revisions, and Europe's), the US HeartGold, SoulSilver, Black, White, Black 2 and White 2,
-and the German HeartGold, SoulSilver, Black, White, Black 2 and White 2. In a German game its own names stay English. Of the DS ROM hacks it reads
+The DS companion reads Platinum (the US carts, both revisions, and Europe's), HeartGold, SoulSilver, Black, White, Black 2 and White 2
+in every language (Europe's HeartGold and SoulSilver too), and the French, Spanish and Italian Platinum. In those its own names stay English, and the `DEX` descriptions are your game's. Of the DS ROM hacks it reads
 Boundless Black 2, in every version the Android app knows by name: the `HUD`, your party, bag and battles, with the names,
 types and pictures from your cart, a regional form with its own, and its `DEX` and `MAP`. The TMs and HMs it adds show in the bag in versions 1.0.9 and 1.1.0 and both Definitive Editions.
 The `DEX` starts on the Unova list and goes to all 1,025 once you've seen a Pokémon from outside it. The `MAP` shows one region at a time:

@@ -109,6 +109,7 @@ static bool open_url(const char *url) {
 }
 #include "pd_env.h"
 #include "pd_ff.h"
+#include "pd_stick.h"
 #include "save_writer.h"
 #include "side_bars.h"
 #include "support_ask.h"
@@ -5474,6 +5475,11 @@ static int16_t input_state(unsigned port, unsigned device, unsigned index, unsig
                  : 0;
   return 0;
 }
+/* What the open game gets of [held]: in a 3DS game the stick is the Circle Pad alone (analog_state). */
+static unsigned game_held(void) {
+  static const struct pd_stick_dir dirs[] = {{UP, SUP}, {DOWN, SDOWN}, {LEFT, SLEFT}, {RIGHT, SRIGHT}};
+  return coreIsN3ds ? pd_stick_apart(held, padHeld, dirs, 4) : held;
+}
 static unsigned joypad(unsigned keys) {
   static const struct {
     int key;
@@ -7828,7 +7834,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
       gameKeys = 0;
     } else
 #endif
-      gameKeys = joypad((held & ~hotkeyMask & ~((1u << MENU) | (1u << FFKEY) | (1u << RWKEY))) | modifierPulse) |
+      gameKeys = joypad((game_held() & ~hotkeyMask & ~((1u << MENU) | (1u << FFKEY) | (1u << RWKEY))) | modifierPulse) |
                  (web_running() ? web_game_buttons() : 0);
     // The core's memory only exists once its emulation thread has started, so switch XD's code on at the first frame
     // that can take it (the local game INI holds it; retro_cheat_set finds it by its lines). Once a game: gcCheatApplied
