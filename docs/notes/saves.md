@@ -331,7 +331,9 @@ Xbox can't paste (its clipboard answers later). The names shown differ in letter
 `linux/n3ds/save_cart.cpp` (the names, stats and moves out of the cart), all behind `PD_N3DS_SAVES`, which Linux, Windows and the Mac set and
 the Switch doesn't. A change to one side goes in the other.
 The game menu's IMPORT SAVE takes only a save that reads as that 3DS game's (every one is called `main`), and RESTORE BACKUP looks in the 3DS
-folders under `pokedaisy-backups/3DS` (`backups_of` in `linux/library.c`, the save tools' backups too). `pd_win_compat.h` is forced on Windows' C files
+folders under `pokedaisy-backups/3DS` (`backups_of` in `linux/library.c`, the save tools' backups too). The console's two all-zero ids are "0" there (`linux/n3ds_backups.h`):
+spelled out, a backup's path passed Windows' 260 characters in a Downloads folder and no 3DS game that had saved opened again (1.7.2.4). A backup's
+path must stay shorter than its save's own; `pd_n3ds_backups_tidy` moves the older ones in. `pd_win_compat.h` is forced on Windows' C files
 alone, it isn't C++; and a cart is up to 4 GB, so a place in it is never a `long` (32 bits on Windows).
 
 - **Compare the two after any change**: `N3DS_SAVE_DUMP=<folder>` on `N3dsSaveDumpTest` writes what Android reads and what a long run of

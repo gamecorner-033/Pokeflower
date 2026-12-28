@@ -48,6 +48,7 @@
 #include "licenses.h"
 #include "pd_bps.h"
 #include "pd_ds_save.h"
+#include "n3ds_backups.h"
 #include "pd_fs.h"
 #include "pd_gba_slot.h"
 #include "pd_games.h"
@@ -1002,7 +1003,7 @@ static bool save_unchanged(const char *path) {
 static int newest_backup_first(const void *a, const void *b) { return -strcmp(*(char *const *)a, *(char *const *)b); }
 
 /* The folder [save]'s backups are in: SAVES/pokedaisy-backups. A 3DS game's save is a "main" in a folder of its game's, so its
- * copies go where the host's do (main.c's n3ds_saves_backup), the same folders under 3DS. The length of the first part, 0 = too long. */
+ * copies go where the host's do (main.c's n3ds_saves_backup, n3ds_backups.h), under 3DS. The length of the first part, 0 = too long. */
 static size_t backups_of(const char *save, char *dir, size_t size) {
   const int root = snprintf(dir, size, "%s/pokedaisy-backups", savesDir);
   if (root < 0 || (size_t)root >= size)
@@ -1010,7 +1011,12 @@ static size_t backups_of(const char *save, char *dir, size_t size) {
   char sd[PATH_MAX + 32];
   const size_t sdLen = (size_t)snprintf(sd, sizeof sd, "%s/Azahar/sdmc/Nintendo 3DS/", savesDir);
   if (!strncmp(save, sd, sdLen)) {
-    if ((size_t)snprintf(dir + root, size - root, "/3DS/%s", save + sdLen) >= size - root)
+    const int in = snprintf(dir + root, size - root, "/3DS");
+    if (in < 0 || (size_t)in + 1 >= size - root)
+      return 0;
+    pd_n3ds_backups_tidy(dir);
+    dir[root + in] = '/';
+    if (!pd_n3ds_backup_path(save + sdLen, dir + root + in + 1, size - root - (size_t)in - 1))
       return 0;
     *strrchr(dir, '/') = 0;
   }

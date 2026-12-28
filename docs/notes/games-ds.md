@@ -58,6 +58,13 @@ the code helpers and `pk_ndsb_code_write` as on the other cores (untried on a de
 (`slice_idle` 512, only for carts the field read knows: Golden Sun: Dark Dawn broke with it on BananaOS), at most 240 frames a
 second read back in uncapped FF and the sound mixed a quarter as often between them.
 
+**3D commands past a full FIFO (melonDS and BananaDS)**: the JIT stops the CPU for a full geometry FIFO only at the end of its block, so
+a game's drawing loop can write more than `CmdStallQueue`'s 64 entries first. melonDS dropped the rest: half a command stayed in
+`ExecParams`, every matrix after it was a word off, and nothing 3D was drawn again, states included (Boundless Black 2 after an
+evolution, above all on BANANADS with FF: a top screen of one colour). Both patches keep them in `CmdStallMore` (`GPU3D.h`), saved in a
+state section of its own (`PKGX`) only when there are some, and swap-buffers clears `ExecParamCount`, which mends a state made with
+the damage. A melonDS update must keep all three. DSperate has no FIFO to fill.
+
 **DS hacks on a retail header get a helper only where their code proves it (2026-12-02)**: `DsRetailCode.kt` compares the player's
 file with the retail cart's code at every address a helper's native table names (`DsRetailCodeGen.kt` from
 `scripts/gen_ds_retail_code.py`, which parses `pk_nds_call.cpp` / `pk_nds_field.cpp`: **rerun it after changing a native table**, with
