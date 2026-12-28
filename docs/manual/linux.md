@@ -71,8 +71,10 @@ the firmware runs), `config.json` and `icon.png` (the menu entry's name and icon
 into the SD card's `Apps` folder. Its folder carries two DS cores. DS games open on DSperate to start with, the fast
 one, which can't draw past the DS's screens: there `EXPAND` fills the screen with the game, a soft glow of its own
 edge colours either side rather than more of the map. The other is melonDS, which draws the map past the screen's
-edges, and on a handheld it runs much slower: `DS CORE` in the menu (below) picks it. The x86_64 build's DS core is
-melonDS.
+edges, and on a handheld it runs much slower: `DS CORE` in the menu (below) picks it. The x86_64 build
+has both too, and a new setup opens DS games on melonDS. If you had PokeDaisy on your PC before 1.7.3, your DS games stay
+on DSperate until you set `DS CORE` to `MELONDS` in a DS game's menu. Your saves work on both, but a save state only
+loads on the DS core that made it.
 
 On [plorpOS](https://github.com/thwonp/plorpos) and on [spruceOS](https://github.com/spruceUI/spruceOS) nightly,
 the Game Boy Advance, Game Boy and Game Boy Color cores come installed already, so there you don't need these files:
@@ -194,12 +196,12 @@ What to know for each firmware:
 | --- | --- | --- |
 | `pokedaisy_gba_libretro.so` | Game Boy Advance | armGBA |
 | `pokedaisy_gbc_libretro.so` | Game Boy, Game Boy Color and Game Boy Advance | mGBA |
-| `pokedaisy_ds_libretro.so` | Nintendo DS | melonDS on x86_64 (the app's engine); DSperate on aarch64 |
+| `pokedaisy_ds_libretro.so` | Nintendo DS | DSperate |
+| `pokedaisy_ds_melonds_libretro.so` | Nintendo DS, the second DS core | melonDS (the app's engine), in the program and PortMaster packages |
 | `dolphin_libretro.so` | GameCube and Wii | Dolphin, with its `dolphin-emu` folder (x86_64 program package) |
 
 The x86_64 program package also holds `dolphin_libretro.so` and its `dolphin-emu` folder; the cores-only zip and the
-aarch64 package do not. The aarch64 program and PortMaster packages carry `pokedaisy_ds_melonds_libretro.so` too, the
-second DS core (`DS CORE` in a DS game's menu picks it); the cores-only zips keep one DS core each. The ARM cores load on glibc 2.33 and newer, which takes in the TrimUI Brick; the PC cores need glibc 2.35. In
+aarch64 package do not. `DS CORE` in a DS game's menu picks between the two DS cores; the cores-only zips keep one DS core each. The ARM cores load on glibc 2.33 and newer, which takes in the TrimUI Brick; the PC cores need glibc 2.35. In
 RetroArch, copy a core into RetroArch's cores folder, and its file from the zip's `info` folder into RetroArch's core info
 folder, then load it with your game: it shows up as PokeDaisy (the DS
 core as PokeDaisy DS). Keep the licenses with the cores if you pass them on.
@@ -300,7 +302,7 @@ picture. That's why `KEEP ZOOM` is only offered once a `ZOOM` step above `1x` is
 `NO EXPAND`. Some games draw their START menu over the field, which makes it count as `TEXT / SIGNS`; a full-screen
 party or bag screen counts as `FULL MENUS`, and so does a Game Boy game's title screen.
 
-DS games get the same where the DS core is the app's own melonDS engine (Windows, x86_64 Linux, or a handheld set to
+DS games get the same where the DS core is the app's own melonDS engine (Windows, or Linux with `DS CORE` on
 `MELONDS`): the screen sits in the middle of the window and the overworld is drawn out to the edges. Battles stay wide too. `ZOOM` steps the whole wide picture out by
 `1.25x`, `1.5x` and `2x` there, so both screens, the HUD and the touch window keep their places. The HUD is drawn after
 the picture is scaled to the window, so it stays as sharp at `1.25x` and `1.5x` as it is at `2x`. A text box or a sign
@@ -361,7 +363,7 @@ DS core holds `JUMP TO BATTLE`; its `TAB ANIMATIONS` stays `N/A`. `GAME BUTTONS`
 change in the host's own menu. `ONE-TAP MOVES`, `COMPANION LOOK`, `CHALLENGE ICONS` and
 `TOUCH CONTROLS` stay `N/A` on the desktop cores, and `STYLUS SPEED` is `N/A` where the host has no pen cursor (Windows).
 
-On the aarch64 builds the DS core is DSperate unless you set `DS CORE` to `MELONDS`, and DSperate has no wide
+On the aarch64 builds the DS core is DSperate unless you set `DS CORE` to `MELONDS` (x86_64 has the same row), and DSperate has no wide
 renderer: it draws only what the DS's own registers ask for, so there is no map to carry past the screens. `EXPAND`
 still shapes the picture for the screen you have, and the game fills it. At the DS's own 4:3 that is the DS's own
 picture, as `ORIGINAL` shows it; on a wide screen it takes the screen's shape, the game in the middle at its own

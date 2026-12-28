@@ -46,9 +46,12 @@ fun SaveProgress.polishedBadges(): Int = (0 until 16).count { flag(PC_BADGE_FLAG
 /** wTimeOfDay: [PC_MORN], [PC_DAY], [PC_NITE] or [PC_EVE]; DAY when unknown. */
 fun SaveProgress?.polishedTimeOfDay(): Int = this?.variable(PC_VAR_TIME_OF_DAY)?.takeIf { it in 0..3 } ?: PC_DAY
 
+/** The evening's grass (GetTimeOfDayNotEve, 0C:469B in 3.2.x): Random below this picks the day's list, else the night's. */
+private const val PC_EVE_DAY_CHANCE = 0x99
+
 /**
  * The wild Pokémon and the bosses' teams of [PC_WILD_RAW] / [PC_BOSSES_RAW], as the game picks them: grass by the time
- * of day (the evening uses the night's list, GetTimeOfDayNotEve), surfing one to four levels over the slot's at times
+ * of day (in the evening each encounter rolls the day's list, [PC_EVE_DAY_CHANCE] in 256, or the night's), surfing one to four levels over the slot's at times
  * (ChooseWildEncounter's boost), rods with CORSOLA by day and STARYU at night in species 0's slot, and a level past
  * MAX_LEVEL counted from BadgeBaseLevels (AdjustLevelForBadges).
  */
@@ -77,11 +80,14 @@ sealed class PolishedWorld(wildRaw: () -> List<String>, bossesRaw: () -> List<St
         val key = group shl 8 or num
         val badges = progress?.polishedBadges() ?: 0
         val tod = progress.polishedTimeOfDay()
-        val grassTime = if (tod == PC_EVE) PC_NITE else tod
+        val grassTimes = if (tod == PC_EVE) listOf(PC_DAY to PC_EVE_DAY_CHANCE / 256.0, PC_NITE to 1 - PC_EVE_DAY_CHANCE / 256.0) else listOf(tod to 1.0)
         fun merge(rows: List<Triple<Int, IntRange, Double>>) = wild.merge(rows)
-        val grass = wild.grass[key]?.takeIf { it.first[grassTime] > 0 }?.second?.drop(grassTime * GRASS_ODDS.size)?.take(GRASS_ODDS.size)
-            ?.mapIndexed { i, s -> Triple(s.species, level(s.level, badges).let { it..it }, GRASS_ODDS[i].toDouble()) }
-            ?.let(::merge).orEmpty()
+        val grass = wild.grass[key]?.let { (rates, slots) ->
+            merge(grassTimes.filter { (time, _) -> rates[time] > 0 }.flatMap { (time, share) ->
+                slots.drop(time * GRASS_ODDS.size).take(GRASS_ODDS.size)
+                    .mapIndexed { i, s -> Triple(s.species, level(s.level, badges).let { it..it }, GRASS_ODDS[i] * share) }
+            })
+        }.orEmpty()
         val water = wild.water[key]?.takeIf { it.first > 0 }?.second
             ?.mapIndexed { i, s -> Triple(s.species, level(s.level, badges)..level(s.level + 4, badges), WATER_ODDS[i].toDouble()) }
             ?.let(::merge).orEmpty()

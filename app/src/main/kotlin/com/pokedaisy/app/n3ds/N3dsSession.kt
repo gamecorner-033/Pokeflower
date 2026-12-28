@@ -403,7 +403,7 @@ class N3dsSession(
     /** SOUND > GAME VOLUME / MUTE GAME reach Azahar's own output (the GBA / DS engine's audio track isn't playing). A
      * core built before the call existed is left at full volume. */
     private fun applyVolume() {
-        runCatching { N3dsNative.setVolume((com.pokedaisy.app.GameVolume.gain * 1000).toInt()) }
+        runCatching { N3dsNative.setVolume(n3dsVolume(com.pokedaisy.app.GameVolume.gain)) }
     }
     private val volumeListener: () -> Unit = { if (running) applyVolume() }
 

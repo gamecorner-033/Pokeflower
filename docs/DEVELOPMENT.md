@@ -3343,6 +3343,14 @@ only keeps a 256x256 ring of tiles in VRAM (`field_camera.c`), so the rest would
 - **Packed sheets** (`pk_wide_packed.inc`, 2026-12-20): Monomyth's graphics records point at one packed sheet, the frame beside
   the pointer as 0xFF00 | frame, in the coder of its party icons (`MonomythIcons.kt`). A far-off object's frame is unpacked
   once and kept (48 of them; one drawn in the last snapshots is never given up, a host may still be drawing it).
+- **Monomyth's own object rules** (2026-12-28; the same code in 1.0, 1.1 and 1.2): it keeps **32** live objects (`MAX_OBJECTS`;
+  read as 16, the rest were drawn a second time from their templates, or not at all past the GBA's screen). Entering a map, its
+  template list in SaveBlock1 gets the neighbours' objects near the border after the map's own, as clones (kind 1, the
+  neighbour's own id at +8), and the length is SaveBlock1's (+0x238, `SB1_TEMPLATE_COUNT`), not the header's. A map's random
+  trainers and items are placeholders in the ROM (graphics 0x182, a hooded figure, and 0x183; a slot number at +0x16): the game
+  fills them from the area's 40 bytes at SaveBlock1+0x292C (the area is the map header's +0x19) and never spawns an empty one,
+  so neither do we; an item's slot is 0xFF once picked up. Its neighbours are drawn with their own three-layer tilesets, as the
+  16-byte games' are (`foreignFor`; the other three-layer hacks' still aren't: nobody has checked their tilesets).
 - **Torn frames**: a lag frame can change palette RAM or OAM while it's drawn (Recharged Yellow's and Rogue's battle-exit
   fade, Seaglass's healthboxes), so the scanline hook keeps a copy of each whenever a line's differs from the last
   (`linePalBuf` / `lineOamBuf`, up to 8 a frame) and every line is drawn with its own (`useLine` sets the registers `R`
@@ -5531,6 +5539,14 @@ report on 1.7.0 beta 3) the snow stopped at the screen's sides and every row it 
 across them in its edge pixel. Twinleaf, Route 210's fog, Route 216, the X menu and HeartGold's field gave the same wide
 frames byte for byte before and after (`nds_dump` warping with the game's own `Warp` script command, 0xBE: map header,
 x, z). Weather sprites (Route 216's snowflakes, rain) are still drawn only over the screen.
+Black / White and their sequels (2026-12-28, a player's White 2; `nds_dump` on Virbank City's save): their 3D is at the last
+priority (BG0CNT 3) and their weather's sprites at the same one, so only those are weather (`weatherSprite`): a place's name
+sign, a shop's highlight and its item icon, above it, were tiled into the margins every 256 px. Their panels are opaque text
+BGs, so on their field a row covered edge to edge ends with the screen (`panels`; only black goes on), while HeartGold's bar and
+a battle's text box still run on. A door has no fade on the top screen (it zooms in, lit): no process for ~10 frames, then the
+field's own with no map for ~95. `gen5FieldState` keeps that as the field, busy (`gen5SinceMap`); read as a menu screen, EXPAND
+dropped to the 4:3 and the touch screen floated in at every door. The 3D is off meanwhile, so the margins are black until the
+new map shows.
 
 **DS LAYOUT (one screen).** With no second screen, held sideways, `GameViewportView.dsArrange` places the two screens by
 `DsLayouts.arrange` (the game in the top box, `NdsTouchScreenView` in the touch box, edge to edge; behind both the game's own

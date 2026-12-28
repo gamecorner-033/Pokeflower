@@ -111,11 +111,13 @@ class PolishedCrystalGuideTest {
         assertEquals(listOf("Hoothoot" to 50, "Exeggcute" to 20, "Spinarak" to 15, "Ledyba" to 15), here.headbutt.map { speciesName(it.species) to it.percent })
         assertEquals(listOf("Murkrow", "Pineco", "Exeggcute"), here.headbuttRare.map { speciesName(it.species) })
         assertEquals("DAY", PolishedCrystalWorld.clockNote(v.progress))
-        // At night (and in the evening, which uses the night's list): HOOTHOOT and RATTATA.
-        for (tod in listOf(PC_NITE, PC_EVE)) {
-            val night = SaveProgress(ByteArray(PC_EVENT_FLAG_BYTES), ByteArray(0), varBanks = listOf(SaveBank(PC_VAR_TIME_OF_DAY, 0, 1) to byteArrayOf(tod.toByte(), 0)))
-            assertEquals(listOf("Hoothoot" to 55, "Rattata" to 45), PolishedCrystalWorld.encounters(v.mapGroup, v.mapNum, night).grass.map { speciesName(it.species) to it.percent })
+        fun grassAt(tod: Int): List<Pair<String, Int>> {
+            val clock = SaveProgress(ByteArray(PC_EVENT_FLAG_BYTES), ByteArray(0), varBanks = listOf(SaveBank(PC_VAR_TIME_OF_DAY, 0, 1) to byteArrayOf(tod.toByte(), 0)))
+            return PolishedCrystalWorld.encounters(v.mapGroup, v.mapNum, clock).grass.map { speciesName(it.species) to it.percent }
         }
+        assertEquals(listOf("Hoothoot" to 55, "Rattata" to 45), grassAt(PC_NITE))
+        // The evening rolls the day's list 153 times in 256, else the night's: both show.
+        assertEquals(setOf("Pidgey" to 30, "Sentret" to 24, "Rattata" to 21, "Hoothoot" to 22, "Hoppip" to 3), grassAt(PC_EVE).toSet())
     }
 
     @Test

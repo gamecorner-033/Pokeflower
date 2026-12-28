@@ -1588,8 +1588,8 @@ static struct {
   .modifier = -1, // no modifier: FAST FORWARD is R2 alone (an old SELECT default moves once, host_load)
   .gcAspect = true, // 16:9, the manual's default (a 4:3 picked in host.ini stays)
   .gcScale = 2,
-#ifdef POCKET_STATIC_DS_DSPERATE
-  .dsMelon = true, // the linked-in cores' default
+#if defined(POCKET_STATIC_DS_DSPERATE) || (defined(__linux__) && defined(__x86_64__) && !defined(POCKET_STATIC_CORES))
+  .dsMelon = true, // the linked-in cores' default, and a new PC setup's (host_load keeps an older one on DSperate)
 #endif
   .volume = 100,
   .resume = true,
@@ -1722,6 +1722,12 @@ static void host_load(void) {
   char line[PATH_MAX];
   int v;
   bool modifierSaved = false, modifierChosen = false, ctlSaved = false;
+#ifndef POCKET_STATIC_DS_DSPERATE
+  // A setup from before the x86_64 package had melonDS played on DSperate: it stays there until DS CORE says otherwise,
+  // since neither core reads the other's save states.
+  if (f)
+    hostSet.dsMelon = false;
+#endif
   while (f && fgets(line, sizeof line, f)) {
     line[strcspn(line, "\r\n")] = 0;
     char at[PATH_MAX];
