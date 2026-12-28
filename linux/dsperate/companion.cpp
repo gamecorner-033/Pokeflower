@@ -12,6 +12,7 @@ extern "C" {
 #include <cstdio>
 #include <cstring>
 #include <algorithm>
+#include <array>
 
 namespace {
 // The loaded cart while it is a language port (ds_open_cart): its globals stand in for its US game's.
@@ -19,6 +20,23 @@ const pd_ds_data::Port* port=nullptr;
 const char* port_digest(const char* code){
   for(const auto& p:pd_ds_data::ports)if(!std::strcmp(p.code,code))return p.sha1;
   return nullptr;
+}
+// CRC32 eight bytes at a time: a cart runs to 512 MB, on a handheld.
+uint32_t cart_crc32(const uint8_t* p,size_t n) {
+  static const auto table=[]{
+    std::array<std::array<uint32_t,256>,8> t{};
+    for(uint32_t i=0;i<256;++i){uint32_t c=i;for(int k=0;k<8;++k)c=c>>1^(0xEDB88320u&-(c&1));t[0][i]=c;}
+    for(int s=1;s<8;++s)for(int i=0;i<256;++i)t[s][i]=t[s-1][i]>>8^t[0][t[s-1][i]&0xff];
+    return t;
+  }();
+  uint32_t crc=~0u;
+  for(;n>=8;n-=8,p+=8) {
+    crc^=p[0]|uint32_t(p[1])<<8|uint32_t(p[2])<<16|uint32_t(p[3])<<24;
+    crc=table[7][crc&0xff]^table[6][crc>>8&0xff]^table[5][crc>>16&0xff]^table[4][crc>>24]^
+        table[3][p[4]]^table[2][p[5]]^table[1][p[6]]^table[0][p[7]];
+  }
+  while(n--)crc=crc>>8^table[0][(crc^*p++)&0xff];
+  return ~crc;
 }
 uint16_t u16(const uint8_t* p) { return p[0] | uint16_t(p[1])<<8; }
 uint32_t u32(const uint8_t* p) { return u16(p) | uint32_t(u16(p+2))<<16; }
@@ -86,6 +104,21 @@ const char* ds_open_cart(const char* digest){
   for(const auto& p:pd_ds_data::ports)if(!std::strcmp(digest,p.sha1)){port=&p;return p.base;}
   return digest;
 }
+// The same cart dumped another way has another digest: a DSi cart's DSi area whole or blank, the first 2 KB of the program as
+// the cart holds it or decrypted. The game from 0x8000 to the end its header gives is the same in all of them and no hack's
+// (German White on an RG DS Plus had no companion, though the website's check takes a cart by its code).
+const char* ds_open_cart(const char* digest,const std::vector<uint8_t>& rom){
+  const char* known=ds_open_cart(digest);
+  if(ds_companion_game(known)!=DsGame::Unsupported || rom.size()<0x8000)return known;
+  const uint32_t used=u32(rom.data()+0x80);
+  uint32_t crc=0;bool read=false;
+  for(const auto& c:pd_ds_data::contents) {
+    if(std::memcmp(c.code,rom.data()+12,4) || c.rev!=rom[30] || c.used!=used || used>rom.size())continue;
+    if(!read){crc=cart_crc32(rom.data()+0x8000,used-0x8000);read=true;}
+    if(c.crc32==crc)return ds_open_cart(c.sha1);
+  }
+  return known;
+}
 DsGame ds_companion_game(const char* digest){
   using namespace pd_ds_data;
   if(!std::strcmp(digest,sha1))return DsGame::Platinum;
@@ -118,7 +151,7 @@ bool decode_mon(const uint8_t* raw,size_t size,DsMon& mon,DsGame game) {
   else {crypt(party,partySize,pid);if(!sane(party,unova)){std::memcpy(party,raw+pd_ds_data::boxSize,partySize);if(!sane(party,unova))return false;} }
   mon={};mon.species=ds_form_species(species,b[24]>>3,game);mon.personality=pid;mon.level=party[4];mon.hp=u16(party+6);mon.maxHp=u16(party+8);
   mon.status=u32(party);mon.heldItem=u16(a+2);mon.experience=u32(a+8);mon.egg=(u32(b+16)>>30)&1;
-  mon.otId=u32(a+0x0c);
+  mon.otId=u32(a+4); // the record's +0x0c
   mon.shiny=ds_shiny(mon.personality,mon.otId,mon.egg);
   mon.gender=(b[24]&4)?0:(b[24]&2)?2:1;
   mon.nature=unova?b[25]:pid%25;

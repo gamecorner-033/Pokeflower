@@ -798,8 +798,8 @@ fun decodeGen4PartyMon(
         exp = u32(blocks, a + 8),
         personality = personality,
         isEgg = (ivWord ushr 30) and 1L != 0L,
-        // Shiny: the trainer ID and secret ID (block A +0x0C) XORed with the personality's halves under 8 (Gen 4 and 5).
-        shiny = (ivWord ushr 30) and 1L == 0L && gen45Shiny(personality, u32(blocks, a + 0x0C)),
+        // Shiny: the trainer ID and secret ID (block A +4: the record's +0x0C) XORed with the personality's halves under 8 (Gen 4 and 5).
+        shiny = (ivWord ushr 30) and 1L == 0L && gen45Shiny(personality, u32(blocks, a + 4)),
         heldItem = u16(blocks, a + 2),
         nickname = nicknameTransform(nickname).takeIf { it.isNotBlank() },
         stats = MonStats(

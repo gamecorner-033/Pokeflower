@@ -9357,8 +9357,9 @@ static void draw_info(struct pd_canvas *c, const struct game *g) {
     *slash = 0;
   static const char *const CONSOLES[] = {"GB", "GBC", "GBA", "DS", "GC", "3DS"}; // by enum console
   const struct ss_info *m = &infoMedia;
+  const bool hashed = g->console != C_DS && g->console != C_3DS; // work_pass never reads those: no row, not "..." for good
   const char *const all[][2] = {{"FILE", g->file}, {"FOLDER", folder}, {"SIZE", size}, {"CONSOLE", CONSOLES[g->console]},
-                                {"SHA-1", g->sha1Known ? g->sha1 : "..."}, {"SAVE", infoSave[0] ? infoSave : pd_tr("none yet")},
+                                {"SHA-1", g->sha1Known ? g->sha1 : hashed ? "..." : ""}, {"SAVE", infoSave[0] ? infoSave : pd_tr("none yet")},
                                 {"RELEASED", m->released}, {"DEVELOPER", m->developer}, {"PUBLISHER", m->publisher},
                                 {"GENRE", m->genre}, {"PLAYERS", m->players}};
   const char *labels[11], *values[11];
