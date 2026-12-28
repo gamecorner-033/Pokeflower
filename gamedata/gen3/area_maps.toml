@@ -1642,6 +1642,7 @@ floorNumOff = -1
 metatileSize = 24
 metatileMask = 0x7FF
 mapSecWide = true
+itemBallScript = 0x08339705
 hiddenFlagBase = 500
 hiddenPacked = true
 
@@ -1656,6 +1657,7 @@ floorNumOff = -1
 metatileSize = 24
 metatileMask = 0x7FF
 mapSecWide = true
+itemBallScript = 0x08339FD2
 hiddenFlagBase = 500
 hiddenPacked = true
 
@@ -1670,6 +1672,7 @@ floorNumOff = -1
 metatileSize = 24
 metatileMask = 0x7FF
 mapSecWide = true
+itemBallScript = 0x0833A0CA
 hiddenFlagBase = 500
 hiddenPacked = true
 
@@ -1684,6 +1687,7 @@ floorNumOff = -1
 metatileSize = 24
 metatileMask = 0x7FF
 mapSecWide = true
+itemBallScript = 0x0833A06A
 hiddenFlagBase = 500
 hiddenPacked = true
 

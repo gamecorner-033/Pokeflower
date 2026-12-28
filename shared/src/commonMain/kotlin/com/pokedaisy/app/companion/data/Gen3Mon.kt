@@ -400,7 +400,9 @@ fun decodeBoxMon(
     val rate = growthRate(species)?.takeIf { it in expTables.indices } ?: gen3GrowthRates.getOrNull(species)?.toInt()
     val level = boxMonLevel(expTables, rate, exp)
     val ivs = List(6) { ((dec.ivWord shr (5 * it)) and 0x1F).toInt() }
-    val nature = sheenNature(layout, dec.sheen) ?: (u32(raw, off) % 25).toInt()
+    // A plaintext box is the party record's own first bytes, a Mint's nature included.
+    val nature = sheenNature(layout, dec.sheen)
+        ?: if (format == BoxRecordFormat.PLAIN && layout.natureModifier) mintNature(raw, off, layout) else (u32(raw, off) % 25).toInt()
     // An egg's own stats at the level it hatches at (5 in Gen 3), so its STATS page can show what it will become.
     val stats = baseStats(species)?.takeIf { it.size >= 6 }?.let { stats(species, it, ivs, dec.evs, nature, if (egg) 5 else level) }
     val monStats = when {
@@ -539,13 +541,10 @@ private fun sheenNature(layout: PartyMonLayout, sheen: Int): Int? = sheen.takeIf
  * by recomputing its stats from the ROM's base stats.
  */
 private fun monStats(raw: ByteArray, off: Int, layout: PartyMonLayout, evs: List<Int>, ivWord: Long, sheen: Int): MonStats {
-    val pidNature = (u32(raw, off) % 25).toInt()
-    // pokeemerald-expansion's Mints: hiddenNatureModifier sits above the 3
-    // language bits at +0x12 (0 in every other game; SoulGold's longer nickname puts them at +0x14) and is XORed in.
     val nature = sheenNature(layout, sheen)
         ?: if (layout.monomythKey) MONOMYTH_NATURE_BASE + monomythNature(u32(raw, off))
-        else if (!layout.natureModifier) pidNature
-        else (pidNature xor ((raw[off + layout.language.coerceAtLeast(0x12)].toInt() and 0xFF) ushr 3)).takeIf { it < 25 } ?: pidNature
+        else if (!layout.natureModifier) (u32(raw, off) % 25).toInt()
+        else mintNature(raw, off, layout)
     return MonStats(
         ivs = List(6) { ((ivWord shr (5 * it)) and 0x1F).toInt() },
         evs = evs,
@@ -553,6 +552,13 @@ private fun monStats(raw: ByteArray, off: Int, layout: PartyMonLayout, evs: List
         stats = List(6) { u16(raw, off + layout.maxHp + 2 * it) },
         abilityNum = abilitySlot(raw, off, layout, ivWord),
     )
+}
+
+/** The personality's nature with pokeemerald-expansion's Mints: hiddenNatureModifier sits above the 3 language bits at +0x12
+ * (0 in every other game; SoulGold's longer nickname puts them at +0x14) and is XORed in. */
+private fun mintNature(raw: ByteArray, off: Int, layout: PartyMonLayout): Int {
+    val born = (u32(raw, off) % 25).toInt()
+    return (born xor ((raw[off + layout.language.coerceAtLeast(0x12)].toInt() and 0xFF) ushr 3)).takeIf { it < 25 } ?: born
 }
 
 /** Which of its species' abilities the record at [off] has: [PartyMonLayout.abilitySlotAt]'s two bits, else the IV word's top bit. */

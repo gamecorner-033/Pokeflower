@@ -230,6 +230,11 @@ class SoulGoldSummaryTest {
         raw[0x14] = ((5 xor 3) shl 3 or 2).toByte() // language 2, Minted to Bold (5)
         raw[0x20] = 25
         assertEquals(5, decodePartyMon(raw, 0, SOULGOLD_PARTY_MON)!!.stats!!.nature)
+        // The same in a box, on both builds' records.
+        for ((layout, storage) in listOf(SOULGOLD_PARTY_MON to SOULGOLD_PC_STORAGE, SOULGOLD_V1_2_1_PARTY_MON to SOULGOLD_V1_2_1_PC_STORAGE)) {
+            val boxed = decodeBoxMon(raw, 0, layout, baseStats = { IntArray(6) { 50 } }, format = storage.format, plainIvs = storage.plainIvs)!!
+            assertEquals(5, boxed.stats!!.nature)
+        }
     }
 
     @Test fun `the EXP bar, on the ROM's growth rates`() {

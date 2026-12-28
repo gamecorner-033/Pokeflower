@@ -243,7 +243,7 @@ party, whose slots are 0 and 1: a 2 there is unseen). 2 = the hidden ability; th
 **SoulGold's innates** (`Innates.kt`, v1.2.1 only: `SpeciesInfoDex.innates`, null everywhere else): three more u16 abilities at gSpeciesInfo +0x20, all
 working beside the slot's, from Lv75 / 85 / 95 (0x087DD8FC). Flag 0x93D (Artifact of Order) turns them off, 0xA0F (Chaos) all on; a battle facility
 ignores both and has its own off flag, 0x1031. `Innates.mode` is set by `buildSnapshotView`; the facility check leaves out the game's last case (two
-map checks between battles). Matchups and verdicts don't count innates (the user's call, 2026-12-25). BATTLE FOCUS doesn't show them.
+map checks between battles). Matchups and verdicts don't count innates (on purpose, 2026-12-25). BATTLE FOCUS doesn't show them.
 The C hosts still read none (`pd_party_layout_soulgold`, `hasStats` false): they need the same two offsets.
 The DS games (2026-11-14) read theirs in `decodeGen4PartyMon` (every Gen 4 / 5 game): block B +0x10's IV word (Gen 3's order),
 block A +0x10's EVs, the party fields' stats; nature = personality % 25 in Gen 4, Gen 5's own byte at block B +0x19 (it can

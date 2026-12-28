@@ -232,7 +232,7 @@ object MoveLearning {
         moves.filter { it.level >= level && it.move !in known }.distinctBy { it.move }.take(UPCOMING)
 
     private fun learnersKey(t: PokedexTables, g: GuideTables?, party: List<MonView>, itemId: Int): List<Any?> =
-        listOf(t, g, activeGame, itemId, party.map { listOf(it.species, it.level, it.isEgg, it.moves.map { m -> m.id }, it.stats?.stats) })
+        listOf(t, g, activeGame, itemId, advises, party.map { listOf(it.species, it.level, it.isEgg, it.moves.map { m -> m.id }, it.stats?.stats) })
 
     fun cachedLearners(t: PokedexTables, g: GuideTables?, party: List<MonView>, itemId: Int): List<TmLearner>? =
         learnersCache[learnersKey(t, g, party, itemId)]

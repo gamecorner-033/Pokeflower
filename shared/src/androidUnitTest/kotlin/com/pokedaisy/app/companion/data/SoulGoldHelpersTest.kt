@@ -150,6 +150,31 @@ class SoulGoldHelpersTest {
         assertEquals(listOf(0x0552, 0x0D52), listOf(half(code, 10), half(code, 11)))
     }
 
+    /** The older builds pack a hidden item's word the same way, and share one item ball script each: real items, a flag each. */
+    @Test fun `AREA map - the older builds' item balls and hidden items`() {
+        var checked = 0
+        for (name in listOf("(v1.1.4)", "(v1.2)", "(v1.2) (Alt 1)", "(v1.2) (Alt 2)")) {
+            val file = java.io.File(RETAIL_ROM_DIR + "Pokemon SoulGold $name.gba")
+            if (!file.isFile) continue
+            checked++
+            val rom = RomFileReader.load(file.path)!!
+            val t = AREA_MAP_TABLES[java.util.zip.CRC32().apply { update(file.readBytes()) }.value]!!
+            assertTrue(name, t.hiddenPacked)
+            val read = { a: Long, n: Int -> rom.readCoreMemory(a, n) }
+            val all = t.mapGroupSizes.flatMapIndexed { g, n -> (0 until n).flatMap { AreaMarkers.read(t, AreaMap.MapId(g, it), read) } }
+            val (hidden, balls) = all.partition { it.kind == AreaMarkers.Kind.HIDDEN }
+            println("$name: ${hidden.size} hidden, ${balls.size} balls")
+            assertTrue("$name ${hidden.size}", hidden.size >= 50)
+            assertTrue("$name ${balls.size}", balls.size >= 250)
+            for (m in all) assertTrue("$name $m", m.item in itemNamesSoulGold && m.flag in 1 until cfg.guideTables!!.flagBytes * 8)
+            assertEquals(name, hidden.size, hidden.map { it.flag }.toSet().size)
+            assertTrue(name, hidden.none { h -> balls.any { it.flag == h.flag } })
+            assertEquals(name, "Stardust", itemNamesSoulGold[hidden.first { it.flag == 502 }.item])
+            assertEquals(name, "Rare Candy", itemNamesSoulGold[hidden.first { it.flag == 508 }.item])
+        }
+        assumeTrue("no older SoulGold ROM", checked > 0)
+    }
+
     @Test fun `WILD PIN - a Route 29 species goes in every time of day's table`() {
         rom()
         val t = cfg.guideTables!!
