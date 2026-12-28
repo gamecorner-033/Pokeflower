@@ -286,6 +286,11 @@ data class Gen4ManagedBattle(
     val offPanelMon: Int = 0x584,
     /** The panel's entry a Pokémon (12 bytes, the left one's first): the move it picked from bit 8 ([readManagedTargetScreen]). */
     val offPanelMoves: Int = 0x534,
+    /** The static pointer to its touch menu's work, 0 = not mapped: the running panel's wait function (0 while it slides in or
+     * after a tap) and the byte that function sets once the panel is in place ([managedPanelTakesTaps]). */
+    val touchMenuPtr: Long = 0,
+    val offTouchWait: Int = 0x1A4,
+    val offTouchReady: Int = 0x1B1,
     /** Whose ball throw this battle runs ([OriginCatchRules]); null = no CATCH line. */
     val catchFamily: CatchFamily? = null,
     /** The turns gone by in the battle (a u32: the Timer and Quick Balls read it through the routine at 0x02230A18). */
@@ -575,7 +580,7 @@ val GEN4_ORIGIN_HEARTGOLD = gen4HeartGoldFamily(saveDataPtr = 0x021D11B4, fieldS
     battle = null,
     managedBattle = Gen4ManagedBattle(
         fieldSystemPtr = 0x021D31F4, battleTemplate = 0x020F70B8, managerPtr = 0x02255BAC,
-        catchFamily = CatchFamily.ORIGIN, turnCounter = 0x02255F40,
+        catchFamily = CatchFamily.ORIGIN, turnCounter = 0x02255F40, touchMenuPtr = 0x02255B94,
     ),
     maxSpecies = OriginHeartGold.LAST_SPECIES,
     formSpecies = { species, form -> OriginHeartGold.data?.formSpecies(species, form) ?: species },
@@ -1026,6 +1031,19 @@ fun readManagedBattleInput(r: MemoryReader, b: Gen4ManagedBattle): Int {
         ORIGIN_PARTY_FN -> BATTLE_INPUT_PARTY_OPEN
         else -> BATTLE_INPUT_BUSY
     }
+}
+
+/**
+ * Whether the battle panel [readManagedBattleInput] reports takes a tap yet. Its handler runs from the first frame of its
+ * slide, and the game drops a tap until the slide ends: 1 to 6 frames on the moves, 15 to 18 on the commands after a turn, up
+ * to 39 in a double (headless: a tap on the first frame this is true was always taken, one a frame earlier almost never).
+ */
+fun managedPanelTakesTaps(r: MemoryReader, b: Gen4ManagedBattle): Boolean {
+    if (b.touchMenuPtr == 0L) return true
+    val menu = u32(r.readCoreMemory(b.touchMenuPtr, 4), 0)
+    if (!inMain(menu)) return false
+    val head = r.readCoreMemory(menu + b.offTouchWait, b.offTouchReady - b.offTouchWait + 1)
+    return u32(head, 0) != 0L && u8(head, b.offTouchReady - b.offTouchWait) == 1
 }
 
 /** Origin HeartGold v4.0.3's panel handlers ([readManagedBattleInput]); pk_nds_field.cpp's ORIGIN_HEARTGOLD config has

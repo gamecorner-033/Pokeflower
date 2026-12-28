@@ -1096,7 +1096,7 @@ static void testConquestPlaysTheLowerScreen() {
 }
 
 // Origin HeartGold's move-learning prompts run with the touch controller's input handler at 0: a YES / NO question
-// (panel object +0x508) and the forget-a-move list (manager +0x26C reading 9) are the touch screen's, and the plain turn
+// (the touch menu's panel 4) and the forget-a-move list (manager +0x26C reading 9) are the touch screen's, and the plain turn
 // is nothing.
 void testOriginLearnPrompts() {
     static uint8_t rom[0x4000 + 0x27740];
@@ -1109,7 +1109,7 @@ void testOriginLearnPrompts() {
     if (!g || !g->battleManagerPtr) return;
     clearMem();
     const uint32_t fs = 0x02100000u, pm = 0x02101000u, child = 0x02102000u, mgr = 0x02103000u;
-    const uint32_t ctl = 0x02104000u, ui = 0x02105000u, battleInit = 0x0203DA51u;
+    const uint32_t ctl = 0x02104000u, ui = 0x02105000u, battleInit = 0x0203DA51u, menu = 0x02106000u;
     write32(g->fieldSystemPtr, fs);
     write32(fs + g->offProcessManager, pm);
     write32(pm, 0);
@@ -1121,10 +1121,19 @@ void testOriginLearnPrompts() {
     write32(mgr + g->offBattlePanels, ui);
     int bits = pk_nds_field_state(g, read32, write32, 0);
     CHECK((bits & PK_NDS_FIELD_TOUCH) == 0, "the turn plays: no touch, got %x", bits);
-    write32(ui + g->offPanelPrompt, 0x62);
+    write32(g->touchMenuPtr, menu);
+    write32(menu + 0x3D0, 0x404);
+    write32(menu + 0x1B0, 0x10100);
     bits = pk_nds_field_state(g, read32, write32, 0);
     CHECK((bits & PK_NDS_FIELD_TOUCH) != 0 && (bits & PK_NDS_FIELD_BATTLE) != 0, "YES / NO: touch, got %x", bits);
-    write32(ui + g->offPanelPrompt, 0);
+    write32(menu + 0x1B0, 0x10000);
+    bits = pk_nds_field_state(g, read32, write32, 0);
+    CHECK((bits & PK_NDS_FIELD_TOUCH) == 0, "answered: no touch, got %x", bits);
+    // A battle fled: the commands' panel leaves its ready byte set.
+    write32(menu + 0x3D0, 0x401);
+    write32(menu + 0x1B0, 0x10100);
+    bits = pk_nds_field_state(g, read32, write32, 0);
+    CHECK((bits & PK_NDS_FIELD_TOUCH) == 0, "fled: no touch, got %x", bits);
     write32(mgr + g->offBattleStage, g->learnListStage);
     bits = pk_nds_field_state(g, read32, write32, 0);
     CHECK((bits & PK_NDS_FIELD_TOUCH) != 0 && (bits & PK_NDS_FIELD_TOUCH_FADES) != 0, "forget list: touch, got %x", bits);
@@ -1132,6 +1141,24 @@ void testOriginLearnPrompts() {
     write32(ui + g->offPanelFn, g->commandsFn);
     bits = pk_nds_field_state(g, read32, write32, 0);
     CHECK((bits & PK_NDS_FIELD_TOUCH_BATTLE_MENU) != 0, "commands: battle buttons, got %x", bits);
+    write32(ctl + g->offUiHandler, g->panelInputFn);
+    // Every move ran these with the handler still set, and the touch screen took the companion's place for the turn.
+    for (uint32_t quiet : { 0x02202125u, 0x022021F1u, 0x022025CDu }) {
+        write32(ui + g->offPanelFn, quiet);
+        bits = pk_nds_field_state(g, read32, write32, 0);
+        CHECK((bits & PK_NDS_FIELD_BATTLE) != 0 && (bits & (PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_TOUCH_BATTLE_MENU)) == 0,
+              "panel %x asks for nothing, got %x", quiet, bits);
+    }
+    write32(ui + g->offPanelFn, 0x022021F1u);
+    write32(ctl + g->offUiHandler, 0x02203B61u);
+    bits = pk_nds_field_state(g, read32, write32, 0);
+    CHECK((bits & PK_NDS_FIELD_TOUCH) != 0, "the party after a faint: touch, got %x", bits);
+    write32(ctl + g->offUiHandler, g->panelInputFn);
+    for (uint32_t screen : { 0x02202955u, 0x0220270Du }) {
+        write32(ui + g->offPanelFn, screen);
+        bits = pk_nds_field_state(g, read32, write32, 0);
+        CHECK((bits & PK_NDS_FIELD_TOUCH) != 0, "the bag / the party: touch, got %x", bits);
+    }
 }
 
 int main() {

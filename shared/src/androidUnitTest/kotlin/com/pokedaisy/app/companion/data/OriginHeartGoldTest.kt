@@ -86,6 +86,26 @@ class OriginHeartGoldTest {
         assertEquals(BATTLE_INPUT_NONE, state(ORIGIN_COMMANDS_FN, manager = 0))
     }
 
+    // The touch menu's words as a headless trainer battle had them on the frames around the first tap the game took.
+    @Test
+    fun `a panel takes taps once its slide is over`() {
+        val b = GEN4_ORIGIN_HEARTGOLD.managedBattle!!
+        fun takes(wait: Long, marks: Long, menu: Long = 0x022E8ADC): Boolean {
+            val words = mapOf(b.touchMenuPtr to menu, menu + 0x1A4 to wait, menu + 0x1B0 to marks)
+            return managedPanelTakesTaps(object : MemoryReader {
+                override fun readCoreMemory(addr: Long, size: Int) = ByteArray(size) { i ->
+                    val a = addr + i
+                    ((words[a and 3L.inv()] ?: 0L) shr (8 * (a and 3L).toInt())).toByte()
+                }
+            }, b)
+        }
+        assertFalse(takes(wait = 0x022147AD, marks = 0x10000))
+        assertTrue(takes(wait = 0x022147AD, marks = 0x10100))
+        // The panel before it left its mark set.
+        assertFalse(takes(wait = 0, marks = 0x10100))
+        assertFalse(takes(wait = 0, marks = 0, menu = 0))
+    }
+
     // Origin's party records keep their pre-battle HP, its battle objects sit in the battle's order, and its party screen
     // takes HP from the second set of them.
     @Test
