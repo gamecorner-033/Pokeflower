@@ -1005,6 +1005,9 @@ static int gen5SwitchAsked;   // the prompt was up during this GEN5_ACMD_SWITCH_
 // Field reads since the battle's overlay went (-1: the field has been back since). GEN5_BATTLE_CLOSING of them are its
 // closing overlays'.
 static int gen5SinceBattle = -1;
+// Frames since the map itself was up with nothing in between: a door or a warp (gen5FieldState). -1: something else was.
+static int gen5SinceMap = -1;
+static constexpr int GEN5_WARP = 600;   // give up after this many
 static const int GEN5_BATTLE_CLOSING = 16;
 // btlv_input's resource pointer: cleared while the move to forget is picked. A fifth move at a level-up asks FORGET / KEEP
 // OLD MOVES! (panel 4), then on FORGET the moves are a screen of their own: the input module torn down, the panel 0, the
@@ -1605,7 +1608,7 @@ void pk_nds_field_reset_wild(void)
     checkedData = checkedMap = 0;
     heldData = heldMap = heldTable = heldZone5 = 0;
     gen5SwitchAsked = gen5ForgetAsked = 0;
-    gen5SinceBattle = -1;
+    gen5SinceBattle = gen5SinceMap = -1;
 }
 
 static void gen5Wild(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), void (*write32)(uint32_t, uint32_t),
@@ -1625,12 +1628,18 @@ static int gen5FieldState(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t),
         return bits;
     }
     uint32_t proc = gen5Proc(g, read32, gs);
-    if (!proc) return bits;
+    // A door or a warp: no process for ~10 frames, then the field's own with its map still loading (~95), while the top
+    // screen zooms into the door, lit. Still the field, only busy: read as a menu screen, EXPAND dropped to the 4:3 and the
+    // touch screen floated in, black, at every door (White 2, headless; Gen 4 fades both screens out instead).
+    if (gen5SinceMap >= 0 && ++gen5SinceMap > GEN5_WARP) gen5SinceMap = -1;
+    const int warping = gen5SinceMap >= 0 ? PK_NDS_FIELD_SCREEN | PK_NDS_FIELD_LOCKED | PK_NDS_FIELD_TEXT : 0;   // as its event has it before and after
+    if (!proc) return bits | warping;
     int overlay = (int) read32(proc + g->offProcOverlay);
     uint32_t fieldMap = read32(gs + g->offFieldMap);
     uint32_t event = read32(gs + g->offEvent);
     if (overlay == g->battleOverlay) {
         gen5SinceBattle = 0;
+        gen5SinceMap = -1;
         // WILD PIN: BATTLE_SETUP_PARAM (the proc's param) competitor, 0 a wild Pokémon (ShinyOdds.DsRoller's read).
         if (pinApplied && write32) {
             const uint32_t param = read32(proc + 0x10);
@@ -1647,6 +1656,8 @@ static int gen5FieldState(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t),
     if (fieldReady) gen5SinceBattle = -1;
     else if (gen5SinceBattle >= 0 && (overlay == g->fieldOverlay || gen5SinceBattle <= GEN5_BATTLE_CLOSING))
         return bits | PK_NDS_FIELD_LOCKED;
+    if (overlay == g->fieldOverlay && !fieldReady && warping) return bits | warping;
+    gen5SinceMap = fieldReady ? 0 : -1;
     if (overlay != g->fieldOverlay || !inMainRam(fieldMap)) {
         bits |= PK_NDS_FIELD_MENU | PK_NDS_FIELD_LOCKED;
         if (touch) {

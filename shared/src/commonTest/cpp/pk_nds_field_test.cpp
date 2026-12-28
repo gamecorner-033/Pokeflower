@@ -485,6 +485,40 @@ void testWildPinOverOtherVersionsSpecies() {
     pk_nds_field_set_other_version(nullptr, 0, 0);
 }
 
+// A door in Black / White and their sequels (White 2, headless): no process for a few frames, then the field's own with its map
+// still loading. Still the overworld, busy: as a menu screen, EXPAND fell back to the 4:3 and the touch screen floated in.
+void testGen5DoorStaysTheField() {
+    const int warp = PK_NDS_FIELD_SCREEN | PK_NDS_FIELD_LOCKED, menu = PK_NDS_FIELD_MENU | PK_NDS_FIELD_TOUCH;
+    for (const char* code : { "IRBO", "IRDO" }) {
+        const PkNdsFieldGame* g = pk_nds_field_game(code, 0);
+        CHECK(g != nullptr, "expected the field game of %s", code);
+        if (!g) continue;
+        clearMem();
+        const uint32_t gs = 0x02200000u, ps = 0x02201000u, proc = 0x02202000u, map = 0x02203000u;
+        write32(g->fieldSystemPtr, gs);
+        write32(gs + g->offProcSys, ps);
+        auto scene = [&](bool running, int overlay, bool mapUp) {
+            write32(ps + g->offCurrentProc, running ? proc : 0);
+            write32(proc + g->offProcOverlay, (uint32_t) overlay);
+            write32(gs + g->offFieldMap, mapUp ? map : 0);
+            return pk_nds_field_state(g, read32, write32, 0);
+        };
+        pk_nds_field_reset_wild();
+        CHECK(!(scene(true, g->fieldOverlay, false) & warp & PK_NDS_FIELD_SCREEN), "%s: a map loading from nothing isn't a door", code);
+        CHECK(scene(true, g->fieldOverlay, true) & PK_NDS_FIELD_SCREEN, "%s: the overworld", code);
+        for (int i = 0; i < 12; i++) CHECK((scene(false, 0, false) & (warp | menu)) == warp, "%s: a door, no process", code);
+        for (int i = 0; i < 95; i++) CHECK((scene(true, g->fieldOverlay, false) & (warp | menu)) == warp, "%s: a door, loading", code);
+        CHECK(!(scene(true, g->fieldOverlay, true) & PK_NDS_FIELD_LOCKED), "%s: the new map", code);
+        // A menu's own screen, and the map loading again after it: as before.
+        const int page = g->fieldOverlay + 1000;
+        CHECK((scene(true, page, false) & (PK_NDS_FIELD_SCREEN | menu)) == menu, "%s: a menu screen", code);
+        CHECK((scene(true, g->fieldOverlay, false) & (PK_NDS_FIELD_SCREEN | menu)) == menu, "%s: back from a menu", code);
+        scene(true, g->fieldOverlay, true);
+        CHECK(scene(true, g->battleOverlay, false) & PK_NDS_FIELD_BATTLE, "%s: a battle", code);
+        CHECK(!(scene(true, g->fieldOverlay, false) & (PK_NDS_FIELD_SCREEN | menu)), "%s: back from a battle", code);
+    }
+}
+
 void testGen5WildRatesRestoredAfterStateLoadResetOnSameZone() {
     const PkNdsFieldGame* black = pk_nds_field_game("IRBO", 0);
     CHECK(black != nullptr, "expected Black field game");
@@ -1268,6 +1302,7 @@ int main() {
     testOtherVersionRollsBothSpecies();
     testWildPinOverOtherVersionsSpecies();
     testOtherVersionEndsWithItsGame();
+    testGen5DoorStaysTheField();
     testGen5WildRatesRestoredAfterStateLoadResetOnSameZone();
     testWildRatesLoadedDuringTheHoldGoBack();
     testGen4ActionCancelUnhooksArmedJobBeforeStateCapture();

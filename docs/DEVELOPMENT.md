@@ -5539,6 +5539,14 @@ report on 1.7.0 beta 3) the snow stopped at the screen's sides and every row it 
 across them in its edge pixel. Twinleaf, Route 210's fog, Route 216, the X menu and HeartGold's field gave the same wide
 frames byte for byte before and after (`nds_dump` warping with the game's own `Warp` script command, 0xBE: map header,
 x, z). Weather sprites (Route 216's snowflakes, rain) are still drawn only over the screen.
+Black / White and their sequels (2026-12-28, a player's White 2; `nds_dump` on Virbank City's save): their 3D is at the last
+priority (BG0CNT 3) and their weather's sprites at the same one, so only those are weather (`weatherSprite`): a place's name
+sign, a shop's highlight and its item icon, above it, were tiled into the margins every 256 px. Their panels are opaque text
+BGs, so on their field a row covered edge to edge ends with the screen (`panels`; only black goes on), while HeartGold's bar and
+a battle's text box still run on. A door has no fade on the top screen (it zooms in, lit): no process for ~10 frames, then the
+field's own with no map for ~95. `gen5FieldState` keeps that as the field, busy (`gen5SinceMap`); read as a menu screen, EXPAND
+dropped to the 4:3 and the touch screen floated in at every door. The 3D is off meanwhile, so the margins are black until the
+new map shows.
 
 **DS LAYOUT (one screen).** With no second screen, held sideways, `GameViewportView.dsArrange` places the two screens by
 `DsLayouts.arrange` (the game in the top box, `NdsTouchScreenView` in the touch box, edge to edge; behind both the game's own
