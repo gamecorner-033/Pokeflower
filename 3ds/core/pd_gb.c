@@ -942,7 +942,8 @@ static bool icon_gen2(const struct pd_game* g, const struct pd_gb_art* a, int sp
     uint8_t tiles[128] = { 0 };
     uint32_t pal[4] = { 0, 0, 0, 0 };
     if (a->minis) {
-        int mini = species > POLISHED_NUM_SPECIES ? POLISHED_NUM_SPECIES + a->cosmeticForms + (species - POLISHED_NUM_SPECIES - 1) : species;
+        // MiniIconPointers has no entry 0, PokemonPalettes does (Gen2Art's icons: one off here was the next species' shape).
+        int mini = species > POLISHED_NUM_SPECIES ? POLISHED_NUM_SPECIES + a->cosmeticForms + (species - POLISHED_NUM_SPECIES - 1) : species - 1;
         const uint8_t* e = rom + a->minis + 7 * mini;
         if (pd_gb_lz(rom, g->romSize, art_off(e[0], e[1] | e[2] << 8), tiles, 128, polished ? g->cfg->gb->lz : 0) < 64) return false;
         uint32_t p = a->monPalettes + 8u * (uint32_t) species;

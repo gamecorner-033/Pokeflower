@@ -192,6 +192,8 @@ data, `gen_polished_crystal_guide.py`, every build checked; `readGen2Telemetry` 
 trade flags as banks 0x10000+ / 0x20000+ and the clock as var 0x10000). Its controls were run through the real controller headless:
 the Game Boy battle menus drop presses as they open and after a cursor move, so every Game Boy pick (FIGHT / BAG / RUN / a move) now
 steers on the menu read each frame (`driveGbPickLocked`, `GbPartySwitch.battleMenu`) - docs/DEVELOPMENT.md's Polished section.
+Its evening has no list of its own: each encounter rolls Random < 0x99 for the day's, else the night's (GetTimeOfDayNotEve, 0C:469B in
+3.2.x), so HERE shows both weighted. MiniIconPointers starts at species 1, PokemonPalettes at 0 (`icon_gen2`).
 **3.3.0 (2026-12-28, 4 builds, `GEN2_POLISHED_CRYSTAL_V330`)** isn't 3.2.x with new tables: WRAM bank 0 moved (bank 1 didn't), some
 maps were renumbered (own landmarks and GUIDE world), 0x39 cosmetic forms, and its compressed text and its LZ (pictures, maps) are coded anew. A check for
 "is it Polished" goes by `GameKind` / `cfg->gb->polished`, never by one config or `pd_gb_polished`. The generators' 3.3.0 mode needs only

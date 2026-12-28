@@ -3,6 +3,7 @@
 // be self-consistent (owned counts as seen, every bit inside the game's Dex).
 #include "../core/pd_game.c"
 #include "../core/pd_dex.h"
+#include "../core/pd_guide.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -165,6 +166,46 @@ int main(int argc, char** argv) {
             }
         }
         pages++;
+    }
+    // Polished Crystal, 3.2.x and 3.3.0: the party's icons by MiniIconPointers, which has no entry 0 (one off, every Pokémon
+    // showed the next one's shape): 255 and 256 are both the egg. The evening's grass is the day's list and the night's.
+    static const char* const MINIS[] = {"Pokemon Polished Crystal (v3.2.2).gbc", "Pokemon Polished Crystal (v3.3.0).gbc"};
+    for (size_t k = 0; argc > 2 && k < 2; k++) {
+        char p[2048];
+        snprintf(p, sizeof p, "%s/%s", argv[2], MINIS[k]);
+        FILE* f = fopen(p, "rb");
+        if (!f) { printf("skip %s icons (no ROM)\n", MINIS[k]); continue; }
+        static uint8_t rom[2 << 20];
+        size_t n = fread(rom, 1, sizeof rom, f);
+        fclose(f);
+        static struct pd_game g;
+        memset(&g, 0, sizeof g);
+        pd_game_detect(&g, rom, n);
+        g.rom = rom; g.romSize = n; g.loadId = (unsigned) k + 300;
+        pd_game_identify(&g);
+        static uint32_t px[3][256];
+        bool same = true, differs = false;
+        for (int i = 0; i < 3; i++) if (!pd_gb_icon(&g, 254 + i, px[i])) { printf("FAIL %s icon %d\n", MINIS[k], 254 + i); bad++; }
+        for (int i = 0; i < 256; i++) {
+            same &= !px[1][i] == !px[2][i];
+            differs |= !px[0][i] != !px[1][i];
+        }
+        if (!same || !differs) { printf("FAIL %s: icons of the wrong species\n", MINIS[k]); bad++; }
+        static struct pd_snapshot s;
+        static struct pd_wild_set set;
+        memset(&s, 0, sizeof s);
+        s.posOk = s.flagsOk = true;
+        s.gbTimeOfDay = 3;
+        s.mapGroup = k ? 39 : 4; // the same route: 3.3.0 numbers its maps anew
+        s.mapNum = k ? 2 : 11;
+        int day = 0, night = 0, sum = 0;
+        pd_wild_here(&g, &s, &set);
+        for (int i = 0; i < set.count[0]; i++) {
+            if (set.mons[0][i].species == 16) day = set.mons[0][i].pct;
+            if (set.mons[0][i].species == 163) night = set.mons[0][i].pct;
+            sum += set.mons[0][i].pct;
+        }
+        if (day <= night || !night || sum < 97 || sum > 103) { printf("FAIL %s: the evening's grass (%d, %d, %d)\n", MINIS[k], day, night, sum); bad++; }
     }
     // Brown: 1-230 and No.252 (its flags No.231's, its page internal index 0xED's), pictures of two kinds, the rest unused.
     static const char* const BROWN[] = {"Pokemon Brown (v6.1.2).gb", "Pokemon Brown (v6.0.1).gb"};
