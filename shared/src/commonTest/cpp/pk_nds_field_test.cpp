@@ -130,6 +130,72 @@ void testGen4FullExpRestoredOnFreshCoreWhenOffOrSplit() {
     CHECK(read16(s0) == 0x9901u, "Gen 4 s0 not restored");
 }
 
+// LEVEL CAP read back from the code itself: a state saved in a battle carries the cap it had then, and a player's SoulSilver
+// kept every level under an old one for good (EXP went on, "To Next Lv." below zero).
+void testLevelCapFoundAgainAfterAStateLoad() {
+    const struct { const char* code; int rev; uint32_t exp, levelUp; bool gen4; uint16_t after; } carts[] = {
+        {"CPUE", 1, 0x02249008u, 0x02076B68u, true, 0xD902u}, {"IPKE", 0, 0x02245A2Cu, 0x02070E08u, true, 0xD902u},
+        {"IPGE", 0, 0x02245A2Cu, 0x02070E08u, true, 0xD902u}, {"IRBO", 0, 0x021C5384u, 0x021D69C4u, false, 0xD300u},
+        {"IRAO", 0, 0x021C53A4u, 0x021D69E4u, false, 0xD300u}, {"IREO", 0, 0x021A8E9Cu, 0x021BC1C4u, false, 0xD300u},
+        {"IRDO", 0, 0x021A8EDCu, 0x021BC204u, false, 0xD300u},
+    };
+    for (const auto& c : carts) {
+        const PkNdsFieldGame* g = pk_nds_field_game(c.code, c.rev);
+        CHECK(g != nullptr, "no field game for %s", c.code);
+        if (!g) continue;
+        const uint16_t upHigh = c.gen4 ? 0x2900u : 0x2A00u;
+        const uint16_t skip = c.gen4 ? 0xD100u : (c.code[2] == 'B' || c.code[2] == 'A') ? 0xDA3Du : 0xDA3Cu;
+        auto battle = [&](int cap) {   // the battle's code, the game's own or with a cap in it
+            write16(c.exp, (uint16_t) (0x2800u | (cap ? cap : 100)));
+            write16(c.exp + 2, c.gen4 && cap ? 0xD300u : skip);
+            if (!c.gen4) write16(c.levelUp, (uint16_t) (upHigh | (cap ? cap : 100)));
+        };
+        auto holds = [&](int cap) {
+            return read16(c.exp) == (0x2800u | cap) && read16(c.levelUp) == (upHigh | cap) &&
+                   read16(c.exp + 2) == (c.gen4 && cap != 100 ? 0xD300u : skip);
+        };
+        auto tick = [&](int cap, int written) { return pk_nds_level_cap_tick(g, cap, written, read32, write16); };
+
+        // A state from inside a battle at 13, opened by a core that has written nothing: the cap is 17 now.
+        clearMem();
+        write16(c.levelUp + 2, c.after);
+        battle(13);
+        write16(c.levelUp, (uint16_t) (upHigh | 13));
+        CHECK(tick(17, 0) == 17 && holds(17), "%s: the old cap stayed after a state load", c.code);
+        // The same state with the cap off, and with another cap remembered from before the load.
+        battle(13);
+        write16(c.levelUp, (uint16_t) (upHigh | 13));
+        CHECK(tick(0, 0) == 0 && holds(100), "%s: the old cap stayed with LEVEL CAP off", c.code);
+        battle(13);
+        write16(c.levelUp, (uint16_t) (upHigh | 13));
+        CHECK(tick(17, 21) == 17 && holds(17), "%s: the remembered cap hid the one in the code", c.code);
+
+        // Other code in the battle's place, with bytes like a cap's: never touched.
+        clearMem();
+        write16(c.exp, 0x280Du);
+        write16(c.exp + 2, 0x6AA0u);
+        write16(c.levelUp, c.gen4 ? 0x2964u : 0x2A0Du);
+        write16(c.levelUp + 2, c.gen4 ? c.after : 0x4E26u);
+        write16Count = 0;
+        CHECK(tick(17, 0) == 0 && write16Count == 0, "%s: wrote into other code", c.code);
+
+        if (!c.gen4) continue;
+        // The save the bug left behind: walking about, ARM9's check still at 13. It goes back, and the next battle gets 17.
+        clearMem();
+        write16(c.levelUp, 0x290Du);
+        write16(c.levelUp + 2, c.after);
+        CHECK(tick(17, 0) == 0 && read16(c.levelUp) == 0x2964u, "%s: ARM9's old cap wasn't put back", c.code);
+        battle(0);
+        int in = 0;
+        for (int i = 0; i < 6; i++) in = tick(17, in);
+        CHECK(in == 17 && holds(17), "%s: the next battle didn't get the cap", c.code);
+        clearMem();   // the battle over: its code gone, ARM9 the game's again
+        write16(c.levelUp, 0x2911u);
+        write16(c.levelUp + 2, c.after);
+        CHECK(tick(17, in) == 0 && read16(c.levelUp) == 0x2964u, "%s: ARM9 not put back after the battle", c.code);
+    }
+}
+
 void testGen4FullExpOnTheOtherCarts() {
     // Diamond / Pearl's own row, and German Platinum's worked-out one: the three sites in, and back.
     struct { const char* code; int rev; uint32_t at; } carts[] = {
@@ -1327,6 +1393,7 @@ int main() {
     testBoundlessKitBuildsArm9Size();
     testBoundlessBuildsByArm9Size();
     testGen4FullExpOnTheOtherCarts();
+    testLevelCapFoundAgainAfterAStateLoad();
     testGen4FullExpRestoredOnFreshCoreWhenOffOrSplit();
     testGen4ModernExp();
     testGen5FullExpRestoredOnFreshCoreWhenOff();
