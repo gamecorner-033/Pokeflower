@@ -466,7 +466,7 @@ static const struct pd_config PD_CONFIG_FIRERED_REV1 = {
     .tradeEvoCrcs = { 0xA970F637, 0xB9EDBA19, 0x95CA9A3E, 0x0111A86E },
 };
 
-// gamedata/gen3/retail/firered.toml: firered_rev0 (ram, icons, dex, card, fly, flight, flash, tm, field, battle, engine, boxes)
+// gamedata/gen3/retail/firered.toml: firered_rev0 (ram, icons, dex, card, fly, flight, flash, tm, field, battle, engine, boxes, tradeevo)
 static const struct pd_config PD_CONFIG_FIRERED_REV0 = {
     .itemDescs = &(const struct pd_item_descs){ .base = 138260520, .stride = 44, .descOff = 20, .idOff = 14 },
     .playerParty = 0x02024284,
@@ -737,6 +737,12 @@ static const struct pd_config PD_CONFIG_FIRERED_REV0 = {
     .extraItemStride = 8,
     .pokemonStoragePtr = 0x03005010,
     .pcStorage = &pd_pc_vanilla,
+    .tradeEvoTarget = 0x08042EC4,
+    .tradeEvoScene = 0x080CDDA8,
+    .tradeEvoAfter = 0x0300537C,
+    .tradeEvoReturn = 0x080567DC,
+    .tradeEvoLock = 0x08069940,
+    .tradeEvoCrcs = { 0xA970F637, 0xB9EDBA19, 0xB892BBB7, 0x0111A86E },
 };
 
 // gamedata/gen3/retail/leafgreen.toml: leafgreen_rev0 (ram, icons, dex, guide, card, fly, flight, flash, tm, field, battle, engine, boxes, dexsec, tradeevo)

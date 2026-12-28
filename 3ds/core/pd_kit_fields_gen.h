@@ -1316,6 +1316,7 @@ const struct pd_kit_record pd_kit_records[] = {
     { "TM_LEAFGREEN_REV0", "fieldItems.tm", &PD_CONFIG_LEAFGREEN_REV0 },
     { "TM_LEAFGREEN_REV1", "fieldItems.tm", &PD_CONFIG_LEAFGREEN_REV1 },
     { "TRADE_EVO_EMERALD", "fieldItems.tradeEvo", &PD_CONFIG_EMERALD },
+    { "TRADE_EVO_FIRERED_REV0", "fieldItems.tradeEvo", &PD_CONFIG_FIRERED_REV0 },
     { "TRADE_EVO_FIRERED_REV1", "fieldItems.tradeEvo", &PD_CONFIG_FIRERED_REV1 },
     { "TRADE_EVO_LEAFGREEN_REV0", "fieldItems.tradeEvo", &PD_CONFIG_LEAFGREEN_REV0 },
     { "TRADE_EVO_LEAFGREEN_REV1", "fieldItems.tradeEvo", &PD_CONFIG_LEAFGREEN_REV1 },
