@@ -77,6 +77,7 @@ enum pd_guide_id {
     PD_GUIDE_GB_GOLD,
     PD_GUIDE_GB_SILVER,
     PD_GUIDE_AMETHYST_V143,
+    PD_GUIDE_GB_POLISHED_V330,
 };
 
 // struct Pokemon's party fields (the app's PartyMonLayout): the party-only fields after the
