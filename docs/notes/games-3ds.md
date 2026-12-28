@@ -47,3 +47,6 @@ pipelines longest without a draw (`PipelineCache::FreeUnusedPipelines`); they co
 RF only has the lower limit: its pipelines are made of parts that others share. How much Adreno gives back for a freed pipeline isn't
 measured yet: the "running out: A -> B" line in a report says it. Both cores interpret a shader there is no memory to compile
 for (`shader_jit.cpp`); RF also compiles some on a thread of its own, where a failed one has to leave the cache and wake whoever waits for it.
+
+**GAME VOLUME on 3DS games**: Azahar cubes its volume slider (`DspInterface::OutputCallback`, both cores), so `n3dsVolume` sends the cube root
+of `GameVolume.gain`, which is an audio taper already. Tapered twice, 45% was all but silent (PD-WF9V5T).

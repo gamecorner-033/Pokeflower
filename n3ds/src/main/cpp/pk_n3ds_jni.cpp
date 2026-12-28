@@ -870,7 +870,7 @@ JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setSpeed(JNIEnv*, 
     Settings::values.frame_limit = static_cast<double>(std::max(percent, 0));
 }
 
-// SOUND > GAME VOLUME / MUTE GAME: the output's gain in thousandths (0 = silent), which the audio sink reads as it mixes.
+// SOUND > GAME VOLUME / MUTE GAME: Azahar's volume slider in thousandths (0 = silent), which its output cubes (N3dsNative.kt's n3dsVolume).
 JNIEXPORT void JNICALL Java_com_pokedaisy_app_n3ds_N3dsNative_setVolume(JNIEnv*, jclass, jint thousandths) {
     Settings::values.volume = static_cast<float>(std::clamp(thousandths, 0, 1000)) / 1000.0f;
 }
