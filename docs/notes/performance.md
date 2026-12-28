@@ -84,7 +84,9 @@ companion tab switch held the UI thread 150-850 ms and the pad's presses waited 
 over each button's reach (`reaches`: never one box round several, its empty corners took the HUD's taps), added from the `pokedaisy-touch` thread, the drawn pad's hit test (`touchHits`) into one
 `TouchPressTracker` with the drawn pad's; they let every touch through (`NOT_TOUCHABLE`) while anything is open over the game
 (`PokeDaisyActivity.touchWindowsAllowed`: a HUD panel, the QUICK MENU, the companion window, a tip, the editor...), and the
-drawn pad takes the fingers as before - a new overlay over the game goes on that list. Physical keys still arrive on the UI
+drawn pad takes the fingers as before - a new overlay over the game goes on that list. **A window no button
+wants is kept for the next one that does** (`spares`, 30 s), never removed and added again: 11 new windows a minute, each with
+a graphics surface, came before a realme's system stopped handing any window its buffers back (PD-XSBLWV, 1.7.2). Physical keys still arrive on the UI
 thread (a focused window on its own Looper would change how every key arrives: two-screen focus, BACK, the Thor's focus modes). **Never on Samsung's Android**
 (`TouchInputWindows.supported`, 1.5.0.1's hotfix): after a configuration change it updates every window of the activity,
 sub-windows too, from the UI thread (seen in an S9's framework.jar), which crashed 1.5.0 on rotations on Galaxies; the drawn
