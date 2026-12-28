@@ -650,7 +650,9 @@ written here by hand.
     Picked on the companion (2026-12-20, Black 2's wild battle and Black's Super Single Train battle made doubles headless:
     the rule poked to 1 and, in the wild one, the foe copied into a second slot while the battle's proc had no work yet):
     panel 3, slid in, reads as `BATTLE_INPUT_TARGET_SELECT` in a plain double (`gen5PlainDouble`: not a triple, a rotation or a
-    tag battle, whose partners are clients 2 and 3 with parties of their own - those stay the game's, `unmappedDouble`). The
+    tag battle, whose partners are clients 2 and 3 with parties of their own - those stay the game's, `unmappedDouble`). BATTLE shows
+    a tag battle's partner and second foe from there (2026-12-28, Boundless Black 2 headless: a wild double with the setup's parties
+    +0x2C / +0x30 filled in and byte +0x22, the multi mode, at 2 or 3 before the proc has work). The
     boxes are at (63, 45) / (191, 45) over (63, 92) / (191, 92), the foes' second battler top left, the arrow at (230, 175);
     they take a tap from the frame the screen is ready. The aimed move is in the client's command word a Pokemon (bits
     7-22; target in 4-6, 3 the left foe): client +0x124 in Black / White, +0x12C in their sequels, the second's 4 bytes on.
