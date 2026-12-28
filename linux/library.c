@@ -11,6 +11,7 @@
 #include "shared_save.h"
 #include "pc_json.h"
 #include "screenscraper.h"
+#include "secret_file.h"
 #include "usrcheat.h"
 
 // Names and paths are cut to their buffers on purpose.
@@ -3824,7 +3825,7 @@ static enum net sgdb_fetch(struct game *g) {
 }
 
 /* ---- ScreenScraper (screenscraper.h): a game's facts and its box art, with the player's own account (DATA/
- * screenscraper.txt, readable by them alone; never in a settings file or a bug report). Kept in DATA/media/: <file>.txt, or a
+ * screenscraper.txt, its password not readable there: secret_file.h; never in a settings file or a bug report). Kept in DATA/media/: <file>.txt, or a
  * "not known" one asked again after a week, and <file>.png. ---- */
 
 static char ssUser[96], ssPassword[96];
@@ -3842,34 +3843,16 @@ static void media_path(const struct game *g, const char *ext, char *out, size_t 
 static void ss_login_file(char *out, size_t len) { snprintf(out, len, "%s/screenscraper.txt", dataDir); }
 static void ss_login_load(void) {
   char path[PATH_MAX + 32];
+  bool plain = false;
   ssUser[0] = ssPassword[0] = 0;
   ss_login_file(path, sizeof path);
-  FILE *f = ss_built() ? fopen(path, "r") : NULL;
-  if (!f)
-    return;
-  if (fgets(ssUser, sizeof ssUser, f) && fgets(ssPassword, sizeof ssPassword, f))
-    ssPassword[strcspn(ssPassword, "\r\n")] = 0;
-  ssUser[strcspn(ssUser, "\r\n")] = 0;
-  if (!ssPassword[0])
-    ssUser[0] = 0;
-  fclose(f);
+  if (ss_built() && secret_file_load(path, "screenscraper", ssUser, sizeof ssUser, ssPassword, sizeof ssPassword, &plain) && plain)
+    secret_file_save(path, "screenscraper", ssUser, ssPassword); // 1.7.3 beta 3 and older kept it as typed
 }
 static bool ss_login_save(void) {
   char path[PATH_MAX + 32];
   ss_login_file(path, sizeof path);
-  remove(path);
-  if (!ssUser[0])
-    return true;
-#ifdef _WIN32
-  FILE *f = fopen(path, "w");
-#else
-  const int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
-  FILE *f = fd >= 0 ? fdopen(fd, "w") : NULL;
-#endif
-  if (!f)
-    return false;
-  fprintf(f, "%s\n%s\n", ssUser, ssPassword);
-  return !fclose(f);
+  return secret_file_save(path, "screenscraper", ssUser, ssPassword);
 }
 
 /* One request, its address (which carries both logins) in curl's private config: the body, and the HTTP code. [file]

@@ -487,6 +487,33 @@ void testWildPinOverOtherVersionsSpecies() {
 
 // A door in Black / White and their sequels (White 2, headless): no process for a few frames, then the field's own with its map
 // still loading. Still the overworld, busy: as a menu screen, EXPAND fell back to the 4:3 and the touch screen floated in.
+// Black / White's Dowsing Machine (field_subscreen.c's kind 6) is on the touch screen while the player walks.
+void testGen5DowsingSitsBesideTheGame() {
+    for (const char* code : { "IRBO", "IRAO", "IREO", "IRDO" }) {
+        const PkNdsFieldGame* g = pk_nds_field_game(code, 0);
+        CHECK(g != nullptr, "expected the field game of %s", code);
+        if (!g) continue;
+        clearMem();
+        const uint32_t gs = 0x02200000u, ps = 0x02201000u, proc = 0x02202000u, map = 0x02203000u, sub = 0x02204000u;
+        write32(g->fieldSystemPtr, gs);
+        write32(gs + g->offProcSys, ps);
+        write32(ps + g->offCurrentProc, proc);
+        write32(proc + g->offProcOverlay, (uint32_t) g->fieldOverlay);
+        write32(gs + g->offFieldMap, map);
+        write32(map + 0x24, sub);
+        write32(sub + 0x14, map);
+        auto bits = [&](uint32_t kind) {
+            write32(sub, kind);
+            return pk_nds_field_state(g, read32, write32, 0) & (PK_NDS_FIELD_SCREEN | PK_NDS_FIELD_TOUCH | PK_NDS_FIELD_TOUCH_BESIDE);
+        };
+        pk_nds_field_reset_wild();
+        CHECK(bits(0) == PK_NDS_FIELD_SCREEN, "%s: the C-Gear", code);
+        CHECK(bits(6) == (PK_NDS_FIELD_SCREEN | PK_NDS_FIELD_TOUCH_BESIDE), "%s: the Dowsing Machine", code);
+        write32(sub + 0x14, 0);
+        CHECK(bits(6) == PK_NDS_FIELD_SCREEN, "%s: not the field map's object", code);
+    }
+}
+
 void testGen5DoorStaysTheField() {
     const int warp = PK_NDS_FIELD_SCREEN | PK_NDS_FIELD_LOCKED, menu = PK_NDS_FIELD_MENU | PK_NDS_FIELD_TOUCH;
     for (const char* code : { "IRBO", "IRDO" }) {
@@ -936,6 +963,12 @@ void testHgssFieldTouchScreens() {
     CHECK(!touchUp(2, 6, 0), "a Mart's list still coming in shouldn't yet");
     CHECK(touchUp(5, 1, 0), "the bank's pad should float the touch screen in");
     CHECK(!touchUp(4, 1, 0), "the Dowsing Machine shouldn't");
+    auto beside = [&]() { return (pk_nds_field_state(hg, read32, write32, 0) & PK_NDS_FIELD_TOUCH_BESIDE) != 0; };
+    CHECK(beside(), "the Dowsing Machine should sit beside the game");
+    touchUp(4, 6, 0);
+    CHECK(!beside(), "the Dowsing Machine still coming in shouldn't yet");
+    touchUp(7, 1, 0);
+    CHECK(!beside(), "the Union Room's screen shouldn't sit beside the game");
     CHECK(!touchUp(7, 1, 0), "the Union Room's screen shouldn't");
     CHECK(touchUp(3, 1, 4), "a script's YES / NO should");
     CHECK(touchUp(3, 1, 8), "a script's menu should");
@@ -1302,6 +1335,7 @@ int main() {
     testOtherVersionRollsBothSpecies();
     testWildPinOverOtherVersionsSpecies();
     testOtherVersionEndsWithItsGame();
+    testGen5DowsingSitsBesideTheGame();
     testGen5DoorStaysTheField();
     testGen5WildRatesRestoredAfterStateLoadResetOnSameZone();
     testWildRatesLoadedDuringTheHoldGoBack();
