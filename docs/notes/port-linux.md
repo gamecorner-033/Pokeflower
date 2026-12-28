@@ -33,6 +33,9 @@ from the Kotlin (Gen4Reader / Gen4TablesPlatinum / Gen4TownMapPlatinum / NdsArt 
 changing those, run it (`--check` fails in `.github/workflows/linux-ds-experiment.yml`). DSperate states carry the save;
 loading one keeps the battery save in memory (`load_state_keeping_save`), like the GBA host.
 
+**The left stick** is the D-pad too in the menus and in every game but a 3DS one, where it's the Circle Pad alone (`pd_stick.h`, `game_held`): Ultra Sun
+calls a ride with the D-pad, so walking called one at every step (Discord, a Steam Deck). The arrow keys still do both there: a keyboard has no stick.
+
 **FF's frames a picture** (`pd_ff.h`, `test_ff.c`): the FF SPEED asked for, whether or not it fits one refresh, by the last
 frame's cost (`emuMs`); MAX is what fits. Only a frame that fills a refresh alone (a DS game on the Switch) gets no second one.
 Don't cap FF SPEED at what fits: with vsync (every Linux build at 60 Hz) two 9 ms frames take two refreshes, so 1x again
