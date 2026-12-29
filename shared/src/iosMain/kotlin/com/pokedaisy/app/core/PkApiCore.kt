@@ -132,6 +132,11 @@ import com.pokedaisy.app.core.pkapi.pk_nds_wide_window
 import com.pokedaisy.app.core.pkapi.pk_nds_set_kit_port
 import com.pokedaisy.app.core.pkapi.pk_api_wide_row
 import com.pokedaisy.app.core.pkapi.pk_api_wide_addr_count
+import com.pokedaisy.app.core.pkapi.pk_api_gba_link_start
+import com.pokedaisy.app.core.pkapi.pk_api_gba_link_stop
+import com.pokedaisy.app.core.pkapi.pk_api_gba_link_push_rx
+import com.pokedaisy.app.core.pkapi.pk_api_gba_link_pop_tx
+import com.pokedaisy.app.core.pkapi.pk_api_gba_link_status
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.COpaquePointer
 import kotlinx.cinterop.COpaquePointerVar
@@ -652,4 +657,17 @@ object PkApiCore : EmulatorCore, RomOptionPatcher, GameCalls, FlightCore, Follow
     fun ndsMusicStop() {
         if (pk_nds_active()) pk_nds_music_stop()
     }
+
+    // --- Gen 3 GBA Network Link Cable (pk_sio_poke.c: MPK1) ---
+    override fun gbaLinkStart(clientId: Int): Boolean = pk_api_gba_link_start(clientId)
+    override fun gbaLinkStop() = pk_api_gba_link_stop()
+    override fun gbaLinkPushRx(fromClientId: Int, pkt: ByteArray): Boolean {
+        if (pkt.size != 24) return false
+        return pkt.usePinned { pk_api_gba_link_push_rx(fromClientId, it.addressOf(0).reinterpret(), 24) }
+    }
+    override fun gbaLinkPopTx(out: ByteArray): Int {
+        if (out.size < 24) return 0
+        return out.usePinned { pk_api_gba_link_pop_tx(it.addressOf(0).reinterpret(), 24) }
+    }
+    override fun gbaLinkStatus(): Int = pk_api_gba_link_status()
 }

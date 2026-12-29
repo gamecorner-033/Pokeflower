@@ -78,6 +78,7 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 private enum class OnlineSubTab(val label: String) {
+    LINK("LINK"),
     LOBBY("LOBBY"),
     GTS("GTS"),
     TRADE("TRADE"),
@@ -97,7 +98,7 @@ private val QUICK_CHATS = listOf("LF Battle!", "LF Trade!", "GG!", "Check GTS!")
 @Composable
 fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
     val active = snapshot.hasData &&
-        snapshot.game.isDsGame &&
+        (snapshot.game.isDsGame || snapshot.game == com.pokedaisy.app.companion.data.GameKind.QUETZAL) &&
         snapshot.party.isNotEmpty() &&
         !snapshot.trainerName.isNullOrBlank() &&
         snapshot.trainerId != 0
@@ -370,7 +371,16 @@ fun OnlineScreen(
     val myGameId = remember(snapshot.game) { OnlineHubClient.gameIdFor(snapshot) }
     val trainerName = remember(snapshot.trainerName) { OnlineHubClient.trainerNameFor(snapshot) }
 
-    var subTab by remember { mutableStateOf(OnlineSubTab.LOBBY) }
+    val isGbaGame = !snapshot.game.isDsGame
+    val isQuetzal = snapshot.game == com.pokedaisy.app.companion.data.GameKind.QUETZAL
+    val visibleSubTabs = remember(isGbaGame, isQuetzal) {
+        when {
+            !isGbaGame -> listOf(OnlineSubTab.LOBBY, OnlineSubTab.GTS, OnlineSubTab.TRADE, OnlineSubTab.BANK, OnlineSubTab.BOARD)
+            isQuetzal -> listOf(OnlineSubTab.LINK, OnlineSubTab.LOBBY, OnlineSubTab.GTS, OnlineSubTab.TRADE, OnlineSubTab.BANK, OnlineSubTab.BOARD)
+            else -> listOf(OnlineSubTab.LINK, OnlineSubTab.BOARD)
+        }
+    }
+    var subTab by remember(isGbaGame) { mutableStateOf(if (isGbaGame) OnlineSubTab.LINK else OnlineSubTab.LOBBY) }
     var myStatus by remember { mutableStateOf("ONLINE") }
     var health by remember { mutableStateOf<HubHealth?>(null) }
     var lobby by remember { mutableStateOf<HubLobbyState?>(null) }
@@ -1044,7 +1054,7 @@ fun OnlineScreen(
 
     Column(modifier.fillMaxSize()) {
         val latestRomVer = health?.latestHgrRomVersion ?: OnlineDexNavBridge.LATEST_HGR_ROM_VERSION
-        val romLabel = if (!HubGameId.isGen5(myGameId) && detectedHgrRomVer >= latestRomVer) {
+        val romLabel = if (!HubGameId.isGen5(myGameId) && !HubGameId.isQuetzal(myGameId) && detectedHgrRomVer >= latestRomVer) {
             " · v${OnlineDexNavBridge.formatRomVersion(detectedHgrRomVer)}"
         } else ""
         val liveCount = health?.onlineCount ?: OnlineHubClient.liveOnlineCount
@@ -1112,7 +1122,7 @@ fun OnlineScreen(
                 )
             }
         }
-        if (!romBannerDismissed && !HubGameId.isGen5(myGameId) && detectedHgrRomVer >= 0 &&
+        if (!romBannerDismissed && !HubGameId.isGen5(myGameId) && !HubGameId.isQuetzal(myGameId) && detectedHgrRomVer >= 0 &&
             OnlineDexNavBridge.isRomUpdateRecommended(detectedHgrRomVer, latestRomVer)
         ) {
             Spacer(Modifier.height(m.u * 2))
@@ -1138,13 +1148,17 @@ fun OnlineScreen(
         }
         Spacer(Modifier.height(m.u * 3))
 
-        // Sub-navigation bar matching PokeFlower's OPTION buttons (5 clean tabs; CARD/GUIDE live in header above)
+        // Sub-navigation bar matching PokeFlower's OPTION buttons
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(m.u * 2),
         ) {
-            OnlineSubTab.entries.forEach { tab ->
-                val label = if (tab == OnlineSubTab.GTS && inboxItems.isNotEmpty()) "${tab.label} (${inboxItems.size})" else tab.label
+            visibleSubTabs.forEach { tab ->
+                val label = when {
+                    tab == OnlineSubTab.LINK && com.pokedaisy.app.companion.GbaLinkClient.connected -> "LINK ●"
+                    tab == OnlineSubTab.GTS && inboxItems.isNotEmpty() -> "${tab.label} (${inboxItems.size})"
+                    else -> tab.label
+                }
                 OptionButton(
                     label = label,
                     m = small,
@@ -1173,7 +1187,7 @@ fun OnlineScreen(
 
         Spacer(Modifier.height(m.u * 3))
 
-        if (offlineError != null && health == null) {
+        if (subTab != OnlineSubTab.LINK && offlineError != null && health == null) {
             val canLocalPc = itemUse?.canOnlinePc() == true
             OptionListWindow(m, Modifier.fillMaxWidth().weight(1f)) {
                 Column(
@@ -1212,6 +1226,36 @@ fun OnlineScreen(
         }
 
         when (subTab) {
+            OnlineSubTab.LINK -> {
+                val romCode = remember(snapshot.game) { com.pokedaisy.app.companion.data.EmulatorCore.current.romCode().orEmpty() }
+                val romSz = remember(snapshot.game) { com.pokedaisy.app.companion.data.EmulatorCore.current.romSize() }
+                val verTag = remember(snapshot.game) {
+                    when {
+                        snapshot.game != com.pokedaisy.app.companion.data.GameKind.QUETZAL -> "${romCode}_${romSz}"
+                        com.pokedaisy.app.companion.data.quetzalV1 -> "qtz_a9v1"
+                        com.pokedaisy.app.companion.data.quetzalV084 -> "qtz_084"
+                        else -> "qtz_a9v0"
+                    }
+                }
+                val title = if (isQuetzal) {
+                    when {
+                        com.pokedaisy.app.companion.data.quetzalV1 -> "Pokémon Quetzal Alpha 9 v1"
+                        com.pokedaisy.app.companion.data.quetzalV084 -> "Pokémon Quetzal Alpha 0.8.4"
+                        else -> "Pokémon Quetzal"
+                    }
+                } else snapshot.game.name.replace('_', ' ')
+                Column(
+                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                ) {
+                    GbaLinkPanel(
+                        snapshot = snapshot,
+                        romSha1Prefix = verTag,
+                        romTitle = title,
+                        m = m,
+                    )
+                }
+            }
+
             OnlineSubTab.LOBBY -> LobbyPane(
                 playerId = playerId,
                 trainerName = trainerName,
@@ -2108,6 +2152,7 @@ private fun LeaderboardPane(
                     listOf(
                         HubGameId.HGRELOADED to "HGRL",
                         HubGameId.BOUNDLESS_BLACK2 to "BB2",
+                        HubGameId.QUETZAL to "QTZ",
                         "all" to "ALL",
                     ).forEach { (gKey, gLabel) ->
                         OptionButton(

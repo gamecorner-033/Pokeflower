@@ -482,7 +482,7 @@ private fun CompanionScreenBody(
                 "CARD" -> card != null && cardArt?.style == card.style || card == null && snapshot.trainer != null || id in cachedTabs
                 "BOXES" -> snapshot.pcBoxes != null || id in cachedTabs
                 "WORLD" -> game.isDsGame
-                "ONLINE" -> game.isDsGame
+                "ONLINE" -> game.isDsGame || game == GameKind.QUETZAL || com.pokedaisy.app.companion.data.EmulatorCore.current.platform() == com.pokedaisy.app.companion.data.EmulatorCore.PLATFORM_GBA
                 // The game's own mission log (Unbound's), where its config has one.
                 "MISSIONS" -> com.pokedaisy.app.companion.FlaggedFeatures.missions && (snapshot.missions != null || id in cachedTabs)
                 "ACHIEVEMENTS" -> achievements != null
@@ -512,7 +512,7 @@ private fun CompanionScreenBody(
         }
         // Fillers only stand in for chosen tabs this game lacks: a bar the player picked shorter stays shorter (the wizard's
         // ON THE BAR showed no change otherwise: a tab taken off came straight back as a filler; the user's report, 2026-11-29).
-        val effectiveChosen = if (game.isDsGame && chosenTabs == DEFAULT_COMPANION_TABS && "ONLINE" in available) {
+        val effectiveChosen = if ((game.isDsGame || game == GameKind.QUETZAL) && chosenTabs == DEFAULT_COMPANION_TABS && "ONLINE" in available) {
             listOfNotNull(
                 com.pokedaisy.app.companion.HomeTab.ID.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.homeTab },
                 "PARTY",

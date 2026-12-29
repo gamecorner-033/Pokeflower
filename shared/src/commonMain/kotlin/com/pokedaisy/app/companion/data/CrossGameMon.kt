@@ -11,18 +11,22 @@ package com.pokedaisy.app.companion.data
 object HubGameId {
     const val HGRELOADED = "hgreloaded"
     const val BOUNDLESS_BLACK2 = "boundless_black2"
+    const val QUETZAL = "quetzal"
 
     fun label(gameId: String): String = when (gameId) {
         BOUNDLESS_BLACK2 -> "BOUNDLESS B2"
+        QUETZAL -> "QUETZAL"
         else -> "HG RELOADED"
     }
 
     fun shortTag(gameId: String): String = when (gameId) {
         BOUNDLESS_BLACK2 -> "BB2"
+        QUETZAL -> "QTZ"
         else -> "HGRL"
     }
 
     fun isGen5(gameId: String): Boolean = gameId == BOUNDLESS_BLACK2
+    fun isQuetzal(gameId: String): Boolean = gameId == QUETZAL
 }
 
 /** Result of evaluating a transfer or edit through [PfMonTransferPolicy]. */

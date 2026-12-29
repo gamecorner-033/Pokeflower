@@ -20,6 +20,13 @@ interface EmulatorCore {
     /** A Game Boy / Color cart's ROM bytes (bank-switched, so not on the bus whole); null on GBA. */
     fun romRead(off: Long, len: Int): ByteArray?
 
+    /** Gen 3 GBA Network Link Cable (MPK1, 2-4 players) over mGBA's SIO_MULTI driver. */
+    fun gbaLinkStart(clientId: Int): Boolean = false
+    fun gbaLinkStop() {}
+    fun gbaLinkPushRx(fromClientId: Int, pkt: ByteArray): Boolean = false
+    fun gbaLinkPopTx(out: ByteArray): Int = 0
+    fun gbaLinkStatus(): Int = 0
+
     /** No emulator running. */
     object None : EmulatorCore {
         override fun readBytes(addr: Long, len: Int): ByteArray? = null

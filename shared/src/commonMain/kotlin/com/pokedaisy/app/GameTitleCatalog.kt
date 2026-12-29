@@ -219,6 +219,8 @@ object GameTitleCatalog {
         "ff008b70b6f2b330da9ffa8a405fc951a9e54147" to "Pokémon Quetzal",
         "6806c7146aff457a4be85ef2030e9ddcdb17b665" to "Pokémon Quetzal",
         "b6542c7dbb40cf6ea96714a7a0e30cb468102861" to "Pokémon Quetzal",
+        "5d60050fca07bda4aa73fe4518b78448a884edcf" to "Pokémon Quetzal (Alpha 8v0)",
+        "f74266edae839f9a807ff99e3015b6b4e352334f" to "Pokémon Quetzal (Alpha 7v0)",
         "f1035f615c13c46394a18fa99181c24c3cd15e12" to "Moemon Quetzal",
         "ae5d88bb823a8f9d0d07e8784da2376ff7c1ae43" to "Moemon Quetzal",
         "0ce2a880aa097f1dce4e1db8ee513d0e82d15859" to "Pokémon Unbound",

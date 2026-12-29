@@ -949,10 +949,10 @@ object PokeDaisyHost {
         }
         val dsFields = IosDsFieldActions(
             active = { companionLive() && nds },
-            session = { p.session.takeIf { companionLive() && nds } },
+            session = { p.session.takeIf { companionLive() } },
             snapshot = { telemetry.snapshot.value },
             handedOver = { onMain { if (game === g && screen?.state?.side?.windowOpen == true) screen?.state?.hide() } },
-            deliver = { result -> onMain { result(); if (companionLive() && nds) sample() } },
+            deliver = { result -> onMain { result(); if (companionLive()) sample() } },
             pcUsed = { onMain { if (game === g) FeatureTips.used(TipId.PC) } },
             flyUsed = { onMain { if (game === g) FeatureTips.used(TipId.FLY) } },
             fieldState = { g.ndsFieldState },

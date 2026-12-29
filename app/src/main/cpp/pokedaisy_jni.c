@@ -957,6 +957,51 @@ Java_com_pokedaisy_app_MgbaCore_pkRomSize(JNIEnv* env, jobject thiz) {
     return (jlong) pk_api_rom_size();
 }
 
+// --- Gen 3 GBA Network Link Cable (pk_sio_poke.c: MPK1) ---------------------
+
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkGbaLinkStart(JNIEnv* env, jobject thiz, jint clientId) {
+    (void) env; (void) thiz;
+    return pk_api_gba_link_start((int) clientId) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkGbaLinkStop(JNIEnv* env, jobject thiz) {
+    (void) env; (void) thiz;
+    pk_api_gba_link_stop();
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkGbaLinkPushRx(JNIEnv* env, jobject thiz, jint fromClientId, jbyteArray pkt) {
+    (void) thiz;
+    if (!pkt) return JNI_FALSE;
+    jsize len = (*env)->GetArrayLength(env, pkt);
+    if (len != 24) return JNI_FALSE;
+    jbyte tmp[24];
+    (*env)->GetByteArrayRegion(env, pkt, 0, 24, tmp);
+    return pk_api_gba_link_push_rx((int) fromClientId, (const uint8_t*) tmp, 24) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkGbaLinkPopTx(JNIEnv* env, jobject thiz, jbyteArray out) {
+    (void) thiz;
+    if (!out) return 0;
+    jsize cap = (*env)->GetArrayLength(env, out);
+    if (cap < 24) return 0;
+    uint8_t tmp[24];
+    int n = pk_api_gba_link_pop_tx(tmp, 24);
+    if (n > 0) {
+        (*env)->SetByteArrayRegion(env, out, 0, n, (const jbyte*) tmp);
+    }
+    return (jint) n;
+}
+
+JNIEXPORT jint JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkGbaLinkStatus(JNIEnv* env, jobject thiz) {
+    (void) env; (void) thiz;
+    return (jint) pk_api_gba_link_status();
+}
+
 // --- cheats (pk_cheats.c) ----------------------------------------------------
 
 // Checks a cheat's code lines without a core (Settings can run with no game).

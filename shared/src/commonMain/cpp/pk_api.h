@@ -263,6 +263,15 @@ bool pk_api_sound_park_gb(struct pk_sound_renderer* render, uint16_t spin);
 bool pk_api_sound_song(struct pk_sound_renderer* render, uint32_t addr, int songId, int alt);
 bool pk_api_sound_call_gb(struct pk_sound_renderer* render, uint16_t fn, uint8_t a, uint8_t c, uint16_t ret);
 
+/** Latency-tolerant Gen 3 GBA Link Cable (MPK1, 2-4 players) over mGBA's SIO_MULTI driver.
+ *  Works with Pokemon Quetzal ("M Player" co-op) and all standard Gen 3 Pokemon games/hacks.
+ *  start/stop run on the game thread (or acquire pk_coreLock); rx/tx/status are thread-safe. */
+bool pk_api_gba_link_start(int clientId);
+void pk_api_gba_link_stop(void);
+bool pk_api_gba_link_push_rx(int fromClientId, const uint8_t* pkt, int len);
+int  pk_api_gba_link_pop_tx(uint8_t* outPkt, int cap);
+int  pk_api_gba_link_status(void);
+
 #ifdef __cplusplus
 }
 #endif

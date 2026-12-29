@@ -127,20 +127,32 @@ open class DsFieldActions(
     /** Whether DS Trade Evolutions are both supported and enabled in settings. */
     fun tradeEvoActive(): Boolean = canTradeEvo() && tradeEvoEnabled()
 
-    /** Whether live PC Box read/write is available for Online GTS & Trading (Gen 4 HgReloaded + Gen 5 Boundless Black 2). */
-    fun canOnlinePc(): Boolean = session() != null && (dsConfig()?.let { it.badges.kanto >= 0 } == true || gen5Config() != null)
+    private fun quetzalConfig(): com.pokedaisy.app.companion.data.NativeConfig? =
+        if (snapshot().game == com.pokedaisy.app.companion.data.GameKind.QUETZAL) {
+            com.pokedaisy.app.companion.data.activeNativeConfig?.takeIf {
+                it.partyMonLayout == com.pokedaisy.app.companion.data.QUETZAL_PARTY_MON
+            }
+        } else null
+
+    /** Whether live Online Hub storage read/write is available (Gen 4 HgReloaded, Gen 5 Boundless Black 2, and Pokémon Quetzal). */
+    fun canOnlinePc(): Boolean = session() != null &&
+        (dsConfig()?.let { it.badges.kanto >= 0 } == true || gen5Config() != null || quetzalConfig() != null)
 
     fun readOnlinePc(done: (List<com.pokedaisy.app.companion.data.Gen4PcSlot>) -> Unit) {
         val cfg4 = dsConfig()
         val cfg5 = gen5Config()
-        if (cfg4 == null && cfg5 == null) return deliver { done(emptyList()) }
+        val cfgQ = quetzalConfig()
+        if (cfg4 == null && cfg5 == null && cfgQ == null) return deliver { done(emptyList()) }
         val currentSession = session() ?: return deliver { done(emptyList()) }
         val visit = generation.value
         currentSession.requestField(snapshot().inBattle) { calls, _ ->
             if (!isCurrent(visit)) return@requestField
             val out = runCatching {
-                if (cfg5 != null) com.pokedaisy.app.companion.data.readGen5PcOnlineSlots(cfg5, calls)
-                else com.pokedaisy.app.companion.data.readGen4PcOnlineSlots(cfg4!!, calls)
+                when {
+                    cfgQ != null -> com.pokedaisy.app.companion.data.QuetzalOnlineBridge.readOnlinePartySlots(cfgQ, calls)
+                    cfg5 != null -> com.pokedaisy.app.companion.data.readGen5PcOnlineSlots(cfg5, calls)
+                    else -> com.pokedaisy.app.companion.data.readGen4PcOnlineSlots(cfg4!!, calls)
+                }
             }.getOrDefault(emptyList())
             send(visit) { done(out) }
         }
@@ -149,15 +161,19 @@ open class DsFieldActions(
     fun takeOnlinePc(box: Int, slot: Int, personality: Long, done: (ByteArray?) -> Unit) {
         val cfg4 = dsConfig()
         val cfg5 = gen5Config()
-        if (cfg4 == null && cfg5 == null) return deliver { done(null) }
+        val cfgQ = quetzalConfig()
+        if (cfg4 == null && cfg5 == null && cfgQ == null) return deliver { done(null) }
         val currentSession = session() ?: return deliver { done(null) }
         if (snapshot().inBattle) return deliver { done(null) }
         val visit = generation.value
         currentSession.requestField(false) { calls, _ ->
             if (!isCurrent(visit)) return@requestField
             val out = runCatching {
-                if (cfg5 != null) com.pokedaisy.app.companion.data.takeGen5PcOnlineSlot(cfg5, calls, box, slot, personality)
-                else com.pokedaisy.app.companion.data.takeGen4PcOnlineSlot(cfg4!!, calls, box, slot, personality)
+                when {
+                    cfgQ != null -> com.pokedaisy.app.companion.data.QuetzalOnlineBridge.takeOnlinePartySlot(cfgQ, calls, slot, personality)
+                    cfg5 != null -> com.pokedaisy.app.companion.data.takeGen5PcOnlineSlot(cfg5, calls, box, slot, personality)
+                    else -> com.pokedaisy.app.companion.data.takeGen4PcOnlineSlot(cfg4!!, calls, box, slot, personality)
+                }
             }.getOrNull()
             send(visit) { done(out) }
         }
@@ -166,15 +182,19 @@ open class DsFieldActions(
     fun placeOnlinePc(pk4: ByteArray, preferBox: Int = -1, preferSlot: Int = -1, done: (Pair<Int, Int>?) -> Unit) {
         val cfg4 = dsConfig()
         val cfg5 = gen5Config()
-        if (cfg4 == null && cfg5 == null) return deliver { done(null) }
+        val cfgQ = quetzalConfig()
+        if (cfg4 == null && cfg5 == null && cfgQ == null) return deliver { done(null) }
         val currentSession = session() ?: return deliver { done(null) }
         if (snapshot().inBattle) return deliver { done(null) }
         val visit = generation.value
         currentSession.requestField(false) { calls, _ ->
             if (!isCurrent(visit)) return@requestField
             val out = runCatching {
-                if (cfg5 != null) com.pokedaisy.app.companion.data.placeGen5PcOnlineMon(cfg5, calls, pk4, preferBox, preferSlot)
-                else com.pokedaisy.app.companion.data.placeGen4PcOnlineMon(cfg4!!, calls, pk4, preferBox, preferSlot)
+                when {
+                    cfgQ != null -> com.pokedaisy.app.companion.data.QuetzalOnlineBridge.placeOnlinePartyMon(cfgQ, calls, pk4)
+                    cfg5 != null -> com.pokedaisy.app.companion.data.placeGen5PcOnlineMon(cfg5, calls, pk4, preferBox, preferSlot)
+                    else -> com.pokedaisy.app.companion.data.placeGen4PcOnlineMon(cfg4!!, calls, pk4, preferBox, preferSlot)
+                }
             }.getOrNull()
             send(visit) { done(out) }
         }
@@ -190,8 +210,9 @@ open class DsFieldActions(
     ) {
         val cfg4 = dsConfig()
         val cfg5 = gen5Config()
-        if (cfg4 == null && cfg5 == null) {
-            return deliver { done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Requires HG Reloaded or Boundless Black 2.")) }
+        val cfgQ = quetzalConfig()
+        if (cfg4 == null && cfg5 == null && cfgQ == null) {
+            return deliver { done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Requires HG Reloaded, Boundless Black 2, or Pokémon Quetzal.")) }
         }
         val currentSession = session() ?: return deliver {
             done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Game session not running."))
@@ -203,10 +224,10 @@ open class DsFieldActions(
         currentSession.requestField(false) { calls, _ ->
             if (!isCurrent(visit)) return@requestField
             val out = runCatching {
-                if (cfg5 != null) {
-                    com.pokedaisy.app.companion.data.PokeLabEngine.applyGen5(cfg5, calls, box, slot, personality, badges, action)
-                } else {
-                    com.pokedaisy.app.companion.data.PokeLabEngine.applyGen4(cfg4!!, calls, box, slot, personality, badges, action)
+                when {
+                    cfgQ != null -> com.pokedaisy.app.companion.data.QuetzalOnlineBridge.applyPokeLab(cfgQ, calls, slot, personality, badges, action)
+                    cfg5 != null -> com.pokedaisy.app.companion.data.PokeLabEngine.applyGen5(cfg5, calls, box, slot, personality, badges, action)
+                    else -> com.pokedaisy.app.companion.data.PokeLabEngine.applyGen4(cfg4!!, calls, box, slot, personality, badges, action)
                 }
             }.getOrElse {
                 com.pokedaisy.app.companion.data.PokeLabResult(false, it.message ?: "PokeLab edit failed.")
@@ -221,8 +242,9 @@ open class DsFieldActions(
     ) {
         val cfg4 = dsConfig()
         val cfg5 = gen5Config()
-        if (cfg4 == null && cfg5 == null) {
-            return deliver { done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Requires HG Reloaded or Boundless Black 2.")) }
+        val cfgQ = quetzalConfig()
+        if (cfg4 == null && cfg5 == null && cfgQ == null) {
+            return deliver { done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Requires HG Reloaded, Boundless Black 2, or Pokémon Quetzal.")) }
         }
         val currentSession = session() ?: return deliver {
             done(com.pokedaisy.app.companion.data.PokeLabResult(false, "Game session not running."))
@@ -234,10 +256,10 @@ open class DsFieldActions(
         currentSession.requestField(false) { calls, _ ->
             if (!isCurrent(visit)) return@requestField
             val out = runCatching {
-                if (cfg5 != null) {
-                    com.pokedaisy.app.companion.data.PokeLabEngine.spendMoneyGen5(cfg5, calls, cost)
-                } else {
-                    com.pokedaisy.app.companion.data.PokeLabEngine.spendMoneyGen4(cfg4!!, calls, cost)
+                when {
+                    cfgQ != null -> com.pokedaisy.app.companion.data.QuetzalOnlineBridge.spendMoney(cfgQ, calls, cost)
+                    cfg5 != null -> com.pokedaisy.app.companion.data.PokeLabEngine.spendMoneyGen5(cfg5, calls, cost)
+                    else -> com.pokedaisy.app.companion.data.PokeLabEngine.spendMoneyGen4(cfg4!!, calls, cost)
                 }
             }.getOrElse {
                 com.pokedaisy.app.companion.data.PokeLabResult(false, it.message ?: "Could not update Pokédollars.")

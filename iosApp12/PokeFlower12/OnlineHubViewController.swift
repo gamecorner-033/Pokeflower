@@ -15,7 +15,7 @@ final class OnlineHubViewController: UIViewController, UITableViewDataSource, UI
     private var activeTask: URLSessionDataTask?
     private let statusLabel = UILabel()
     private let tabSegment = UISegmentedControl(items: ["Lobby", "E4 / Board", "GTS", "PokeStore"])
-    private let gameSegment = UISegmentedControl(items: ["HG Reloaded", "Boundless B2", "All"])
+    private let gameSegment = UISegmentedControl(items: ["HG Reloaded", "Boundless B2", "Quetzal", "All"])
     private let tableView = UITableView(frame: .zero, style: .plain)
     private let refresh = UIRefreshControl()
 
@@ -71,7 +71,7 @@ final class OnlineHubViewController: UIViewController, UITableViewDataSource, UI
         tabSegment.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(tabSegment)
 
-        gameSegment.selectedSegmentIndex = 2
+        gameSegment.selectedSegmentIndex = 3
         gameSegment.tintColor = UIColor(red: 0.96, green: 0.65, blue: 0.26, alpha: 1.0)
         gameSegment.addTarget(self, action: #selector(reloadData), for: .valueChanged)
         gameSegment.translatesAutoresizingMaskIntoConstraints = false
@@ -164,6 +164,7 @@ final class OnlineHubViewController: UIViewController, UITableViewDataSource, UI
         switch gameIdx {
         case 0: gameParam = "hgreloaded"
         case 1: gameParam = "boundless_black2"
+        case 2: gameParam = "quetzal"
         default: gameParam = "all"
         }
 

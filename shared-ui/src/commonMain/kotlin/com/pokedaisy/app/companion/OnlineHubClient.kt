@@ -79,8 +79,22 @@ val BB2_BADGE_DEFS = listOf(
     HubBadgeDef(15, "Rising", "Clair", "Johto"),
 )
 
-fun badgeDefsForGame(gameId: String): List<HubBadgeDef> =
-    if (gameId == HubGameId.BOUNDLESS_BLACK2) BB2_BADGE_DEFS else HGSS_BADGE_DEFS
+val QUETZAL_BADGE_DEFS = listOf(
+    HubBadgeDef(0, "Stone", "Roxanne", "Hoenn"),
+    HubBadgeDef(1, "Knuckle", "Brawly", "Hoenn"),
+    HubBadgeDef(2, "Dynamo", "Wattson", "Hoenn"),
+    HubBadgeDef(3, "Heat", "Flannery", "Hoenn"),
+    HubBadgeDef(4, "Balance", "Norman", "Hoenn"),
+    HubBadgeDef(5, "Feather", "Winona", "Hoenn"),
+    HubBadgeDef(6, "Mind", "Tate & Liza", "Hoenn"),
+    HubBadgeDef(7, "Rain", "Juan", "Hoenn"),
+)
+
+fun badgeDefsForGame(gameId: String): List<HubBadgeDef> = when (gameId) {
+    HubGameId.BOUNDLESS_BLACK2 -> BB2_BADGE_DEFS
+    HubGameId.QUETZAL -> QUETZAL_BADGE_DEFS
+    else -> HGSS_BADGE_DEFS
+}
 
 data class HubMonSummary(
     val species: Int,
@@ -476,9 +490,10 @@ object OnlineHubClient {
         }
     }
 
-    /** Hub game identifier for the running ROM (`hgreloaded` or `boundless_black2`). */
+    /** Hub game identifier for the running ROM (`hgreloaded`, `boundless_black2`, or `quetzal`). */
     fun gameIdFor(snapshot: SnapshotView): String = when (snapshot.game) {
         GameKind.BLACK2, GameKind.WHITE2, GameKind.BLACK, GameKind.WHITE -> HubGameId.BOUNDLESS_BLACK2
+        GameKind.QUETZAL -> HubGameId.QUETZAL
         else -> HubGameId.HGRELOADED
     }
 
@@ -489,7 +504,11 @@ object OnlineHubClient {
             .lowercase()
             .filter { it.isLetterOrDigit() }
             .ifEmpty { "trainer" }
-        val prefix = if (gameIdFor(snapshot) == HubGameId.BOUNDLESS_BLACK2) "bb2" else "hgrl"
+        val prefix = when (gameIdFor(snapshot)) {
+            HubGameId.BOUNDLESS_BLACK2 -> "bb2"
+            HubGameId.QUETZAL -> "qtz"
+            else -> "hgrl"
+        }
         return "${prefix}_${tid}_$rawName"
     }
 
@@ -557,8 +576,16 @@ object OnlineHubClient {
             gender = snapshot.playerGender.takeIf { it >= 0 } ?: (serverSelf?.gender ?: 0),
             party = liveParty.ifEmpty { serverSelf?.party.orEmpty() },
             card = serverSelf?.card ?: HubTrainerCard(
-                template = if (gameIdFor(snapshot) == HubGameId.BOUNDLESS_BLACK2) "MODERN_BW2" else "CLASSIC_HGSS",
-                theme = if (gameIdFor(snapshot) == HubGameId.BOUNDLESS_BLACK2) "BOUNDLESS" else "HEARTGOLD",
+                template = when (gameIdFor(snapshot)) {
+                    HubGameId.BOUNDLESS_BLACK2 -> "MODERN_BW2"
+                    HubGameId.QUETZAL -> "HOENN_EMERALD"
+                    else -> "CLASSIC_HGSS"
+                },
+                theme = when (gameIdFor(snapshot)) {
+                    HubGameId.BOUNDLESS_BLACK2 -> "BOUNDLESS"
+                    HubGameId.QUETZAL -> "EMERALD"
+                    else -> "HEARTGOLD"
+                },
             ),
         )
     }
@@ -584,8 +611,16 @@ object OnlineHubClient {
     )
 
     private fun parseCard(o: JsonObject?, gameId: String): HubTrainerCard {
-        val defTheme = if (gameId == HubGameId.BOUNDLESS_BLACK2) "BOUNDLESS" else "HEARTGOLD"
-        val defTemplate = if (gameId == HubGameId.BOUNDLESS_BLACK2) "MODERN_BW2" else "CLASSIC_HGSS"
+        val defTheme = when (gameId) {
+            HubGameId.BOUNDLESS_BLACK2 -> "BOUNDLESS"
+            HubGameId.QUETZAL -> "EMERALD"
+            else -> "HEARTGOLD"
+        }
+        val defTemplate = when (gameId) {
+            HubGameId.BOUNDLESS_BLACK2 -> "MODERN_BW2"
+            HubGameId.QUETZAL -> "HOENN_EMERALD"
+            else -> "CLASSIC_HGSS"
+        }
         if (o == null || o.isEmpty()) return HubTrainerCard(template = defTemplate, theme = defTheme)
         return HubTrainerCard(
             template = o.str("template", defTemplate),

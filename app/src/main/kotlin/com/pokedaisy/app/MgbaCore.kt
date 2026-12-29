@@ -677,6 +677,13 @@ object MgbaCore {
 
     /** [pkReadBytes] for the render core (which song it's really playing - see FfMusicKey). */
     external fun pkRenderReadBytes(addr: Long, len: Int): ByteArray?
+
+    // --- Gen 3 GBA Network Link Cable (pk_sio_poke.c: MPK1) ---
+    external fun pkGbaLinkStart(clientId: Int): Boolean
+    external fun pkGbaLinkStop()
+    external fun pkGbaLinkPushRx(fromClientId: Int, pkt: ByteArray): Boolean
+    external fun pkGbaLinkPopTx(out: ByteArray): Int
+    external fun pkGbaLinkStatus(): Int
 }
 
 /** [MgbaCore]'s calls for the data code ([com.pokedaisy.app.companion.data.EmulatorCore]); PokeDaisyApp plugs it in. */
@@ -687,4 +694,9 @@ object MgbaEmulatorCore : com.pokedaisy.app.companion.data.EmulatorCore {
     override fun romSize() = MgbaCore.pkRomSize()
     override fun platform() = MgbaCore.pkPlatform()
     override fun romRead(off: Long, len: Int) = MgbaCore.pkRomRead(off, len)
+    override fun gbaLinkStart(clientId: Int) = MgbaCore.pkGbaLinkStart(clientId)
+    override fun gbaLinkStop() = MgbaCore.pkGbaLinkStop()
+    override fun gbaLinkPushRx(fromClientId: Int, pkt: ByteArray) = MgbaCore.pkGbaLinkPushRx(fromClientId, pkt)
+    override fun gbaLinkPopTx(out: ByteArray) = MgbaCore.pkGbaLinkPopTx(out)
+    override fun gbaLinkStatus() = MgbaCore.pkGbaLinkStatus()
 }

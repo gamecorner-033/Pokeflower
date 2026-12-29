@@ -29,6 +29,7 @@
 #include "pk_perf.h"
 #include "pk_rewind.h"
 #include "pk_savevf.h"
+#include "pk_sio_poke.h"
 #include "pk_text.h"
 #include "pk_wide.h"
 #ifdef PK_NDS_ENABLED
@@ -207,6 +208,7 @@ void pk_api_deinit(void) {
 #endif
     pkRewindOff();
     if (g.core) {
+        pk_sio_poke_detach(g.core);     // detach Gen 3 network Link Cable driver before tearing down core
         pk_coop_uninstall(g.core);      // co-op's patches / block / RAM first (while the core is still up)
         pk_coop_lock_uninstall(g.core);  // coop-lock (plan 5 Task 5)
         pk_cheats_clear(g.core);        // and forgets the ROM bytes it kept
@@ -925,6 +927,7 @@ void pk_api_run_frame(void) {
     }
     g.core->runFrame(g.core);
     if (pk_is_gba(g.core)) {
+        pk_sio_poke_frame_tick(g.core);
         pk_rest_note(g.core);
         pk_crash_note(g.core);
     }
@@ -975,6 +978,31 @@ void pk_api_run_frame(void) {
     } else {
         g.wideW = g.wideH = 0;
     }
+}
+
+bool pk_api_gba_link_start(int clientId) {
+    pthread_rwlock_wrlock(&pk_coreLock);
+    bool ok = g.core && pk_is_gba(g.core) && pk_sio_poke_attach(g.core, clientId);
+    pthread_rwlock_unlock(&pk_coreLock);
+    return ok;
+}
+
+void pk_api_gba_link_stop(void) {
+    pthread_rwlock_wrlock(&pk_coreLock);
+    pk_sio_poke_detach(g.core);
+    pthread_rwlock_unlock(&pk_coreLock);
+}
+
+bool pk_api_gba_link_push_rx(int fromClientId, const uint8_t* pkt, int len) {
+    return pk_sio_poke_push_rx(fromClientId, pkt, len);
+}
+
+int pk_api_gba_link_pop_tx(uint8_t* outPkt, int cap) {
+    return pk_sio_poke_pop_tx(outPkt, cap);
+}
+
+int pk_api_gba_link_status(void) {
+    return pk_sio_poke_status();
 }
 
 // coop-lock (plan 5 Task 5): what pk_coop_lock_jni.c needs of the player's core (pk_core_access.h)
