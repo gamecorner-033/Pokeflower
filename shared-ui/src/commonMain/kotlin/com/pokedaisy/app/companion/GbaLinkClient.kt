@@ -114,7 +114,7 @@ object GbaLinkClient {
         }
 
     fun baseHttpUrl(): String {
-        val saved = Prefs.onlineHubUrl.trim().trimEnd('/')
+        val saved = OnlineHubClient.baseUrl.trim().trimEnd('/')
         return if (saved.startsWith("http://") || saved.startsWith("https://")) saved else DEFAULT_ONLINE_HUB_URL
     }
 
@@ -127,7 +127,7 @@ object GbaLinkClient {
         }
     }
 
-    private fun gameTagFor(game: GameKind): String =
+    private fun gameTagFor(game: GameKind?): String =
         if (game == GameKind.QUETZAL) "quetzal" else "gen3"
 
     private fun urlEncode(s: String): String = buildString(s.length) {
@@ -143,7 +143,7 @@ object GbaLinkClient {
         }
     }
 
-    suspend fun refreshRooms(game: GameKind = GameKind.QUETZAL): List<GbaLinkRoomSummary> {
+    suspend fun refreshRooms(game: GameKind? = GameKind.QUETZAL): List<GbaLinkRoomSummary> {
         loadingRooms = true
         return try {
             val tag = gameTagFor(game)

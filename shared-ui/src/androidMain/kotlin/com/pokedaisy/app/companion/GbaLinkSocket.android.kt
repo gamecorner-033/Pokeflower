@@ -12,6 +12,7 @@ import java.security.SecureRandom
 import java.util.Base64
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLSocketFactory
 
 /**
@@ -22,11 +23,11 @@ actual fun openGbaLinkSocket(wsUrl: String, listener: GbaLinkSocket.Listener): G
     val closed = AtomicBoolean(false)
     val txQueue = LinkedBlockingQueue<ByteArray>(256)
     val rng = SecureRandom()
-    @Volatile var sock: Socket? = null
+    val sockRef = AtomicReference<Socket?>(null)
 
     fun finish(code: Int, reason: String) {
         if (closed.compareAndSet(false, true)) {
-            runCatching { sock?.close() }
+            runCatching { sockRef.getAndSet(null)?.close() }
             txQueue.clear()
             listener.onClosed(code, reason)
         }
@@ -90,7 +91,7 @@ actual fun openGbaLinkSocket(wsUrl: String, listener: GbaLinkSocket.Listener): G
             s.tcpNoDelay = true
             s.connect(InetSocketAddress(host, port), 8_000)
             s.soTimeout = 0
-            sock = s
+            sockRef.set(s)
 
             val keyBytes = ByteArray(16)
             rng.nextBytes(keyBytes)

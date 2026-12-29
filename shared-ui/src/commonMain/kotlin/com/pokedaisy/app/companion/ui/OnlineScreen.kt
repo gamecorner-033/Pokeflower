@@ -494,6 +494,7 @@ fun OnlineScreen(
                     val h = OnlineHubClient.health()
                     health = h
                     when (subTab) {
+                        OnlineSubTab.LINK -> if (!GbaLinkClient.connected) GbaLinkClient.refreshRooms(snapshot.game)
                         OnlineSubTab.LOBBY -> lobby = OnlineHubClient.fetchLobby(playerId)
                         OnlineSubTab.GTS -> {
                             gtsListings = OnlineHubClient.fetchGts(shinyOnly = gtsShinyOnly)
@@ -683,6 +684,7 @@ fun OnlineScreen(
                 runCatching {
                     health = OnlineHubClient.health()
                     when (subTab) {
+                        OnlineSubTab.LINK -> if (!GbaLinkClient.connected) GbaLinkClient.refreshRooms(snapshot.game)
                         OnlineSubTab.LOBBY -> lobby = OnlineHubClient.fetchLobby(playerId)
                         OnlineSubTab.BOARD -> leaderboard = OnlineHubClient.fetchLeaderboard(boardSort, boardGame)
                         OnlineSubTab.GTS -> {
@@ -1243,7 +1245,7 @@ fun OnlineScreen(
                         com.pokedaisy.app.companion.data.quetzalV084 -> "Pokémon Quetzal Alpha 0.8.4"
                         else -> "Pokémon Quetzal"
                     }
-                } else snapshot.game.name.replace('_', ' ')
+                } else snapshot.game?.name?.replace('_', ' ') ?: "GBA"
                 Column(
                     modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
                 ) {
