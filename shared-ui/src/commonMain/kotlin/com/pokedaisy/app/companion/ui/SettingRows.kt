@@ -1404,7 +1404,7 @@ object SettingsLook {
 }
 
 /** DESCRIPTIONS and GROUP TABS ([SettingsLook]), housed cleanly in LOOK OPTIONS. [changed] redraws the page. */
-fun settingsLookRows(changed: () -> Unit, compact: Boolean = false): List<SettingRow> {
+fun settingsLookRows(compact: Boolean = false, changed: () -> Unit): List<SettingRow> {
     fun shown(on: Boolean) = if (on) tk("SHOWN") else tk("HIDDEN")
     val effectiveDesc = if (compact && !SettingsLook.descriptionsUserSet) false else SettingsLook.descriptions
     return listOf(

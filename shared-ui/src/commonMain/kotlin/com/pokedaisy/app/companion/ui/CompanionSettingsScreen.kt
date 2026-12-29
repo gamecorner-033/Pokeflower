@@ -1786,7 +1786,7 @@ private fun homeRows(
             select(Selector(title, choices, current, onPick = onPick))
         },
         // DESCRIPTIONS and GROUP TABS live cleanly inside LOOK OPTIONS (never above PLAY).
-        *settingsLookRows(changed, compact = compact).toTypedArray(),
+        *settingsLookRows(compact = compact, changed = changed).toTypedArray(),
         // The whole app's look, RETRO or MODERN (its font with it), both screens at once.
         viewRow(changed),
         // The app's and the companion's colours (the limited-time themes only in their dates): both screens at once.
