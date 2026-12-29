@@ -7,20 +7,20 @@ class SupportAskTest {
     private val h = SupportAsk.HOUR
 
     @Test fun asksAfter5HoursOfPlay() {
-        assertFalse(SupportAsk.due(played = 4 * h, askAt = SupportAsk.FIRST_ASK, done = false))
-        assertFalse(SupportAsk.due(played = 5 * h, askAt = SupportAsk.FIRST_ASK, done = false))
-        assertFalse(SupportAsk.due(played = 40 * h, askAt = SupportAsk.FIRST_ASK, done = false))
+        assertFalse(SupportAsk.due(played = 4 * h, askAt = SupportAsk.FIRST_ASK, supporter = false))
+        assertFalse(SupportAsk.due(played = 5 * h, askAt = SupportAsk.FIRST_ASK, supporter = false))
+        assertFalse(SupportAsk.due(played = 40 * h, askAt = SupportAsk.FIRST_ASK, supporter = false))
     }
 
-    @Test fun remindMeLaterAsksAgain5HoursOfPlayLater() {
+    @Test fun remindMeLaterAsksAgainLater() {
         val at = SupportAsk.remindAt(played = 12 * h)
-        assertEquals(17 * h, at)
-        assertFalse(SupportAsk.due(played = 16 * h, askAt = at, done = false))
-        assertFalse(SupportAsk.due(played = 17 * h, askAt = at, done = false))
+        assertEquals(50 * h, at)
+        assertFalse(SupportAsk.due(played = 49 * h, askAt = at, supporter = false))
+        assertFalse(SupportAsk.due(played = 50 * h, askAt = at, supporter = false))
     }
 
     @Test fun neverAgainOnceAnswered() {
-        assertFalse(SupportAsk.due(played = 100 * h, askAt = SupportAsk.FIRST_ASK, done = true))
+        assertFalse(SupportAsk.due(played = 100 * h, askAt = SupportAsk.FIRST_ASK, supporter = true))
     }
 
     @Test fun noDonationSitesConfigured() {
