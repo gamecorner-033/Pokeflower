@@ -114,8 +114,7 @@ object QuetzalOnlineBridge {
         nature: Int,
         dex: PokedexTables?,
     ): IntArray {
-        val base = runCatching { PokedexSource.baseStats(dex, species) }
-            .getOrNull()
+        val base = dex?.let { runCatching { PokedexSource.baseStats(it, species) }.getOrNull() }
             ?.takeIf { it.size == 6 && it.any { v -> v > 0 } }
             ?: intArrayOf(80, 80, 80, 80, 80, 80)
         // baseStats from PokedexSource is [HP, Atk, Def, Spd, SpA, SpD] (Gen 3 struct order)
