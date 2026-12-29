@@ -88,6 +88,12 @@ class Prefs(
         set(v) = p.edit().apply {
             if (v.isNullOrBlank()) remove("pokeflower_auth_token") else putString("pokeflower_auth_token", v)
         }.apply()
+    /** Persisted JSON queue of unsynced Gym Clear and Elite 4 Hall of Fame records (offline-safe). */
+    var pokeflowerPendingClearsJson: String?
+        get() = p.getString("pokeflower_pending_clears", null)
+        set(v) = p.edit().apply {
+            if (v.isNullOrBlank()) remove("pokeflower_pending_clears") else putString("pokeflower_pending_clears", v)
+        }.apply()
     var pokeflowerAuthUsername: String?
         get() = p.getString("pokeflower_auth_username", null)
         set(v) = p.edit().apply {

@@ -509,6 +509,32 @@ internal fun readPlayerGender(c: MemoryReader, cfg: NativeConfig): Int = runCatc
     (c.readCoreMemory(sb2 + cfg.playerGenderOff, 1)[0].toInt() and 0xFF).takeIf { it <= 1 } ?: -1
 }.getOrDefault(-1)
 
+private data class GbaTrainerBasics(
+    val name: String?,
+    val trainerId: Int,
+    val playMinutes: Int,
+)
+
+/**
+ * Reads standard Gen 3 SaveBlock2 header fields (playerName +0x00, trainerId u16 +0x0A,
+ * playTimeHours u16 +0x0E, playTimeMinutes u8 +0x10) so GBA games like Pokémon Quetzal
+ * populate trainer identity and playtime for Online Hub leaderboards even without a full TrainerCard layout.
+ */
+private fun readGbaTrainerBasics(c: MemoryReader, cfg: NativeConfig): GbaTrainerBasics? = runCatching {
+    if (cfg.playerGenderOff != 0x08L) return null
+    val sb2 = saveBlock2(c, cfg)
+    if (sb2 !in 0x02000000L until 0x04000000L) return null
+    val hdr = c.readCoreMemory(sb2, 18)
+    if (hdr.size < 18) return null
+    val rawName = Gen3Text.decode(hdr.copyOfRange(0, 8)).trim()
+    val name = rawName.takeIf { it.isNotEmpty() && Gen3Text.UNKNOWN !in it }
+    val tid = (hdr[10].toInt() and 0xFF) or ((hdr[11].toInt() and 0xFF) shl 8)
+    val hours = (hdr[14].toInt() and 0xFF) or ((hdr[15].toInt() and 0xFF) shl 8)
+    val mins = hdr[16].toInt() and 0xFF
+    val playMins = if (hours in 0..9999 && mins in 0..59) hours * 60 + mins else 0
+    GbaTrainerBasics(name = name, trainerId = tid, playMinutes = playMins)
+}.getOrNull()
+
 /** [NativeConfig.hubNameOff]'s name, or null. */
 private fun readHubName(c: MemoryReader, cfg: NativeConfig): String? = runCatching {
     if (cfg.hubNameOff < 0) return null
@@ -843,6 +869,8 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig, moveWatch: Move
         selectMode = cfg.summarySelectMode,
     )
 
+    val card = readTrainerCard(client, cfg)
+    val basics = readGbaTrainerBasics(client, cfg)
     return Telemetry(
         frameCounter = frameCounter,
         inBattle = inBattle,
@@ -876,13 +904,17 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig, moveWatch: Move
         battlerPartySlots = battlerPartySlots,
         enemyPartySlots = if (isTrainer) foeRead.map { it.first } else emptyList(),
         money = readMoney(client, cfg),
+        trainerName = basics?.name,
+        trainerId = card?.trainerId ?: (basics?.trainerId ?: 0),
+        badgesMask = card?.badges ?: 0,
+        playMinutes = card?.let { it.hours * 60 + it.minutes } ?: (basics?.playMinutes ?: 0),
         moveLearning = moveLearning,
         catchRead = catchRead,
     ).withMapShape(readMapShape(client, cfg.mapHeader,
         cfg.mapTypeOff.takeIf { it >= 0 } ?: (MAP_HEADER_MAP_TYPE_OFF + if (cfg.mapSecWide) 1 else 0))).copy(
         playerGender = readPlayerGender(client, cfg),
         mapSecName = if (regionMapSectionId == 0) readHubName(client, cfg) else null,
-        trainerCard = readTrainerCard(client, cfg),
+        trainerCard = card,
         pcBoxes = if (cfg.pokemonStoragePtr != 0L) readPcBoxes(client, cfg) else null,
     ).let { t ->
         // The DEX's PARTY + PC in a game whose BOXES aren't read but LEVEL UP ALL knows the storage of (Monomyth).

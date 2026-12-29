@@ -42,14 +42,18 @@ class LibraryIntroState(private val prefs: Prefs) {
     var expandIntro by mutableStateOf(false)
     var battleStyleIntro by mutableStateOf(false)
 
+    var appVersionSeen: String = ""
+        private set
+
     /** Call once when the library starts. [updated] = true when the app was upgraded from an earlier version. */
     fun checkStartup(appVersion: String, updated: Boolean) {
+        appVersionSeen = appVersion
         expandIntro = !prefs.expandIntroSeen && prefs.gameAspect != GameAspect.WIDE
         battleStyleIntro = !prefs.battleStyleAsked
         customizeIntro = com.pokedaisy.app.companion.FirstLook.askDue(prefs)
         appViewIntro = !customizeIntro && !prefs.appViewAsked
         WhatsNew.due(appVersion, prefs.whatsNewSeen, updated)?.let { whatsNew = it }
-        if (!updated && prefs.whatsNewSeen == null) prefs.whatsNewSeen = appVersion
+        if (!updated && prefs.whatsNewSeen == null && !appVersion.contains("-pokeflower.")) prefs.whatsNewSeen = appVersion
         refreshPeriodic()
     }
 
@@ -119,10 +123,15 @@ fun LibraryIntroModals(
         )
     } else if (whatsNewShown) {
         val notes = state.whatsNew ?: return
-        LaunchedEffect(notes) { prefs.whatsNewSeen = notes.version }
+        LaunchedEffect(notes) { prefs.whatsNewSeen = state.appVersionSeen.ifBlank { notes.version } }
+        val url = if (notes.version.contains("-pokeflower.")) {
+            "https://github.com/gamecorner-033/Pokeflower/releases/tag/v${notes.version}"
+        } else {
+            "${releasesPageBase}v${notes.version}/"
+        }
         WhatsNewWindow(
             notes, m, small,
-            onReleasePage = { onOpenUrl("${releasesPageBase}v${notes.version}/") },
+            onReleasePage = { onOpenUrl(url) },
             onClose = { state.whatsNew = null },
         )
     } else if (supportShown) {

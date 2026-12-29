@@ -155,6 +155,20 @@ data class HubGymClear(
     val clearedAt: Long,
     val playMinutes: Int,
     val team: List<HubMonSummary>,
+    val avgLevel: Int = 0,
+) {
+    val computedAvgLevel: Int
+        get() = if (avgLevel > 0) avgLevel else {
+            val lvs = team.map { it.level }.filter { it > 0 }
+            if (lvs.isEmpty()) 0 else ((lvs.sum().toDouble() / lvs.size) + 0.5).toInt()
+        }
+}
+
+data class HubGymClearSubmission(
+    val badgeIndex: Int,
+    val team: List<HubMonSummary>,
+    val playMinutes: Int = 0,
+    val clearedAt: Long = 0L,
 )
 
 data class HubElite4Clear(
@@ -398,6 +412,7 @@ object OnlineHubClient {
 
     fun bindPrefs(prefs: Prefs) {
         boundPrefs = prefs
+        OnlineTelemetryTracker.bindPrefs(prefs)
         deviceAccountId = prefs.pokeflowerAccountId
         val remember = prefs.pokeflowerAuthRemember
         authRememberMe = remember
@@ -725,10 +740,19 @@ object OnlineHubClient {
         status: String = "ONLINE",
         newGymClears: List<Pair<Int, List<HubMonSummary>>> = emptyList(),
         newElite4Clear: Pair<Int, List<HubMonSummary>>? = null,
+        gymClearSubmissions: List<HubGymClearSubmission> = emptyList(),
     ): HubHeartbeatResult {
         val party = partySummaries(snapshot.party)
         val shinies = totalShiniesFor(snapshot)
         val gameId = gameIdFor(snapshot)
+        val allGymClears = buildList {
+            addAll(gymClearSubmissions)
+            newGymClears.forEach { (idx, team) ->
+                if (none { it.badgeIndex == idx }) {
+                    add(HubGymClearSubmission(idx, team, snapshot.playMinutes, 0L))
+                }
+            }
+        }
         val payload = buildJsonObject {
             put("player_id", playerIdFor(snapshot))
             put("game_id", gameId)
@@ -755,13 +779,15 @@ object OnlineHubClient {
                     })
                 }
             })
-            if (newGymClears.isNotEmpty()) {
+            if (allGymClears.isNotEmpty()) {
                 put("gym_clears", buildJsonArray {
-                    newGymClears.forEach { (badgeIdx, team) ->
+                    allGymClears.forEach { gc ->
                         add(buildJsonObject {
-                            put("badge_index", badgeIdx)
+                            put("badge_index", gc.badgeIndex)
+                            if (gc.playMinutes > 0) put("play_minutes", gc.playMinutes)
+                            if (gc.clearedAt > 0L) put("cleared_at", gc.clearedAt)
                             put("team", buildJsonArray {
-                                team.forEach { m ->
+                                gc.team.forEach { m ->
                                     add(buildJsonObject {
                                         put("species", m.species)
                                         put("name", m.name)
@@ -870,6 +896,7 @@ object OnlineHubClient {
                     clearedAt = c.lng("cleared_at"),
                     playMinutes = c.int("play_minutes"),
                     team = (c["team"] as? JsonArray)?.mapNotNull { runCatching { parseMon(it.jsonObject) }.getOrNull() }.orEmpty(),
+                    avgLevel = c.int("avg_level"),
                 )
             }.getOrNull()
         }.orEmpty()

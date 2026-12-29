@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.pokedaisy.app.companion.OnlineHubClient
+import com.pokedaisy.app.companion.badgeDefsForGame
 import com.pokedaisy.app.companion.data.HubGameId
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.hasData
@@ -454,8 +455,9 @@ fun AccountProfileSheet(
                                         OptionColors.labelShadow,
                                         small,
                                     )
+                                    val tMaxBdg = badgeDefsForGame(t.gameId).size
                                     GbaText(
-                                        "Badges ${t.badgeCount}/16 · E4 ${t.e4Clears}x · Dex ${t.pokedexCaught} · ${th}h${tm}m",
+                                        "Badges ${t.badgeCount}/$tMaxBdg · E4 ${t.e4Clears}x · Dex ${t.pokedexCaught} · ${th}h${tm}m",
                                         OptionColors.muted,
                                         OptionColors.mutedShadow,
                                         small,

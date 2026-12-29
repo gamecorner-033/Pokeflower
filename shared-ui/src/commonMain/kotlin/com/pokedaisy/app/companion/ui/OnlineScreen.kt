@@ -54,6 +54,8 @@ import com.pokedaisy.app.companion.OnlineBattlePhase
 import com.pokedaisy.app.companion.OnlineDexNavBridge
 import com.pokedaisy.app.companion.OnlineHubClient
 import com.pokedaisy.app.companion.OnlineOverworldBridge
+import com.pokedaisy.app.companion.OnlineTelemetryEngine
+import com.pokedaisy.app.companion.OnlineTelemetryTracker
 import com.pokedaisy.app.companion.badgeDefsForGame
 import com.pokedaisy.app.companion.data.BoundlessBlack2
 import com.pokedaisy.app.companion.data.CrossGameMon
@@ -170,184 +172,36 @@ internal object OverworldCoopController {
  */
 @Composable
 fun OnlineHeartbeatEffect(snapshot: SnapshotView) {
-    val active = snapshot.hasData &&
-        (snapshot.game.isDsGame || snapshot.game == com.pokedaisy.app.companion.data.GameKind.QUETZAL) &&
-        snapshot.party.isNotEmpty() &&
-        !snapshot.trainerName.isNullOrBlank() &&
-        snapshot.trainerId != 0
-    val playerId = if (active) OnlineHubClient.playerIdFor(snapshot) else ""
     val latestSnapshot by rememberUpdatedState(snapshot)
-    var lastBadges by remember(snapshot.game, playerId) { mutableIntStateOf(-1) }
-    var lastSyncTick by remember(snapshot.game, playerId) { mutableIntStateOf(0) }
-    var hadRecentBattle by remember(snapshot.game, playerId) { mutableStateOf(false) }
-    var battleTeamSnapshot by remember(snapshot.game, playerId) { mutableStateOf<List<HubMonSummary>>(emptyList()) }
-    var pendingGymClears by remember(snapshot.game, playerId) { mutableStateOf<Map<Int, List<HubMonSummary>>>(emptyMap()) }
-    var pendingE4Clears by remember(snapshot.game, playerId) { mutableStateOf<List<Pair<Int, List<HubMonSummary>>>>(emptyList()) }
+    val activePlayerId = if (OnlineTelemetryEngine.isEligible(snapshot)) {
+        OnlineHubClient.playerIdFor(snapshot)
+    } else {
+        ""
+    }
 
-    // Live Elite 4 Gauntlet & Move Counter (tracks PP decreases across E4 + Champion battles)
-    var inE4Run by remember(snapshot.game, playerId) { mutableStateOf(false) }
-    var e4MovesUsed by remember(snapshot.game, playerId) { mutableIntStateOf(0) }
-    var lastPartyPp by remember(snapshot.game, playerId) { mutableStateOf<List<List<Int>>>(emptyList()) }
-    var e4ReportedInHof by remember(snapshot.game, playerId) { mutableStateOf(false) }
+    // Feed every live snapshot into the process-wide flicker-proof telemetry engine.
+    // Transient black fades / map loads never wipe badge history, battle team, or E4 runs.
+    LaunchedEffect(snapshot) {
+        OnlineTelemetryTracker.onSnapshot(snapshot)
+    }
 
-    val currentBadges = if (active) OnlineHubClient.badgesMaskFor(snapshot) else -1
-    val locLower = snapshot.location.mapSecName.lowercase()
-
-    // Keep hadRecentBattle armed during battle and for 3 minutes after battle ends (covers Whitney crying & post-battle dialogue)
-    LaunchedEffect(active, playerId, snapshot.inBattle) {
-        if (!active || playerId.isEmpty()) return@LaunchedEffect
-        if (snapshot.inBattle) {
-            hadRecentBattle = true
-            battleTeamSnapshot = OnlineHubClient.partySummaries(latestSnapshot.party)
-        } else if (hadRecentBattle) {
-            delay(180_000)
-            hadRecentBattle = false
+    // Keep online presence fresh every 25s even while standing idle on a static screen.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(OnlineTelemetryEngine.HEARTBEAT_INTERVAL_MS)
+            OnlineTelemetryTracker.onSnapshot(latestSnapshot)
         }
     }
 
-    // Track Elite 4 gauntlet entry, live moves used (via PP deltas in battle), and Hall of Fame completion
-    val partyPpKey = if (active) snapshot.party.map { m -> m.moves.map { it.pp } } else emptyList()
-    LaunchedEffect(active, playerId, locLower, snapshot.inBattle, partyPpKey) {
-        if (!active || playerId.isEmpty()) return@LaunchedEffect
-        val isHof = locLower.contains("hall of fame")
-        val isLeague = locLower.contains("indigo plateau") ||
-            locLower.contains("pokemon league") ||
-            locLower.contains("pokémon league") ||
-            locLower.contains("champion") ||
-            locLower.contains("will") ||
-            locLower.contains("koga") ||
-            locLower.contains("bruno") ||
-            locLower.contains("karen") ||
-            locLower.contains("lance") ||
-            locLower.contains("shauntal") ||
-            locLower.contains("grimsley") ||
-            locLower.contains("caitlin") ||
-            locLower.contains("marshal") ||
-            locLower.contains("iris") ||
-            locLower.contains("alder")
-
-        if (isLeague && snapshot.inBattle && !inE4Run) {
-            inE4Run = true
-            e4MovesUsed = 0
-            e4ReportedInHof = false
-        }
-        if (inE4Run && snapshot.inBattle && lastPartyPp.size == partyPpKey.size) {
-            var deltaMoves = 0
-            for (i in partyPpKey.indices) {
-                val curM = partyPpKey[i]
-                val prevM = lastPartyPp[i]
-                val n = minOf(curM.size, prevM.size)
-                for (j in 0 until n) {
-                    if (prevM[j] > curM[j]) deltaMoves++
-                }
-            }
-            if (deltaMoves in 1..4) e4MovesUsed += deltaMoves
-        }
-        lastPartyPp = partyPpKey
-
-        if (isHof && !e4ReportedInHof) {
-            e4ReportedInHof = true
-            val moves = e4MovesUsed.coerceAtLeast(1)
-            val liveTeam = OnlineHubClient.partySummaries(latestSnapshot.party)
-            val team = if (liveTeam.isNotEmpty()) liveTeam else battleTeamSnapshot
-            inE4Run = false
-            e4MovesUsed = 0
-            if (team.isNotEmpty()) {
-                val entry = moves to team
-                pendingE4Clears = pendingE4Clears + entry
-                val ok = withContext(Dispatchers.IO) {
-                    runCatching {
-                        OnlineHubClient.heartbeat(
-                            snapshot = latestSnapshot,
-                            newElite4Clear = entry,
-                        )
-                        true
-                    }.getOrDefault(false)
-                }
-                if (ok) {
-                    pendingE4Clears = pendingE4Clears.drop(1)
-                }
-            }
-        } else if (!isHof && !isLeague) {
-            e4ReportedInHof = false
-            if (inE4Run) {
-                inE4Run = false
-                e4MovesUsed = 0
-            }
-        }
-    }
-
-    // Detect a single newly earned badge bit (0 -> 1) during live play (never on initial save load).
-    // Queues into pendingGymClears so a transient network drop never loses a gym-clear team.
-    LaunchedEffect(active, playerId, currentBadges) {
-        if (!active || playerId.isEmpty() || currentBadges < 0) return@LaunchedEffect
-        val prev = lastBadges
-        // Ignore transient zero reads after badges were already populated
-        if (prev > 0 && currentBadges == 0) return@LaunchedEffect
-        lastBadges = currentBadges
-        val livePlayEligible = hadRecentBattle || locLower.contains("gym") || lastSyncTick >= 1
-        if (prev >= 0 && currentBadges > 0 && livePlayEligible) {
-            val newlyEarned = (0 until 16).filter { bit ->
-                ((prev shr bit) and 1) == 0 && ((currentBadges shr bit) and 1) == 1
-            }
-            if (newlyEarned.size == 1) {
-                val badgeIdx = newlyEarned.first()
-                val liveTeam = OnlineHubClient.partySummaries(latestSnapshot.party)
-                val team = if (liveTeam.isNotEmpty()) liveTeam else battleTeamSnapshot
-                if (team.isNotEmpty()) {
-                    pendingGymClears = pendingGymClears + (badgeIdx to team)
-                    val ok = withContext(Dispatchers.IO) {
-                        runCatching {
-                            OnlineHubClient.heartbeat(
-                                snapshot = latestSnapshot,
-                                newGymClears = pendingGymClears.entries.map { it.key to it.value },
-                            )
-                            true
-                        }.getOrDefault(false)
-                    }
-                    if (ok) {
-                        pendingGymClears = pendingGymClears - badgeIdx
-                    }
-                }
-            }
-        }
-    }
-
-    // Silent Remember Me session validation / profile tracker hydration once per launch
-    LaunchedEffect(OnlineHubClient.authToken, playerId) {
+    // Silent Remember Me session validation / profile tracker hydration once per launch.
+    LaunchedEffect(OnlineHubClient.authToken, activePlayerId) {
         if (OnlineHubClient.authToken.isNotBlank() && OnlineHubClient.authProfile == null) {
             val res = withContext(Dispatchers.IO) {
-                runCatching { OnlineHubClient.authMe(playerId = playerId) }.getOrNull()
+                runCatching { OnlineHubClient.authMe(playerId = activePlayerId) }.getOrNull()
             }
             if (res?.unauthorized == true) {
                 OnlineHubClient.signOutLocal()
             }
-        }
-    }
-
-    // Periodic lightweight heartbeat every 25s while playing (always uses latestSnapshot; flushes pendingGymClears & pendingE4Clears)
-    LaunchedEffect(active, playerId) {
-        if (!active || playerId.isEmpty()) return@LaunchedEffect
-        while (true) {
-            val snap = latestSnapshot
-            val toFlush = pendingGymClears
-            val nextE4 = pendingE4Clears.firstOrNull()
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    OnlineHubClient.heartbeat(
-                        snapshot = snap,
-                        newGymClears = toFlush.entries.map { it.key to it.value },
-                        newElite4Clear = nextE4,
-                    )
-                    true
-                }.getOrDefault(false)
-            }
-            if (ok) {
-                if (toFlush.isNotEmpty()) pendingGymClears = pendingGymClears - toFlush.keys
-                if (nextE4 != null) pendingE4Clears = pendingE4Clears.drop(1)
-            }
-            lastSyncTick++
-            delay(25_000)
         }
     }
 }
@@ -2084,7 +1938,8 @@ private fun LobbyPane(
                                 Box(Modifier.size(u * 4).clip(CircleShape).background(OptionColors.success))
                                 Spacer(Modifier.width(u * 3))
                                 Column(Modifier.weight(1f)) {
-                                    GbaText("${p.trainerName} [${HubGameId.shortTag(p.gameId)}] · ${p.badgeCount}/16", OptionColors.label, OptionColors.labelShadow, small, maxLines = 1)
+                                    val pMaxBdg = badgeDefsForGame(p.gameId).size
+                                    GbaText("${p.trainerName} [${HubGameId.shortTag(p.gameId)}] · ${p.badgeCount}/$pMaxBdg", OptionColors.label, OptionColors.labelShadow, small, maxLines = 1)
                                     val sub = buildString {
                                         if (p.currentLocation.isNotBlank()) append(p.currentLocation)
                                         if (p.battleWins + p.battleLosses > 0) {
@@ -2473,8 +2328,9 @@ private fun LeaderboardPane(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(u * 2),
                 ) {
+                    val selfMaxBdg = badgeDefsForGame(selfEntry.gameId).size
                     GbaText(
-                        "YOU: $rankText · ${selfEntry.badgeCount}/16 Bdg · ${selfEntry.battleWins}W · Dex ${selfEntry.pokedexCaught}",
+                        "YOU: $rankText · ${selfEntry.badgeCount}/$selfMaxBdg Bdg · ${selfEntry.battleWins}W · Dex ${selfEntry.pokedexCaught}",
                         OptionColors.value,
                         OptionColors.valueShadow,
                         small,
@@ -2545,8 +2401,9 @@ private fun LeaderboardPane(
                                 )
                                 val e4Tag = if (e.e4Clears > 0) " · E4 ${e.e4Clears}x" else ""
                                 val dexTag = if (e.pokedexSeen > e.pokedexCaught) "${e.pokedexCaught}/${e.pokedexSeen}" else "${e.pokedexCaught}"
+                                val maxBdg = badgeDefsForGame(e.gameId).size
                                 GbaText(
-                                    "Bdg ${e.badgeCount}/16 · ${e.battleWins}W-${e.battleLosses}L$e4Tag · Dex $dexTag · ${formatPlaytimeCompact(e.playMinutes)}",
+                                    "Bdg ${e.badgeCount}/$maxBdg · ${e.battleWins}W-${e.battleLosses}L$e4Tag · Dex $dexTag · ${formatPlaytimeCompact(e.playMinutes)}",
                                     OptionColors.muted,
                                     OptionColors.mutedShadow,
                                     small,
@@ -2554,13 +2411,14 @@ private fun LeaderboardPane(
                                 )
                             }
                             Spacer(Modifier.width(u * 1.5f))
+                            val maxBdg = badgeDefsForGame(e.gameId).size
                             val metric = when (sort) {
                                 "wins" -> "${e.battleWins}W"
                                 "e4" -> if (e.e4BestMoves > 0) "${e.e4Clears}x/${e.e4BestMoves}m" else "${e.e4Clears}x"
                                 "dex" -> "${e.pokedexCaught}"
                                 "playtime" -> "${e.playMinutes / 60}h"
                                 "trades" -> "${e.tradesCompleted}T"
-                                else -> "${e.badgeCount}/16"
+                                else -> "${e.badgeCount}/$maxBdg"
                             }
                             GbaText(metric, OptionColors.value, OptionColors.valueShadow, small, maxLines = 1)
                             if (!isMe) {
@@ -2679,32 +2537,92 @@ private fun TrainerProfileView(
                     GbaText("CURRENT LOCATION: ${p.currentLocation}", OptionColors.muted, OptionColors.mutedShadow, small)
                 }
 
-                // Teams Used to Win Gyms
-                GbaText("TEAMS USED TO WIN GYMS", OptionColors.value, OptionColors.valueShadow, small)
-                if (active.gymClears.isEmpty()) {
+                // Verified Trainer Stats Summary
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(PixelRoundedShape(u * 2))
+                        .background(OptionColors.well)
+                        .padding(horizontal = u * 3, vertical = u * 2),
+                    verticalArrangement = Arrangement.spacedBy(u),
+                ) {
                     GbaText(
-                        "Gym clear teams are automatically recorded as badges are earned while playing in PokeFlower!",
+                        "RECORD: ${p.battleWins}W-${p.battleLosses}L (Best Streak ${p.bestStreak}) · Trades ${p.tradesCompleted}",
+                        OptionColors.label,
+                        OptionColors.labelShadow,
+                        small,
+                        maxLines = 2,
+                    )
+                    GbaText(
+                        "DEX: ${p.pokedexCaught} Caught / ${p.pokedexSeen} Seen · Shinies ${p.shiniesCaught} · Time ${formatPlaytimeCompact(p.playMinutes)}",
+                        OptionColors.muted,
+                        OptionColors.mutedShadow,
+                        small,
+                        maxLines = 2,
+                    )
+                }
+
+                // Teams Used to Win Gyms
+                val earnedBadges = badgeDefs.filter { ((p.badgesMask shr it.index) and 1) == 1 || clearByBadge.containsKey(it.index) }
+                GbaText(
+                    "TEAMS USED TO WIN GYMS (${active.gymClears.size}/${badgeDefs.size} RECORDED)",
+                    OptionColors.value,
+                    OptionColors.valueShadow,
+                    small,
+                )
+                if (earnedBadges.isEmpty()) {
+                    GbaText(
+                        "Gym clear teams & exact winning levels are automatically recorded as badges are earned in PokeFlower!",
                         OptionColors.muted,
                         OptionColors.mutedShadow,
                         small,
                         maxLines = 3,
                     )
                 } else {
-                    badgeDefs.forEach { b ->
-                        val clear = clearByBadge[b.index] ?: return@forEach
+                    if (active.gymClears.isEmpty()) {
+                        GbaText(
+                            "New gym clears automatically record your exact winning team & levels.",
+                            OptionColors.muted,
+                            OptionColors.mutedShadow,
+                            small,
+                            maxLines = 2,
+                        )
+                    }
+                    earnedBadges.forEach { b ->
+                        val clear = clearByBadge[b.index]
                         Column(
                             Modifier
                                 .fillMaxWidth()
                                 .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
                                 .padding(vertical = u * 2),
                         ) {
-                            GbaText(
-                                "${b.name} Badge — ${b.leader} (${b.region})",
-                                OptionColors.label,
-                                OptionColors.labelShadow,
-                                small,
-                            )
-                            TeamSummaryRow(clear.team, small, u)
+                            if (clear != null) {
+                                val avg = clear.computedAvgLevel
+                                val timeTag = if (clear.playMinutes > 0) " · ${formatPlaytimeCompact(clear.playMinutes)}" else ""
+                                val meta = if (avg > 0) " — Avg Lv.$avg$timeTag" else timeTag
+                                GbaText(
+                                    "${b.name} Badge — ${b.leader} (${b.region})$meta",
+                                    OptionColors.label,
+                                    OptionColors.labelShadow,
+                                    small,
+                                    maxLines = 2,
+                                )
+                                TeamSummaryRow(clear.team, small, u)
+                            } else {
+                                GbaText(
+                                    "${b.name} Badge — ${b.leader} (${b.region})",
+                                    OptionColors.label,
+                                    OptionColors.labelShadow,
+                                    small,
+                                )
+                                GbaText(
+                                    "Earned (team not recorded)",
+                                    OptionColors.muted,
+                                    OptionColors.mutedShadow,
+                                    small,
+                                    Modifier.padding(top = u),
+                                )
+                            }
                         }
                     }
                 }

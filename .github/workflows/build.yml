@@ -52,7 +52,8 @@ jobs:
       - name: Run unit tests
         run: |
           ./gradlew :shared:testDebugUnitTest -Ppokedaisy.n3ds=false -Ppokedaisy.n3dsDownload=false --stacktrace
-          ./gradlew :app:testDebugUnitTest --tests "com.pokedaisy.app.AppUpdaterTest" --tests "com.pokedaisy.app.GameTitlesTest" -Ppokedaisy.n3ds=false -Ppokedaisy.n3dsDownload=false --stacktrace
+          ./gradlew :shared-ui:testDebugUnitTest --tests "com.pokedaisy.app.companion.OnlineTelemetryTrackerTest" -Ppokedaisy.n3ds=false -Ppokedaisy.n3dsDownload=false --stacktrace
+          ./gradlew :app:testDebugUnitTest --tests "com.pokedaisy.app.AppUpdaterTest" --tests "com.pokedaisy.app.GameTitlesTest" --tests "com.pokedaisy.app.companion.WhatsNewTest" -Ppokedaisy.n3ds=false -Ppokedaisy.n3dsDownload=false --stacktrace
       - name: Build release APK
         env:
           POKEFLOWER_KEYSTORE_B64: ${{ secrets.POKEFLOWER_KEYSTORE_B64 }}

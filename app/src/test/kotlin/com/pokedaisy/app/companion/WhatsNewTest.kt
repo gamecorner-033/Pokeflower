@@ -48,5 +48,11 @@ class WhatsNewTest {
         assertNull(WhatsNew.due("1.6.1", lastSeen = "1.6.1-rc.1", updated = true))
         assertEquals("1.6.0", WhatsNew.releaseOf("1.6.0-rc.2"))
         assertEquals("1.5.0", WhatsNew.releaseOf("1.5.0.1-beta.1"))
+        // PokeFlower builds: distinct release notes shown once per PokeFlower version (including sideloads).
+        assertEquals("1.7.3-pokeflower.15", WhatsNew.releaseOf("1.7.3-pokeflower.15"))
+        assertNotNull(WhatsNew.due("1.7.3-pokeflower.15", lastSeen = "1.7.3-pokeflower.14", updated = true))
+        assertNotNull(WhatsNew.due("1.7.3-pokeflower.15", lastSeen = "1.7.3", updated = true))
+        assertNotNull(WhatsNew.due("1.7.3-pokeflower.15", lastSeen = null, updated = false))
+        assertNull(WhatsNew.due("1.7.3-pokeflower.15", lastSeen = "1.7.3-pokeflower.15", updated = true))
     }
 }

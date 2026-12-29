@@ -168,8 +168,10 @@ internal fun buildStatDeltaRows(a: HubPlayer, b: HubPlayer): List<StatDeltaRow> 
         StatDeltaRow("E4 Best Moves", aStr, bStr, dStr, leader)
     }
 
+    val aMaxBdg = badgeDefsForGame(a.gameId).size
+    val bMaxBdg = badgeDefsForGame(b.gameId).size
     return listOf(
-        cmpHigher("Total Badges", a.badgeCount, b.badgeCount, "${a.badgeCount}/16", "${b.badgeCount}/16"),
+        cmpHigher("Total Badges", a.badgeCount, b.badgeCount, "${a.badgeCount}/$aMaxBdg", "${b.badgeCount}/$bMaxBdg"),
         cmpHigher(r1Label, aR1, bR1, "$aR1/8", "$bR1/8"),
         cmpHigher(r2Label, aR2, bR2, "$aR2/8", "$bR2/8"),
         cmpHigher("Pokédex Caught", a.pokedexCaught, b.pokedexCaught, "${a.pokedexCaught}", "${b.pokedexCaught}"),
@@ -811,14 +813,20 @@ private fun CompareClearsSection(
                 CompareRunLine(
                     owner = left.trainerName,
                     accent = COMPARE_LEFT_ACCENT,
-                    header = if (lc != null) "Avg Lv.${partyAvgLevel(lc.team)}" else "Not recorded",
+                    header = if (lc != null) {
+                        val t = if (lc.playMinutes > 0) " · ${formatPlaytimeCompact(lc.playMinutes)}" else ""
+                        "Avg Lv.${lc.computedAvgLevel}$t"
+                    } else "Not recorded",
                     team = lc?.team.orEmpty(),
                     small = small,
                 )
                 CompareRunLine(
                     owner = right.trainerName,
                     accent = COMPARE_RIGHT_ACCENT,
-                    header = if (rc != null) "Avg Lv.${partyAvgLevel(rc.team)}" else "Not recorded",
+                    header = if (rc != null) {
+                        val t = if (rc.playMinutes > 0) " · ${formatPlaytimeCompact(rc.playMinutes)}" else ""
+                        "Avg Lv.${rc.computedAvgLevel}$t"
+                    } else "Not recorded",
                     team = rc?.team.orEmpty(),
                     small = small,
                 )
@@ -904,8 +912,9 @@ private fun ComparePlayerPicker(
                                 small,
                                 maxLines = 1,
                             )
+                            val cMaxBdg = badgeDefsForGame(c.gameId).size
                             GbaText(
-                                "Badges ${c.badgeCount}/16 · Dex ${c.pokedexCaught} · ${c.battleWins}W-${c.battleLosses}L · E4 ${c.e4Clears}x",
+                                "Badges ${c.badgeCount}/$cMaxBdg · Dex ${c.pokedexCaught} · ${c.battleWins}W-${c.battleLosses}L · E4 ${c.e4Clears}x",
                                 OptionColors.muted,
                                 OptionColors.mutedShadow,
                                 small,

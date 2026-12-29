@@ -687,7 +687,7 @@ class LibraryActivity : ComponentActivity() {
             packageManager.getPackageInfo(packageName, 0).let { it.firstInstallTime != it.lastUpdateTime }
         }.getOrDefault(false)
         com.pokedaisy.app.companion.WhatsNew.due(BuildConfig.VERSION_NAME, prefs.whatsNewSeen, updated)?.let { whatsNew = it }
-        if (!updated) prefs.whatsNewSeen = BuildConfig.VERSION_NAME
+        if (!updated && !BuildConfig.VERSION_NAME.contains("-pokeflower.")) prefs.whatsNewSeen = BuildConfig.VERSION_NAME
 
         edgeToEdge()
         setContent {
@@ -1344,10 +1344,10 @@ class LibraryActivity : ComponentActivity() {
             // After any update offer, before the other one-time windows: this update's news.
             whatsNew?.takeIf { whatsNewShown }?.let { notes ->
                 // Shown = seen, whatever the answer: only once per version.
-                LaunchedEffect(notes) { prefs.whatsNewSeen = notes.version }
+                LaunchedEffect(notes) { prefs.whatsNewSeen = BuildConfig.VERSION_NAME }
                 com.pokedaisy.app.companion.ui.WhatsNewWindow(
                     notes, m, small,
-                    onReleasePage = { openUrl("${AppUpdater.RELEASES_PAGE}v${notes.version}/") },
+                    onReleasePage = { openUrl("${AppUpdater.RELEASES_PAGE}/tag/v${notes.version}") },
                     onClose = { whatsNew = null },
                 )
             }
