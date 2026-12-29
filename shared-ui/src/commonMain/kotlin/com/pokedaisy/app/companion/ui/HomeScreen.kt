@@ -157,7 +157,7 @@ private fun HomeParty(party: List<MonView>, small: GbaTextMetrics, modifier: Mod
     val u = small.u
     val line = OptionColors.cells?.line ?: OptionColors.divider
     val a = OptionColors.cells?.a ?: OptionColors.listFill
-    val b = OptionColors.cells?.b ?: OptionColors.well
+    val b = OptionColors.cells?.b ?: OptionColors.rowStripe
     val held = party.any { it.heldItemId != 0 && !it.isEgg }
     val hp = party.filter { !it.isEgg }.map { "${it.hp}/${it.maxHp}" }.maxByOrNull { it.length }.orEmpty()
     if (modernView) {
@@ -509,7 +509,10 @@ private fun HomeStatusBar(gameName: String, location: String?, money: Long?, mod
             value = deviceTime()
         }
     }
-    GameStatusBar(gameName, location, money, time, modifier.testTag("home-status"), filled = true)
+    GameStatusBar(
+        gameName, location, money, time, modifier.testTag("home-status"), filled = true,
+        onlineCount = com.pokedaisy.app.companion.OnlineHubClient.liveOnlineCount,
+    )
 }
 
 private fun deviceTime(): String {

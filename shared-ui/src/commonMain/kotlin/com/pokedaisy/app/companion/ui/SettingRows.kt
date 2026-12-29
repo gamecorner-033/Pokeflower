@@ -173,6 +173,7 @@ val FLAGGED_SETTING_KEYWORDS: Map<String, String> = mapOf(
  */
 val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "GAME KITS" to "kit kits pdkit add support unsupported game hack rom hack mod community file official",
+    "MENU STYLE" to "menu style classic vanilla pokemon summary mint modern frames windows look theme",
     "MENU BAR" to "games tools settings rail nav navigation bar sidebar side bar position move left right top bottom",
     "MENU BAR SIZE" to "compact smaller icons only rail nav navigation",
     "ScreenScraper" to "scraper scraping media artwork art box art boxart covers screenshots logos wheel fanart videos synopsis",
@@ -355,33 +356,27 @@ private fun fold(s: String): String = stripAccents(s.lowercase())
  * in this order's [SETTINGS_GROUP_ORDER].
  */
 val SETTINGS_GROUPS: List<Pair<String, List<String>>> = listOf(
-    "FF / SPEED" to listOf("FF", "FF SPEED", "GAME SPEED", "REWIND", "SPEED OPTIONS"),
-    "SOUND" to listOf("GAME VOLUME", "MUTE GAME", "CLICK SOUND", "AUDIO EFFECTS"),
-    "GAMEPLAY" to listOf(QOL_PAGE, "FLY STYLE", "FLIGHT AREA", "NUZLOCKE", "RESUME GAMES", "AUTO STATE", "CHEATS"),
-    "GAME SCREEN" to listOf("ASPECT", "ZOOM", "SIDE BARS", EXPAND_PAGE, "DISPLAY OPTIONS", "FPS / CPU", "SPEED ON SCREEN"),
-    "ON THE GAME" to listOf("HUD", "BATTLE BUTTONS", "HIDE BATTLE MENU", "GAME FONT", "TEXT COLORS", "READ ALOUD", "VOICE"),
-    "SCREENS" to listOf("COMPANION VIEW", "COMPANION BUTTON", "SWAP SCREENS", "SINGLE SCREEN", "WEB COMPANION", "COPY ITS ADDRESS", FOLD_PAGE),
-    "DS" to listOf("DS LAYOUT", "TOUCH SCREEN BORDER", "DS TOUCH SCREEN", "BATTLE ZOOM", DS_PAGE),
-    "LOOK" to listOf("ACCESSIBILITY", "CUSTOMIZE", "VIEW", "THEME", "DARK MODE", TEXT_PAGE, LOOK_PAGE),
-    "COMPANION" to listOf(BATTLE_PAGE, "SPOILERS", "TAB BAR", "HOME TAB", MAP_PAGE, "ITEM POPUPS", "TWEAKS"),
-    "ACHIEVEMENTS" to listOf("RetroAchievements", "CHALLENGE ICONS", "ACHIEVEMENT POPUPS", "PROGRESS POPUPS", "RAOfflineProxy"),
-    "LIBRARY" to listOf("FOLDERS", GAME_LIST_PAGE, "COVER ART", "ScreenScraper", "DUAL-SCREEN LAUNCHER", "CLOUD SYNC", "GAME KITS", "GEN 1-3 ENGINE", "RECOMP MODS"),
+    "PLAY" to listOf("FF", "FF SPEED", "GAME SPEED", "REWIND", "SPEED OPTIONS", "GAME VOLUME", "MUTE GAME", "CLICK SOUND", "AUDIO EFFECTS", "RESUME GAMES", "AUTO STATE"),
+    "GAMEPLAY" to listOf(QOL_PAGE, BATTLE_PAGE, "FLY STYLE", "FLIGHT AREA", "NUZLOCKE", "CHEATS"),
+    "DISPLAY" to listOf("ASPECT", "ZOOM", "SIDE BARS", EXPAND_PAGE, "DISPLAY OPTIONS", "HUD", "BATTLE BUTTONS", "HIDE BATTLE MENU", "DS LAYOUT", "TOUCH SCREEN BORDER", "DS TOUCH SCREEN", "BATTLE ZOOM", DS_PAGE, FOLD_PAGE, "FPS / CPU", "SPEED ON SCREEN"),
     "CONTROLS" to emptyList(),
-    "CO-OP" to emptyList(),
-    "APP" to listOf("VERSION", "BETA UPDATES", APP_PAGE, "DISCORD", "SEND A BUG REPORT", "LANGUAGE", "HELP"),
+    "COMPANION" to listOf("TAB BAR", "HOME TAB", MAP_PAGE, "SPOILERS", "ITEM POPUPS", "TWEAKS", "COMPANION VIEW", "COMPANION BUTTON", "SWAP SCREENS", "SINGLE SCREEN", "WEB COMPANION", "COPY ITS ADDRESS", "RetroAchievements", "CHALLENGE ICONS", "ACHIEVEMENT POPUPS", "PROGRESS POPUPS", "RAOfflineProxy"),
+    "APPEARANCE" to listOf("MENU STYLE", "VIEW", "THEME", "DARK MODE", "CUSTOMIZE", "ACCESSIBILITY", TEXT_PAGE, LOOK_PAGE, "GAME FONT", "TEXT COLORS", "READ ALOUD", "VOICE"),
+    "APP" to listOf("FOLDERS", GAME_LIST_PAGE, "COVER ART", "ScreenScraper", "DUAL-SCREEN LAUNCHER", "CLOUD SYNC", "GAME KITS", "GEN 1-3 ENGINE", "RECOMP MODS", "LANGUAGE", "VERSION", "BETA UPDATES", APP_PAGE, "DISCORD", "HACKDEX", "ONLINE GUIDE", "SEND A BUG REPORT", "HELP"),
 )
 
-/** The fewest and most rows a group shows (the user's call, 2026-12-24). More: the rarer ones go on a page
- * ([SETTINGS_PAGES]). Fewer, in a game or on a device without its rows: it joins the group in [SETTINGS_SMALL_JOINS]. */
-const val MIN_GROUP_ROWS = 3
-const val MAX_GROUP_ROWS = 7
+/** The fewest and most rows a consolidated top-level group shows before merging/paging. */
+const val MIN_GROUP_ROWS = 2
+const val MAX_GROUP_ROWS = 20
 
 /** Where a group with fewer than [MIN_GROUP_ROWS] rows goes: the first of these on the screen with room for it. */
 private val SETTINGS_SMALL_JOINS = mapOf(
-    "MAKEOVER" to listOf("GAMEPLAY", "LOOK"), "SOUND" to listOf("FF / SPEED"), "GAMEPLAY" to listOf("FF / SPEED"),
-    "GAME SCREEN" to listOf("SCREENS", "ON THE GAME"), "ON THE GAME" to listOf("GAME SCREEN", "SCREENS"),
-    "SCREENS" to listOf("GAME SCREEN", "ON THE GAME"), "DS" to listOf("SCREENS", "GAME SCREEN"),
-    "ACHIEVEMENTS" to listOf("COMPANION"), "COMPANION" to listOf("ACHIEVEMENTS"), "LIBRARY" to listOf("APP"),
+    "MAKEOVER" to listOf("GAMEPLAY", "APPEARANCE"),
+    "GAMEPLAY" to listOf("PLAY"),
+    "CO-OP" to listOf("COMPANION"),
+    "COMPANION" to listOf("APP"),
+    "DISPLAY" to listOf("APPEARANCE"),
+    "APPEARANCE" to listOf("APP"),
 )
 
 /** AUTO ZOOM's grey line, on both screens: it opens a page with a row for each kind of screen. */
@@ -437,14 +432,40 @@ private val SETTINGS_PAGE_SAYS = mapOf(
 )
 
 /**
- * The group tabs: groups that share one (the user's call: GAMEPLAY and GAME SCREEN under GAMEPLAY), each group
- * keeping its own title in the list. A group not here is its own tab.
+ * The group tabs: optional helper groups fold into their parent category so the left rail stays at 7 clean tabs.
  */
 val SETTINGS_TABS: Map<String, String> = mapOf(
-    "GAME SCREEN" to "GAMEPLAY",
-    "ON THE GAME" to "SCREENS", "DS" to "SCREENS",
-    "ACHIEVEMENTS" to "COMPANION",
+    "GAME" to "PLAY",
+    "MAKEOVER" to "GAMEPLAY",
+    "CO-OP" to "COMPANION",
 )
+
+/** Sub-sections for [QOL_PAGE] so its 28 helpers read in 3 clear groups instead of one flat list. */
+val QOL_SECTIONS: List<Pair<String, List<String>>> = listOf(
+    "CONVENIENCE" to listOf("INSTANT TEXT", "AUTO-RUN", "RUN INDOORS", "RUNNING SHOES", "AUTO REFILL", "REUSABLE TMS", "NO HMS NEEDED", "SKIP NICKNAMES", "LOW HP BEEP", "FIELD POISON"),
+    "PROGRESSION" to listOf("EXP SHARE", "LEVEL CAP", "LEVEL UP ALL", "TRADE EVOS", "QUICK HATCH", "BOSS RETRY", "UNDO TURN"),
+    "ENCOUNTERS & EXTRAS" to listOf("WILD ENCOUNTERS", "WILD PIN", "OTHER VERSION", "SHINY ODDS", "SHINY ALERT", "UNCAUGHT ALERT", "ALWAYS CATCH", "EASY FISHING", "MIRAGE ISLAND", "GAME CLOCK", "SEASON"),
+)
+
+/** Groups [QOL_PAGE] rows under 3 clear sub-headers, omitting any empty section. */
+fun qolGroupedRows(rows: List<SettingRow>): List<SettingRow> {
+    val byLabel = rows.filter { !it.header }.associateBy { it.label }
+    val placed = mutableSetOf<String>()
+    val out = mutableListOf<SettingRow>()
+    for ((title, labels) in QOL_SECTIONS) {
+        val members = labels.mapNotNull { l -> byLabel[l]?.also { placed += l } }
+        if (members.isNotEmpty()) {
+            out += groupTitle(tk(title))
+            out += members
+        }
+    }
+    val rest = rows.filter { !it.header && it.label !in placed }
+    if (rest.isNotEmpty()) {
+        if (out.isNotEmpty()) out += groupTitle(tk("MORE"))
+        out += rest
+    }
+    return out
+}
 
 /** A QUALITY OF LIFE row's value with its helper not in use (the game's own way); anything else counts as on. The rest: OFF. */
 val QOL_UNUSED = mapOf(
@@ -472,7 +493,19 @@ fun settingsPageRows(rows: List<SettingRow>, page: String): List<SettingRow> {
 val SETTINGS_GROUP_ORDER: List<String> = listOf("GAME", "MAKEOVER") + SETTINGS_GROUPS.map { it.first }
 
 /** Where an old group's unlisted rows go. */
-val SETTINGS_GROUP_MOVES = mapOf("SCREEN" to "GAME SCREEN", "ONLINE" to "ACHIEVEMENTS")
+val SETTINGS_GROUP_MOVES = mapOf(
+    "FF / SPEED" to "PLAY",
+    "SOUND" to "PLAY",
+    "SCREEN" to "DISPLAY",
+    "GAME SCREEN" to "DISPLAY",
+    "ON THE GAME" to "DISPLAY",
+    "SCREENS" to "COMPANION",
+    "DS" to "DISPLAY",
+    "LOOK" to "APPEARANCE",
+    "ONLINE" to "COMPANION",
+    "ACHIEVEMENTS" to "COMPANION",
+    "LIBRARY" to "APP",
+)
 
 /**
  * [rows] (group titles and their rows, as a screen builds them) placed in [SETTINGS_GROUPS]: the rows before the first
@@ -1126,8 +1159,8 @@ private fun GroupedRowsList(
     val gameScale = com.pokedaisy.app.companion.ui.theme.LocalGameTextScale.current
     val rowHeight = m.rowHeight * 1.2f / gameScale
     val subtitleLine = if (gameScale == 1f) m.lineHeight else subtitleMetrics(m).lineHeight + m.u * 2
-    // DESCRIPTIONS hidden ([SettingsLook]): rows go without their grey line.
-    val descriptions = SettingsLook.descriptions
+    // DESCRIPTIONS hidden ([SettingsLook]), or off by default on compact handhelds unless the player explicitly toggled them.
+    val descriptions = if (LocalShortCompanion.current && !SettingsLook.descriptionsUserSet) false else SettingsLook.descriptions
     fun subtitleOf(row: SettingRow) = row.subtitle?.takeIf { descriptions || row.alwaysSubtitle }
     fun heightOf(row: SettingRow) = (if (subtitleOf(row) != null) rowHeight + subtitleLine else rowHeight + m.u * ONE_LINE_ROW_EXTRA)
         // A big icon: its size and a few pixels over and under it.
@@ -1353,6 +1386,8 @@ private fun Modifier.revealOnce(done: () -> Unit): Modifier = composed {
  */
 object SettingsLook {
     var descriptions by mutableStateOf(true)
+    /** True once the player explicitly toggles DESCRIPTIONS; until then compact handhelds default descriptions off. */
+    var descriptionsUserSet by mutableStateOf(false)
     var tabs by mutableStateOf(true)
 
     /** SETTINGS' home lists are lazy ([GroupedRows]). ui-preview's shots turn it off: its harness can't scroll a lazy list
@@ -1361,47 +1396,68 @@ object SettingsLook {
     var onChange: ((descriptions: Boolean, tabs: Boolean) -> Unit)? = null
 
     fun set(descriptions: Boolean = this.descriptions, tabs: Boolean = this.tabs) {
+        if (descriptions != this.descriptions) descriptionsUserSet = true
         this.descriptions = descriptions
         this.tabs = tabs
         onChange?.invoke(descriptions, tabs)
     }
 }
 
-/** SETTINGS' first two rows, on both screens: DESCRIPTIONS and GROUP TABS ([SettingsLook]). [changed] redraws the page. */
-fun settingsLookRows(changed: () -> Unit): List<SettingRow> {
+/** DESCRIPTIONS and GROUP TABS ([SettingsLook]), housed cleanly in LOOK OPTIONS. [changed] redraws the page. */
+fun settingsLookRows(changed: () -> Unit, compact: Boolean = false): List<SettingRow> {
     fun shown(on: Boolean) = if (on) tk("SHOWN") else tk("HIDDEN")
+    val effectiveDesc = if (compact && !SettingsLook.descriptionsUserSet) false else SettingsLook.descriptions
     return listOf(
         SettingRow(
-            tk("DESCRIPTIONS"), shown(SettingsLook.descriptions),
-            labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SETTINGS_LOOK),
+            tk("DESCRIPTIONS"), shown(effectiveDesc),
             subtitle = "The grey line under each setting",
-        ) { SettingsLook.set(descriptions = !SettingsLook.descriptions); changed() },
+        ) {
+            SettingsLook.descriptionsUserSet = true
+            SettingsLook.set(descriptions = !effectiveDesc)
+            changed()
+        },
         SettingRow(
             tk("GROUP TABS"), shown(SettingsLook.tabs),
-            labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.SETTINGS_LOOK),
             subtitle = "The group buttons beside this list",
         ) { SettingsLook.set(tabs = !SettingsLook.tabs); changed() },
     )
+}
+
+/** APPEARANCE > MENU STYLE ([com.pokedaisy.app.companion.ui.theme.UiStyles]): CLASSIC, SUMMARY MINT, or MODERN. */
+fun menuStyleRow(
+    changed: () -> Unit,
+    pick: (title: String, choices: List<String>, current: String, onPick: (String) -> Unit) -> Unit,
+): SettingRow {
+    val styles = com.pokedaisy.app.companion.ui.theme.UiStyle.entries
+    val current = com.pokedaisy.app.companion.ui.theme.UiStyles.current
+    return SettingRow(
+        tk("MENU STYLE"), current.label,
+        subtitle = "Vanilla Pokémon classic, Summary Mint, or Modern",
+    ) {
+        pick(tk("MENU STYLE"), styles.map { it.label }, current.label) { picked ->
+            styles.firstOrNull { it.label == picked }?.let {
+                com.pokedaisy.app.companion.ui.theme.UiStyles.select(it)
+                changed()
+            }
+        }
+    }
 }
 
 /** COMPANION > MAP OPENS ON, on both screens ([AreaMapChoice.mode]): a tap opens [pick], the screen's pick-list of
  *  [MapOpensOn]. */
 fun mapOpensOnRow(pick: () -> Unit): SettingRow = SettingRow(
     tk("MAP OPENS ON"), AreaMapChoice.mode.label, subtitle = "The MAP tab's first map in caves, buildings and towns",
-    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MAP_OPENS_ON),
 ) { pick() }
 
 /** COMPANION > MAP ITEMS, on both screens ([AreaMapChoice.items]): ON shows the item balls and hidden items on the AREA map
  *  and the HUD's minimap; a tap flips it, then [changed] redraws the list. */
 fun mapItemsRow(changed: () -> Unit): SettingRow = SettingRow(
     tk("MAP ITEMS"), if (AreaMapChoice.items) tk("ON") else tk("OFF"), subtitle = "Item balls and hidden items on the AREA map",
-    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MAP_ITEMS),
 ) { AreaMapChoice.pickItems(!AreaMapChoice.items); changed() }
 
 /** COMPANION > GUIDE HINTS, on both screens ([GuideHints]): OFF, a GUIDE entry's first tap shows its answer. */
 fun guideHintsRow(changed: () -> Unit): SettingRow = SettingRow(
     tk("GUIDE HINTS"), if (GuideHints.on) tk("ON") else tk("OFF"), subtitle = "A hint first, the answer on the next tap",
-    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.GUIDE_HINTS),
 ) { GuideHints.set(!GuideHints.on); changed() }
 
 /**
@@ -1422,7 +1478,7 @@ object GuideHints {
  *  player hasn't found yet. */
 fun tipsRow(on: Boolean, badge: String? = null, set: (Boolean) -> Unit): SettingRow = SettingRow(
     tk("TIPS"), if (on) tk("ON") else tk("OFF"), setting = SharedSetting.TIPS, subtitle = "Now and then, a feature you haven't tried yet",
-    labelBadge = badge ?: com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.TIPS),
+    labelBadge = badge,
 ) { set(!on) }
 
 /**
@@ -1435,7 +1491,6 @@ fun viewRow(changed: () -> Unit): SettingRow {
     val ownLook = OptionColors.inGame && CompanionSkins.gameSkin.smooth
     return SettingRow(
         tk("VIEW"), views.current.label, setting = com.pokedaisy.app.companion.SharedSetting.VIEW,
-        labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.APP_VIEW),
         subtitle = if (ownLook) "This game keeps its own look (IN GAME)" else "The pixel look, or a smooth modern one",
     ) {
         views.set(if (views.modern) com.pokedaisy.app.companion.ui.theme.AppView.RETRO else com.pokedaisy.app.companion.ui.theme.AppView.MODERN)
@@ -1451,7 +1506,6 @@ fun viewRow(changed: () -> Unit): SettingRow {
  */
 fun inGameRow(changed: () -> Unit): SettingRow = SettingRow(
     tk("IN GAME"), if (CompanionSkins.enabled) tk("GAME COLORS") else tk("MY THEME"), setting = com.pokedaisy.app.companion.SharedSetting.IN_GAME,
-    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.GAME_LOOK),
     subtitle = "The game's colors while you play, or your theme",
 ) { CompanionSkins.change(!CompanionSkins.enabled); changed() }
 
@@ -1556,7 +1610,6 @@ fun fontSubtitle(): String =
  * run under the front camera, AVOID keeps it clear (black margins where the camera is). Flips on a tap. */
 fun cameraNotchRow(avoid: Boolean, set: (Boolean) -> Unit): SettingRow = SettingRow(
     tk("CAMERA NOTCH"), if (avoid) tk("AVOID") else tk("IGNORE"), subtitle = "Keep the game clear of the front camera",
-    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.CAMERA_NOTCH),
 ) { set(!avoid) }
 
 /** SETTINGS > DETAILED LOG, under SEND A BUG REPORT on both screens ([com.pokedaisy.app.companion.DetailedLog]). */
@@ -1564,7 +1617,6 @@ fun detailedLogRow(): SettingRow {
     val log = com.pokedaisy.app.companion.DetailedLog
     return SettingRow(
         tk("DETAILED LOG"), if (log.on) tk("ON") else tk("OFF"), subtitle = "Notes more of what you do, for bug reports",
-        labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.DETAILED_LOG),
         setting = com.pokedaisy.app.companion.SharedSetting.DETAILED_LOG,
     ) { log.set(!log.on) }
 }
@@ -1580,7 +1632,6 @@ fun lightCompanionRow(pick: (String, List<String>, String, (String) -> Unit) -> 
     val current = light.mode.label
     return SettingRow(
         tk("LIGHT COMPANION"), current,
-        labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.LIGHT_COMPANION),
         subtitle = when {
             light.mode != com.pokedaisy.app.companion.LightCompanionMode.AUTO -> "For slow devices: fewer redraws, no animations"
             light.on -> "On: this device needs it"

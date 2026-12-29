@@ -53,10 +53,17 @@ private val TOOL_ORDER = listOf("PATCH", "VAULT", "EDIT", "RANDOM", "TRADE", "LI
 /** [id]'s place among the TOOLS. */
 fun toolPlace(id: String): Int = TOOL_ORDER.indexOf(id).let { if (it < 0) TOOL_ORDER.size else it }
 
+/** Tool categories for [ToolsPage]: keeps the 12 tools cleanly organized under 3 section headers. */
+private val TOOL_SECTIONS: List<Pair<String, Set<String>>> = listOf(
+    "ROM & MODS" to setOf("PATCH", "RANDOM", "KITS"),
+    "SAVES & VAULT" to setOf("VAULT", "EDIT", "COLLECTION", "load_save", "export_save"),
+    "LINK & TRANSFER" to setOf("LINK", "TRADE", "PALPARK", "TRANSFER"),
+)
+
 /**
- * The TOOLS page where the games are: a card per tool, as many columns as fit ([TOOL_CARD_MIN] each), one on a phone, and
- * every card as tall as the tallest (a blurb that wraps made its card taller, and the row's others left a ragged gap: the
- * user's call). The gaps between cards, across and down, are the header's space above them (8 GBA pixels): one margin.
+ * The TOOLS page where the games are: tools grouped under 3 clean section headers (ROM & MODS, SAVES & VAULT,
+ * LINK & TRANSFER), as many columns as fit ([TOOL_CARD_MIN] each), one on a phone, and every card as tall as the
+ * tallest so rows stay evenly aligned. Preserves each tool's index in [tools] for dual-screen launcher [cursor].
  */
 @Composable
 fun ToolsPage(
@@ -65,18 +72,55 @@ fun ToolsPage(
     cursor: Int = -1, onColumns: (Int) -> Unit = {},
 ) {
     val gap = m.u * if (LocalShortScreen.current) 4 else 8
+    val indexed = tools.mapIndexed { idx, tool -> idx to tool }
+    val knownIds = TOOL_SECTIONS.flatMap { it.second }.toSet()
+    val sections = buildList {
+        TOOL_SECTIONS.forEachIndexed { sIdx, (title, ids) ->
+            val members = indexed.filter { (_, t) -> t.id in ids || (sIdx == 0 && t.id !in knownIds) }
+            if (members.isNotEmpty()) add(title to members)
+        }
+    }
     SubcomposeLayout(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(contentPadding)) { c ->
         val g = gap.roundToPx()
         val cols = ((c.maxWidth + g) / (TOOL_CARD_MIN.roundToPx() + g)).coerceIn(1, tools.size.coerceAtLeast(1))
         val w = ((c.maxWidth - (cols - 1) * g) / cols).coerceAtLeast(0)
         onColumns(cols)
         val probe = subcompose("probe") { tools.forEach { ToolCard(it, m, small) } }.map { it.measure(Constraints(minWidth = w, maxWidth = w)) }
-        val h = probe.maxOfOrNull { it.height } ?: 0
-        val cards = subcompose("cards") { tools.forEachIndexed { i, t -> ToolCard(t, m, small, cursor = i == cursor, placed = true) } }.map { it.measure(Constraints.fixed(w, h)) }
-        val rows = (cards.size + cols - 1) / cols
-        // At least the page's height (its weight asks for it), the cards from the top: a smaller layout was centred in it.
-        layout(c.maxWidth, (rows * h + (rows - 1).coerceAtLeast(0) * g).coerceAtLeast(c.minHeight)) {
-            cards.forEachIndexed { i, card -> card.place((i % cols) * (w + g), (i / cols) * (h + g)) }
+        val cardH = probe.maxOfOrNull { it.height } ?: 0
+        val headers = subcompose("headers") {
+            sections.forEachIndexed { sIdx, (title, _) ->
+                GroupTitleLine(title, m, first = sIdx == 0)
+            }
+        }.map { it.measure(Constraints(minWidth = c.maxWidth, maxWidth = c.maxWidth)) }
+        val sectionCards = sections.mapIndexed { sIdx, (_, members) ->
+            subcompose("cards-$sIdx") {
+                members.forEach { (origIdx, tool) ->
+                    ToolCard(tool, m, small, cursor = origIdx == cursor, placed = true)
+                }
+            }.map { it.measure(Constraints.fixed(w, cardH)) }
+        }
+        val sectionGap = (m.u * 4).roundToPx()
+        var totalH = 0
+        sections.indices.forEach { sIdx ->
+            if (sIdx > 0) totalH += sectionGap
+            totalH += headers[sIdx].height + (m.u * 2).roundToPx()
+            val count = sectionCards[sIdx].size
+            val rows = (count + cols - 1) / cols
+            if (rows > 0) totalH += rows * cardH + (rows - 1) * g
+        }
+        layout(c.maxWidth, totalH.coerceAtLeast(c.minHeight)) {
+            var y = 0
+            sections.indices.forEach { sIdx ->
+                if (sIdx > 0) y += sectionGap
+                headers[sIdx].place(0, y)
+                y += headers[sIdx].height + (m.u * 2).roundToPx()
+                val cards = sectionCards[sIdx]
+                cards.forEachIndexed { i, card ->
+                    card.place((i % cols) * (w + g), y + (i / cols) * (cardH + g))
+                }
+                val rows = (cards.size + cols - 1) / cols
+                if (rows > 0) y += rows * cardH + (rows - 1) * g
+            }
         }
     }
 }

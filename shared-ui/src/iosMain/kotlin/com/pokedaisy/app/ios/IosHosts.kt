@@ -121,6 +121,11 @@ private object BundleFonts : FontSource {
         listOfNotNull(font("PixelSmall"), font("PixelOperator"), font("PixelMplusJP"), font("GalmuriKO"), font("PixelCJK"), font("GalmuriCYR"))
             .let { if (it.isEmpty()) FontFamily.Default else FontFamily(it) }
     }
+    // SETTINGS > FONT's POKÉMON (default): PokemonClassic.ttf over Pixel Operator and its CJK / Cyrillic fallbacks.
+    private val pokemon by lazy {
+        listOfNotNull(font("PokemonClassic"), font("PixelOperator"), font("PixelMplusJP"), font("GalmuriKO"), font("PixelCJK"), font("GalmuriCYR"))
+            .let { if (it.isEmpty()) FontFamily.Default else FontFamily(it) }
+    }
     // VIEW MODERN's font: Nunito SemiBold (normal) and ExtraBold (bold).
     private val modern by lazy {
         listOfNotNull(
@@ -141,6 +146,7 @@ private object BundleFonts : FontSource {
 
     override fun pixel(): FontFamily = pixel
     override fun pixelSmall(): FontFamily = pixelSmall
+    override fun pokemon(): FontFamily = pokemon
     private val smoothBold by lazy { font("AtkinsonHyperlegible-Bold")?.let { FontFamily(it) } ?: reading }
     override fun smooth(bold: Boolean): FontFamily = if (bold) smoothBold else reading
     private val dyslexic by lazy { font("OpenDyslexic-Regular")?.let { FontFamily(it) } ?: reading }

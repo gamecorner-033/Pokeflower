@@ -15,18 +15,20 @@ object FirstLook {
     const val ASK_LATER = 1
     const val ASK_DONE = 2
 
-    // AppView.MODERN's and AppFont.MODERN's stored numbers (this file doesn't see the screens' code; FirstLookTest checks them).
+    // Stored ordinals (this file doesn't see the screens' code; FirstLookTest checks them).
+    internal const val VIEW_RETRO = 0
     internal const val VIEW_MODERN = 1
     internal const val FONT_MODERN = 5
+    internal const val FONT_POKEMON = 9
 
     /** [freshInstall]: the app was never installed here before (its first install is its last update). */
     fun settle(prefs: Prefs, freshInstall: Boolean) {
         if (!FlaggedFeatures.modernLook || prefs.lookSettled) return
         if (freshInstall) {
-            // What AppViews.set(MODERN) writes: the view, its font, and the font RETRO goes back to.
-            prefs.appFontRetro = prefs.appFont
-            prefs.appFont = FONT_MODERN
-            prefs.appView = VIEW_MODERN
+            // Fresh installs start on Classic Retro with the vanilla Pokémon pixel font.
+            prefs.appFontRetro = FONT_POKEMON
+            prefs.appFont = FONT_POKEMON
+            prefs.appView = VIEW_RETRO
             prefs.customizeAsk = ASK_DONE
         } else {
             prefs.customizeAsk = ASK_DUE

@@ -195,45 +195,36 @@ fun BattleControlsScreen(
             // The coach's line keeps the FOE TEAM's balls at its end in a trainer battle.
             if (coach != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 CoachRow(coach, Modifier.weight(1f))
-                if (foeParty.isNotEmpty()) PartyBallRow(foeParty, ball = 22.dp, mirrored = true)
-                // A wild shiny foe keeps its plate beside the coach's line, as it has beside the party balls.
+                if (battleInfo) {
+                    PokeGearHeaderPill(tr("INFO"), null, onShowInfo)
+                    PokeGearHeaderPill(tr("SUGGESTIONS"), PixelIcons.bulb, onShowSuggestions, shortLabel = tr("TIPS"))
+                }
+                if (foeParty.isNotEmpty()) PartyBallRow(foeParty, ball = 20.dp, mirrored = true)
                 else if (foe?.shiny == true) ShinyPlate()
             }
-            // In every other sub-state (action-select, move-select, ...) -
-            // matches the in-game reference, where these strips never
-            // disappear while the battle menu is up. The foe's only in a
-            // trainer battle, mirrored: its first Pokémon at the right edge.
+            // Compact PokéGear-style top header row seated inside BattleBackdrop's top band:
+            // player party balls left, sleek 24dp INFO/SUGGESTIONS pills center, foe balls / shiny plate right.
+            // Reclaims ~48dp of vertical space so the HGSS Poké Ball battle pad sits centered at authentic 4:3 proportions.
             else if (!picking) Row(
-                modifier = Modifier.fillMaxWidth().height(34.dp),
+                modifier = Modifier.fillMaxWidth().height(28.dp),
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                // Yours bigger than the foe's: it's the one you act on.
-                PartyBallRow(party, ball = 34.dp)
+                PartyBallRow(party, ball = 22.dp)
                 Spacer(Modifier.weight(1f))
-                if (foeParty.isNotEmpty()) PartyBallRow(foeParty, ball = 22.dp, mirrored = true)
-                // A wild battle has no foe balls there: a shiny foe's plate takes the spot.
-                else if (foe?.shiny == true) ShinyPlate()
+                if (battleInfo) {
+                    PokeGearHeaderPill(tr("INFO"), null, onShowInfo)
+                    PokeGearHeaderPill(tr("SUGGESTIONS"), PixelIcons.bulb, onShowSuggestions, shortLabel = tr("TIPS"))
+                }
+                if (foeParty.isNotEmpty()) {
+                    Spacer(Modifier.weight(1f))
+                    PartyBallRow(foeParty, ball = 18.dp, mirrored = true)
+                } else if (foe?.shiny == true) {
+                    Spacer(Modifier.weight(1f))
+                    ShinyPlate()
+                }
             }
-            if (!picking) Spacer(Modifier.height(6.dp))
-            // INFO / SUGGESTIONS centred above FIGHT, in every state but the
-            // POKéMON pane: not part of the in-game menu, they only open their
-            // own panes (no synthetic input), so they never wait on `busy`.
-            if (!picking && battleInfo) Row(
-                modifier = Modifier.fillMaxWidth().height(40.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            ) {
-                PlatinumButton(
-                    fill = InfoPurple, frame = InfoPurpleDark,
-                    modifier = Modifier.width(96.dp).fillMaxHeight(), contentPadding = PaddingValues(0.dp),
-                    onClick = onShowInfo,
-                ) { ButtonLabel(tr("INFO"), 24.sp) }
-                PlatinumButton(
-                    fill = SuggestGold, frame = SuggestGoldDark,
-                    modifier = Modifier.width(150.dp).fillMaxHeight(), contentPadding = PaddingValues(0.dp),
-                    onClick = onShowSuggestions,
-                ) { ButtonLabel(tr("SUGGESTIONS"), 22.sp, ink = com.pokedaisy.app.companion.TextShadows.ink(buttonContent, SuggestGold)) }
-            }
-            if (!picking && battleInfo) Spacer(Modifier.height(8.dp))
+            if (!picking) Spacer(Modifier.height(4.dp))
             AnimatedContent(
                 // The action menu and the moves are one pane: the buttons slide away over the moves (below).
                 targetState = if (battleInputState == BATTLE_INPUT_MOVE_SELECT) BATTLE_INPUT_ACTION_SELECT else battleInputState,
@@ -262,6 +253,7 @@ fun BattleControlsScreen(
                             if (open || opened > 0f) MoveGrid(
                                 activeMon?.moves.orEmpty(), battleInput, busy, showHints,
                                 you = activeMon, foe = numbersFoe, previewHeld = previewHeld, numbers = coachNumbers,
+                                battleCoach = battleCoach,
                                 modifier = Modifier.fillMaxSize().graphicsLayer {
                                     alpha = opened
                                     scaleX = 0.94f + 0.06f * opened
@@ -271,6 +263,7 @@ fun BattleControlsScreen(
                             )
                             if (opened < 1f) ActionButtons(
                                 activeMon, battleInput, busy, showHints, oneTapMoves, numbersFoe = numbersFoe, coach = coachNumbers,
+                                battleCoach = battleCoach,
                                 runIsBack = secondChoosing,
                                 // HIDE BATTLE MENU: the game's own FIGHT / POKéMON, so the D-pad, A and B act on what's shown.
                                 onFight = if (movesKnown && !menuOnCompanion) ({ choosingMove = true }) else null,
@@ -400,6 +393,50 @@ internal fun ProcessingBall() {
  * (the foe's, top-right) runs right to left, so the empty slots sit inwards. Drawn rather than a bitmap asset: cheap, and scales cleanly at the
  * small size this reads at. */
 /** The battle screen's SHINY: amber letters between two sparkles on pale gold, the row's height, a gold frame. */
+/** Compact 24dp PokéGear-style pill seated inside the top header band (replaces the bulky 40dp INFO/SUGGESTIONS row). */
+@Composable
+private fun PokeGearHeaderPill(
+    label: String,
+    icon: List<String>?,
+    onClick: () -> Unit,
+    shortLabel: String = label,
+) {
+    val m = rememberGbaTextMetrics(0.75f)
+    val sound = LocalClickSound.current
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shape = PixelRoundedShape(4.dp)
+    val shown = if (LocalShortCompanion.current) shortLabel else label
+    Row(
+        Modifier
+            .height(24.dp)
+            .semantics { contentDescription = label }
+            .gbaFocusRing(focused, shape)
+            .drawBehind {
+                val px = m.u.toPx()
+                drawPixelRoundRect(PokeGearPillBorder, radius = 3 * px, step = px)
+                drawPixelRoundRect(PokeGearPillRim, Offset(px, px), Size(size.width - 2 * px, size.height - 2 * px), radius = 2 * px, step = px)
+                drawPixelRoundRect(PokeGearPillFill, Offset(2 * px, 2 * px), Size(size.width - 4 * px, size.height - 4 * px), radius = px, step = px)
+                drawRect(PokeGearPillHi, Offset(2 * px, 2 * px), Size((size.width - 4 * px).coerceAtLeast(0f), px))
+            }
+            .menuClickable(interactionSource = interaction, indication = null) { onClick(); sound() }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (icon != null) PixelIcon(icon, PokeGearBulbGold, Modifier.size(12.dp))
+        GbaText(shown, PokeGearPillInk, PokeGearPillShadow, m, maxLines = 1)
+    }
+}
+
+private val PokeGearPillBorder = Color(0xFF2E343E)
+private val PokeGearPillRim = Color(0xFFD8DCD6)
+private val PokeGearPillFill = Color(0xFF525A68)
+private val PokeGearPillHi = Color(0xFF6B7484)
+private val PokeGearPillInk = Color(0xFFFBFBF8)
+private val PokeGearPillShadow = Color(0xFF2C3038)
+private val PokeGearBulbGold = Color(0xFFF8D038)
+
 @Composable
 private fun ShinyPlate() {
     Row(
@@ -455,6 +492,8 @@ private fun ActionButtons(
     numbersFoe: MonView? = null,
     /** BATTLE COACH's coach (null = off): the strip over ONE-TAP MOVES' cards, their turn results, the switch-in on POKéMON. */
     coach: OneTapNumbers? = null,
+    /** BATTLE COACH setting: gates BEST / damage / turn-outcome badges on move cards. */
+    battleCoach: Boolean = false,
     /** A double battle's second Pokémon is choosing: the game's RUN is its CANCEL there, back to the first one's command. */
     runIsBack: Boolean = false,
 ) {
@@ -488,7 +527,7 @@ private fun ActionButtons(
         }
     }
     if (oneTapMoves) {
-        val (damage, best) = rememberMoveNumbers(activeMon?.moves.orEmpty(), activeMon, numbersFoe, showHints)
+        val (damage, best) = rememberMoveNumbers(activeMon?.moves.orEmpty(), activeMon, numbersFoe, showHints && battleCoach)
         androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize()) {
         val strip = stripShown(coach)
         val compact = stripCompact(maxHeight, LocalShortCompanion.current)
@@ -502,7 +541,9 @@ private fun ActionButtons(
                 for (col in 0..1) {
                     val idx = row * 2 + col
                     MoveCard(activeMon?.moves?.getOrNull(idx), battleInput, idx, busy, showHints, modifier = Modifier.focusStart(idx == 0).weight(1f).fillMaxHeight(),
-                        damage = damage.getOrNull(idx), best = idx == best, outcome = coach?.outcomes?.getOrNull(idx))
+                        damage = if (battleCoach) damage.getOrNull(idx) else null,
+                        best = battleCoach && idx == best,
+                        outcome = if (battleCoach) coach?.outcomes?.getOrNull(idx) else null)
                 }
             }
         }
@@ -533,15 +574,42 @@ private fun ActionButtons(
         val fightFocused by fightInteraction.collectIsFocusedAsState()
         val panelCursor = fightFocused || cursor == 0
         val panelPulse = if (panelCursor) rememberDsCursorPulse(1) else 0f
+        val quickBall = battleInput?.lastBall
+        val undoTurns = battleInput?.undoTurns ?: 0
+        val hasUtility = quickBall != null || undoTurns > 0
+        val utilityH = if (hasUtility) ds * 28 else 0.dp
+        val utilityGap = if (hasUtility) ds * 3 else 0.dp
+        val panelH = (maxHeight - bottomRow - utilityH - utilityGap - ds * 3).coerceAtLeast(ds * 56)
         androidx.compose.runtime.CompositionLocalProvider(LocalHgPixel provides ds) {
+        // Dedicated corner utility strip above the 2x2 placeholder panel so LAST BALL / UNDO never overlap the tiles behind FIGHT.
+        if (hasUtility) {
+            Row(
+                Modifier.align(Alignment.TopCenter).fillMaxWidth().height(utilityH),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (quickBall != null) {
+                    LastBallButton(
+                        quickBall, enabled, Modifier.height(utilityH).width(ds * 46)
+                            .graphicsLayer { translationX = -out * size.width * 2f },
+                    ) { battleInput?.throwBall() }
+                }
+                Spacer(Modifier.weight(1f))
+                if (undoTurns > 0) {
+                    UndoTurnButton(
+                        undoTurns, enabled, Modifier.height(utilityH).width(ds * 46)
+                            .graphicsLayer { translationX = out * size.width * 2f },
+                    ) { battleInput?.undoTurn() }
+                }
+            }
+        }
         Box(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth().height(maxHeight - bottomRow - ds * 3)
+            Modifier.align(Alignment.TopCenter).padding(top = utilityH + utilityGap).fillMaxWidth().height(panelH)
                 .drawWithContent { drawContent(); if (panelCursor && out < 0.01f) drawHgCursor(ds.toPx(), panelPulse, insideOf = 1) },
         ) {
             Column(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - out }, verticalArrangement = Arrangement.spacedBy(ds * 2)) {
                 repeat(2) {
                     Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(ds * 2)) {
-                        repeat(2) { BattlePlaceholder(Modifier.weight(1f).fillMaxHeight()) }
+                        repeat(2) { BattlePlaceholder(Modifier.weight(1f).fillMaxHeight(), px = ds) }
                     }
                 }
             }
@@ -550,7 +618,7 @@ private fun ActionButtons(
                 fill = HgRed, frame = HgRedLow,
                 // The D-pad (the companion's window) starts on FIGHT, like the game's cursor.
                 // HeartGold's 208 x 88, never wider (the user's call: stretched past it, it read too wide).
-                modifier = Modifier.align(Alignment.Center).focusStart(true).width(ds * 208).height(ds * 88)
+                modifier = Modifier.align(Alignment.Center).focusStart(true).width(ds * 208).height(minOf(ds * 88, panelH * 0.82f))
                     .graphicsLayer { translationY = -out * size.height * 1.8f },
                 enabled = enabled, battleButton = true, highlighted = cursor == 0,
                 interactionSource = fightInteraction, ownCursor = false,
@@ -560,20 +628,6 @@ private fun ActionButtons(
                     MonIcon(activeMon, size = 48.dp)
                     ButtonLabel(tr("FIGHT"), 52.sp, outlined = true)
                 }
-            }
-            // LAST BALL: the last ball thrown, in one tap (BattleBall.kt), over the panel's corner left of FIGHT.
-            battleInput?.lastBall?.let { ball ->
-                LastBallButton(
-                    ball, enabled, Modifier.align(Alignment.TopStart).size(ds * LAST_BALL_SIZE)
-                        .graphicsLayer { translationX = -out * size.width * 2f },
-                ) { battleInput.throwBall() }
-            }
-            // UNDO TURN: back to an earlier turn's menu (GameBattleUndo), over the panel's other corner.
-            battleInput?.undoTurns?.takeIf { it > 0 }?.let { n ->
-                UndoTurnButton(
-                    n, enabled, Modifier.align(Alignment.TopEnd).size(ds * LAST_BALL_SIZE)
-                        .graphicsLayer { translationX = out * size.width * 2f },
-                ) { battleInput.undoTurn() }
             }
         }
         // Without a BAG (Elite Redux) RUN and POKéMON sit level.
@@ -667,12 +721,14 @@ internal fun MoveGrid(
     previewHeld: Int? = null,
     /** BATTLE COACH's numbers (null = off): the foe card over the moves and each card's turn result. */
     numbers: OneTapNumbers? = null,
+    /** BATTLE COACH setting: gates BEST / 2HKO / damage / KO FIRST badges on move cards. */
+    battleCoach: Boolean = false,
 ) {
     CompanionBackHandler(enabled = battleInput != null && !busy) { onCancel?.invoke() ?: battleInput?.back() }
     if (gen1Buttons) return Gen1MoveList(moves, battleInput, busy, showHints, modifier, onCancel, compact)
     // Opened by us ([onCancel]), the game is still on its action menu: its cursor is an action's, not a move's.
     val cursor = rememberBattleCursor(battleInput).takeIf { !busy && onCancel == null } ?: -1
-    val (damage, best) = rememberMoveNumbers(moves, you, foe, showHints)
+    val (damage, best) = rememberMoveNumbers(moves, you, foe, showHints && battleCoach)
     // Hold to preview: where the numbers show (BATTLE HINTS, a single battle's two battlers).
     val canPreview = showHints && you != null && foe != null
     val (held, shown) = rememberHeldRow(canPreview, previewHeld)
@@ -692,7 +748,9 @@ internal fun MoveGrid(
                     // The D-pad (the companion's window) starts on the first move.
                     MoveCard(moves.getOrNull(idx), battleInput, idx, busy, showHints, modifier = Modifier.focusStart(idx == 0).weight(1f).fillMaxHeight()
                         .holdRow(canPreview && moves.getOrNull(idx) != null, idx, held), compact = compact, highlighted = cursor == idx,
-                        damage = damage.getOrNull(idx), best = idx == best, outcome = numbers?.outcomes?.getOrNull(idx))
+                        damage = if (battleCoach) damage.getOrNull(idx) else null,
+                        best = battleCoach && idx == best,
+                        outcome = if (battleCoach) numbers?.outcomes?.getOrNull(idx) else null)
                 }
             }
         }
@@ -820,7 +878,8 @@ internal fun MoveCard(
     // elsewhere in the app, so a move's color here matches its badge color
     // everywhere else.
     // HeartGold's card: the type's colour round a panel white over beige. A move the Pokémon doesn't have is an empty place.
-    if (mv == null) return BattlePlaceholder(modifier)
+    val hgPx = LocalHgPixel.current.let { if (it.isSpecified) it else HG_PX }
+    if (mv == null) return BattlePlaceholder(modifier, px = hgPx)
     val frame = AppColors.typeColors[mv.type] ?: AppColors.slotFrame
     PlatinumButton(
         fill = frame,
@@ -834,14 +893,13 @@ internal fun MoveCard(
     ) {
         // VIEW MODERN: a round panel in the button's own shape, in the menus' colours.
         val text = if (modernButtons) OptionColors.label else cardText
-        val muted = if (modernButtons) lerp(OptionColors.muted, OptionColors.label, 0.45f) else cardMuted
         val name = if (modernButtons) com.pokedaisy.app.companion.i18n.ModernCase.of(mv.name) else mv.name
-        Box(Modifier.fillMaxSize().then(if (modernButtons) Modifier.modernMovePanel(frame) else Modifier.hgMovePanel(lerp(frame, Color.White, 0.4f)).padding(horizontal = 6.dp))) {
+        val maxPp = moveMaxPp(mv)
+        val ppText = movePpText(mv)
+        val ppColor = movePpColor(mv.pp, maxPp, text, onDark = modernButtons && OptionColors.dark)
+        Box(Modifier.fillMaxSize().then(if (modernButtons) Modifier.modernMovePanel(frame) else Modifier.hgMovePanel(lerp(frame, Color.White, 0.4f), hgPx).padding(horizontal = 6.dp))) {
             // Name on its own line (the game's own casing, full width), the
-            // type under it, then power + per-foe multipliers bottom-left and
-            // PP bottom-right. Tight line heights: the three rows have to fit
-            // a card a quarter of the landscape grid tall.
-            // Bold, with a darker-cream drop shadow like the game's move labels.
+            // type + category under it, then power / damage + PP bottom-right.
             val shadowPx = with(LocalDensity.current) { 2.dp.toPx() }
             val tight = TextStyle(
                 fontFamily = pixelFontFamily(), lineHeight = 1.em, fontWeight = if (modernButtons) FontWeight.SemiBold else FontWeight.Bold,
@@ -859,18 +917,19 @@ internal fun MoveCard(
             // (The pixel fonts' tag keeps whole pixels, and never jumps to RETRO's double size.)
             val tagK = if (modernButtons && !short && !com.pokedaisy.app.companion.ui.theme.AppFonts.current.pixel) 1.2f else 1f
             if (compact || short) Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
-                // Name and PP, then type, power and the multipliers.
+                // Name and PP, then type, category, power/damage and the multipliers.
                 Row(verticalAlignment = if (modernButtons) Alignment.CenterVertically else Alignment.Bottom, modifier = Modifier.fillMaxWidth().then(if (modernButtons) Modifier.weight(1f) else Modifier)) {
                     // A long name (METAL CLAW) steps its size down to fit beside PP rather than being cut.
-                    FittedText(name, text, tight, maxSize = (32 * k * nameK).toInt(), minSize = (20 * k * nameK).toInt(), modifier = Modifier.weight(1f).padding(end = 10.dp * k))
-                    if (best) { BestMoveTag(); Spacer(Modifier.width(6.dp * k)) }
-                    if (outcome != null) { OutcomeTag(outcome); Spacer(Modifier.width(6.dp * k)) }
-                    Text(tr("PP {0}", mv.pp), color = text, fontSize = 20.sp * k, style = tight, maxLines = 1)
+                    FittedText(name, text, tight, maxSize = (32 * k * nameK).toInt(), minSize = (20 * k * nameK).toInt(), modifier = Modifier.weight(1f).padding(end = 8.dp * k))
+                    if (best) { BestMoveTag(); Spacer(Modifier.width(4.dp * k)) }
+                    if (outcome != null) { OutcomeTag(outcome); Spacer(Modifier.width(4.dp * k)) }
+                    Text(ppText, color = ppColor, fontSize = 18.sp * k, style = tight, maxLines = 1)
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = if (modernButtons) Modifier.weight(1f) else Modifier, horizontalArrangement = Arrangement.spacedBy(6.dp * k)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = if (modernButtons) Modifier.weight(1f) else Modifier, horizontalArrangement = Arrangement.spacedBy(5.dp * k)) {
                     TypeBadge(mv.type, fontSize = if (modernButtons) 12.sp else 16.sp * k, grow = tagK)
-                    if (damage != null) FittedText(damageWords(damage), text, tight, maxSize = (22 * k).toInt(), minSize = (12 * k).toInt(), modifier = Modifier.weight(1f, fill = false))
-                    else Text(tr("PWR {0}", powerLabel(mv.power)), color = muted, fontSize = 22.sp * k, style = tight, maxLines = 1)
+                    MoveKindPixelIcon(mv, iconSize = 14.dp * k)
+                    if (damage != null) FittedText(damageWords(damage), text, tight, maxSize = (20 * k).toInt(), minSize = (12 * k).toInt(), modifier = Modifier.weight(1f, fill = false))
+                    else Spacer(Modifier.weight(1f))
                     if (showHints) mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp * k) }
                 }
             } else androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -883,28 +942,24 @@ internal fun MoveCard(
             // Nunito's capitals sit a hair above their line's middle.
             val nudge = if (modernButtons) 0.5.dp else 0.dp
             Column(modifier = Modifier.fillMaxSize()) {
-                // HeartGold's halves: the name on the white, then type, power and PP on the beige; the verdict by the name.
+                // HeartGold's halves: the name on the white (with clean effectiveness badge; coach tags only when enabled),
+                // then type + category icon + PP cur/max on the tan.
                 Row(Modifier.fillMaxWidth().weight(upper).padding(bottom = band), verticalAlignment = Alignment.CenterVertically) {
                     FittedText(name, text, tight, maxSize = (32 * k * nameK).toInt(), minSize = (20 * k * nameK).toInt(), modifier = Modifier.weight(1f).offset(y = nudge * 2))
                     damage?.hitsLabel?.let { VerdictPill(it, VerdictGrey); Spacer(Modifier.width(4.dp)) }
                     if (best) { BestMoveTag(); Spacer(Modifier.width(4.dp)) }
-                    // BATTLE COACH: how the turn ends with this move.
                     if (outcome != null) { OutcomeTag(outcome); Spacer(Modifier.width(4.dp)) }
                     if (showHints) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp * k) }
                     }
                 }
-                Row(Modifier.fillMaxWidth().weight(1f - upper).padding(top = band), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().weight(1f - upper).padding(top = band), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp * k)) {
                     TypeBadge(mv.type, fontSize = if (modernButtons) 12.sp else 16.sp * k, grow = tagK)
-                    // The numbers step their size down to fit between the type and PP rather than lose the hit count.
-                    // The share of the foe's HP in PWR's place (its hit count is a tag up by the name).
+                    MoveKindPixelIcon(mv, iconSize = 16.dp * k)
                     if (damage != null) Box(Modifier.weight(1f).offset(y = nudge).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
                         FittedText(damage.label, text, tight, maxSize = (20 * k).toInt(), minSize = (12 * k).toInt())
-                    } else Text(
-                        tr("PWR {0}", powerLabel(mv.power)), color = muted, fontSize = 20.sp * k, style = tight, maxLines = 1,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.weight(1f).offset(y = nudge),
-                    )
-                    Text(tr("PP {0}", mv.pp), color = text, fontSize = 20.sp * k, style = tight, maxLines = 1, modifier = Modifier.offset(y = nudge))
+                    } else Spacer(Modifier.weight(1f))
+                    Text(ppText, color = ppColor, fontSize = 19.sp * k, style = tight, maxLines = 1, modifier = Modifier.offset(y = nudge))
                 }
             }
             }
@@ -936,12 +991,12 @@ private fun modernBand(h: Dp): Dp = minOf(4.dp, h * 0.055f)
 private val MODERN_CARD_EDGE = 5.dp
 
 /** HeartGold's move card's inside (sampled, drawn here): a thin [rim], white over beige with a step between them. */
-private fun Modifier.hgMovePanel(rim: Color): Modifier =
-    this.background(rim).padding(HG_PX).drawBehind {
+private fun Modifier.hgMovePanel(rim: Color, px: Dp = HG_PX): Modifier =
+    this.background(rim).padding(px).drawBehind {
         // HIGH CONTRAST: the menus' paper, whole; the type stays in the frame and its tag.
         if (OptionColors.contrast) { drawRect(OptionColors.listFill); return@drawBehind }
         val split = size.height * 0.47f
-        val step = HG_PX.toPx() * 2
+        val step = px.toPx() * 2
         drawRect(Color(0xFFFBFBFB), Offset.Zero, Size(size.width, split))
         drawRect(Color(0xFFE3DBC3), Offset(0f, split), Size(size.width, step))
         drawRect(Color(0xFFCBBAA2), Offset(0f, split + step), Size(size.width, size.height - split - step))
@@ -1022,6 +1077,8 @@ internal fun PlatinumButton(
     val hgCursor = (battleButton || pressesGame) && !gen1Buttons && !pbr
     val pulse = if (hgCursor && ownCursor && (focused || highlighted)) rememberDsCursorPulse(1) else 0f
     val hgPixel = LocalHgPixel.current
+    val bevelPx = if (hgPixel.isSpecified) hgPixel else HG_PX
+    val scaledShape = if (hgPixel.isSpecified) PixelRoundedShape(bevelPx * 3.3f) else shape
     Box(
         modifier = modifier
             .alpha(if (enabled) 1f else 0.45f)
@@ -1031,7 +1088,7 @@ internal fun PlatinumButton(
                 else if (hgCursor) Modifier.drawWithContent {
                     drawContent()
                     if (ownCursor && (focused || highlighted)) drawHgCursor(if (hgPixel.isSpecified) hgPixel.toPx() else 1.5f * gbaPixelPx(), pulse, insideOf = 1)
-                } else Modifier.gbaFocusRing(focused || highlighted, shape),
+                } else Modifier.gbaFocusRing(focused || highlighted, scaledShape),
             )
             .then(
                 if (pbr) Modifier.drawBehind {
@@ -1049,12 +1106,12 @@ internal fun PlatinumButton(
                 } else if (bordered && cutBoxes) Modifier.drawBehind {
                     drawCutButton(fill, androidx.compose.ui.graphics.lerp(fill, frame, 0.75f), gbaPixelPx())
                 } else Modifier
-                    // HeartGold's: a thick dark outline, a thin white ring, then [fill] over [frame].
+                    // HeartGold's: a thick dark outline, a thin white ring, then [fill] over [frame], scaled to [bevelPx].
                     // Each layer drawn in the shape, nothing clipped (a path clip is a CPU mask on older renderers: pixelClip).
-                    .background(HgOutline, shape).padding(HG_PX * 2)
-                    .background(Color(0xFFFBFBFB), shape).padding(HG_PX)
-                    .background(frame, shape).padding(HG_PX)
-                    .drawBehind { drawTwoTone(fill, frame, HG_PX.toPx() * 2) { color -> drawRoundedFill(color, shape) } },
+                    .background(HgOutline, scaledShape).padding(bevelPx * 2)
+                    .background(Color(0xFFFBFBFB), scaledShape).padding(bevelPx)
+                    .background(frame, scaledShape).padding(bevelPx)
+                    .drawBehind { drawTwoTone(fill, frame, bevelPx.toPx() * 2) { color -> drawRoundedFill(color, scaledShape) } },
             )
             .then(
                 if (enabled) {
@@ -1275,14 +1332,14 @@ internal val buttonContent: Color get() = if (gen1Buttons) OptionColors.titleTex
 // outline, each button's upper and lower colour, and its bottom screen less the rows above the buttons, RUN's lower place kept.
 private val HG_PX = 1.5.dp
 private val HgOutline = Color(0xFF414141)
-private val HgRed = Color(0xFFEB3838)
-private val HgRedLow = Color(0xFF8A4141)
-private val HgOrange = Color(0xFFE39A28)
-private val HgOrangeLow = Color(0xFF8A6938)
-private val HgBlue = Color(0xFF2892CB)
-private val HgBlueLow = Color(0xFF415971)
-private val HgGreen = Color(0xFF59B228)
-private val HgGreenLow = Color(0xFF517141)
+internal val HgRed = Color(0xFFEB3838)
+internal val HgRedLow = Color(0xFF8A4141)
+internal val HgOrange = Color(0xFFE39A28)
+internal val HgOrangeLow = Color(0xFF8A6938)
+internal val HgBlue = Color(0xFF2892CB)
+internal val HgBlueLow = Color(0xFF415971)
+internal val HgGreen = Color(0xFF59B228)
+internal val HgGreenLow = Color(0xFF517141)
 private const val HG_WIDTH = 256f
 private const val HG_HEIGHT = 160f
 private const val HG_MAX_WIDEN = 1.3f

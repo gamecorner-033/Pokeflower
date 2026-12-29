@@ -92,8 +92,8 @@ class SharedStartupTest {
         assertEquals(dir, RomArt.filesDir)
         assertNotNull(ThemeStore.current)
         assertEquals(dir / "look", CustomLook.dir)
-        assertEquals(AppView.MODERN.ordinal, prefs.appView)
-        assertEquals(AppFont.MODERN.ordinal, prefs.appFont)
+        assertEquals(AppView.RETRO.ordinal, prefs.appView)
+        assertEquals(AppFont.POKEMON.ordinal, prefs.appFont)
         assertFalse(FirstLook.askDue(prefs))
         assertTrue(prefs.newFeatureSince.isNotEmpty())
 

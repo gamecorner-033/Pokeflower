@@ -354,8 +354,6 @@ fun DsBattleMenu(
     val idle = busy || mode == 0
     val look = DsLook.of(snapshot.game)
     val density = LocalDensity.current
-    val m = rememberGbaTextMetrics(TEXT_SCALE)
-    val u = rememberGbaTextMetrics().u
     // HeartGold's cursor breathes out and back a pixel at a time.
     val step = rememberDsCursorPulse()
     if (look == DsLook.XY) {
@@ -375,10 +373,13 @@ fun DsBattleMenu(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val boxW = with(density) { maxWidth.toPx() }
         val ds = picture.height / 192f
+        val d = kotlin.math.floor(ds).coerceAtLeast(1f)
+        val dsDp = with(density) { d.toDp() }
+        val actionMetrics = dsTextMetrics(ds, ACTION_TEXT_SCALE)
         val top = picture.top + look.bandTop * ds
         val bottom = picture.bottom
         val textTop = picture.top + look.textTop * ds
-        val gap = with(density) { (u * 3).toPx() }
+        val gap = 2f * d
         // Where the strip runs: across the screen while the game's picture does (EXPAND), else the picture alone - over the
         // black bars of ORIGINAL it read as something out of place (1.7.2-beta.2, Boundless Black 2 on one screen).
         val stripL = if (gameFills) 0f else picture.left
@@ -410,29 +411,30 @@ fun DsBattleMenu(
         fun Area(l: Float, r: Float, taps: Boolean = false, content: @Composable () -> Unit) {
             with(density) {
                 val track = if (taps && tapping) Modifier.onGloballyPositioned { reportArea(it.boundsInWindow()) } else Modifier
-                Box(Modifier.offset(x = l.toDp(), y = textTop.toDp()).size((r - l).toDp(), (bottom - textTop - ds).toDp()).then(track)) { content() }
+                val areaH = (bottom - textTop - 2f * ds).coerceAtLeast(0f)
+                Box(Modifier.offset(x = l.toDp(), y = textTop.toDp()).size((r - l).toDp(), areaH.toDp()).then(track)) { content() }
             }
         }
         if (shownMode == 1) {
             // The buttons at the strip's right end, optional compact Quick-Ball pill right beside them,
             // and the message window filling the rest from the far left — all cleanly inside the existing battle band.
-            val ballW = if (quickBall != null) (36f * ds).coerceAtMost(((buttonsL - gap) - (stripL + 2 * ds)) * 0.34f).coerceAtLeast(28f * ds) else 0f
+            val ballW = if (quickBall != null) (34f * ds).coerceAtMost(((buttonsL - gap) - (stripL + 2 * ds)) * 0.32f).coerceAtLeast(28f * ds) else 0f
             val msgR = if (quickBall != null) buttonsL - gap - ballW - gap else buttonsL - gap
             if (!glass) Area(stripL + 2 * ds, msgR) {
                 when (look) {
                     DsLook.PLATINUM -> PtMessageWindow(tr("What will {0} do?", battler), ds)
                     DsLook.UNOVA -> UnovaMessage(tr("What will {0} do?", battler), ds)
                     DsLook.UNOVA2 -> UnovaMessage(tr("What will {0} do?", battler), ds, B2_TEXT_SHADOW)
-                    else -> DsMessageWindow(tr("What will {0} do?", battler), m, ds, silver = look == DsLook.SOULSILVER)
+                    else -> DsMessageWindow(tr("What will {0} do?", battler), ds, silver = look == DsLook.SOULSILVER)
                 }
             }
             if (quickBall != null) {
                 Area(buttonsL - gap - ballW, buttonsL - gap) {
                     val corners = when (look) {
-                        DsLook.PLATINUM -> Modifier.ptCursor(state.rHeld, u, step)
-                        DsLook.UNOVA -> Modifier.unovaCursor(state.rHeld, u, step)
-                        DsLook.UNOVA2 -> Modifier.b2Cursor(state.rHeld, u, step)
-                        else -> Modifier.cursorCorners(state.rHeld, u, step)
+                        DsLook.PLATINUM -> Modifier.ptCursor(state.rHeld, d, step)
+                        DsLook.UNOVA -> Modifier.unovaCursor(state.rHeld, d, step)
+                        DsLook.UNOVA2 -> Modifier.b2Cursor(state.rHeld, d, step)
+                        else -> Modifier.cursorCorners(state.rHeld, d, step)
                     }
                     DsQuickBallButton(
                         look = look,
@@ -441,15 +443,15 @@ fun DsBattleMenu(
                         rHeld = state.rHeld,
                         enabled = !idle,
                         ds = ds,
-                        u = u,
+                        d = d,
                         modifier = Modifier.fillMaxSize().zIndex(if (state.rHeld) 1f else 0f).then(corners),
                     ) { state.throwQuickBall() }
                 }
             }
             Area(buttonsL, stripR - gap, taps = true) {
-                Grid(look, if (state.rHeld) -1 else state.actionCursor, u, step) { i, on ->
+                Grid(look, if (state.rHeld) -1 else state.actionCursor, d, dsDp, step) { i, on ->
                     val enabled = state.actionEnabled(i) && !idle
-                    DsActionButton(look, i, enabled, m, u, Modifier.fillMaxSize()) {
+                    DsActionButton(look, i, enabled, actionMetrics, d, dsDp, Modifier.fillMaxSize()) {
                         state.actionCursor = i
                         state.pickAction(i)
                     }
@@ -458,10 +460,10 @@ fun DsBattleMenu(
         } else {
             // The moves across the strip, as Gen 3's take the text box; HeartGold's cards. BACK for a finger at the end.
             Area(stripL + gap, stripR - gap, taps = true) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(u * 3)) {
+                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(dsDp * 2)) {
                     // (Over the game's band, the gaps between the cards in its colour: its message stays under them.)
                     Box(Modifier.weight(1f).fillMaxHeight().then(if (glass) Modifier.background(B2_BAND) else Modifier)) {
-                        Grid(look, state.moveCursor, u, step) { i, on ->
+                        Grid(look, state.moveCursor, d, dsDp, step) { i, on ->
                             val move = moves.getOrNull(i)
                             val enabled = state.moveEnabled(i) && !idle
                             val pick = { state.moveCursor = i; state.pickMove(i) }
@@ -488,23 +490,34 @@ fun DsBattleMenu(
 }
 
 /** HeartGold's battle message window (sampled headless): a dark outline, a gold line lit top-left, a slate frame, white
- * inside, its words dark grey over a light shadow; SoulSilver's ([silver]) is the same with that line silver-blue.
- * [ds]: screen px a DS pixel. */
+ * inside with a subtle 1-DS-px top shadow, its words dark grey over a light shadow; SoulSilver's ([silver]) is the same
+ * with that line silver-blue. [ds]: screen px a DS pixel. */
 @Composable
-private fun DsMessageWindow(text: String, m: GbaTextMetrics, ds: Float, silver: Boolean = false) {
+private fun DsMessageWindow(text: String, ds: Float, silver: Boolean = false) {
+    val d = kotlin.math.floor(ds).coerceAtLeast(1f)
+    val density = LocalDensity.current
     Box(
         Modifier.fillMaxSize().drawBehind {
             val w = size.width
             val h = size.height
             fun rect(c: Color, inset: Float, inB: Float = inset) =
-                drawRect(c, androidx.compose.ui.geometry.Offset(inset * ds, inset * ds), androidx.compose.ui.geometry.Size(w - (inset + inB) * ds, h - (inset + inB) * ds))
-            drawPixelRoundRect(MSG_OUTLINE, radius = 2 * ds, step = ds)
+                drawRect(c, androidx.compose.ui.geometry.Offset(inset * d, inset * d), androidx.compose.ui.geometry.Size(w - (inset + inB) * d, h - (inset + inB) * d))
+            drawPixelRoundRect(MSG_OUTLINE, radius = 2 * d, step = d)
             rect(if (silver) MSG_SILVER_DARK else MSG_GOLD_DARK, 2f)
             rect(if (silver) MSG_SILVER else MSG_GOLD, 2f, 3f)
             rect(MSG_SLATE, 3f)
-            drawRect(MSG_FILL, androidx.compose.ui.geometry.Offset(8 * ds, 4 * ds), androidx.compose.ui.geometry.Size(w - 16 * ds, h - 9 * ds))
-        }.padding(start = with(LocalDensity.current) { (14 * ds).toDp() }, end = with(LocalDensity.current) { (10 * ds).toDp() },
-            top = with(LocalDensity.current) { (MSG_TEXT_TOP * ds).toDp() }),
+            val fillL = 7 * d
+            val fillT = 4 * d
+            val fillW = (w - 14 * d).coerceAtLeast(0f)
+            val fillH = (h - 8 * d).coerceAtLeast(0f)
+            drawRect(MSG_FILL, Offset(fillL, fillT), Size(fillW, fillH))
+            // Subtle HGSS top inner shadow & bottom lip inside the message paper.
+            if (fillH > 2 * d) {
+                drawRect(MSG_INNER_TOP, Offset(fillL, fillT), Size(fillW, d))
+                drawRect(MSG_INNER_BOTTOM, Offset(fillL, fillT + fillH - d), Size(fillW, d))
+            }
+        }.padding(start = with(density) { (10 * ds).toDp() }, end = with(density) { (8 * ds).toDp() },
+            top = with(density) { (MSG_TEXT_TOP * ds).toDp() }),
         contentAlignment = Alignment.TopStart,
     ) { GbaText(text, MSG_TEXT, MSG_SHADOW, dsTextMetrics(ds, 1f), maxLines = 2) }
 }
@@ -528,8 +541,8 @@ internal fun dsTextMetrics(ds: Float, scale: Float): GbaTextMetrics {
  * room above its capitals. */
 private const val MSG_TEXT_TOP = 5
 
-/** The menus' text, against the companion's. */
-private const val TEXT_SCALE = 1.3f
+/** The action buttons' text, in DS pixels a font pixel. */
+private const val ACTION_TEXT_SCALE = 0.85f
 
 /** The buttons' share of the DS top screen's width (at most half the strip). */
 private const val BUTTONS_WIDTH = 0.46f
@@ -545,7 +558,8 @@ private const val LEAVE_MS = 1000L
 /** Quick press threshold for R to throw the selected Poké Ball (holding longer + Left/Right cycles balls). */
 private const val QUICK_R_THROW_MS = 500L
 
-/** Compact Quick-Ball throw tile inside the DS battle strip: ball sprite, quantity, and tiny R badge. */
+/** Compact Quick-Ball throw tile inside the DS battle strip: matches [look]'s button chrome, ball sprite, quantity,
+ * drawn pixel cycle arrows when R is held, and a dark hardware keycap R badge. */
 @Composable
 private fun DsQuickBallButton(
     look: DsLook,
@@ -554,54 +568,54 @@ private fun DsQuickBallButton(
     rHeld: Boolean,
     enabled: Boolean,
     ds: Float,
-    u: Dp,
+    d: Float,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    val d = kotlin.math.floor(ds).coerceAtLeast(1f)
     val density = LocalDensity.current
-    val qtyMetrics = dsTextMetrics(ds, 0.56f)
-    val badgeMetrics = dsTextMetrics(ds, 0.44f)
-    val iconSize = with(density) { (19f * ds).toDp() }
-    val darkPlate = look == DsLook.UNOVA || look == DsLook.UNOVA2
+    val qtyMetrics = dsTextMetrics(ds, 0.54f)
+    val badgeMetrics = dsTextMetrics(ds, 0.42f)
+    val iconSize = with(density) { (17f * ds).toDp() }
+    val darkPlate = look == DsLook.UNOVA || look == DsLook.UNOVA2 || look == DsLook.PLATINUM
     val qtyInk = if (darkPlate) UNOVA_TEXT else CARD_TEXT
     val qtyShadow = if (darkPlate) UNOVA_LABEL_OUTLINE else CARD_NAME_SHADOW
-    val badgeBg = if (rHeld) CURSOR else Color(0xFF303038)
+    val badgeBg = if (rHeld) CURSOR else KEYCAP_BG
+    val badgeBorder = if (rHeld) RIM else KEYCAP_BORDER
     Box(
         modifier.alpha(if (enabled) 1f else 0.45f)
             .drawBehind {
                 when (look) {
+                    DsLook.PLATINUM -> drawPtButton(PT_QUICK_BALL, d)
                     DsLook.UNOVA -> drawUnovaPlate(d)
                     DsLook.UNOVA2 -> drawB2Plate(Color(0xFFE84848), Color(0xFF921818), d)
-                    else -> drawDsButton(Color(0xFFF6F4EC), Color(0xFFDAD4C4), d)
+                    else -> drawHgQuickBallPlate(d)
                 }
             }
             .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick)
             .padding(with(density) { (2f * d).toDp() }),
     ) {
-        // Tiny [R] badge at top-right indicating R quick-throw / Hold R + D-pad cycle
+        // Dark hardware keycap [R] badge at top-right indicating R quick-throw / Hold R + D-pad cycle
         Box(
             Modifier.align(Alignment.TopEnd)
                 .padding(top = with(density) { (1f * d).toDp() }, end = with(density) { (1f * d).toDp() })
-                .background(badgeBg)
-                .padding(horizontal = with(density) { (2f * d).toDp() }, vertical = with(density) { (0.5f * d).toDp() }),
+                .drawBehind {
+                    drawPixelRoundRect(badgeBorder, radius = d, step = d)
+                    drawRect(badgeBg, Offset(d, d), Size((size.width - 2 * d).coerceAtLeast(0f), (size.height - 2 * d).coerceAtLeast(0f)))
+                }
+                .padding(horizontal = with(density) { (2.5f * d).toDp() }, vertical = with(density) { (1f * d).toDp() }),
             contentAlignment = Alignment.Center,
         ) {
             GbaText("R", Color.White, Color.Transparent, badgeMetrics, maxLines = 1)
         }
-        // Ball sprite centered + optional < > cycle indicators when R is held
+        // Ball sprite centered + crisp drawn pixel cycle triangles when R is held
         Row(
-            Modifier.align(Alignment.Center).offset(y = with(density) { (-2f * ds).toDp() }),
+            Modifier.align(Alignment.Center).offset(y = with(density) { (-1.5f * ds).toDp() }),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+            horizontalArrangement = Arrangement.spacedBy(with(density) { (1f * d).toDp() }),
         ) {
-            if (rHeld && canCycle) {
-                GbaText("<", CURSOR, Color.Transparent, badgeMetrics, maxLines = 1)
-            }
+            if (rHeld && canCycle) QuickBallArrow(left = true, d = d)
             LastBallIcon(ball, iconSize)
-            if (rHeld && canCycle) {
-                GbaText(">", CURSOR, Color.Transparent, badgeMetrics, maxLines = 1)
-            }
+            if (rHeld && canCycle) QuickBallArrow(left = false, d = d)
         }
         // Quantity along the bottom
         Box(
@@ -609,6 +623,36 @@ private fun DsQuickBallButton(
             contentAlignment = Alignment.Center,
         ) {
             FittedGbaText("x${ball.quantity}", qtyInk, qtyShadow, qtyMetrics)
+        }
+    }
+}
+
+/** HeartGold / SoulSilver Quick-Ball plate: `#414141` outline, `#FBFBFB` rim, Poké Ball two-tone red-over-cream face. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHgQuickBallPlate(px: Float) {
+    drawPixelRoundRect(OUTLINE, radius = 3 * px, step = px)
+    drawPixelRoundRect(RIM, Offset(px, px), Size(size.width - 2 * px, size.height - 2 * px), radius = 2 * px, step = px)
+    val inX = 2 * px
+    val inY = 2 * px
+    val inW = (size.width - 4 * px).coerceAtLeast(0f)
+    val inH = (size.height - 4 * px).coerceAtLeast(0f)
+    val split = kotlin.math.floor(inH * 0.44f / px) * px
+    drawRect(QB_BOTTOM, Offset(inX, inY), Size(inW, inH))
+    if (split > 0f) {
+        drawRect(QB_TOP, Offset(inX, inY), Size(inW, split))
+        drawRect(QB_TOP_HI, Offset(inX, inY), Size(inW, px))
+        drawRect(OUTLINE, Offset(inX, inY + split), Size(inW, px))
+    }
+    if (inH > 2 * px) drawRect(QB_BOTTOM_SHADE, Offset(inX, inY + inH - px), Size(inW, px))
+}
+
+/** Crisp 4x7 pixel triangle arrow for cycling Poké Balls while R is held. */
+@Composable
+private fun QuickBallArrow(left: Boolean, d: Float) {
+    val density = LocalDensity.current
+    androidx.compose.foundation.Canvas(Modifier.size(with(density) { (4f * d).toDp() }, with(density) { (7f * d).toDp() })) {
+        val rows = if (left) listOf(3..3, 2..3, 1..3, 0..3, 1..3, 2..3, 3..3) else listOf(0..0, 0..1, 0..2, 0..3, 0..2, 0..1, 0..0)
+        rows.forEachIndexed { r, cols ->
+            for (c in cols) drawRect(CURSOR, Offset(c * d, r * d), Size(d, d))
         }
     }
 }
@@ -642,12 +686,19 @@ private val CURSOR = Color(0xFFE83020)
 private val CARD_FILL = Color(0xFFFBFBFB)
 private val CARD_TEXT = Color(0xFF383838)
 private val CARD_TEXT_SHADOW = Color(0xFF8A8A8A)
-private val CARD_NAME = Color(0xFF797979)
-private val CARD_NAME_SHADOW = Color(0xFFE3E3E3)
+private val CARD_NAME = Color(0xFF383838)
+private val CARD_NAME_SHADOW = Color(0xFFD8D8D8)
 private val CARD_OUTLINE = Color(0xFF303030)
 private val CARD_RIM = Color(0xFFFBFBFB)
 private val CARD_TAN = Color(0xFFCBBAA2)
 private val CARD_TAN_LINE = Color(0xFFE3DBC3)
+/** Quick Ball HGSS Poké Ball face and hardware R keycap colours. */
+private val QB_TOP = Color(0xFFE84848)
+private val QB_TOP_HI = Color(0xFFF47870)
+private val QB_BOTTOM = Color(0xFFF6F4EC)
+private val QB_BOTTOM_SHADE = Color(0xFFE2DCCB)
+private val KEYCAP_BG = Color(0xFF282830)
+private val KEYCAP_BORDER = Color(0xFF707078)
 /** The return button's colours. */
 private val BACK_OUTLINE = Color(0xFF414141)
 private val BACK_RIM = Color(0xFFFBF3E3)
@@ -670,21 +721,23 @@ private val MSG_SILVER = Color(0xFFDBEBFB)
 private val MSG_SILVER_DARK = Color(0xFFAABADB)
 private val MSG_SLATE = Color(0xFF616169)
 private val MSG_FILL = Color(0xFFFBFBFB)
+private val MSG_INNER_TOP = Color(0xFFD8D8D8)
+private val MSG_INNER_BOTTOM = Color(0xFFEAEAE6)
 private val MSG_TEXT = Color(0xFF515159)
 private val MSG_SHADOW = Color(0xFFA2A2AA)
 
-/** Two rows of two, a little apart; [cell] draws cell i (0 1 / 2 3), [cursor]'s with [look]'s cursor [pulse] px out. */
+/** Two rows of two, a little apart; [cell] draws cell i (0 1 / 2 3), [cursor]'s with [look]'s cursor [pulse] DS px out. */
 @Composable
-private fun Grid(look: DsLook, cursor: Int, u: Dp, pulse: Float, cell: @Composable (Int, Boolean) -> Unit) {
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(u * 3)) {
-        for (row in 0..1) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(u * 3)) {
+private fun Grid(look: DsLook, cursor: Int, d: Float, dsDp: Dp, pulse: Float, cell: @Composable (Int, Boolean) -> Unit) {
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dsDp * 2)) {
+        for (row in 0..1) Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(dsDp * 2)) {
             for (col in 0..1) {
                 val i = row * 2 + col
                 val corners = when (look) {
-                    DsLook.PLATINUM -> Modifier.ptCursor(i == cursor, u, pulse)
-                    DsLook.UNOVA -> Modifier.unovaCursor(i == cursor, u, pulse)
-                    DsLook.UNOVA2 -> Modifier.b2Cursor(i == cursor, u, pulse)
-                    else -> Modifier.cursorCorners(i == cursor, u, pulse)
+                    DsLook.PLATINUM -> Modifier.ptCursor(i == cursor, d, pulse)
+                    DsLook.UNOVA -> Modifier.unovaCursor(i == cursor, d, pulse)
+                    DsLook.UNOVA2 -> Modifier.b2Cursor(i == cursor, d, pulse)
+                    else -> Modifier.cursorCorners(i == cursor, d, pulse)
                 }
                 Box(Modifier.weight(1f).fillMaxHeight().zIndex(if (i == cursor) 1f else 0f).then(corners)) {
                     cell(i, i == cursor)
@@ -694,11 +747,11 @@ private fun Grid(look: DsLook, cursor: Int, u: Dp, pulse: Float, cell: @Composab
     }
 }
 
-/** HeartGold's red corner brackets round the cursor's button, thick, in a white rim, [pulse] GBA pixels out from its edges. */
-private fun Modifier.cursorCorners(on: Boolean, u: Dp, pulse: Float) = if (!on) this else drawWithContent {
+/** HeartGold's red corner brackets round the cursor's button, thick, in a white rim, [pulse] DS pixels out from its edges. */
+private fun Modifier.cursorCorners(on: Boolean, d: Float, pulse: Float) = if (!on) this else drawWithContent {
     drawContent()
-    // The strip's buttons are a quarter of the game's height: its brackets a little lighter.
-    drawHgCursor(u.toPx(), pulse, thick = 3, arm = 9)
+    // Clamp pulse to 1 DS px outward so bottom-row brackets always fit within the 2*ds clearance.
+    drawHgCursor(d, (pulse * 0.5f).coerceAtMost(1f), thick = 2, arm = 6, insideOf = -1)
 }
 
 /** [cursorCorners]' brackets round this box, [px] a DS pixel (HeartGold's, headless: arms 10 long and 4 thick in a 1 px white
@@ -725,62 +778,83 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHgCursor(
     }
 }
 
-/** Action [i] (FIGHT, BAG, POKéMON, RUN) as [look]'s button. */
+/** Action [i] (FIGHT, BAG, POKéMON, RUN) as [look]'s button, scaled in DS pixels [d]. */
 @Composable
-private fun DsActionButton(look: DsLook, i: Int, enabled: Boolean, m: GbaTextMetrics, u: Dp, modifier: Modifier, onClick: () -> Unit) {
+private fun DsActionButton(look: DsLook, i: Int, enabled: Boolean, m: GbaTextMetrics, d: Float, dsDp: Dp, modifier: Modifier, onClick: () -> Unit) {
     val label = ACTIONS[i].first
     when (look) {
         DsLook.PLATINUM -> {
             val c = PT_ACTIONS[i]
             Box(
                 modifier.alpha(if (enabled) 1f else 0.45f)
-                    .drawBehind { drawPtButton(c, u.toPx()) }
+                    .drawBehind { drawPtButton(c, d) }
                     .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick)
-                    .padding(horizontal = u * 5),
+                    .padding(horizontal = dsDp * 4),
                 contentAlignment = Alignment.Center,
             ) { FittedGbaText(tr(label), PT_LABEL, c.shadow, m) }
         }
         DsLook.UNOVA -> Box(
             modifier.alpha(if (enabled) 1f else 0.45f)
-                .drawBehind { drawUnovaPlate(u.toPx()) }
+                .drawBehind { drawUnovaPlate(d) }
                 .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick)
-                .padding(horizontal = u * 4),
+                .padding(horizontal = dsDp * 4),
             contentAlignment = Alignment.Center,
         ) { FittedGbaText(tr(label), UNOVA_ACTIONS[i], UNOVA_LABEL_OUTLINE, m) }
         DsLook.UNOVA2 -> Box(
             modifier.alpha(if (enabled) 1f else 0.45f)
-                .drawBehind { drawB2Plate(B2_ACTIONS[i].first, B2_ACTIONS[i].second, u.toPx()) }
+                .drawBehind { drawB2Plate(B2_ACTIONS[i].first, B2_ACTIONS[i].second, d) }
                 .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick)
-                .padding(horizontal = u * 4),
+                .padding(horizontal = dsDp * 4),
             contentAlignment = Alignment.Center,
         ) { FittedGbaText(tr(label), B2_ACTIONS[i].first, B2_ACTIONS[i].second, m) }
-        else -> DsButton(label, ACTIONS[i].second, enabled, m, u, modifier, onClick)
+        else -> DsButton(label, ACTIONS[i].second, enabled, m, d, dsDp, modifier, onClick)
     }
 }
 
-/** A HeartGold battle button: dark outline with pixel corners, a white rim, its colour light over dark, the label in cream. */
+/** A HeartGold battle button: dark outline with pixel corners, white rim, stepped 2-line blend over dark bottom,
+ * and cream lettering with a crisp 1-DS-px 8-way `#414141` outline. */
 @Composable
 private fun DsButton(
-    label: String, colors: DsButtonColors, enabled: Boolean, m: GbaTextMetrics, u: Dp, modifier: Modifier,
+    label: String, colors: DsButtonColors, enabled: Boolean, m: GbaTextMetrics, d: Float, dsDp: Dp, modifier: Modifier,
     onClick: () -> Unit,
 ) {
+    val edge = kotlin.math.round(d).toInt().coerceAtLeast(1)
     Box(
         modifier.alpha(if (enabled) 1f else 0.45f)
-            .drawBehind { drawDsButton(colors.top, colors.bottom, u.toPx()) }
+            .drawBehind { drawDsButton(colors.top, colors.bottom, d) }
             .clickable(remember { MutableInteractionSource() }, null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = u * 4),
+            .padding(horizontal = dsDp * 3),
         contentAlignment = Alignment.Center,
-    ) { FittedGbaText(tr(label), LABEL, OUTLINE, m) }
+    ) {
+        val text = tr(label)
+        Box(contentAlignment = Alignment.Center) {
+            for ((ox, oy) in DS_OUTLINE_EDGES) {
+                Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(ox * edge, oy * edge) }) {
+                    FittedGbaText(text, OUTLINE, Color.Transparent, m)
+                }
+            }
+            FittedGbaText(text, LABEL, Color.Transparent, m)
+        }
+    }
 }
 
+private val DS_OUTLINE_EDGES = listOf(-1 to -1, 0 to -1, 1 to -1, -1 to 0, 1 to 0, -1 to 1, 0 to 1, 1 to 1)
+
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawDsButton(top: Color, bottom: Color, px: Float) {
-    drawPixelRoundRect(OUTLINE, radius = 5 * px, step = px)
-    drawPixelRoundRect(RIM, androidx.compose.ui.geometry.Offset(2 * px, 2 * px), androidx.compose.ui.geometry.Size(size.width - 4 * px, size.height - 4 * px), radius = 4 * px, step = px)
-    val inner = androidx.compose.ui.geometry.Size(size.width - 6 * px, size.height - 6 * px)
-    drawPixelRoundRect(bottom, androidx.compose.ui.geometry.Offset(3 * px, 3 * px), inner, radius = 3 * px, step = px)
-    val half = kotlin.math.floor(inner.height / 2 / px) * px
-    drawPixelRoundRect(top, androidx.compose.ui.geometry.Offset(3 * px, 3 * px), androidx.compose.ui.geometry.Size(inner.width, half + 3 * px), radius = 3 * px, step = px)
-    drawRect(bottom, androidx.compose.ui.geometry.Offset(3 * px, 3 * px + half), androidx.compose.ui.geometry.Size(inner.width, inner.height - half))
+    drawPixelRoundRect(OUTLINE, radius = 3 * px, step = px)
+    drawPixelRoundRect(RIM, Offset(px, px), Size(size.width - 2 * px, size.height - 2 * px), radius = 2 * px, step = px)
+    val inner = Size((size.width - 4 * px).coerceAtLeast(0f), (size.height - 4 * px).coerceAtLeast(0f))
+    val ox = 2 * px
+    val oy = 2 * px
+    drawPixelRoundRect(bottom, Offset(ox, oy), inner, radius = px, step = px)
+    val split = kotlin.math.floor(inner.height * 0.47f / px) * px
+    if (split > 0f) {
+        drawRect(top, Offset(ox, oy), Size(inner.width, split))
+        drawRect(lerp(top, Color.White, 0.32f), Offset(ox, oy), Size(inner.width, px))
+        // HGSS stepped 2-line midpoint blend
+        drawRect(lerp(top, bottom, 0.35f), Offset(ox, oy + split), Size(inner.width, px))
+        drawRect(lerp(top, bottom, 0.70f), Offset(ox, oy + split + px), Size(inner.width, px))
+    }
 }
 
 /** HeartGold's move button (sampled headless), at the strip's size: a dark outline and white rim round a thick frame in the
@@ -875,13 +949,12 @@ internal val BACK_ARROW = listOf(
     ".....##............",
 )
 
-/** Platinum's red corner brackets (its battle panel's cursor, headless: 2 pixels thick, no rim), [pulse] px out. */
-private fun Modifier.ptCursor(on: Boolean, u: Dp, pulse: Float) = if (!on) this else drawWithContent {
+/** Platinum's red corner brackets (its battle panel's cursor, headless: 2 pixels thick, no rim), [pulse] DS px out. */
+private fun Modifier.ptCursor(on: Boolean, d: Float, pulse: Float) = if (!on) this else drawWithContent {
     drawContent()
-    val px = u.toPx()
-    val out = (1 + pulse) * px
-    val t = 2 * px
-    val l = 8 * px
+    val out = (0.5f + (pulse * 0.5f).coerceAtMost(1f)) * d
+    val t = 2 * d
+    val l = 6 * d
     for ((cx, cy) in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)) {
         val x = if (cx < 0) -out else size.width + out
         val y = if (cy < 0) -out else size.height + out
@@ -891,10 +964,10 @@ private fun Modifier.ptCursor(on: Boolean, u: Dp, pulse: Float) = if (!on) this 
 }
 
 /** Black / White's cursor: a magenta quarter ring at each corner, white outside it (their battle panel's, headless),
- * [pulse] px out. Drawn a pixel at a time, so its curve steps like the game's. */
-private fun Modifier.unovaCursor(on: Boolean, u: Dp, pulse: Float) = if (!on) this else drawWithContent {
+ * [pulse] DS px out. Drawn a pixel at a time, so its curve steps like the game's. */
+private fun Modifier.unovaCursor(on: Boolean, d: Float, pulse: Float) = if (!on) this else drawWithContent {
     drawContent()
-    drawUnovaCursor(u.toPx(), pulse, r = 9)
+    drawUnovaCursor(d, (pulse * 0.5f).coerceAtMost(1f), r = 7)
 }
 
 /** [unovaCursor]'s rings round a [box] at this scope's origin, [px] a game pixel: Black's, headless, are 3 thick on a
@@ -930,6 +1003,9 @@ private val PT_ACTIONS = listOf(
     PtButtonColors(Color(0xFFE39A28), Color(0xFF8A6938), Color(0xFFAA7930), Color(0xFFCB8A28), Color(0xFFFBEB8A), Color(0xFF614100)),
     PtButtonColors(Color(0xFF59B228), Color(0xFF517141), Color(0xFF498230), Color(0xFF499228), Color(0xFFB2EB8A), Color(0xFF204918)),
     PtButtonColors(Color(0xFF2892CB), Color(0xFF415971), Color(0xFF38698A), Color(0xFF3079AA), Color(0xFFB2E3FB), Color(0xFF102059)),
+)
+private val PT_QUICK_BALL = PtButtonColors(
+    Color(0xFF68707C), Color(0xFF3C424A), Color(0xFF4C545E), Color(0xFF5A626E), Color(0xFFC8D0DC), Color(0xFF202428),
 )
 private val PT_BAND = Color(0xFF000000)
 private val PT_OUTLINE = Color(0xFF303030)
@@ -1022,39 +1098,50 @@ private fun PtMoveCard(move: MoveView?, enabled: Boolean, ds: Float, modifier: M
     ) { if (move != null) MoveCardText(move, ds, d, PT_CARD_TEXT, PT_CARD_SHADOW, PT_CARD_TEXT, Color.Transparent) }
 }
 
-/** A move card's words, as HeartGold's: the name centred and bold, its multiplier on the foe top right; the type chip and
- * the PP under it. */
+/** A move card's words, as HeartGold's: top row has move name (never overlapped!) + optional effectiveness badge;
+ * bottom row has type pill, Physical/Special/Status icon, and vanilla `PP cur/max` with low-PP coloring. */
 @Composable
-private fun MoveCardText(move: MoveView, ds: Float, d: Float, name: Color, nameShadow: Color, small: Color, smallShadow: Color) {
+private fun MoveCardText(
+    move: MoveView, ds: Float, d: Float, name: Color, nameShadow: Color, small: Color, smallShadow: Color,
+    onDark: Boolean = false,
+) {
     val density = LocalDensity.current
     fun dp(n: Float) = with(density) { (n * d).toDp() }
     val type = com.pokedaisy.app.companion.ui.theme.AppColors.typeColors[move.type] ?: Color(0xFF8A8A8A)
     val smallM = dsTextMetrics(ds, SMALL_SCALE)
+    val maxPp = moveMaxPp(move)
+    val ppInk = movePpColor(move.pp, maxPp, small, onDark = onDark)
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().weight(0.56f), contentAlignment = Alignment.Center) {
-            // At its whole line's height, centred on the panel: the line (16 font pixels) is taller than the panel, and
-            // text squeezed into less is clipped - the letters (9) fit, the rest of the line is empty. Bold, as the
-            // games' heavy letters. (Up a DS pixel: the font's capitals sit low in its line, so centred they met the
-            // bottom half; up 2 left them too close to the card's top - the user's call.)
-            FittedGbaText(
-                move.name, name, nameShadow, dsTextMetrics(ds, NAME_SCALE),
-                Modifier.wrapContentHeight(unbounded = true).offset(y = -dp(1f)), bold = true,
-            )
-            // The multiplier on the foe, as a number alone (x2, x0.5...): coloured as battle INFO's verdicts.
+        Row(
+            Modifier.fillMaxWidth().weight(0.54f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dp(2f)),
+        ) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                FittedGbaText(
+                    move.name, name, nameShadow, dsTextMetrics(ds, NAME_SCALE),
+                    Modifier.wrapContentHeight(unbounded = true).offset(y = -dp(0.5f)), bold = true,
+                )
+            }
             move.vs.firstOrNull()?.let { v ->
-                Box(Modifier.align(Alignment.TopEnd).background(verdictColor(v.pct), PixelRoundedShape(dp(1f))).padding(horizontal = dp(1f))) {
-                    GbaText(v.label, Color.White, Color.Transparent, smallM)
+                Box(Modifier.background(verdictColor(v.pct), PixelRoundedShape(dp(1f))).padding(horizontal = dp(1.5f))) {
+                    GbaText(v.label, Color.White, Color.Transparent, smallM, maxLines = 1)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().weight(0.44f), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().weight(0.46f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dp(2f)),
+        ) {
             Box(
                 Modifier.background(type, PixelRoundedShape(dp(1f))).drawBehind {
                     drawRect(lerp(type, Color.White, 0.45f), Offset(0f, 0f), Size(size.width, d))
                 }.padding(horizontal = dp(2f)),
-            ) { GbaText(typeLabel(move.type), Color.White, lerp(type, Color.Black, 0.45f), smallM) }
+            ) { GbaText(typeLabel(move.type), Color.White, lerp(type, Color.Black, 0.45f), smallM, maxLines = 1) }
+            MoveKindPixelIcon(move, iconSize = dp(6.5f))
             Spacer(Modifier.weight(1f))
-            GbaText(tr("PP {0}", move.pp), small, smallShadow, smallM)
+            GbaText(movePpText(move), ppInk, smallShadow, smallM, maxLines = 1)
         }
     }
 }
@@ -1136,7 +1223,7 @@ private fun UnovaMoveCard(move: MoveView?, enabled: Boolean, ds: Float, modifier
             }
             .clickable(remember { MutableInteractionSource() }, null, enabled = move != null && enabled, onClick = onClick)
             .padding(start = dp(6f), end = dp(6f), top = dp(3f), bottom = dp(2f)),
-    ) { if (move != null) MoveCardText(move, ds, d, UNOVA_TEXT, UNOVA_NAME_SHADOW, UNOVA_TEXT, UNOVA_NAME_SHADOW) }
+    ) { if (move != null) MoveCardText(move, ds, d, UNOVA_TEXT, UNOVA_NAME_SHADOW, UNOVA_TEXT, UNOVA_NAME_SHADOW, onDark = true) }
 }
 
 /** Black / White's way back: the plate with its blue return arrow, outlined dark. */
@@ -1262,7 +1349,7 @@ private fun B2MoveCard(move: MoveView?, enabled: Boolean, ds: Float, modifier: M
             }
             .clickable(remember { MutableInteractionSource() }, null, enabled = move != null && enabled, onClick = onClick)
             .padding(start = dp(7f), end = dp(7f), top = dp(3f), bottom = dp(2f)),
-    ) { if (move != null) MoveCardText(move, ds, d, UNOVA_TEXT, UNOVA_NAME_SHADOW, UNOVA_TEXT, UNOVA_NAME_SHADOW) }
+    ) { if (move != null) MoveCardText(move, ds, d, UNOVA_TEXT, UNOVA_NAME_SHADOW, UNOVA_TEXT, UNOVA_NAME_SHADOW, onDark = true) }
 }
 
 /** Black 2 / White 2's way back: a plate rimmed in RUN's blue, the return arrow white outlined dark. */
@@ -1280,13 +1367,12 @@ private fun B2BackButton(enabled: Boolean, ds: Float, modifier: Modifier, onClic
 }
 
 /** Black 2 / White 2's cursor (headless): an L at each corner, its outer corner rounded, four pixels thick - white, pink,
- * red, white from the outside in - [pulse] px out. */
-private fun Modifier.b2Cursor(on: Boolean, u: Dp, pulse: Float) = if (!on) this else drawWithContent {
+ * red, white from the outside in - [pulse] DS px out. */
+private fun Modifier.b2Cursor(on: Boolean, d: Float, pulse: Float) = if (!on) this else drawWithContent {
     drawContent()
-    val px = u.toPx()
-    val out = (1 + pulse) * px
-    val arm = 10
-    val rc = 5
+    val out = (0.5f + (pulse * 0.5f).coerceAtMost(1f)) * d
+    val arm = 8
+    val rc = 4
     for ((cx, cy) in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)) {
         val ox = if (cx < 0) -out else size.width + out
         val oy = if (cy < 0) -out else size.height + out
@@ -1298,9 +1384,9 @@ private fun Modifier.b2Cursor(on: Boolean, u: Dp, pulse: Float) = if (!on) this 
                 rc - kotlin.math.sqrt(dx * dx + dy * dy)
             } else minOf(j, k).toFloat()
             if (depth < 0f || depth >= B2_CURSOR.size) continue
-            val x = if (cx < 0) ox + j * px else ox - (j + 1) * px
-            val y = if (cy < 0) oy + k * px else oy - (k + 1) * px
-            drawRect(B2_CURSOR[depth.toInt()], Offset(x, y), Size(px, px))
+            val x = if (cx < 0) ox + j * d else ox - (j + 1) * d
+            val y = if (cy < 0) oy + k * d else oy - (k + 1) * d
+            drawRect(B2_CURSOR[depth.toInt()], Offset(x, y), Size(d, d))
         }
     }
 }

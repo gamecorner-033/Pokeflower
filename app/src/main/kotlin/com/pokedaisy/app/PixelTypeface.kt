@@ -38,6 +38,7 @@ class AndroidFonts(context: Context) : FontSource {
     private val app = context.applicationContext
     override fun pixel(): FontFamily = pixelFontFamily(app)
     override fun pixelSmall(): FontFamily = pixelSmallFontFamily(app)
+    override fun pokemon(): FontFamily = pokemonFontFamily(app)
     override fun smooth(bold: Boolean): FontFamily = atkinsonFamily(app, bold)
     override fun dyslexic(bold: Boolean): FontFamily = dyslexicFamily(app, bold)
     override fun modern(): FontFamily = nunitoFamily(app)
@@ -79,6 +80,29 @@ fun pixelSmallFontFamily(context: Context): FontFamily {
 
 @Volatile private var pixelSmallFamily: FontFamily? = null
 @Volatile private var pixelSmallFamilyZh: FontFamily? = null
+
+/** SETTINGS > FONT's POKÉMON (default): PokemonClassic.ttf over Pixel Operator and its CJK / Cyrillic fallbacks. */
+fun pokemonFontFamily(context: Context): FontFamily {
+    val chinese = L10n.language == AppLanguage.ZH
+    (if (chinese) pokemonFamilyZh else pokemonFamily)?.let { return it }
+    return synchronized(fontLock) {
+        (if (chinese) pokemonFamilyZh else pokemonFamily) ?: run {
+            val app = context.applicationContext
+            val plain = { FontFamily(ComposeFont("fonts/PokemonClassic.ttf", app.assets)) }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) plain()
+            else runCatching {
+                val assets = assetFamilies(app)
+                val classic = AndroidFontFamily.Builder(Font.Builder(app.assets, "fonts/PokemonClassic.ttf").build()).build()
+                val builder = Typeface.CustomFallbackBuilder(classic).addCustomFallback(assets.pixel)
+                chain(assets, chinese).forEach { builder.addCustomFallback(it) }
+                FontFamily(androidx.compose.ui.text.font.Typeface(builder.setSystemFallback("sans-serif").build()))
+            }.getOrElse { plain() }
+        }.also { if (chinese) pokemonFamilyZh = it else pokemonFamily = it }
+    }
+}
+
+@Volatile private var pokemonFamily: FontFamily? = null
+@Volatile private var pokemonFamilyZh: FontFamily? = null
 
 /** A game's own font file ([file], e.g. Yellow's from Gen1Art) over Pixel Operator for anything it lacks. */
 fun gameFontFamily(context: Context, file: java.io.File): FontFamily? {

@@ -27,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +44,6 @@ import com.pokedaisy.app.companion.data.MegaTrackerState
 import com.pokedaisy.app.companion.data.pad
 import com.pokedaisy.app.companion.data.spriteAsset
 import com.pokedaisy.app.companion.ui.theme.gbaFocusRing
-import kotlinx.coroutines.launch
 
 enum class MegaTrackerFilter(val label: String, val shortLabel: String) {
     ALL("ALL", "ALL"),
@@ -92,7 +90,6 @@ fun MegaTrackerPane(
     var filter by remember { mutableStateOf(MegaTrackerFilter.ALL) }
     var inspectedIndex by remember { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
 
     val filtered = remember(filter, state) {
         MEGA_CATALOG.filter { spec ->
@@ -110,7 +107,7 @@ fun MegaTrackerPane(
     }
 
     // Controller shortcuts:
-    //  - List open: X/Y cycle filters, L2/R2 page-scroll by 5 cards.
+    //  - List open: X/Y cycle filters; L2/R2 are reserved exclusively for parent WorldToolsScreen sub-tab switching.
     //  - Detail open: L2/Y previous Mega, R2/X next Mega (B handled by OptionOverlay).
     CompanionKeyHandler { key, repeat ->
         if (repeat) return@CompanionKeyHandler false
@@ -142,20 +139,6 @@ fun MegaTrackerPane(
                 MenuKey.Y -> {
                     filter = filters[(filters.indexOf(filter) - 1 + filters.size) % filters.size]
                     true
-                }
-                MenuKey.R2 -> {
-                    if (filtered.isNotEmpty()) {
-                        val target = (listState.firstVisibleItemIndex + 5).coerceAtMost(filtered.lastIndex)
-                        scope.launch { listState.animateScrollToItem(target) }
-                        true
-                    } else false
-                }
-                MenuKey.L2 -> {
-                    if (filtered.isNotEmpty()) {
-                        val target = (listState.firstVisibleItemIndex - 5).coerceAtLeast(0)
-                        scope.launch { listState.animateScrollToItem(target) }
-                        true
-                    } else false
                 }
                 else -> false
             }
@@ -207,7 +190,7 @@ fun MegaTrackerPane(
 
                 // Controller shortcut hint line
                 GbaText(
-                    "A: DETAILS · X/Y: FILTER · L2/R2: PAGE · WEEKLY RESPAWN EVERY SUNDAY",
+                    "A: DETAILS · X/Y: FILTER · L2/R2: SUB-TAB · RESPAWNS SUNDAY",
                     OptionColors.muted,
                     OptionColors.mutedShadow,
                     small,
@@ -322,7 +305,7 @@ private fun MegaSummaryHeader(
             }
             GbaText(
                 ringLabel,
-                if (liveRam && state.hasMegaRing) MegaCaughtFg else OptionColors.label,
+                if (liveRam && state.hasMegaRing) OptionColors.success else OptionColors.label,
                 OptionColors.labelShadow,
                 small,
             )
@@ -698,7 +681,7 @@ private fun MegaDetailOverlay(
                                 stoneClaimed -> "CLAIMED — Already unlocked in your save!"
                                 else -> "UNCLAIMED — Catch or defeat this wild Mega to claim its stone."
                             },
-                            if (stoneClaimed) MegaCaughtFg else OptionColors.muted,
+                            if (stoneClaimed) OptionColors.success else OptionColors.muted,
                             OptionColors.mutedShadow,
                             small,
                             maxLines = 2,
@@ -721,7 +704,7 @@ private fun MegaDetailOverlay(
                     heading = respawnHeading,
                     primary = respawnBody,
                     secondary = "",
-                    accentColor = if (liveRam && !clearedThisWeek) MegaCaughtFg else if (clearedThisWeek) MegaSeenFg else OptionColors.label,
+                    accentColor = if (liveRam && !clearedThisWeek) OptionColors.success else if (clearedThisWeek) OptionColors.favorite else OptionColors.label,
                     small = small,
                 )
 

@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
@@ -194,26 +196,89 @@ fun powerLabel(power: Int): String = if (power > 0) power.toString() else "—"
 @Composable
 fun HpBar(hp: Int, maxHp: Int, modifier: Modifier = Modifier) {
     val pct = if (maxHp == 0) 0f else (hp.toFloat() / maxHp).coerceIn(0f, 1f)
+    val (barMain, barHi) = vanillaHpColors(hp, maxHp)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-        Text(tr("HP"), color = AppColors.hpHigh, fontSize = 10.sp, fontFamily = pixelFontFamily())
         Box(
             modifier = Modifier
-                .padding(horizontal = 4.dp)
                 .weight(1f)
-                .height(8.dp)
+                .height(10.dp)
                 .clip(PixelRoundedShape(2.dp))
-                .background(Color(0xFF2C2418))
-                .border(1.dp, AppColors.borderOuter, PixelRoundedShape(2.dp)),
+                .background(HP_CAPSULE_BG)
+                .border(1.dp, HP_CAPSULE_BORDER, PixelRoundedShape(2.dp))
+                .padding(horizontal = 3.dp, vertical = 1.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(pct)
-                    .background(AppColors.hpColor(hp, maxHp)),
-            )
+            Row(Modifier.fillMaxWidth().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("HP"), color = HP_LABEL_GOLD, fontSize = 9.sp, fontFamily = pixelFontFamily(), maxLines = 1)
+                Spacer(Modifier.width(3.dp))
+                Box(
+                    Modifier.weight(1f).height(6.dp).drawBehind {
+                        drawRect(HP_TRACK_BG)
+                        val fillW = size.width * pct
+                        if (fillW > 0f) {
+                            drawRect(barMain, Offset.Zero, Size(fillW, size.height))
+                            drawRect(barHi, Offset.Zero, Size(fillW, (size.height * 0.34f).coerceAtLeast(1f)))
+                        }
+                    },
+                )
+            }
         }
+        Spacer(Modifier.width(4.dp))
         Text("$hp/$maxHp", color = AppColors.muted, fontSize = 12.sp, fontFamily = pixelFontFamily())
     }
+}
+
+/** Authentic vanilla Pokémon dark-capsule battle HP bar: `#384048` frame, gold `#F8B828` HP label, and 2-tone bar with 1px top highlight. */
+@Composable
+internal fun BattleHpBar(hp: Int, maxHp: Int, small: GbaTextMetrics, modifier: Modifier = Modifier) {
+    val u = small.u
+    val frac = if (maxHp > 0) (hp.toFloat() / maxHp).coerceIn(0f, 1f) else 0f
+    val (barMain, barHi) = vanillaHpColors(hp, maxHp)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(u * 4)) {
+        Row(
+            Modifier
+                .weight(1f)
+                .height(u * 9)
+                .drawBehind {
+                    val px = u.toPx()
+                    drawPixelRoundRect(HP_CAPSULE_BORDER, radius = 2 * px, step = px)
+                    drawPixelRoundRect(HP_CAPSULE_BG, Offset(px, px), Size(size.width - 2 * px, size.height - 2 * px), radius = px, step = px)
+                }
+                .padding(horizontal = u * 3, vertical = u * 1.5f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(u * 2),
+        ) {
+            GbaText(tr("HP"), HP_LABEL_GOLD, HP_LABEL_SHADOW, small, maxLines = 1, bold = true)
+            Box(
+                Modifier.weight(1f).height(u * 5).drawBehind {
+                    val px = u.toPx()
+                    drawRect(HP_TRACK_DARK)
+                    drawRect(HP_TRACK_BG, Offset(px, px), Size((size.width - 2 * px).coerceAtLeast(0f), (size.height - 2 * px).coerceAtLeast(0f)))
+                    val innerW = (size.width - 2 * px).coerceAtLeast(0f)
+                    val innerH = (size.height - 2 * px).coerceAtLeast(0f)
+                    val fillW = if (hp > 0) (kotlin.math.floor(innerW * frac / px) * px).coerceAtLeast(px) else 0f
+                    if (fillW > 0f && innerH > 0f) {
+                        drawRect(barMain, Offset(px, px), Size(fillW, innerH))
+                        drawRect(barHi, Offset(px, px), Size(fillW, px.coerceAtMost(innerH)))
+                    }
+                },
+            )
+        }
+        GbaText("$hp/$maxHp", OptionColors.label, OptionColors.labelShadow, small, maxLines = 1)
+    }
+}
+
+private val HP_CAPSULE_BORDER = Color(0xFF202428)
+private val HP_CAPSULE_BG = Color(0xFF384048)
+private val HP_TRACK_DARK = Color(0xFF283038)
+private val HP_TRACK_BG = Color(0xFF505860)
+private val HP_LABEL_GOLD = Color(0xFFF8B828)
+private val HP_LABEL_SHADOW = Color(0xFF885010)
+
+/** Vanilla Pokémon 2-tone HP fill: main color + bright 1px top highlight. */
+private fun vanillaHpColors(hp: Int, maxHp: Int): Pair<Color, Color> = when {
+    maxHp <= 0 || hp * 2 > maxHp -> Color(0xFF28D058) to Color(0xFF68F898)
+    hp * 5 > maxHp -> Color(0xFFF0B820) to Color(0xFFF8E058)
+    else -> Color(0xFFE84030) to Color(0xFFF88070)
 }
 
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -243,6 +308,39 @@ fun MoveKindIcon(mv: com.pokedaisy.app.companion.data.MoveView, m: GbaTextMetric
     val label = com.pokedaisy.app.companion.i18n.tr(kind.label)
     Spacer(Modifier.width(m.u * 3))
     PixelArt(art, MOVE_KIND_COLORS, Modifier.size(m.u * 11).semantics { contentDescription = label })
+}
+
+/** Compact pixel-art Physical / Special / Status category icon sized explicitly in [iconSize]. */
+@Composable
+internal fun MoveKindPixelIcon(mv: com.pokedaisy.app.companion.data.MoveView, iconSize: Dp, modifier: Modifier = Modifier) {
+    val kind = com.pokedaisy.app.companion.data.moveKind(mv) ?: return
+    val art = when (kind) {
+        com.pokedaisy.app.companion.data.MoveKind.PHYSICAL -> PixelIcons.movePhysical
+        com.pokedaisy.app.companion.data.MoveKind.SPECIAL -> PixelIcons.moveSpecial
+        com.pokedaisy.app.companion.data.MoveKind.STATUS -> PixelIcons.moveStatus
+    }
+    val label = com.pokedaisy.app.companion.i18n.tr(kind.label)
+    PixelArt(art, MOVE_KIND_COLORS, modifier.size(iconSize).semantics { contentDescription = label })
+}
+
+/** Known max PP for [mv] (from live move data or ROM stats); 0 when unknown. */
+internal fun moveMaxPp(mv: com.pokedaisy.app.companion.data.MoveView): Int {
+    val known = maxOf(mv.maxPp, com.pokedaisy.app.companion.data.moveStats(mv.id)?.pp ?: 0)
+    return if (known > 0) maxOf(known, mv.pp) else 0
+}
+
+/** Vanilla PP string: `PP cur/max` when max PP is known, else `PP cur`. */
+internal fun movePpText(mv: com.pokedaisy.app.companion.data.MoveView): String {
+    val max = moveMaxPp(mv)
+    return if (max > 0) tr("PP {0}", "${mv.pp}/$max") else tr("PP {0}", mv.pp)
+}
+
+/** Vanilla Pokémon PP threshold coloring (normal, <=50% amber, <=25% orange, 0 red). */
+internal fun movePpColor(pp: Int, maxPp: Int, normal: Color, onDark: Boolean = false): Color = when {
+    pp <= 0 -> if (onDark) Color(0xFFFF6860) else Color(0xFFC82820)
+    maxPp > 0 && pp * 4 <= maxPp -> if (onDark) Color(0xFFFF9840) else Color(0xFFD86018)
+    maxPp > 0 && pp * 2 <= maxPp -> if (onDark) Color(0xFFF8D848) else Color(0xFFC89000)
+    else -> normal
 }
 
 private val MOVE_KIND_COLORS = mapOf(

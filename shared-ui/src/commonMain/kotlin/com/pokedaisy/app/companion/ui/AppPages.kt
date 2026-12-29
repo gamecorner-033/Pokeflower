@@ -167,11 +167,11 @@ fun SetupWelcome(
             if (short) Row(verticalAlignment = Alignment.CenterVertically) {
                 AppLogo(Modifier.size(36.dp))
                 Spacer(Modifier.width(m.u * 4))
-                CenteredText(tr("WELCOME TO POKEDAISY"), title)
+                CenteredText(tr("WELCOME TO POKEFLOWER"), title)
             } else {
                 AppLogo(Modifier.size(if (modernView) 76.dp else 56.dp))
                 Spacer(Modifier.height(m.u * 4))
-                CenteredText(tr("WELCOME TO POKEDAISY"), title)
+                CenteredText(tr("WELCOME TO POKEFLOWER"), title)
             }
             Spacer(Modifier.height(m.u * 2))
             CenteredText(tr("Play your own games with a companion that shows your party, map and battles as you go."), small, Modifier.widthIn(max = 440.dp))
@@ -180,7 +180,7 @@ fun SetupWelcome(
                 modifier = Modifier.widthIn(min = WELCOME_BUTTON), onClick = onStart)
             if (onImport != null) {
                 Spacer(Modifier.height(m.u * gap))
-                CenteredText(tr("Had PokeDaisy before? Your settings file brings everything back."), small,
+                CenteredText(tr("Had PokeFlower before? Your settings file brings everything back."), small,
                     if (modernView) Modifier else Modifier.widthIn(max = 440.dp), muted = true)
                 Spacer(Modifier.height(m.u * 2))
                 OptionButton(if (importing) tr("IMPORTING…") else tr("IMPORT SETTINGS FILE"), small, enabled = !importing,
@@ -295,8 +295,8 @@ private fun Para(text: String, small: GbaTextMetrics, muted: Boolean = false) {
 fun SetupRomsPage(s: SetupRomsModel, m: GbaTextMetrics, small: GbaTextMetrics, onChoose: () -> Unit, onRemove: ((String) -> Unit)? = null) {
     Heading(tr(if (s.linked) "YOUR ROMS FOLDERS" else "ADD GAMES"), m)
     Para(
-        if (s.linked) tr("Pick the folders you keep your games in. PokeDaisy adds every game from them that the second screen supports, plays them right where they are (nothing is copied), and looks for new ones each time you open the app.")
-        else tr("Add your own GBA, DS or Game Boy ROMs from Files. Copies are kept in PokeDaisy's folder."),
+        if (s.linked) tr("Pick the folders you keep your games in. PokeFlower adds every game from them that the second screen supports, plays them right where they are (nothing is copied), and looks for new ones each time you open the app.")
+        else tr("Add your own GBA, DS or Game Boy ROMs from Files. Copies are kept in PokeFlower's folder."),
         small,
     )
     if (s.linked) Para(
@@ -305,7 +305,7 @@ fun SetupRomsPage(s: SetupRomsModel, m: GbaTextMetrics, small: GbaTextMetrics, o
     )
     if (!s.hasAccess) {
         Para(
-            tr("Android asks you to allow All files access first, so PokeDaisy can open games and saves outside its own folder. Turn it on and come back here."),
+            tr("Android asks you to allow All files access first, so PokeFlower can open games and saves outside its own folder. Turn it on and come back here."),
             small, muted = true,
         )
     }
@@ -416,13 +416,13 @@ fun SetupSavesPage(
     Heading(tr("GAME SAVES"), m)
     Para(
         if (onChoose != null) tr("Where should your saves go? If you already play these games in another emulator, pick its save folder (RetroArch's, for one) and carry on with the same saves: a game finds its save by the ROM's file name (.sav or .srm).")
-        else tr("Your saves stay in PokeDaisy's folder. Use Files to copy them to or from another emulator."),
+        else tr("Your saves stay in PokeFlower's folder. Use Files to copy them to or from another emulator."),
         small,
     )
     val listed = s.suggestions.map { it.path }
     // The rows in the page's smaller text (folders are long), as tall as ever for a finger (the user's call, 2026-12-20).
     val row = m.rowHeight
-    OptionLine(tr("KEEP THEM IN POKEDAISY"), tr("DEFAULT"), selected = s.savesDir == null, small, height = row, labelWeight = 0.75f, divider = true) { onUse(null) }
+    OptionLine(tr("KEEP THEM IN POKEFLOWER"), tr("DEFAULT"), selected = s.savesDir == null, small, height = row, labelWeight = 0.75f, divider = true) { onUse(null) }
     s.suggestions.forEachIndexed { i, sug ->
         OptionLine(
             setupPath(sug.path), if (sug.saves == 1) tr("1 SAVE") else tr("{0} SAVES", sug.saves),

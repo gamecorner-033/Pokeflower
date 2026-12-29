@@ -203,7 +203,7 @@ internal fun Gen5BattleControls(
                             strip?.let { StripBand(g, it, centreY = 9f) }
                             MovePlates(g, activeMon, battleInput, busy, showHints, top = if (strip != null) 17f else 3f,
                                 height = if (strip != null) 82f else 96f, foe = numbersFoe, previewHeld = previewHeld,
-                                outcomes = oneTap?.outcomes.orEmpty())
+                                outcomes = oneTap?.outcomes.orEmpty(), battleCoach = battleCoach)
                             // The coach's line in the party balls' place (it names the better switch-in when there is one), short
                             // of UNDO TURN's plate at that row's end.
                             val coach = oneTap?.coach
@@ -219,9 +219,16 @@ internal fun Gen5BattleControls(
                             onRun = { battleInput?.selectAction(3) }, runIsBack = runIsBack,
                         )
                         if (battleInfo) InfoPlates(g, onShowInfo, onShowSuggestions, oneTap = p == Gen5Page.ONE_TAP)
+                        // Wild-battle Quick Ball plate: sleek dark plate with ball icon + count beside INFO / UNDO.
+                        val quickBall = battleInput?.lastBall
+                        val undoTurns = battleInput?.undoTurns ?: 0
+                        if (quickBall != null && battleInputState == BATTLE_INPUT_ACTION_SELECT) {
+                            QuickBallPlate(g, gen5QuickBallPlate(g, oneTap = p == Gen5Page.ONE_TAP, hasUndo = undoTurns > 0), quickBall, enabled = enabled) {
+                                battleInput?.throwBall()
+                            }
+                        }
                         // UNDO TURN: a small plate, how many turns it can go back on it: between INFO and SUGGESTIONS, or with
                         // ONE-TAP MOVES (the plates fill the top) at the right end of the party's row under the moves.
-                        val undoTurns = battleInput?.undoTurns ?: 0
                         if (undoTurns > 0 && battleInputState == BATTLE_INPUT_ACTION_SELECT) {
                             SmallPlate(g, gen5UndoPlate(g, oneTap = p == Gen5Page.ONE_TAP), tr("UNDO") + " $undoTurns", UndoColors,
                                 enabled = enabled) { battleInput?.undoTurn() }
@@ -235,7 +242,7 @@ internal fun Gen5BattleControls(
                         strip?.let { StripBand(g, it, centreY = 10f) }
                         MovePlates(g, activeMon, battleInput, busy, showHints, top = if (strip != null) 19f else 5f,
                             height = if (strip != null) 98f else 112f, cursor = moveCursor, foe = numbersFoe, previewHeld = previewHeld,
-                            outcomes = oneTap?.outcomes.orEmpty())
+                            outcomes = oneTap?.outcomes.orEmpty(), battleCoach = battleCoach)
                         PartyBalls(g, party, centreY = 126f, small = false)
                         BackDisc(g, enabled, pressesGame = cancel == null) { cancel?.invoke() ?: battleInput?.back() }
                     }
@@ -270,11 +277,20 @@ internal fun Gen5BattleControls(
     }
 }
 
-/** UNDO TURN's plate: between INFO and SUGGESTIONS on the action menu; with ONE-TAP MOVES, whose move plates fill the
- *  top, at the right end of the party's row under them (the balls run from the left: six take 96 game pixels). */
+/** UNDO TURN's plate: sleek top tab between INFO and SUGGESTIONS on the action menu; with ONE-TAP MOVES,
+ *  at the right end of the party's row under the moves. */
 internal fun gen5UndoPlate(g: G5, oneTap: Boolean): Rect =
-    if (!oneTap) Rect(g.x(78f), g.len(3f), g.x(138f), g.len(3f) + g.len(21f))
+    if (!oneTap) Rect(g.x(112f), g.len(2f), g.x(164f), g.len(2f) + g.len(15f))
     else Rect(g.w - g.len(3f) - g.x(64f), g.y(100f), g.w - g.len(3f), g.y(100f) + g.len(17f))
+
+/** Wild-battle Quick Ball plate: tucked neatly beside INFO on the action menu, or left end of the ONE-TAP row. */
+internal fun gen5QuickBallPlate(g: G5, oneTap: Boolean, hasUndo: Boolean): Rect =
+    if (!oneTap) {
+        val left = if (hasUndo) g.x(60f) else g.x(102f)
+        Rect(left, g.len(2f), left + g.x(48f), g.len(2f) + g.len(15f))
+    } else {
+        Rect(g.len(3f), g.y(100f), g.len(3f) + g.x(48f), g.y(100f) + g.len(17f))
+    }
 
 /** What the coach's band leaves at its end for the ONE-TAP UNDO plate (game pixels: the plate's 64 and a gap). */
 internal const val GEN5_UNDO_ROOM = 66f
@@ -744,12 +760,48 @@ private fun BackDisc(g: G5, enabled: Boolean, pressesGame: Boolean, radius: Floa
     )
 }
 
-/** INFO and SUGGESTIONS: small plates in the red corners above the band (ours; the game has its clock there). */
+/** INFO and SUGGESTIONS: slim top-corner tabs in the red corners above the band (leaving clear room above the foe balls). */
 @Composable
 private fun InfoPlates(g: G5, onInfo: () -> Unit, onSuggestions: () -> Unit, oneTap: Boolean) {
     if (oneTap) return
-    SmallPlate(g, Rect(g.len(3f), g.len(3f), g.len(3f) + g.x(70f), g.len(3f) + g.len(21f)), tr("INFO"), InfoColors, onClick = onInfo)
-    SmallPlate(g, Rect(g.w - g.len(3f) - g.x(110f), g.len(3f), g.w - g.len(3f), g.len(3f) + g.len(21f)), tr("SUGGESTIONS"), SuggestColors, onClick = onSuggestions)
+    SmallPlate(g, Rect(g.len(3f), g.len(2f), g.len(3f) + g.x(54f), g.len(2f) + g.len(15f)), tr("INFO"), InfoColors, onClick = onInfo)
+    SmallPlate(g, Rect(g.w - g.len(3f) - g.x(84f), g.len(2f), g.w - g.len(3f), g.len(2f) + g.len(15f)), tr("SUGGESTIONS"), SuggestColors, onClick = onSuggestions)
+}
+
+/** Wild-battle Quick Ball hexagonal plate: ball icon + remaining quantity. */
+@Composable
+private fun QuickBallPlate(
+    g: G5,
+    rect: Rect,
+    ball: com.pokedaisy.app.companion.data.ItemView,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val d = g.d
+    val density = LocalDensity.current
+    val m = g5Metrics(g, 0.7f)
+    Gen5Button(
+        g, rect, enabled = enabled, pressesGame = true,
+        draw = { pressed ->
+            var inset = 0f
+            for ((c, n) in listOf(RimOuterGrey to 1f, RimWhite to 1.5f, RimInner to 1f)) {
+                drawPath(platePath(inset, inset, size.width - 2 * inset, size.height - 2 * inset, d), c)
+                inset += n * d
+            }
+            val face = platePath(inset, inset, size.width - 2 * inset, size.height - 2 * inset, d)
+            drawFace(face, inset, size.height - inset, d, dim = !enabled, lit = pressed)
+        },
+        onClick = onClick,
+    ) {
+        Row(
+            Modifier.padding(horizontal = with(density) { (rect.height * 0.45f).toDp() }),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(with(density) { (d * 2).toDp() }),
+        ) {
+            LastBallIcon(ball, with(density) { (rect.height * 0.72f).toDp() })
+            GbaText("x${ball.quantity}", PlateText, PlateTextShadow, m, maxLines = 1)
+        }
+    }
 }
 
 @Composable
@@ -820,9 +872,11 @@ private fun MovePlates(
     previewHeld: Int? = null,
     /** ONE-TAP MOVES' turn results ([oneTapNumbers]), by plate. */
     outcomes: List<TurnOutcome?> = emptyList(),
+    /** BATTLE COACH setting: gates BEST / damage / turn-outcome tags on plates. */
+    battleCoach: Boolean = false,
 ) {
     val moves = activeMon?.moves.orEmpty()
-    val (damage, best) = rememberMoveNumbers(moves, activeMon, foe, showHints)
+    val (damage, best) = rememberMoveNumbers(moves, activeMon, foe, showHints && battleCoach)
     // Hold to preview: where the numbers show (BATTLE HINTS, a single battle's two battlers).
     val canPreview = showHints && activeMon != null && foe != null
     val (held, shown) = rememberHeldRow(canPreview, previewHeld)
@@ -834,8 +888,10 @@ private fun MovePlates(
         val l = g.snap(g.len(1.5f) + col * (plateW + g.len(1.5f)))
         val t = g.snap(g.y(top) + row * rowH)
         MovePlate(g, Rect(l, t, l + g.snap(plateW), t + g.snap(rowH)), moves.getOrNull(i), battleInput, i, busy, showHints, cursor == i,
-            damage = damage.getOrNull(i), best = i == best, hold = Modifier.holdRow(canPreview && moves.getOrNull(i) != null, i, held),
-            outcome = outcomes.getOrNull(i))
+            damage = if (battleCoach) damage.getOrNull(i) else null,
+            best = battleCoach && i == best,
+            hold = Modifier.holdRow(canPreview && moves.getOrNull(i) != null, i, held),
+            outcome = if (battleCoach) outcomes.getOrNull(i) else null)
     }
     // The card over the row of plates away from the held one.
     if (shown != null) Box(Modifier.fillMaxSize().padding(with(LocalDensity.current) { g.len(2f).toDp() })) {
@@ -882,12 +938,17 @@ private fun MovePlate(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val spaced = Arrangement.spacedBy(with(LocalDensity.current) { (d * 3).toDp() })
+                val maxPp = moveMaxPp(mv)
+                val ppText = movePpText(mv)
+                val ppInk = movePpColor(mv.pp, maxPp, PlateText, onDark = true)
+                val kindSize = with(LocalDensity.current) { (d * 8f).toDp() }
                 if (short) {
-                    // Two rows: the name, then PP, the turn's result (else the verdicts) and BEST; the rim carries the type.
+                    // Two rows: the name, then category icon, PP cur/max, turn result (else verdicts) and BEST; the rim carries the type.
                     FitText(g, mv.name, PlateText, PlateTextShadow, 0.8f)
                     Spacer(Modifier.size(gap))
                     Row(Modifier.shrinkToFit(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spaced) {
-                        GbaText(tr("PP {0}", mv.pp), PlateText, PlateTextShadow, small)
+                        MoveKindPixelIcon(mv, kindSize)
+                        GbaText(ppText, ppInk, PlateTextShadow, small)
                         if (outcome != null) Gen5Tag(outcomeTagWords(outcome), outcomeColor(outcome), small, d, padY = 0f)
                         else if (showHints) mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp) }
                         if (best) Gen5Tag(tr("BEST"), SuggestGold, small, d)
@@ -895,18 +956,19 @@ private fun MovePlate(
                 } else {
                     FitText(g, mv.name, PlateText, PlateTextShadow, 1f)
                     Spacer(Modifier.size(gap))
-                    Row(Modifier.shrinkToFit(), verticalAlignment = Alignment.CenterVertically) {
-                        TypeTag(mv.type, small, d)
-                        Spacer(Modifier.width(with(LocalDensity.current) { (d * 4).toDp() }))
-                        GbaText(tr("PP {0}", mv.pp), PlateText, PlateTextShadow, m)
-                        if (best) { Spacer(Modifier.width(with(LocalDensity.current) { (d * 4).toDp() })); Gen5Tag(tr("BEST"), SuggestGold, small, d) }
-                    }
-                    Spacer(Modifier.size(gap))
                     Row(Modifier.shrinkToFit(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spaced) {
-                        if (damage != null) GbaText(damageWords(damage), PlateText, PlateTextShadow, small, maxLines = 1)
-                        else GbaText(tr("PWR {0}", powerLabel(mv.power)), PlateMuted, PlateTextShadow, small)
-                        if (outcome != null) Gen5Tag(outcomeTagWords(outcome), outcomeColor(outcome), small, d, padY = 0f)
-                        else if (showHints) mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp) }
+                        TypeTag(mv.type, small, d)
+                        MoveKindPixelIcon(mv, kindSize)
+                        GbaText(ppText, ppInk, PlateTextShadow, m)
+                        if (best) Gen5Tag(tr("BEST"), SuggestGold, small, d)
+                    }
+                    if (damage != null || outcome != null || (showHints && mv.vs.isNotEmpty())) {
+                        Spacer(Modifier.size(gap))
+                        Row(Modifier.shrinkToFit(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = spaced) {
+                            if (damage != null) GbaText(damageWords(damage), PlateText, PlateTextShadow, small, maxLines = 1)
+                            if (outcome != null) Gen5Tag(outcomeTagWords(outcome), outcomeColor(outcome), small, d, padY = 0f)
+                            else if (showHints) mv.vs.forEach { v -> MultiplierChip(vsChipLabel(v, mv.vs.size), v.pct, fontSize = 16.sp) }
+                        }
                     }
                 }
             }
@@ -1527,6 +1589,9 @@ internal fun Gen5MoveRow(
             GbaText("-", EmptyRim, Color.Transparent, m)
             return@Gen5HudButton
         }
+        val maxPp = moveMaxPp(mv)
+        val ppText = movePpText(mv)
+        val ppInk = movePpColor(mv.pp, maxPp, PlateText, onDark = true)
         Column(
             Modifier.fillMaxSize().padding(start = u * 9, end = u * 5 + edge, top = u * 4, bottom = u * 4),
             verticalArrangement = Arrangement.SpaceBetween,
@@ -1534,21 +1599,16 @@ internal fun Gen5MoveRow(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { FitText(g, mv.name, PlateText, PlateTextShadow, 1f) }
                 if (best) { Gen5Tag(tr("BEST"), SuggestGold, small, d); Spacer(Modifier.width(u * 3)) }
-                GbaText(tr("PP {0}", mv.pp), PlateText, PlateTextShadow, small)
+                GbaText(ppText, ppInk, PlateTextShadow, small)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(u * 3)) {
                 TypeTag(mv.type, small, d)
+                MoveKindPixelIcon(mv, u * 10)
                 if (damage != null) GbaText(damageWords(damage), PlateText, PlateTextShadow, small, Modifier.weight(1f), maxLines = 1)
                 else GbaText(tr("PWR {0}", powerLabel(mv.power)), PlateMuted, PlateTextShadow, small, Modifier.weight(1f))
                 val v = mv.vs.firstOrNull()
                 if (showHints && v != null) {
-                    val words = when {
-                        v.pct == 0 -> tr("IMMUNE {0}", v.label)
-                        v.pct > 100 -> tr("SUPER {0}", v.label)
-                        v.pct < 100 -> tr("RESISTED {0}", v.label)
-                        else -> tr("NEUTRAL {0}", v.label)
-                    }
-                    Gen5Tag(words, verdictColor(v.pct), small, d)
+                    Gen5Tag(v.label, verdictColor(v.pct), small, d)
                 }
             }
         }

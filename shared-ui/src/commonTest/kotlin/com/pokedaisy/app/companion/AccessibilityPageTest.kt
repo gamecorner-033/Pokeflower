@@ -29,7 +29,7 @@ class AccessibilityPageTest {
         FlaggedFeatures.accessibility = true
         val rows = regroupSettings(list + accessibilityRow {}!!) {}
         assertTrue(rows.map { it.label }.containsAll(listOf("GAME VOLUME", "HIGH CONTRAST", "FONT SIZE")))
-        assertEquals("ACCESSIBILITY", rows[rows.indexOfFirst { it.label == "LOOK" } + 1].label)
+        assertEquals("ACCESSIBILITY", rows[rows.indexOfFirst { it.label == "APPEARANCE" } + 1].label)
     }
 
     @Test fun noRowTwice() = ACCESS_PARTS.flatMap { it.second }.let { assertEquals(it.size, it.toSet().size) }

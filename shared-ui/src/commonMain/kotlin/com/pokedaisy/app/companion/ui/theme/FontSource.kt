@@ -17,6 +17,9 @@ interface FontSource {
     /** SETTINGS > FONT's PIXEL SMALL (PixelSmall.ttf) over [pixel] for anything it lacks. */
     fun pixelSmall(): FontFamily = pixel()
 
+    /** SETTINGS > FONT's POKÉMON (PokemonClassic.ttf, default) over [pixel] and its CJK/Cyrillic fallbacks. */
+    fun pokemon(): FontFamily = pixel()
+
     /** Atkinson Hyperlegible (regular, bold, italic): the manual's paragraphs. */
     fun smooth(bold: Boolean): FontFamily = reading()
 

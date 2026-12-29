@@ -36,12 +36,11 @@ class RegroupSettingsTest {
         assertEquals("SOMETHING FIRST", out.first().label)
         assertEquals(
             listOf(
-                "FF / SPEED" to listOf("FF SPEED", "REWIND", "SPEED OPTIONS"),
-                "GAME SCREEN" to listOf("ASPECT", "FPS / CPU", "SOMETHING NEW"),
-                "LOOK" to listOf("VIEW", "THEME", "DARK MODE"),
-                "COMPANION" to listOf("SPOILERS", "TAB BAR", "TWEAKS"),
-                "ACHIEVEMENTS" to listOf("RetroAchievements", "ACHIEVEMENT POPUPS", "PROGRESS POPUPS"),
-                "APP" to listOf("DISCORD", "LANGUAGE", "HELP"),
+                "PLAY" to listOf("FF SPEED", "REWIND", "SPEED OPTIONS"),
+                "DISPLAY" to listOf("ASPECT", "FPS / CPU", "SOMETHING NEW"),
+                "COMPANION" to listOf("TAB BAR", "SPOILERS", "TWEAKS", "RetroAchievements", "ACHIEVEMENT POPUPS", "PROGRESS POPUPS"),
+                "APPEARANCE" to listOf("VIEW", "THEME", "DARK MODE"),
+                "APP" to listOf("LANGUAGE", "DISCORD", "HELP"),
             ),
             groupsOf(out),
         )
@@ -52,7 +51,7 @@ class RegroupSettingsTest {
     fun everyGroupHoldsThreeToSevenRows() {
         val groups = sized(regroupSettings(everything()) {})
         assertEquals(emptyList(), groups.filter { it.second.size !in MIN_GROUP_ROWS..MAX_GROUP_ROWS })
-        assertEquals(SETTINGS_GROUPS.map { it.first }.filter { it != "CONTROLS" && it != "CO-OP" }, groups.map { it.first })
+        assertEquals(SETTINGS_GROUPS.map { it.first }.filter { it != "CONTROLS" }, groups.map { it.first })
     }
 
     /** The app's own SETTINGS, with no game: what SettingsActivity builds on a phone with nothing optional. */
@@ -76,8 +75,8 @@ class RegroupSettingsTest {
         val out = regroupSettings(rows) { pages += it }
         val groups = groupsOf(out)
         assertEquals(emptyList(), groups.filter { it.second.size !in MIN_GROUP_ROWS..MAX_GROUP_ROWS })
-        // Three rows of its own, which a page would hide behind one; RetroAchievements alone joins them.
-        assertEquals(listOf("MAP OPENS ON", "MAP ITEMS", "GUIDE HINTS", "RetroAchievements"), groups.first { it.first == "COMPANION" }.second)
+        // MAP AND GUIDE opens its page, COMPANION VIEW + RetroAchievements stay under COMPANION.
+        assertEquals(listOf(MAP_PAGE, "COMPANION VIEW", "RetroAchievements"), groups.first { it.first == "COMPANION" }.second)
         // Nothing lost: every row is on HOME or on a page HOME opens.
         out.filter { it.opensPage }.forEach { it.onClick() }
         val shown = out.map { it.label } + pages.flatMap { settingsPageRows(rows, it) }.map { it.label }
@@ -86,8 +85,8 @@ class RegroupSettingsTest {
 
     @Test
     fun aPageOfOneRowIsThatRow() {
-        val rows = listOf(groupTitle("SCREEN"), row("COMPANION VIEW"), row("SWAP SCREENS"), row("ROTATION"))
-        assertEquals(listOf("SCREENS" to listOf("COMPANION VIEW", "SWAP SCREENS", "ROTATION")), groupsOf(regroupSettings(rows) {}))
+        val rows = listOf(groupTitle("SCREEN"), row("ASPECT"), row("HUD"), row("ROTATION"))
+        assertEquals(listOf("DISPLAY" to listOf("ASPECT", "HUD", "ROTATION")), groupsOf(regroupSettings(rows) {}))
     }
 
     @Test
@@ -101,7 +100,7 @@ class RegroupSettingsTest {
         var opened: String? = null
         val out = regroupSettings(rows) { opened = it }
         assertEquals(
-            listOf("GAMEPLAY" to listOf(QOL_PAGE), "COMPANION" to listOf(BATTLE_PAGE, "TAB BAR")),
+            listOf("GAMEPLAY" to listOf(QOL_PAGE, BATTLE_PAGE), "COMPANION" to listOf("TAB BAR")),
             groupsOf(out),
         )
         assertEquals(com.pokedaisy.app.companion.i18n.tr("{0} ON", 2), out.first { it.label == QOL_PAGE }.value)
@@ -111,6 +110,10 @@ class RegroupSettingsTest {
         assertEquals(
             listOf("WILD ENCOUNTERS", "INSTANT TEXT", "AUTO-RUN", "LOW HP BEEP", "FIELD POISON"),
             settingsPageRows(rows, QOL_PAGE).map { it.label },
+        )
+        assertEquals(
+            listOf("CONVENIENCE", "INSTANT TEXT", "AUTO-RUN", "LOW HP BEEP", "FIELD POISON", "ENCOUNTERS & EXTRAS", "WILD ENCOUNTERS"),
+            qolGroupedRows(settingsPageRows(rows, QOL_PAGE)).map { it.label },
         )
     }
 
@@ -131,7 +134,7 @@ class RegroupSettingsTest {
         val looks = listOf(row("PLAYER LOOK"), row("TEXT LOOK"), row("FOLLOWER"))
         val out = regroupSettings(listOf(groupTitle("SOUND"), row("MUTE GAME"), makeover) + looks)
         assertTrue(out.first() === makeover)
-        assertEquals(listOf("MAKEOVER", "PLAYER LOOK", "TEXT LOOK", "FOLLOWER", "SOUND", "MUTE GAME"), out.map { it.label })
+        assertEquals(listOf("MAKEOVER", "PLAYER LOOK", "TEXT LOOK", "FOLLOWER", "PLAY", "MUTE GAME"), out.map { it.label })
         // On its own a look is a GAMEPLAY row.
         val one = regroupSettings(listOf(makeover, looks[0], groupTitle("GAMEPLAY"), row("CHEATS"), row("NUZLOCKE")))
         assertEquals(listOf("GAMEPLAY", "NUZLOCKE", "CHEATS", "PLAYER LOOK"), one.map { it.label })

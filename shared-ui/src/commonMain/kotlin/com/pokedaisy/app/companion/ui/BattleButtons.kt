@@ -118,6 +118,8 @@ fun BattleButtons(
     /** Touch-control bounds in this overlay's pixels; only controls beside the button rows affect placement. */
     avoid: List<Rect> = emptyList(),
     allowPictureOverlap: Boolean = false,
+    /** BATTLE COACH setting: gates BEST / damage / turn-order badges on the move list. */
+    battleCoach: Boolean = false,
 ) {
     var window by remember { mutableStateOf(initialWindow) }
     val state = snapshot.battleInputState
@@ -210,7 +212,7 @@ fun BattleButtons(
                 Box(buttonPosition(0)) {
                     ActionButton(
                         tr("FIGHT"), fightIcon, { HudSpecies(active?.iconAsset, fightIcon) },
-                        FightRed, FightRedDark, m, height, gen5, Gen5Word.FIGHT,
+                        HgRed, HgRedLow, m, height, gen5, Gen5Word.FIGHT,
                         enabled = enabled && moves.isNotEmpty() && (actions || state == BATTLE_INPUT_MOVE_SELECT),
                         pressesGame = false, edge = edge,
                     ) { window = BattleButtonsWindow.MOVES }
@@ -218,7 +220,7 @@ fun BattleButtons(
                 Box(buttonPosition(1)) {
                     ActionButton(
                         tr("POKéMON"), u * 16, { PixelArt(PixelIcons.pokeBall, POKE_BALL, Modifier.size(u * 16)) },
-                        MonGreen, MonGreenDark, m, height, gen5, Gen5Word.POKEMON,
+                        HgGreen, HgGreenLow, m, height, gen5, Gen5Word.POKEMON,
                         enabled = enabled && actions && battleInput?.canSwitch == true && snapshot.party.size > 1,
                         pressesGame = false, edge = edge,
                     ) { window = BattleButtonsWindow.PARTY }
@@ -226,7 +228,7 @@ fun BattleButtons(
                 Box(buttonPosition(2)) {
                     ActionButton(
                         tr("RUN"), u * 16, { PixelArt(RUN_ICON, RUN_COLORS, Modifier.size(u * 16)) },
-                        RunBlue, RunBlueDark, m, height, gen5, Gen5Word.RUN,
+                        HgBlue, HgBlueLow, m, height, gen5, Gen5Word.RUN,
                         enabled = enabled && actions && wild, edge = edge,
                     ) { battleInput?.selectAction(3) }
                 }
@@ -283,17 +285,18 @@ fun BattleButtons(
             // saying who moves first.
             val single = snapshot.battlePlayer.size == 1 && snapshot.battleOpponent.size == 1
             val foe = snapshot.battleOpponent.getOrNull(0).takeIf { single }
-            val order = if (!grid && single) infoTurnOrder(snapshot.battlePlayer, snapshot.battleOpponent, showHints) else null
+            val order = if (!grid && single && battleCoach) infoTurnOrder(snapshot.battlePlayer, snapshot.battleOpponent, showHints) else null
             val orderRow = if (order != null) MOVE_ROW * TURN_ORDER_ROW + MOVE_GAP else 0f
             val height = if (grid) MOVE_GRID_H.toFloat() else 4 * MOVE_ROW + 4 * MOVE_GAP + MOVE_ROW * 0.7f + orderRow
             val edge = if (grid) 0 else EDGE
             BattleList({ movesInState.value }, window == BattleButtonsWindow.MOVES, top, close, MOVE_LIST_W, height, edge, offscreen = true) { u2 ->
                 if (grid) {
                     MoveGrid(moves, battleInput, busy, showHints,
-                        Modifier.width(u2 * MOVE_LIST_W).height(u2 * MOVE_GRID_H), onCancel = close, compact = true)
+                        Modifier.width(u2 * MOVE_LIST_W).height(u2 * MOVE_GRID_H), onCancel = close, compact = true, battleCoach = battleCoach)
                 } else {
                     BattleMoveList(moves, battleInput, busy, showHints, u2 * MOVE_LIST_W, u2 * MOVE_ROW, u2 * MOVE_GAP,
-                        u2 * EDGE, onCancel = close, gen5 = gen5, you = active.takeIf { single }, foe = foe, order = order, previewHeld = previewHeld)
+                        u2 * EDGE, onCancel = close, gen5 = gen5, you = active.takeIf { single }, foe = foe, order = order, previewHeld = previewHeld,
+                        battleCoach = battleCoach)
                 }
             }
         }

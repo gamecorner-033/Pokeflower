@@ -41,6 +41,17 @@ fun pixelSmallFontFamily(context: android.content.Context): FontFamily {
 @Volatile private var small: FontFamily? = null
 @Volatile private var smallZh: FontFamily? = null
 
+/** Desktop stand-in for the app's pokemonFontFamily (FONT's POKÉMON, default): PokemonClassic.ttf over Pixel Operator and CJK/Cyrillic. */
+fun pokemonFontFamily(context: android.content.Context): FontFamily {
+    val chinese = chinese()
+    return (if (chinese) pokemonZh else pokemon) ?: FontFamily(
+        listOf(Font("fonts/PokemonClassic.ttf", context.assets), Font("fonts/PixelOperator.ttf", context.assets)) + cjk(context, chinese),
+    ).also { if (chinese) pokemonZh = it else pokemon = it }
+}
+
+@Volatile private var pokemon: FontFamily? = null
+@Volatile private var pokemonZh: FontFamily? = null
+
 /** Desktop stand-in for the app's gameFontFamily: the game's font, Pixel Operator after it. */
 fun gameFontFamily(context: android.content.Context, file: java.io.File): FontFamily? = runCatching {
     FontFamily(
@@ -62,6 +73,7 @@ fun readingFontFamily(context: android.content.Context): FontFamily = reading ?:
 class PreviewFonts(private val context: android.content.Context) : com.pokedaisy.app.companion.ui.theme.FontSource {
     override fun pixel(): FontFamily = pixelFontFamily(context)
     override fun pixelSmall(): FontFamily = pixelSmallFontFamily(context)
+    override fun pokemon(): FontFamily = pokemonFontFamily(context)
     override fun smooth(bold: Boolean): FontFamily = atkinsonFamily(context, bold)
     private val dyslexic = HashMap<Boolean, FontFamily>()
     override fun dyslexic(bold: Boolean): FontFamily =

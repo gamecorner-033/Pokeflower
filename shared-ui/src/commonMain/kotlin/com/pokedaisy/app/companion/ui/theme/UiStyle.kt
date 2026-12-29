@@ -22,12 +22,22 @@ enum class UiStyle(val label: String) {
 }
 
 object UiStyles {
-    var setting by mutableStateOf(UiStyle.SUMMARY_MINT)
+    var setting by mutableStateOf(UiStyle.CLASSIC)
 
     /** ui-preview / screenshot tests: this look whatever the setting. */
     var override: UiStyle? = null
 
     val current: UiStyle get() = if (AppViews.modern) UiStyle.MODERN else override ?: setting
+
+    /** Switches the active menu style across CLASSIC, SUMMARY MINT, and MODERN. */
+    fun select(style: UiStyle) {
+        if (style == UiStyle.MODERN) {
+            AppViews.set(AppView.MODERN)
+        } else {
+            setting = style
+            if (AppViews.modern) AppViews.set(AppView.RETRO)
+        }
+    }
 }
 
 /**

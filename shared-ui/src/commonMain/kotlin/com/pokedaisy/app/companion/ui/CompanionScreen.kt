@@ -512,13 +512,13 @@ private fun CompanionScreenBody(
         }
         // Fillers only stand in for chosen tabs this game lacks: a bar the player picked shorter stays shorter (the wizard's
         // ON THE BAR showed no change otherwise: a tab taken off came straight back as a filler; the user's report, 2026-11-29).
+        // DS / Quetzal default: 5 sleek core tabs so MAP stays on the bar and WORLD sits cleanly in MORE + HOME shortcuts.
         val effectiveChosen = if ((game.isDsGame || game == GameKind.QUETZAL) && chosenTabs == DEFAULT_COMPANION_TABS && "ONLINE" in available) {
             listOfNotNull(
                 com.pokedaisy.app.companion.HomeTab.ID.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.homeTab },
                 "PARTY",
-                "WORLD".takeIf { it in available },
+                "MAP",
                 "ONLINE",
-                "DEX",
                 "ITEMS",
             )
         } else chosenTabs
@@ -714,6 +714,8 @@ private fun CompanionScreenBody(
             if (LocalCompanionWindow.current || LocalShoulderHints.current) 1f else 0f, tween(SHOULDER_HINT_MS), label = "shoulderHints",
         )
 
+        val resolvedBattleStyle = (settings?.battleStyle ?: com.pokedaisy.app.companion.BattleStyle.AUTO).resolveFor(game)
+
         Box(modifier = Modifier.fillMaxSize().background(AppColors.bgBottom)) {
             // Per-game party-menu background, pixel-scaled to fill - behind
             // every tab (SETTINGS and STATES' OPTION-style windows included),
@@ -744,8 +746,8 @@ private fun CompanionScreenBody(
                 val battleBackdrop by androidx.compose.animation.core.animateFloatAsState(
                     if (current == "BATTLE" && !game.isGameBoyGame && !com.pokedaisy.app.companion.data.battleRevolution) 1f else 0f, tween(220), label = "battle-backdrop",
                 )
-                // BATTLE STYLE > GEN 5: Black's dark closed-ball screen instead, behind INFO / SUGGESTIONS too.
-                val gen5Backdrop = settings?.battleStyle == com.pokedaisy.app.companion.BattleStyle.GEN5 && !gen1Buttons
+                // BATTLE STYLE > GEN 5 (or AUTO on Gen 5 games): Black's dark closed-ball screen instead, behind INFO / SUGGESTIONS too.
+                val gen5Backdrop = resolvedBattleStyle == com.pokedaisy.app.companion.BattleStyle.GEN5 && !gen1Buttons
                 if (battleBackdrop > 0f) {
                     if (gen5Backdrop) Gen5BattleBackdrop(Modifier.fillMaxSize().graphicsLayer { alpha = battleBackdrop })
                     else BattleBackdrop(Modifier.fillMaxSize().graphicsLayer { alpha = battleBackdrop })
@@ -854,7 +856,7 @@ private fun CompanionScreenBody(
             val controlsPane = if (!battleInfo) battleInput != null && snapshot.controlsFit(battleInput) && !LocalCompanionWindow.current
             else !showSuggestions && !showBattleStats && ((canUseControls && battleShowControls) || holdControls)
             val gen5Full = current == "BATTLE" && controlsPane &&
-                settings?.battleStyle == com.pokedaisy.app.companion.BattleStyle.GEN5 && !gen1Buttons
+                resolvedBattleStyle == com.pokedaisy.app.companion.BattleStyle.GEN5 && !gen1Buttons
             // A short screen: less margin round the tabs, every pixel of its height counts.
             // A style's (joined windows) runs closer to the screen's edges.
             val margin = when {
@@ -1219,47 +1221,55 @@ private fun CompanionScreenBody(
                             NuzlockeScreen(snapshot.regionMapSectionId, snapshot.location.mapSecName)
                         } else if (tab == "ACHIEVEMENTS") {
                             AchievementsScreen(achievements, focus = achievementFocus, onFocused = { achievementFocus = null })
-                        } else if (tab == "WORLD") {
-                            WorldToolsScreen(
-                                snapshot = snapshot,
-                                itemUse = itemUse,
-                                owJoined = owJoined,
-                                owNearbyCount = owNearbyCount,
-                                selectedSpriteTag = selectedSpriteTag,
-                                onToggleJoin = {
-                                    val joining = !owJoined
-                                    if (joining) {
-                                        owDisconnectNotice = null
-                                        owJoined = true
-                                        itemUse?.let { use ->
-                                            owScope.launch {
-                                                runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
-                                            }
-                                        }
-                                    } else {
-                                        owJoined = false
-                                        owNearbyCount = 0
-                                        itemUse?.let { use ->
-                                            owScope.launch {
-                                                runCatching { OnlineOverworldBridge.clearMailbox(use) }
-                                                runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
-                                            }
+                        } else if (tab == "WORLD" || tab == "ONLINE") {
+                            val toggleOverworldJoin: () -> Unit = {
+                                val joining = !owJoined
+                                if (joining) {
+                                    owDisconnectNotice = null
+                                    owJoined = true
+                                    itemUse?.let { use ->
+                                        owScope.launch {
+                                            runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
                                         }
                                     }
-                                },
-                                onSpriteSelected = { selectedSpriteTag = it },
-                                onOpenGuide = settings?.let { st -> { st.openUrl(AppLinks.GUIDE_URL) } },
-                                globalOnlineCount = OnlineHubClient.liveOnlineCount,
-                                owLastNotice = owDisconnectNotice,
-                            )
-                        } else if (tab == "ONLINE") {
-                            OnlineScreen(
-                                snapshot,
-                                itemUse = itemUse,
-                                onOpenWorld = { openTab("WORLD") },
-                                onOpenGuide = settings?.let { st -> { st.openUrl(AppLinks.GUIDE_URL) } },
-                                onOpenUrl = settings?.let { st -> { url -> st.openUrl(url) } },
-                            )
+                                } else {
+                                    owJoined = false
+                                    owNearbyCount = 0
+                                    itemUse?.let { use ->
+                                        owScope.launch {
+                                            runCatching { OnlineOverworldBridge.clearMailbox(use) }
+                                            runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
+                                        }
+                                    }
+                                }
+                            }
+                            if (tab == "WORLD") {
+                                WorldToolsScreen(
+                                    snapshot = snapshot,
+                                    itemUse = itemUse,
+                                    owJoined = owJoined,
+                                    owNearbyCount = owNearbyCount,
+                                    selectedSpriteTag = selectedSpriteTag,
+                                    onToggleJoin = toggleOverworldJoin,
+                                    onSpriteSelected = { selectedSpriteTag = it },
+                                    onOpenGuide = settings?.let { st -> { st.openUrl(AppLinks.GUIDE_URL) } },
+                                    globalOnlineCount = OnlineHubClient.liveOnlineCount,
+                                    owLastNotice = owDisconnectNotice,
+                                )
+                            } else {
+                                OnlineScreen(
+                                    snapshot,
+                                    itemUse = itemUse,
+                                    onOpenWorld = { openTab("WORLD") },
+                                    onOpenGuide = settings?.let { st -> { st.openUrl(AppLinks.GUIDE_URL) } },
+                                    onOpenUrl = settings?.let { st -> { url -> st.openUrl(url) } },
+                                    owJoined = owJoined,
+                                    owNearbyCount = owNearbyCount,
+                                    selectedSpriteTag = selectedSpriteTag,
+                                    owLastNotice = owDisconnectNotice,
+                                    onToggleJoin = toggleOverworldJoin,
+                                )
+                            }
                         } else if (tab == "STATES") {
                             // Same: its own OPTION-style windows over the backdrop.
                             StatesScreen(slots, snapshot.frameCounter)
@@ -1318,12 +1328,12 @@ private fun CompanionScreenBody(
                                         battleInput = battleInput,
                                         battleInputState = inputState,
                                         // GEN 5's go edge to edge, over the tab area's margin.
-                                        modifier = if (settings?.battleStyle == com.pokedaisy.app.companion.BattleStyle.GEN5 && !gen1Buttons)
+                                        modifier = if (resolvedBattleStyle == com.pokedaisy.app.companion.BattleStyle.GEN5 && !gen1Buttons)
                                             Modifier.bleed(margin, if (nothingAbove) margin else 0.dp) else Modifier.fillMaxSize(),
                                         showHints = showHints,
                                         oneTapMoves = settings?.oneTapMoves ?: false,
                                         battleCoach = settings?.battleCoach ?: false,
-                                        style = settings?.battleStyle ?: com.pokedaisy.app.companion.BattleStyle.GEN4,
+                                        style = resolvedBattleStyle,
                                         battleInfo = battleInfo,
                                         ranAway = holdControls,
                                         onShowInfo = { battleShowControls = false },
@@ -2047,17 +2057,21 @@ private fun WaitingView(modifier: Modifier = Modifier) {
 
 @Composable
 private fun ErrorBanner(message: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(PixelRoundedShape(6.dp))
-            .background(AppColors.windowFrame)
-            .padding(2.dp)
-            .clip(PixelRoundedShape(4.dp))
-            .background(if (OptionColors.dark) Color(0xFF3A2A1E) else Color(0xFFFCEFD8))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        Text(tr(message), color = if (OptionColors.dark) Color(0xFFF2B48E) else Color(0xFF9A4A28), fontSize = 14.sp, textAlign = TextAlign.Center)
+    val m = rememberGbaTextMetrics(1f)
+    OptionListWindow(m, Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = m.u * 4, vertical = m.u * 2),
+            contentAlignment = Alignment.Center,
+        ) {
+            GbaText(
+                tr(message),
+                OptionColors.value,
+                OptionColors.valueShadow,
+                m,
+                maxLines = 2,
+                align = TextAlign.Center,
+            )
+        }
     }
 }
 

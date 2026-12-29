@@ -13,8 +13,8 @@ class HomeTabTest {
     private val wild = HomeTab.idOf(QuickAction.WILD)
     private val ff = HomeTab.idOf(QuickAction.FF)
 
-    @Test fun theDefaultStartsWithThePcWildEncountersAndFastForward() {
-        assertEquals(listOf(pc, wild, ff), prefs.homeShortcuts.take(3))
+    @Test fun theDefaultStartsWithPcFastForwardAndKeyShortcuts() {
+        assertEquals(listOf(pc, ff, "STATES", "WORLD", "GUIDE"), prefs.homeShortcuts)
         assertEquals(HomeTab.DEFAULT_SHORTCUTS, HomeTab.places(HomeTab.DEFAULT_SHORTCUTS).filter { it.isNotEmpty() })
     }
 

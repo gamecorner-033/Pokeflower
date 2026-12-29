@@ -182,6 +182,28 @@ private fun LibraryFavoriteStar(size: Dp) {
         Modifier.size(size).semantics { contentDescription = tr("Favorite") })
 }
 
+/** Caps inline game tags to the top 2 highest-priority badges so titles never get squeezed. */
+@Composable
+private fun priorityLibraryBadges(game: LibraryGame, includePlaying: Boolean): List<Pair<String, Color>> {
+    val out = mutableListOf<Pair<String, Color>>()
+    when (game.support) {
+        LibrarySupport.BLOCKED -> out += tk("BLOCKED") to LibraryBadgeColors.blocked
+        LibrarySupport.UNSUPPORTED -> out += tk("NOT SUPPORTED") to OptionColors.value
+        LibrarySupport.PARTIAL -> out += tk("PARTIALLY SUPPORTED") to OptionColors.muted
+        else -> {}
+    }
+    cloudTag(game.cloud)?.let { out += it }
+    if (includePlaying && game.playing) out += tk("PLAYING") to OptionColors.value
+    if (game.isNew) out += tk("NEW") to OptionColors.newBadge
+    game.engineBadge?.let { out += it to LibraryBadgeColors.recomp }
+    when (game.support) {
+        LibrarySupport.KIT -> out += tk("KIT") to LibraryBadgeColors.kit
+        LibrarySupport.OFFICIAL_KIT -> out += tk("OFFICIAL KIT") to LibraryBadgeColors.kit
+        else -> {}
+    }
+    return out.take(2)
+}
+
 @Composable
 fun LibraryRomRow(
     game: LibraryGame, m: GbaTextMetrics, small: GbaTextMetrics,
@@ -191,12 +213,11 @@ fun LibraryRomRow(
     onClick: () -> Unit, onLongClick: (() -> Unit)? = null,
     cover: @Composable (Modifier) -> Unit, menu: @Composable () -> Unit,
 ) {
-    val isLast = game.playing
-    val isNew = game.isNew
     val display = game.label
     val hasSave = game.hasSave
     val favorite = game.favorite
     val short = LocalShortScreen.current
+    val badges = priorityLibraryBadges(game, includePlaying = true)
     LibraryCard(
         // In the launcher only its cursor gets the white fill (two white rows read as two cursors).
         selected, m, Modifier.fillMaxWidth().semantics { contentDescription = display },
@@ -221,34 +242,13 @@ fun LibraryRomRow(
                             tint = OptionColors.label, modifier = Modifier.size(small.lineHeight),
                         )
                     }
-                    if (isLast) {
+                    badges.forEach { (label, fill) ->
                         Spacer(Modifier.width(m.u * 4))
-                        GbaText(tr("PLAYING"), OptionColors.value, OptionColors.valueShadow, small)
-                    }
-                    if (isNew) {
-                        Spacer(Modifier.width(m.u * 4))
-                        OptionBadge(tk("NEW"), m, fill = OptionColors.newBadge)
-                    }
-                    cloudTag(game.cloud)?.let { (label, fill) ->
-                        Spacer(Modifier.width(m.u * 4))
-                        OptionBadge(label, m, fill = fill)
-                    }
-                    if (game.support == LibrarySupport.BLOCKED) {
-                        Spacer(Modifier.width(m.u * 4))
-                        OptionBadge(tk("BLOCKED"), m, fill = LibraryBadgeColors.blocked)
-                    } else if (game.support == LibrarySupport.UNSUPPORTED) {
-                        Spacer(Modifier.width(m.u * 4))
-                        OptionBadge(tk("NOT SUPPORTED"), m)
-                    } else if (game.support == LibrarySupport.PARTIAL) {
-                        Spacer(Modifier.width(m.u * 4))
-                        OptionBadge(tk("PARTIALLY SUPPORTED"), m, fill = OptionColors.muted)
-                    } else if (game.support == LibrarySupport.KIT || game.support == LibrarySupport.OFFICIAL_KIT) {
-                        Spacer(Modifier.width(m.u * 4))
-                        OptionBadge(if (game.support == LibrarySupport.KIT) tk("KIT") else tk("OFFICIAL KIT"), m, fill = LibraryBadgeColors.kit)
-                    }
-                    game.engineBadge?.let { badge ->
-                        Spacer(Modifier.width(m.u * 4))
-                        OptionBadge(badge, m, fill = LibraryBadgeColors.recomp)
+                        if (label == tk("PLAYING")) {
+                            GbaText(tr("PLAYING"), OptionColors.value, OptionColors.valueShadow, small)
+                        } else {
+                            OptionBadge(label, m, fill = fill)
+                        }
                     }
                 }
                 // A short screen's rows are one line: the name alone (the path is in INFO).
@@ -316,17 +316,13 @@ fun LibraryRomTile(
                             )
                         }
                     }
-                    val cloudTag = cloudTag(game.cloud)
-                    val engineBadge = game.engineBadge
-                    if (isNew || support != null || cloudTag != null || engineBadge != null) {
+                    val badges = priorityLibraryBadges(game, includePlaying = false)
+                    if (badges.isNotEmpty()) {
                         Row(
                             Modifier.align(Alignment.BottomStart).padding(m.u * 3),
                             horizontalArrangement = Arrangement.spacedBy(m.u * 2),
                         ) {
-                            if (isNew) OptionBadge(tk("NEW"), m, fill = OptionColors.newBadge)
-                            cloudTag?.let { (label, fill) -> OptionBadge(label, m, fill = fill) }
-                            engineBadge?.let { label -> OptionBadge(label, m, fill = LibraryBadgeColors.recomp) }
-                            support?.let { (label, fill) -> OptionBadge(label, m, fill = fill) }
+                            badges.forEach { (label, fill) -> OptionBadge(label, m, fill = fill) }
                         }
                     }
                 }
@@ -847,22 +843,52 @@ internal fun GamesFocus(focus: LibraryFocus, layout: Any?, prepare: suspend (Boo
 }
 
 /** One library screen on every platform. Hosts supply data, supported actions, native settings and card callbacks. */
-/** The library header's buttons ([LibraryScreen]); [help] false leaves HELP out. */
+/** The library header's buttons ([LibraryScreen]): trimmed to 4 clean icons (Search, View/Sort, Add, Overflow)
+ * so the POKEFLOWER title stays visible even below 600dp. */
 @Composable
 private fun <T> RowScope.LibraryHeaderButtons(
     state: LibraryPresentation<T>, actions: LibraryActions, m: GbaTextMetrics, focus: LibraryFocus, compact: Boolean, help: Boolean,
+    screenSize: DpSize,
 ) {
     if (state.section == LibrarySection.GAMES) {
-        LibraryHeaderIcon(LibraryIcons.Sort, tr("Sort"), m,
-            Modifier.focusRequester(focus.header), compact = compact, onClick = actions.sort)
+        var viewSortOpen by remember { mutableStateOf(false) }
+        var overflowOpen by remember { mutableStateOf(false) }
+        LibraryHeaderIcon(Icons.Filled.Search, tr("SEARCH"), m,
+            Modifier.focusRequester(focus.header), compact = compact, onClick = actions.search)
         DisposableEffect(focus) { focus.headerAttached = true; onDispose { focus.headerAttached = false } }
-        LibraryHeaderIcon(Icons.Filled.Search, tr("SEARCH"), m, compact = compact, onClick = actions.search)
-        LibraryHeaderIcon(if (state.grid || state.layout.immersive) LibraryIcons.ViewList else LibraryIcons.GridView,
-            tr("Library view"), m, compact = compact, onClick = actions.toggleGrid)
+        Box {
+            LibraryHeaderIcon(LibraryIcons.Sort, tr("View & Sort"), m, compact = compact, onClick = { viewSortOpen = true })
+            LibraryGameMenu(
+                expanded = viewSortOpen,
+                onDismiss = { viewSortOpen = false },
+                items = listOf(
+                    LibraryMenuItem(tr("SORT"), LibraryIcons.Sort) { actions.sort() },
+                    LibraryMenuItem(
+                        if (state.grid || state.layout.immersive) tr("LIST VIEW") else tr("GRID VIEW"),
+                        if (state.grid || state.layout.immersive) LibraryIcons.ViewList else LibraryIcons.GridView,
+                    ) { actions.toggleGrid() },
+                ),
+                m = m,
+                screenSize = screenSize,
+            )
+        }
         LibraryHeaderIcon(Icons.Filled.Add, tr("Add games"), m, compact = compact, onClick = actions.add)
-        LibraryHeaderIcon(Icons.Filled.Refresh, tr("Refresh"), m, compact = compact, onClick = actions.refresh)
+        Box {
+            LibraryHeaderIcon(Icons.Filled.MoreVert, tr("More"), m, compact = compact, onClick = { overflowOpen = true })
+            LibraryGameMenu(
+                expanded = overflowOpen,
+                onDismiss = { overflowOpen = false },
+                items = buildList {
+                    add(LibraryMenuItem(tr("REFRESH"), Icons.Filled.Refresh) { actions.refresh() })
+                    if (help) add(LibraryMenuItem(tr("HELP"), LibraryIcons.HelpOutline) { actions.help() })
+                },
+                m = m,
+                screenSize = screenSize,
+            )
+        }
+    } else if (help) {
+        LibraryHeaderIcon(LibraryIcons.HelpOutline, tr("Help"), m, compact = compact, onClick = actions.help)
     }
-    if (help) LibraryHeaderIcon(LibraryIcons.HelpOutline, tr("Help"), m, compact = compact, onClick = actions.help)
 }
 
 @Composable
@@ -880,18 +906,17 @@ fun <T> LibraryScreen(
             .onFocusChanged { if (onParking && !it.isFocused) focus.parked = false; onParking = it.isFocused }
             .focusProperties { canFocus = focus.parked }.focusable())
         val compact = maxWidth < 600.dp
+        val screenSize = DpSize(maxWidth, maxHeight)
         val short = LocalShortScreen.current
         val margin = libraryMargin
         val toolsOpen = state.section == LibrarySection.TOOLS
         val headerGap = m.u * if (short) 3 else if (state.hasCatalog || state.section != LibrarySection.GAMES) 8 else 4
         LibraryFrame(state.section, m, small, actions.section,
             toolsBadge = state.tools.any { it.newBadge != null } && !toolsOpen, showHeader = state.section != LibrarySection.SETTINGS,
-            compactTitle = compact && !toolsOpen && state.section == LibrarySection.GAMES,
+            compactTitle = maxWidth < 360.dp && !toolsOpen && state.section == LibrarySection.GAMES,
             headerGap = headerGap,
-            // The buttons; [narrow]: narrower and without HELP, where the full ones would cut POKEDAISY short (the user's
-            // call, 2026-11-22: HELP is also in Settings).
-            header = { LibraryHeaderButtons(state, actions, m, focus, compact, help = true) },
-            compactHeader = { LibraryHeaderButtons(state, actions, m, focus, compact = true, help = state.section != LibrarySection.GAMES) },
+            header = { LibraryHeaderButtons(state, actions, m, focus, compact, help = true, screenSize = screenSize) },
+            compactHeader = { LibraryHeaderButtons(state, actions, m, focus, compact = true, help = true, screenSize = screenSize) },
             overlays = overlays,
         ) {
             when (state.section) {

@@ -181,15 +181,15 @@ fun BattleBackdrop(modifier: Modifier = Modifier.fillMaxSize()) {
 
 /** One of HeartGold's four pale move places (sampled, drawn here): behind FIGHT, and where a Pokémon has no fourth move. */
 @Composable
-fun BattlePlaceholder(modifier: Modifier = Modifier) {
+fun BattlePlaceholder(modifier: Modifier = Modifier, px: androidx.compose.ui.unit.Dp = 1.5.dp) {
     val scrim = OptionColors.backdropScrim
     fun night(c: Color) = androidx.compose.ui.graphics.lerp(c, NIGHT, scrim)
-    val shape = PixelRoundedShape(5.dp)
+    val shape = PixelRoundedShape(px * 3.3f)
     val p = battleTones().place
     Box(
-        modifier.background(night(p[0]), shape).padding(3.dp)
-            .background(night(p[1]), shape).padding(1.5.dp)
-            .background(night(p[2]), shape).padding(1.5.dp)
+        modifier.background(night(p[0]), shape).padding(px * 2)
+            .background(night(p[1]), shape).padding(px)
+            .background(night(p[2]), shape).padding(px)
             .background(night(p[3]), shape),
     )
 }

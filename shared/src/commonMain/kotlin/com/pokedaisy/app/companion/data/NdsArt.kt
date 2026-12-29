@@ -43,6 +43,9 @@ object NdsArt {
     /** Trainer Card front sprites (80 x 80 PNGs) extracted at runtime from the player's own DS ROM (`/a/0/5/8` or `/a/0/7/1`). */
     const val TRAINER_CARD_SPRITES = "nds/trainer_cards"
     fun trainerCardSprite(avatarId: String) = "$TRAINER_CARD_SPRITES/${avatarId.uppercase()}.png"
+    /** Gen 4 DS proportional pixel font (HGSS `/a/0/1/6` or DPPt `/graphic/pl_font.narc` / `/graphic/font.narc`, member 0)
+     * rebuilt as a TrueType font from the player's own ROM ([BitmapTtf.buildProportional]). */
+    const val GEN4_FONT = "nds/gen4-font.ttf"
     const val ORIGIN_EGG = 2000
     /** Its DEX pages and front pictures ([dexOrigin]), as [HEARTGOLD_DEX] / [HEARTGOLD_FRONT] are HeartGold's. */
     const val ORIGIN_DEX = "nds/originhg/dex.tsv"
@@ -404,7 +407,8 @@ object NdsArt {
         // Heartfelt Gold's art built before its DEX and its icons' own palettes is built again (" dex"), Boundless Black
         // 2's before its DEX and Town Map (" dex map"), any game's before its forms (" forms"; Boundless's with the wrong pictures for retail's own forms, " forms2"), and Boundless's once more for a build other than v1.0 (another build's item icons).
         // The Renegade-read builds too (Classic, Following Renegade, the Fairy Type build): their species' records differ.
-        val stamp = "v$VERSION $code $rev tcard" + (if (redux) " " + (file(f, header, "/a/0/1/6")?.let { crc32(it) } ?: 0L) else "") +
+        val stamp = "v$VERSION $code $rev tcard" + (if (platinum || heartGold || origin || diamondPearl) " font" else "") +
+            (if (redux) " " + (file(f, header, "/a/0/1/6")?.let { crc32(it) } ?: 0L) else "") +
             (if (renegade) " " + (file(f, header, "/poketool/personal/pl_personal.narc")?.let { crc32(it) } ?: 0L) else "") +
             (if (hgEngine != null) " dex" else "") + (if (boundless) " dex map" else "") + (if (origin) "" else if (boundless) " forms2" else " forms") +
             (if (boundlessBuild != null && boundlessBuild !== BoundlessBlack2.V1_0) " " + boundlessBuild.version else "") + randomized
@@ -464,6 +468,7 @@ object NdsArt {
             }
         }
         if (heartGold) extractGen4TrainerCardSprites(f, header, dir)
+        extractGen4Font(f, header, dir, hgss = heartGold)
         if (diamondPearl) {
             // No Town Map or DEX pages yet: their icons only.
         } else if (platinum) {
@@ -570,6 +575,7 @@ object NdsArt {
         }
         file(f, header, "/a/1/4/4")?.let { pokegear(Narc(it), dir) }
         file(f, header, "/a/0/1/5")?.let { bagPockets(Narc(it), dir) }
+        extractGen4Font(f, header, dir, hgss = true)
         dexOrigin(f, header, dir)
         return true
     }
@@ -640,6 +646,7 @@ object NdsArt {
         }
         file(f, header, "/a/1/4/4")?.let { pokegear(Narc(it), dir) }
         file(f, header, "/a/0/1/5")?.let { bagPockets(Narc(it), dir) }
+        extractGen4Font(f, header, dir, hgss = true)
         dexHgEngine(f, header, dir, cart)
         return true
     }
@@ -1502,6 +1509,93 @@ object NdsArt {
     }
 
     /** Extracts real 80 x 80 Trainer Front Sprites directly from HGSS `/a/0/5/8` (`trfgra.narc`) into local cache (never bundled in repo). */
+    /**
+     * Extracts the Gen 4 DS proportional pixel font from HGSS (`/a/0/1/6`) or DPPt (`/graphic/pl_font.narc` /
+     * `/graphic/font.narc`) member 0 into [GEN4_FONT]. Guarded with [runCatching] so malformed or custom ROMs
+     * never fail art extraction.
+     */
+    private fun extractGen4Font(f: FileHandle, header: ByteArray, dir: Path, hgss: Boolean) {
+        runCatching {
+            val paths = if (hgss) listOf("/a/0/1/6", "/graphic/font.narc")
+                else listOf("/graphic/pl_font.narc", "/graphic/font.narc", "/a/0/1/6")
+            val raw = paths.firstNotNullOfOrNull { file(f, header, it) } ?: return
+            val fontMember = Narc(raw).member(0) ?: return
+            val ttf = buildGen4FontTtf(fontMember) ?: return
+            write(dir, GEN4_FONT, ttf)
+        }
+    }
+
+    /**
+     * Decodes a Gen 4 NitroFont member (16-byte header + 2bpp 16x16 tiled glyphs + 1-byte width table) into a
+     * proportional TrueType font on PokeFlower's 1600 UPM / 100-unit pixel grid. Foreground ink (pixel value 1)
+     * is extracted cleanly without baked drop shadows (GbaText draws dynamic pixel shadows).
+     */
+    internal fun buildGen4FontTtf(blob: ByteArray): ByteArray? {
+        if (blob.size < 16) return null
+        val glyphDataOffset = u32(blob, 0).toInt()
+        val widthTableOffset = u32(blob, 4).toInt()
+        val numGlyphs = u32(blob, 8).toInt()
+        if (glyphDataOffset < 16 || numGlyphs <= 0 || numGlyphs > 4096) return null
+        if (widthTableOffset < glyphDataOffset || widthTableOffset + numGlyphs > blob.size) return null
+        if (glyphDataOffset.toLong() + numGlyphs.toLong() * 64L > widthTableOffset.toLong()) return null
+
+        val glyphs = HashMap<Char, BitmapTtf.Glyph>()
+        for ((charmapCode, ch) in GEN4_FONT_CHARMAP) {
+            val gid = charmapCode - 1 // NitroFont glyph 0 corresponds to Gen 4 charmap code 0x0001
+            if (gid < 0 || gid >= numGlyphs) continue
+            val w = u8(blob, widthTableOffset + gid)
+            if (w <= 0 || w > 16) continue
+            val base = glyphDataOffset + gid * 64
+            val rows = IntArray(16)
+            for (tile in 0 until 4) {
+                val tx = (tile and 1) * 8
+                val ty = (tile shr 1) * 8
+                val tileBase = base + tile * 16
+                for (r in 0 until 8) {
+                    val lo = u8(blob, tileBase + r * 2)
+                    val hi = u8(blob, tileBase + r * 2 + 1)
+                    val word = (hi shl 8) or lo
+                    var mask = 0
+                    for (col in 0 until 8) {
+                        val px = (word ushr (14 - col * 2)) and 3
+                        if (px == 1) mask = mask or (1 shl (15 - (tx + col)))
+                    }
+                    rows[ty + r] = rows[ty + r] or mask
+                }
+            }
+            glyphs[ch] = BitmapTtf.Glyph(w, rows)
+        }
+        // Require basic ASCII letters so a corrupted/non-Latin member isn't emitted as a broken font.
+        if ('A' !in glyphs || 'a' !in glyphs || '0' !in glyphs) return null
+        // Map ASCII quotes/apostrophe to Gen 4's smart-quote glyphs when absent so UI text stays uniform.
+        glyphs['’']?.let { if ('\'' !in glyphs) glyphs['\''] = it }
+        glyphs['”']?.let { if ('"' !in glyphs) glyphs['"'] = it }
+        return BitmapTtf.buildProportional("Pokemon Gen 4", glyphs, baselineRow = 11, capHeightPx = 9, xHeightPx = 6, defaultAdvancePx = 6)
+    }
+
+    /** Gen 4 (DPPt / HGSS) 1-based character codes to Unicode for proportional Latin, digits, punctuation and Pokémon symbols. */
+    private val GEN4_FONT_CHARMAP: List<Pair<Int, Char>> = buildList {
+        add(0x0112 to '¥')
+        for (i in 0..9) add((0x0121 + i) to ('0' + i))
+        for (i in 0..25) add((0x012B + i) to ('A' + i))
+        for (i in 0..25) add((0x0145 + i) to ('a' + i))
+        // Latin-1 uppercase & lowercase (0x015F..0x019E -> U+00C0..U+00FF)
+        for (i in 0..63) add((0x015F + i) to (0x00C0 + i).toChar())
+        add(0x019F to 'Œ'); add(0x01A0 to 'œ')
+        add(0x01A3 to 'ª'); add(0x01A4 to 'º')
+        add(0x01A5 to '¹'); add(0x01A6 to '²'); add(0x01A7 to '³')
+        add(0x01A8 to '$'); add(0x01A9 to '¡'); add(0x01AA to '¿')
+        add(0x01AB to '!'); add(0x01AC to '?'); add(0x01AD to ','); add(0x01AE to '.')
+        add(0x01AF to '…'); add(0x01B0 to '·'); add(0x01B1 to '/')
+        add(0x01B2 to '‘'); add(0x01B3 to '’'); add(0x01B4 to '“'); add(0x01B5 to '”')
+        add(0x01B9 to '('); add(0x01BA to ')')
+        add(0x01BB to '♂'); add(0x01BC to '♀')
+        add(0x01BD to '+'); add(0x01BE to '-'); add(0x01BF to '*'); add(0x01C0 to '#')
+        add(0x01C1 to '='); add(0x01C2 to '&'); add(0x01C3 to '~'); add(0x01C4 to ':'); add(0x01C5 to ';')
+        add(0x01D0 to '@'); add(0x01D2 to '%'); add(0x01DE to ' ')
+        add(0x01E8 to '°'); add(0x01E9 to '_')
+    }
+
     private fun extractGen4TrainerCardSprites(f: FileHandle, header: ByteArray, dir: Path) {
         val raw = file(f, header, "/a/0/5/8") ?: return
         val narc = Narc(raw)

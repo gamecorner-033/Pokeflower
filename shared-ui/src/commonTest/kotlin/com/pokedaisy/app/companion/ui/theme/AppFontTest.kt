@@ -6,11 +6,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class AppFontTest {
-    /** Prefs.appFont stores ordinals: the old ones keep their meaning, and its default (a literal) is PIXEL SMALL's. */
+    /** Prefs.appFont stores ordinals: the old ones keep their meaning, and its default (a literal) is POKÉMON's. */
     @Test fun ordinalsAreStable() {
-        assertEquals(listOf("PIXEL", "SMOOTH", "SMOOTH_BOLD", "SYSTEM", "PIXEL_SMALL", "MODERN", "CUSTOM", "OPEN_DYSLEXIC", "OPEN_DYSLEXIC_BOLD"), AppFont.entries.map { it.name })
-        assertEquals(4, AppFont.DEFAULT.ordinal)
-        assertEquals(AppFont.PIXEL_SMALL, AppFont.DEFAULT)
+        assertEquals(listOf("PIXEL", "SMOOTH", "SMOOTH_BOLD", "SYSTEM", "PIXEL_SMALL", "MODERN", "CUSTOM", "OPEN_DYSLEXIC", "OPEN_DYSLEXIC_BOLD", "POKEMON"), AppFont.entries.map { it.name })
+        assertEquals(9, AppFont.DEFAULT.ordinal)
+        assertEquals(AppFont.POKEMON, AppFont.DEFAULT)
     }
 
     @Test fun menuListsEveryFontOnceDefaultFirst() {
@@ -29,8 +29,9 @@ class AppFontTest {
     }
 
     @Test fun bothPixelFontsDrawAtWholePixels() {
-        assertTrue(AppFont.PIXEL.pixel && AppFont.PIXEL_SMALL.pixel)
+        assertTrue(AppFont.PIXEL.pixel && AppFont.PIXEL_SMALL.pixel && AppFont.POKEMON.pixel)
         assertEquals(1f, AppFont.PIXEL_SMALL.sizeScale)
+        assertEquals(1f, AppFont.POKEMON.sizeScale)
     }
 
     /** Prefs.fontSize stores ordinals: MORE SIZES went in last, its factor is its percent. */

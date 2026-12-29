@@ -149,9 +149,10 @@ fun CompanionSettingsScreen(
     // HOME starts with a group title, so its first row is index 1. HOME's cursor and
     // scroll outlive its sub-pages: coming back lands on the row that opened one.
     var homeCursor by ui::homeCursor
-    // GAME BUTTONS opens on a group title (ALL GAMES): its cursor starts on the row under it, like HOME's.
+    // GAME BUTTONS / ACCESS / QOL open on a group title: start the cursor on the first row under it.
     LaunchedEffect(page) { com.pokedaisy.app.diag.Trail.note { "companion SETTINGS: ${page.name}" } }
-    var pageCursor by remember(page) { mutableStateOf(if (page == Page.BUTTONS || page == Page.ACCESS) 1 else 0) }
+    var pageCursor by remember(page) { mutableStateOf(if (page == Page.BUTTONS || page == Page.ACCESS || page == Page.QOL) 1 else 0) }
+    var showUnavailable by remember(page) { mutableStateOf(false) }
     val cursor = if (page == Page.HOME) homeCursor else pageCursor
     // A sub-page's way back: the options, or HOME when its EDIT opened HOME TAB.
     fun up() { if (page == Page.HOME_TAB && ui.homeEdit) onHomeEdited() else page = page.parent }
@@ -248,9 +249,10 @@ fun CompanionSettingsScreen(
             val extraValues = homeExtras.map { it.label to it.value }
             // WEB COMPANION turns on a moment after its tap (it finds the network first), with its address.
             val webAddress = com.pokedaisy.app.companion.WebCompanionControl.address
+            val compactCompanion = LocalShortCompanion.current
             val pageRows = remember(settings, page, tick, availableTabs, playsAs, kit, capturing, capturedKeys, touchRevision, extraValues, webAddress,
                 overlayRevision, removingCheats, removingOverlays, lookOptions, selectedLook, textOptions, refillSupported, shinyAlertSupported, shinyHuntCount, quietOptions, nuzlockeSupported,
-                gen13Engine, recompRuntimeInstalled, onGen13Engine, onOpenRecompMods, application) {
+                gen13Engine, recompRuntimeInstalled, onGen13Engine, onOpenRecompMods, application, compactCompanion) {
                 if (settings == null) return@remember listOf(SettingRow(tk("NO GAME RUNNING"), null) {})
                 val recompRows = buildList {
                     if (onGen13Engine != null) {
@@ -310,10 +312,10 @@ fun CompanionSettingsScreen(
                     } ?: kit?.let { k ->
                         // Under its author's name: a player's kit is theirs, never the app's support.
                         listOf(groupTitle(tk("GAME")), SettingRow(tk("GAME KIT"), k.name.uppercase(),
-                            subtitle = if (k.official) tr("An official kit") else tr("Made by {0}, not by PokeDaisy", k.author)) {})
+                            subtitle = if (k.official) tr("An official kit") else tr("Made by {0}, not by PokeFlower", k.author)) {})
                     }).orEmpty() + (homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
                         { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } },
-                        { startLevelUp(settings) { levelUp = it } }) + if (settings.shownRows == null) recompRows else emptyList())
+                        { startLevelUp(settings) { levelUp = it } }, compact = compactCompanion) + if (settings.shownRows == null) recompRows else emptyList())
                         .let { if (settings.gameBlocked) withoutGameRows(it) else it }
                         .let { withoutRows(it, settings.notInThisGame) }
                         // The groups and pages where the whole list shows (iOS keeps the rows it has on HOME, filtered below).
@@ -497,7 +499,7 @@ fun CompanionSettingsScreen(
                     ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     // ACCESSIBILITY: rows of HOME's shown a second time (ACCESS_PARTS).
                     Page.ACCESS -> accessibilityRows(
-                        homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it })
+                        homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it }, compact = compactCompanion)
                             .let { if (settings.gameBlocked) withoutGameRows(it) else it }
                             .let { withoutRows(it, settings.notInThisGame) },
                     ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
@@ -506,9 +508,9 @@ fun CompanionSettingsScreen(
                     Page.GAME_LIST, Page.APP_OPTIONS -> settingsPageRows(
                         homeRows(settings, barCount(settings, availableTabs), { tick++ }, { page = it }, { selector = it },
                             { c -> confirm = Confirm(c.title, c.message, c.confirmLabel, c.onConfirm).also { it.cancelLabel = c.cancelLabel; it.onCancel = c.onCancel } },
-                            { startLevelUp(settings) { levelUp = it } }) + recompRows,
+                            { startLevelUp(settings) { levelUp = it } }, compact = compactCompanion) + recompRows,
                         page.title,
-                    ) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
+                    ).let { if (page == Page.QOL) qolGroupedRows(it) else it } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     // EXPAND's AUTO ZOOM, a row per kind of screen.
                     Page.AUTO_ZOOM -> autoZoomRows(settings, { tick++ }, { selector = it }) + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     Page.SPEED -> speedRows(settings, { tick++ }, { selector = it })
@@ -568,14 +570,18 @@ fun CompanionSettingsScreen(
                 }
             }
             // SETTINGS FOR (GameSettings.kt): the game's own settings, made only here.
-            val rows = remember(pageRows, settings, page, tick) {
-                com.pokedaisy.app.companion.ui.flaggedRows(gameScopedRows(settings?.gameSettings, page, withReasons(pageRows, settings),
+            // Unsupported N/A rows stay tucked behind a subtle "SHOW UNAVAILABLE (N)" footer toggle so pages stay clean.
+            val rows = remember(pageRows, settings, page, tick, showUnavailable) {
+                val base = com.pokedaisy.app.companion.ui.flaggedRows(gameScopedRows(settings?.gameSettings, page, withReasons(pageRows, settings),
                     flip = { settings?.gameSettings?.let { it.setThisGame(!it.thisGame) }; tick++ },
                     reset = {
                         confirm = Confirm(tk("RESET THIS GAME?"),
                             tr("Every setting this game has its own value of goes back to the one every game uses."), tk("RESET"),
                         ) { settings?.gameSettings?.reset(); tick++ }
                     }), page.name.takeIf { page != Page.HOME })
+                val cleaned = if (page == Page.TABS || page == Page.HOME_TAB) base
+                else filterUnavailableRows(base, showUnavailable) { showUnavailable = !showUnavailable }
+                trimStaleNewBadges(cleaned)
             }
             // A page of its own each time: the rows sit in slots by position, so the row the D-pad had focused on HOME
             // (HUD) kept the focus in the next page's row at the same place - near the bottom of SETTINGS > HUD - while the
@@ -1031,6 +1037,49 @@ internal fun onlyRows(rows: List<SettingRow>, shown: Set<SharedSetting>): List<S
     return kept.filterIndexed { i, r -> !r.header || kept.getOrNull(i + 1)?.header == false }
 }
 
+/**
+ * Hides unsupported `N/A` rows behind a compact footer toggle so settings pages stay focused on options that work in
+ * the running game, pruning any group headers left empty while hidden.
+ */
+private fun filterUnavailableRows(
+    rows: List<SettingRow>,
+    showUnavailable: Boolean,
+    onToggle: () -> Unit,
+): List<SettingRow> {
+    val isNa: (SettingRow) -> Boolean = { !it.header && !it.enabled && it.value == tk("N/A") }
+    val naCount = rows.count(isNa)
+    if (naCount == 0) return rows
+    val toggleRow = if (showUnavailable) {
+        SettingRow(tr("HIDE UNAVAILABLE ({0})", naCount), tk("SHOWN"), onClick = onToggle)
+    } else {
+        SettingRow(
+            tr("SHOW UNAVAILABLE ({0})", naCount),
+            tk("HIDDEN"),
+            subtitle = "Settings not supported in this game",
+            onClick = onToggle,
+        )
+    }
+    val filtered = if (showUnavailable) rows else {
+        val kept = rows.filter { !isNa(it) }
+        kept.filterIndexed { i, r -> !r.header || kept.getOrNull(i + 1)?.header == false }
+    }
+    val cancelIdx = filtered.indexOfLast { !it.header && it.label == tk("CANCEL") && it.value == null }
+    return if (cancelIdx >= 0) {
+        filtered.take(cancelIdx) + toggleRow + filtered.drop(cancelIdx)
+    } else {
+        filtered + toggleRow
+    }
+}
+
+private val FEATURED_NEW_LABELS = setOf(tk("MENU STYLE"), tk("BATTLE STYLE"), tk("GEN 1-3 ENGINE"))
+
+/** Strips stale green `NEW` tags so Settings stays scannable and only highlights genuinely new features. */
+private fun trimStaleNewBadges(rows: List<SettingRow>): List<SettingRow> = rows.map { r ->
+    if (r.labelBadge == com.pokedaisy.app.companion.NewFeatures.NEW_TAG && r.label !in FEATURED_NEW_LABELS) {
+        r.withLabelBadge(null)
+    } else r
+}
+
 /** WILD PIN's value: OFF, ONE BATTLE or UNTIL UNPINNED. */
 private fun wildPinValue(s: CompanionSettings): String = when {
     !s.wildPin -> tk("OFF")
@@ -1046,6 +1095,7 @@ private fun homeRows(
     select: (Selector) -> Unit,
     askLock: (CoopLockAsk) -> Unit = {},
     levelUpAll: () -> Unit = {},
+    compact: Boolean = false,
 ): List<SettingRow> {
     fun onOff(on: Boolean) = if (on) tk("ON") else tk("OFF")
     val rateLabels = FF_RATES.map(::rateLabel)
@@ -1131,8 +1181,8 @@ private fun homeRows(
             }
         } else null,
     )
-    // How this list looks (DESCRIPTIONS, GROUP TABS): first, the user's call.
-    return settingsLookRows(changed) + makeover + listOfNotNull(
+    // DESCRIPTIONS and GROUP TABS live in APPEARANCE > LOOK OPTIONS (never cluttering the top of HOME).
+    return makeover + listOfNotNull(
         groupTitle(tk("FF / SPEED")),
         // On / off - the group's title already says fast-forward.
         SettingRow("FF", onOff(s.ffToggled), setting = SharedSetting.FF, labelBadge = s.playbackBadge) { s.setFfToggled(!s.ffToggled); changed() },
@@ -1157,18 +1207,15 @@ private fun homeRows(
         groupTitle(tk("SOUND")),
         // The game's loudness under the device's own volume (100% = the device's); MUTE GAME keeps it for after.
         SettingRow(tk("GAME VOLUME"), gameVolumeLabel(s.gameVolume), setting = SharedSetting.GAME_VOLUME,
-            labelBadge = NewFeatures.badge(NewFeatures.GAME_VOLUME),
             slider = gameVolumeSlider(s.gameVolume) { s.setGameVolume(it); changed() }) {
             // A tap opens it in a pop-up with a bigger bar (the user's call).
             select(Selector(tk("GAME VOLUME"), emptyList(), "", slider = {
                 gameVolumeLabel(s.gameVolume) to gameVolumeSlider(s.gameVolume) { s.setGameVolume(it); changed() }
             }) {})
         },
-        SettingRow(tk("MUTE GAME"), onOff(s.gameMuted), setting = SharedSetting.MUTE_GAME,
-            labelBadge = NewFeatures.badge(NewFeatures.GAME_VOLUME)) { s.setGameMuted(!s.gameMuted); changed() },
+        SettingRow(tk("MUTE GAME"), onOff(s.gameMuted), setting = SharedSetting.MUTE_GAME) { s.setGameMuted(!s.gameMuted); changed() },
         // Equalizer apps and the like on the game's sound (AudioEffects): the game's tracks take it at their next start.
         SettingRow(tk("AUDIO EFFECTS"), onOff(s.audioEffects),
-            labelBadge = NewFeatures.badge(NewFeatures.AUDIO_EFFECTS),
             subtitle = "For equalizer apps, on the next start") { s.setAudioEffects(!s.audioEffects); changed() },
         groupTitle(tk("GAMEPLAY"), requiresGameSupport = true),
         // The game's own switch for random encounters (WildEncounters.kt): ON (the game's rate) or OFF.
@@ -1180,7 +1227,7 @@ private fun homeRows(
         // A text box's words appear at once, nothing else sped up (InstantText.kt: the game's text routine patched).
         SettingRow(
             tk("INSTANT TEXT"), if (s.instantTextSupported) onOff(s.instantText) else tk("N/A"), setting = SharedSetting.INSTANT_TEXT,
-            enabled = s.instantTextSupported, labelBadge = s.gameOptionsBadge ?: NewFeatures.badge(NewFeatures.INSTANT_TEXT),
+            enabled = s.instantTextSupported, labelBadge = s.gameOptionsBadge,
             subtitle = unlessCoreLacks(s, SharedSetting.INSTANT_TEXT), alwaysSubtitle = SharedSetting.INSTANT_TEXT in s.dsCoreLacks,
         ) {
             if (s.instantTextSupported) { s.setInstantText(!s.instantText); changed() }
@@ -1188,7 +1235,7 @@ private fun homeRows(
         // The companion's FLY: the game's own (CLASSIC) or flown over the field to the town (SCENIC, Flight.kt). Two values: a tap flips it.
         SettingRow(
             tk("FLY STYLE"), if (s.flyStyleSupported) s.flyStyle.label else tk("N/A"), setting = SharedSetting.FLY_STYLE,
-            enabled = s.flyStyleSupported, labelBadge = s.flightBadge ?: NewFeatures.badge(NewFeatures.SCENIC_FLY),
+            enabled = s.flyStyleSupported, labelBadge = s.flightBadge,
             subtitle = if (com.pokedaisy.app.companion.ReduceMotion.on) "Off while REDUCE MOTION is on" else "SCENIC flies you there over the map",
         ) {
             if (s.flyStyleSupported) {
@@ -1199,7 +1246,7 @@ private fun homeRows(
         // Where FREE FLIGHT and the scenic FLY may go: the maps seen (FlightArea.kt) or anywhere. Two values: a tap flips it.
         SettingRow(
             tk("FLIGHT AREA"), if (s.flyStyleSupported) s.flightArea.label else tk("N/A"), setting = SharedSetting.FLIGHT_AREA,
-            enabled = s.flyStyleSupported, labelBadge = s.flightBadge ?: NewFeatures.badge(NewFeatures.FLIGHT_AREA),
+            enabled = s.flyStyleSupported, labelBadge = s.flightBadge,
             subtitle = if (com.pokedaisy.app.companion.Spoilers.hiding && s.flightArea == FlightAreaMode.ANYWHERE) "Only where you've been while SPOILERS hides" else null,
         ) {
             if (s.flyStyleSupported) {
@@ -1213,7 +1260,7 @@ private fun homeRows(
             tk("REUSABLE TMS"),
             when { s.reusableTmsBuiltIn -> tk("ON"); s.reusableTmsSupported -> onOff(s.reusableTms); else -> tk("N/A") }, setting = SharedSetting.REUSABLE_TMS,
             enabled = s.reusableTmsSupported && !s.reusableTmsBuiltIn,
-            labelBadge = s.gameOptionsBadge ?: NewFeatures.badge(NewFeatures.REUSABLE_TMS),
+            labelBadge = s.gameOptionsBadge,
             subtitle = if (s.reusableTmsBuiltIn) "This game's TMs never run out" else unlessCoreLacks(s, SharedSetting.REUSABLE_TMS),
             alwaysSubtitle = SharedSetting.REUSABLE_TMS in s.dsCoreLacks,
         ) {
@@ -1222,7 +1269,7 @@ private fun homeRows(
         // A REPEL running low gets another of its kind on top, from the bag (RepelRefill.kt). Two values: a tap flips it.
         SettingRow(
             tk("AUTO REFILL"), if (s.repelRefillSupported) onOff(s.repelRefill) else tk("N/A"), setting = SharedSetting.AUTO_REFILL,
-            enabled = s.repelRefillSupported, labelBadge = s.repelRefillBadge ?: NewFeatures.badge(NewFeatures.REPEL_REFILL),
+            enabled = s.repelRefillSupported, labelBadge = s.repelRefillBadge,
             subtitle = "Another REPEL goes on before one runs out",
         ) {
             if (s.repelRefillSupported) { s.setRepelRefill(!s.repelRefill); changed() }
@@ -1231,7 +1278,7 @@ private fun homeRows(
         // the first Pokémon when nobody knows the move (HmFree.kt); the companion's FLY and FLASH follow it.
         SettingRow(
             tk("NO HMS NEEDED"), if (s.hmFreeSupported) onOff(s.hmFree) else tk("N/A"), setting = SharedSetting.NO_HMS_NEEDED,
-            enabled = s.hmFreeSupported, labelBadge = s.gameplayModifiersBadge ?: NewFeatures.badge(NewFeatures.HM_FREE),
+            enabled = s.hmFreeSupported, labelBadge = s.gameplayModifiersBadge,
             subtitle = unlessCoreLacks(s, SharedSetting.NO_HMS_NEEDED, "Field moves with the badge alone"),
             alwaysSubtitle = SharedSetting.NO_HMS_NEEDED in s.dsCoreLacks,
         ) {
@@ -1248,7 +1295,7 @@ private fun homeRows(
                 else -> s.expShare.effective(s.expShareModernSupported).label
             },
             setting = SharedSetting.EXP_SHARE,
-            enabled = s.expShareSupported && !s.expShareBuiltIn, labelBadge = s.gameplayModifiersBadge ?: NewFeatures.badge(NewFeatures.EXP_SHARE),
+            enabled = s.expShareSupported && !s.expShareBuiltIn, labelBadge = s.gameplayModifiersBadge,
             subtitle = if (s.expShareBuiltIn) "This game shares EXP by itself" else unlessCoreLacks(s, SharedSetting.EXP_SHARE, "The whole party gains EXP from a win"),
             alwaysSubtitle = SharedSetting.EXP_SHARE in s.dsCoreLacks,
         ) {
@@ -1731,16 +1778,22 @@ private fun homeRows(
         s.customize?.let { open ->
             SettingRow(
                 tk("CUSTOMIZE"), null, subtitle = "Every look setting, step by step, with a preview", opensPage = true,
-                setting = SharedSetting.CUSTOMIZE, labelBadge = NewFeatures.badge(NewFeatures.CUSTOMIZE),
+                setting = SharedSetting.CUSTOMIZE,
             ) { open() }
         },
+        // APPEARANCE > MENU STYLE: Vanilla Pokémon CLASSIC, SUMMARY MINT, or MODERN.
+        menuStyleRow(changed) { title, choices, current, onPick ->
+            select(Selector(title, choices, current, onPick = onPick))
+        },
+        // DESCRIPTIONS and GROUP TABS live cleanly inside LOOK OPTIONS (never above PLAY).
+        *settingsLookRows(changed, compact = compact).toTypedArray(),
         // The whole app's look, RETRO or MODERN (its font with it), both screens at once.
         viewRow(changed),
         // The app's and the companion's colours (the limited-time themes only in their dates): both screens at once.
         com.pokedaisy.app.companion.ui.theme.availableThemes().let { themes ->
             val now = com.pokedaisy.app.companion.ui.theme.AppColors.chosen
             SettingRow(
-                tk("THEME"), now.label, setting = SharedSetting.THEME, labelBadge = NewFeatures.badge(NewFeatures.THEMES), subtitle = themeSubtitle(),
+                tk("THEME"), now.label, setting = SharedSetting.THEME, subtitle = themeSubtitle(),
                 enabled = !themeInGameOff(),
             ) {
                 select(Selector(
@@ -1826,10 +1879,8 @@ private fun homeRows(
         // Off: the battle buttons alone - no INFO, SUGGESTIONS or move ratings. The rows about them go with it.
         SettingRow(
             tk("BATTLE INFO"), onOff(s.battleInfo), setting = SharedSetting.BATTLE_INFO, subtitle = "INFO, SUGGESTIONS and move ratings",
-            labelBadge = NewFeatures.badge(NewFeatures.BATTLE_INFO),
         ) { s.setBattleInfo(!s.battleInfo); changed() },
-        SettingRow(tk("BATTLE HINTS"), onOff(s.showHints), setting = SharedSetting.BATTLE_HINTS, subtitle = "Move ratings and the best pick in battle",
-            labelBadge = NewFeatures.badge(NewFeatures.BATTLE_NUMBERS)) { s.setShowHints(!s.showHints); changed() }
+        SettingRow(tk("BATTLE HINTS"), onOff(s.showHints), setting = SharedSetting.BATTLE_HINTS, subtitle = "Move ratings and the best pick in battle") { s.setShowHints(!s.showHints); changed() }
             .takeIf { s.battleInfo },
         // The battle controls' action menu shows the moves: one tap picks FIGHT and the move.
         // What the BATTLE tab shows first: the battle buttons, or INFO (its own buttons lead back).
@@ -1838,7 +1889,6 @@ private fun homeRows(
             val view = when { s.battleSuggestionsFirst -> tk("SUGGESTIONS"); s.battleInfoFirst -> tk("INFO"); else -> tk("BUTTONS") }
             SettingRow(
                 tk("BATTLE VIEW"), view, setting = SharedSetting.BATTLE_VIEW, subtitle = "What the BATTLE tab opens on",
-                labelBadge = NewFeatures.badge(NewFeatures.BATTLE_VIEW),
             ) {
                 select(Selector(tk("BATTLE VIEW"), listOf(tk("BUTTONS"), tk("INFO"), tk("SUGGESTIONS")), view) { l ->
                     s.setBattleInfoFirst(l == tk("INFO"))
@@ -1851,24 +1901,23 @@ private fun homeRows(
         // The battle numbers in one place (OneTapCoach.kt), with ONE-TAP MOVES or without.
         SettingRow(
             tk("BATTLE COACH"), onOff(s.battleCoach), setting = SharedSetting.BATTLE_COACH,
-            subtitle = "A plan, who moves first and the foe's hardest hit", labelBadge = NewFeatures.badge(NewFeatures.BATTLE_COACH),
+            subtitle = "A plan, who moves first and the foe's hardest hit",
         ) { s.setBattleCoach(!s.battleCoach); changed() },
         // The moves' verdicts in the game's own move list, on the game's screen (GameMoveHints.kt); only where it knows the list.
         s.hintsOnGame?.let { on ->
             SettingRow(
                 tk("HINTS ON GAME"), onOff(on), setting = SharedSetting.HINTS_ON_GAME,
-                subtitle = "Each move's effect in the game's own move list", labelBadge = NewFeatures.badge(NewFeatures.HINTS_ON_GAME),
+                subtitle = "Each move's effect in the game's own move list",
             ) { s.setHintsOnGame(!on); changed() }
         },
         // A ball button on the battle menu: the last ball thrown, in one tap, without the bag (BattleBall.kt).
         SettingRow(
             tk("LAST BALL"), onOff(s.lastBallButton), setting = SharedSetting.LAST_BALL, subtitle = "Throw your last ball in one tap",
-            labelBadge = s.lastBallBadge ?: NewFeatures.badge(NewFeatures.LAST_BALL),
+            labelBadge = s.lastBallBadge,
         ) { s.setLastBallButton(!s.lastBallButton); changed() },
-        // The battle buttons' look: GEN 4 (coloured buttons) or GEN 5 (dark plates round a red and white ball).
+        // The battle buttons' look: AUTO (matches game), GEN 4 (coloured buttons) or GEN 5 (dark plates round a red and white ball).
         SettingRow(
-            tk("BATTLE STYLE"), s.battleStyle.label, setting = SharedSetting.BATTLE_STYLE, subtitle = "The battle buttons' look",
-            labelBadge = NewFeatures.badge(NewFeatures.BATTLE_STYLE),
+            tk("BATTLE STYLE"), s.battleStyle.label, setting = SharedSetting.BATTLE_STYLE, subtitle = "AUTO matches the game, or pick Gen 4 / Gen 5",
         ) {
             val styles = BattleStyle.entries
             select(Selector(tk("BATTLE STYLE"), styles.map { it.label }, s.battleStyle.label) { l -> s.setBattleStyle(styles.first { it.label == l }) })
@@ -1879,15 +1928,14 @@ private fun homeRows(
             .takeIf { s.battleInfo && com.pokedaisy.app.companion.data.activeNativeConfig?.partyMonLayout?.hasStats != false },
         SettingRow(
             tk("BATTLE FOCUS"), onOff(s.battleFocus), setting = SharedSetting.BATTLE_FOCUS, subtitle = "Battle info on one page, no scrolling",
-            labelBadge = NewFeatures.badge(NewFeatures.BATTLE_FOCUS),
         ) { s.setBattleFocus(!s.battleFocus); changed() },
         // SPOILERS (docs/plans/spoiler-free.md): this game's, HIDE = only what the game has shown so far.
         SettingRow(
             tk("SPOILERS"), if (com.pokedaisy.app.companion.Spoilers.hiding) tk("HIDE") else tk("SHOW"), setting = SharedSetting.SPOILERS,
-            subtitle = "Hide what the game hasn't shown you yet", labelBadge = NewFeatures.badge(NewFeatures.SPOILER_FREE),
+            subtitle = "Hide what the game hasn't shown you yet",
         ) { com.pokedaisy.app.companion.Spoilers.set(!com.pokedaisy.app.companion.Spoilers.hiding); changed() }
             .takeIf { com.pokedaisy.app.companion.FlaggedFeatures.spoilerFree },
-        SettingRow(tk("TAB BAR"), tr("{0} TABS", barTabs), setting = SharedSetting.TAB_BAR, labelBadge = NewFeatures.badge(NewFeatures.TAB_ICONS) ?: NewFeatures.badge(NewFeatures.MORE_TAB) ?: NewFeatures.badge(NewFeatures.BOXES_TAB) ?: NewFeatures.badge(NewFeatures.MISSIONS_TAB)?.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.missions && com.pokedaisy.app.companion.data.activeNativeConfig?.missions != null }, opensPage = true, subtitle = "Which tabs sit next to the gear") { navigate(Page.TABS) },
+        SettingRow(tk("TAB BAR"), tr("{0} TABS", barTabs), setting = SharedSetting.TAB_BAR, opensPage = true, subtitle = "Which tabs sit next to the gear") { navigate(Page.TABS) },
         // Which map MAP and the HUD's minimap start on (AreaMapChoice.mode, kept by the app).
         mapOpensOnRow {
             val modes = MapOpensOn.entries
@@ -1899,36 +1947,32 @@ private fun homeRows(
         // HOME's cards and shortcuts (docs/plans/companion-home.md).
         SettingRow(
             tk("HOME TAB"), tr("{0} CARDS", com.pokedaisy.app.companion.HomeTab.cards(s.homeCards).size), opensPage = true, setting = SharedSetting.HOME_TAB,
-            labelBadge = NewFeatures.badge(NewFeatures.HOME_ACTIONS) ?: NewFeatures.badge(NewFeatures.HOME_TAB), subtitle = "Its cards and shortcuts",
+            subtitle = "Its cards and shortcuts",
         ) { navigate(Page.HOME_TAB) }.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.homeTab },
         // The game's menu click on every companion button.
         SettingRow(tk("CLICK SOUND"), onOff(s.clickSound), setting = SharedSetting.CLICK_SOUND, labelBadge = s.clickSoundBadge) { s.setClickSound(!s.clickSound); changed() },
         // RetroAchievements' challenge badges and leaderboard values in the corner (GitHub discussion #620).
         SettingRow(
             tk("CHALLENGE ICONS"), onOff(s.raIcons), setting = SharedSetting.CHALLENGE_ICONS, subtitle = "RetroAchievements' icons in the corner",
-            labelBadge = NewFeatures.badge(NewFeatures.RA_ICONS),
         ) { s.setRaIcons(!s.raIcons); changed() },
         // RetroAchievements' popups; tracking and submissions carry on with them off (the top screen's RetroAchievements
         // page has these too).
         SettingRow(
             tk("ACHIEVEMENT POPUPS"), onOff(s.raPopups), setting = SharedSetting.ACHIEVEMENT_POPUPS, subtitle = "Unlocks, game complete, leaderboards and connection notices",
-            labelBadge = NewFeatures.badge(NewFeatures.RA_POPUPS),
         ) { s.setRaPopups(!s.raPopups); changed() },
         SettingRow(
             tk("PROGRESS POPUPS"), onOff(s.raProgressPopups), setting = SharedSetting.PROGRESS_POPUPS, enabled = s.raPopups,
-            subtitle = "A notice when a counting achievement gets closer", labelBadge = NewFeatures.badge(NewFeatures.RA_POPUPS),
+            subtitle = "A notice when a counting achievement gets closer",
         ) { s.setRaProgressPopups(!s.raProgressPopups); changed() },
         // Achievements offline through RAOfflineProxy (docs/plans/raofflineproxy.md): only while its app is installed.
         s.raProxy?.let { proxy ->
             SettingRow(
                 com.pokedaisy.app.companion.RaProxy.LABEL, proxy.value, subtitle = proxy.subtitle,
-                labelBadge = NewFeatures.badge(NewFeatures.RA_PROXY),
             ) { s.setRaProxy(!proxy.chosen); changed() }
         },
         // The OBTAINED card over the game when the bag gains an item (ItemToast.kt).
         SettingRow(
             tk("ITEM POPUPS"), onOff(s.itemPopups), setting = SharedSetting.ITEM_POPUPS, subtitle = "A card over the game when you get an item",
-            labelBadge = NewFeatures.badge(NewFeatures.ITEM_POPUPS),
         ) { s.setItemPopups(!s.itemPopups); changed() },
         // Small on / off preferences: the icons' bounce, the map cursor's blink, tab slides, the battle jump.
         SettingRow(tk("TWEAKS"), null, setting = SharedSetting.TWEAKS, opensPage = true, subtitle = "Small animations and the battle jump") { navigate(Page.TWEAKS) },

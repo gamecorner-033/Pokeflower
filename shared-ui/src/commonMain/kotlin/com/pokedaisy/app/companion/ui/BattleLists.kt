@@ -73,17 +73,19 @@ internal fun BattleMoveList(
     order: TurnOrder? = null,
     /** Hold to preview's card as if row [previewHeld] were held (the screenshot tests). */
     previewHeld: Int? = null,
+    /** BATTLE COACH setting: gates BEST / damage / threat rows on the move list. */
+    battleCoach: Boolean = false,
 ) {
     CompanionBackHandler(enabled = (battleInput != null || onPick != null) && !busy, onBack = onCancel)
-    val (damage, best) = rememberMoveNumbers(moves, you, foe, showHints)
+    val (damage, best) = rememberMoveNumbers(moves, you, foe, showHints && battleCoach)
     // Hold to preview: where the numbers show (BATTLE HINTS, a single battle's two battlers); not the partner's menu.
     val canPreview = showHints && you != null && foe != null && onPick == null
     val (held, shown) = rememberHeldRow(canPreview, previewHeld)
     Box(Modifier.width(width)) {
     Column(Modifier.width(width), verticalArrangement = Arrangement.spacedBy(gap)) {
-        // Its hardest hit on you beside who moves first (BATTLE HINTS; SPOILERS hides its moves, so none then).
-        val threat = remember(you, foe, showHints, Spoilers.hiding) {
-            if (showHints && you != null && foe != null) threatWords(foe, you) else null
+        // Its hardest hit on you beside who moves first (BATTLE COACH; SPOILERS hides its moves, so none then).
+        val threat = remember(you, foe, showHints, battleCoach, Spoilers.hiding) {
+            if (showHints && battleCoach && you != null && foe != null) threatWords(foe, you) else null
         }
         if ((order != null || threat != null) && foe != null) TurnOrderRow(foe, order, threat, rowH * TURN_ORDER_ROW, edge, gen5)
         for (i in 0 until 4) {
@@ -93,10 +95,10 @@ internal fun BattleMoveList(
                 Gen5MoveRow(
                     mv, rememberGbaTextMetrics(1f).u, edge, enabled = mv != null && mv.pp > 0 && (battleInput != null || onPick != null) && !busy,
                     pressesGame = onPick == null, cursor = i == selected, showHints = showHints, modifier = rowMod,
-                    damage = damage.getOrNull(i), best = i == best,
+                    damage = if (battleCoach) damage.getOrNull(i) else null, best = battleCoach && i == best,
                 ) { if (onPick != null) onPick(i) else battleInput?.selectMove(i) }
             } else MoveListRow(moves.getOrNull(i), i, battleInput, busy, showHints, edge, rowMod, onPick, i == selected,
-                damage = damage.getOrNull(i), best = i == best)
+                damage = if (battleCoach) damage.getOrNull(i) else null, best = battleCoach && i == best)
         }
         ListCancel((battleInput != null || onPick != null) && !busy, rowH * 0.7f, edge, gen5, onCancel)
     }
@@ -140,26 +142,24 @@ private fun MoveListRow(
             GbaText("—", AppColors.muted, Color.Transparent, m)
             return@PlatinumButton
         }
+        val maxPp = moveMaxPp(mv)
+        val ppText = movePpText(mv)
+        val ppInk = movePpColor(mv.pp, maxPp, text, onDark = modernButtons && OptionColors.dark)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 GbaText(mv.name, text, shadow, m, Modifier.weight(1f), bold = true)
                 if (best) { ListPill(tr("BEST"), SuggestGold, small); Spacer(Modifier.width(u * 3)) }
-                GbaText(tr("PP {0}", mv.pp), text, shadow, small)
+                GbaText(ppText, ppInk, shadow, small)
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(u * 3)) {
                 ListPill(com.pokedaisy.app.companion.data.typeLabel(mv.type), AppColors.typeColors[mv.type] ?: AppColors.muted, small)
-                // With a damage range, the share of the foe's HP (and the hits to faint it) says more than the power.
+                MoveKindPixelIcon(mv, u * 10)
+                // With a damage range (BATTLE COACH), show share of foe's HP; else move power.
                 if (damage != null) GbaText(damageWords(damage), text, Color.Transparent, small, Modifier.weight(1f), maxLines = 1)
                 else GbaText(tr("PWR {0}", powerLabel(mv.power)), muted, Color.Transparent, small, Modifier.weight(1f))
                 val v = mv.vs.firstOrNull()
                 if (showHints && v != null) {
-                    val words = when {
-                        v.pct == 0 -> tr("IMMUNE {0}", v.label)
-                        v.pct > 100 -> tr("SUPER {0}", v.label)
-                        v.pct < 100 -> tr("RESISTED {0}", v.label)
-                        else -> tr("NEUTRAL {0}", v.label)
-                    }
-                    ListPill(words, verdictColor(v.pct), small)
+                    ListPill(v.label, verdictColor(v.pct), small)
                 }
             }
         }
@@ -298,7 +298,7 @@ private fun ListCancel(enabled: Boolean, h: Dp, edge: Dp, gen5: Boolean, onClick
         return
     }
     PlatinumButton(
-        fill = RunBlue, frame = RunBlueDark,
+        fill = HgBlue, frame = HgBlueLow,
         modifier = Modifier.fillMaxWidth().height(h).graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen },
         enabled = enabled, pressesGame = false, contentPadding = PaddingValues(end = edge), onClick = onClick,
     ) { GbaText(tr("CANCEL"), buttonContent, if (buttonContent == Color.White) Color(0xFF383838) else Color.Transparent, m, bold = gameBoldLabels()) }

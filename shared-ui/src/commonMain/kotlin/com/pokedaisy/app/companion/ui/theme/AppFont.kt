@@ -33,17 +33,20 @@ enum class AppFont(override val label: String, val capHeight: Float) : FontChoic
     /** OpenDyslexic (OFL), regular and bold: heavy-bottomed letters some readers prefer. Never say it helps dyslexia: studies
      * found no reliable gain. Offered behind [FlaggedFeatures.accessibility]. */
     OPEN_DYSLEXIC("OPENDYSLEXIC", 0.85f),
-    OPEN_DYSLEXIC_BOLD("OPENDYSLEXIC BOLD", 0.85f);
+    OPEN_DYSLEXIC_BOLD("OPENDYSLEXIC BOLD", 0.85f),
+    /** PokeFlower Classic (CC0, assets/fonts/PokemonClassic.ttf, scripts/gen_pokemon_font.py): authentic vanilla-style
+     * 9px-cap rounded-square pixel font on Pixel Operator's 16px em grid (~6px advance); CJK/Cyrillic fall back seamlessly. */
+    POKEMON("POKÉMON", 0.5625f);
 
     /** Drawn at whole screen pixels per font pixel (GbaTextMetrics), a game's own font in its place. */
-    override val pixel: Boolean get() = this == PIXEL || this == PIXEL_SMALL
+    override val pixel: Boolean get() = this == PIXEL || this == PIXEL_SMALL || this == POKEMON
 
     companion object {
         /** The default: a player who never picked one gets it (Prefs.appFont's default). */
-        val DEFAULT = PIXEL_SMALL
+        val DEFAULT = POKEMON
 
         /** The pick-list's order (not the stored ordinals'): the pixel fonts first, the default on top. */
-        val menu: List<AppFont> get() = listOf(PIXEL_SMALL, PIXEL, MODERN, SMOOTH, SMOOTH_BOLD) +
+        val menu: List<AppFont> get() = listOf(POKEMON, PIXEL_SMALL, PIXEL, MODERN, SMOOTH, SMOOTH_BOLD) +
             (if (FlaggedFeatures.accessibility) listOf(OPEN_DYSLEXIC, OPEN_DYSLEXIC_BOLD) else emptyList()) + SYSTEM
     }
 
@@ -56,6 +59,7 @@ enum class AppFont(override val label: String, val capHeight: Float) : FontChoic
     }
 
     override fun family(): FontFamily = when (this) {
+        POKEMON -> FontSource.get().pokemon()
         PIXEL -> FontSource.get().pixel()
         PIXEL_SMALL -> FontSource.get().pixelSmall()
         SMOOTH -> FontSource.get().smooth(false)

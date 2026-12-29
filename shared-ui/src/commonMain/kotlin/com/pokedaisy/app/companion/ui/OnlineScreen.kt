@@ -1,7 +1,6 @@
 package com.pokedaisy.app.companion.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -17,9 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,17 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.unit.dp
 import com.pokedaisy.app.companion.ui.theme.gbaFocusRing
 import com.pokedaisy.app.companion.GbaLinkClient
-import com.pokedaisy.app.companion.HGSS_BADGE_DEFS
 import com.pokedaisy.app.companion.HubBankMon
 import com.pokedaisy.app.companion.HubBattleChallenge
-import com.pokedaisy.app.companion.HubChatMessage
 import com.pokedaisy.app.companion.HubGtsListing
 import com.pokedaisy.app.companion.HubHealth
 import com.pokedaisy.app.companion.HubInboxItem
@@ -58,6 +53,7 @@ import com.pokedaisy.app.companion.OnlineBattleBridge
 import com.pokedaisy.app.companion.OnlineBattlePhase
 import com.pokedaisy.app.companion.OnlineDexNavBridge
 import com.pokedaisy.app.companion.OnlineHubClient
+import com.pokedaisy.app.companion.OnlineOverworldBridge
 import com.pokedaisy.app.companion.badgeDefsForGame
 import com.pokedaisy.app.companion.data.BoundlessBlack2
 import com.pokedaisy.app.companion.data.CrossGameMon
@@ -68,8 +64,11 @@ import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.hasData
 import com.pokedaisy.app.companion.data.isDsGame
 import com.pokedaisy.app.companion.data.speciesName
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -81,15 +80,88 @@ import kotlin.coroutines.resume
 private enum class OnlineSubTab(val label: String) {
     LINK("LINK"),
     LOBBY("LOBBY"),
-    GTS("GTS"),
     TRADE("TRADE"),
     BANK("STORE"),
     BOARD("BOARD"),
 }
 
+private enum class TradeMode(val label: String) {
+    GTS("GTS"),
+    ROOM("ROOM"),
+    INBOX("INBOX"),
+}
+
+private enum class LobbyView(val label: String) {
+    TRAINERS("TRAINERS"),
+    CHAT("CHAT"),
+}
+
+private val BOARD_GAMES = listOf(
+    HubGameId.HGRELOADED to "HGRL",
+    HubGameId.BOUNDLESS_BLACK2 to "BB2",
+    HubGameId.QUETZAL to "QTZ",
+    "all" to "ALL",
+)
+
 private val STATUS_OPTIONS = listOf("ONLINE", "LFB", "LFT")
 private val LEADERBOARD_SORTS = listOf("badges" to "BADGE", "wins" to "WINS", "e4" to "E4", "dex" to "DEX", "playtime" to "TIME", "trades" to "TRD")
 private val QUICK_CHATS = listOf("LF Battle!", "LF Trade!", "GG!", "Check GTS!")
+
+/**
+ * Self-contained Overworld Co-op MP state holder shared between ONLINE > LOBBY and WORLD > SPRITES
+ * when the host doesn't pass hoisted co-op callbacks. Keeps sync alive across tab switches.
+ */
+internal object OverworldCoopController {
+    var joined by mutableStateOf(false)
+    var nearbyCount by mutableIntStateOf(0)
+    var lastNotice by mutableStateOf<String?>(null)
+    var selectedSpriteTag by mutableIntStateOf(0)
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var syncJob: Job? = null
+
+    fun toggle(itemUse: ItemUse?, playerId: String, trainerName: String, gameId: String) {
+        if (joined) {
+            joined = false
+            nearbyCount = 0
+            syncJob?.cancel()
+            syncJob = null
+            itemUse?.let { use ->
+                scope.launch {
+                    runCatching { OnlineOverworldBridge.clearMailbox(use) }
+                    runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
+                }
+            }
+            return
+        }
+        val use = itemUse ?: return
+        if (!use.canOnlineBattle()) return
+        lastNotice = null
+        joined = true
+        syncJob?.cancel()
+        syncJob = scope.launch {
+            runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
+            OnlineOverworldBridge.runSyncLoop(
+                itemUse = use,
+                hub = OnlineHubClient,
+                playerId = playerId,
+                trainerName = trainerName,
+                gameId = gameId,
+                localSpriteOverride = { selectedSpriteTag },
+                isEnabled = { joined },
+                onStatus = { nearbyCount = it },
+                onDisconnected = { reason ->
+                    joined = false
+                    nearbyCount = 0
+                    lastNotice = "Online Overworld disconnected ($reason). Game saved — resumed in single player."
+                    scope.launch {
+                        runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
+                    }
+                },
+            )
+        }
+    }
+}
 
 /**
  * Background telemetry heartbeat & automatic Gym Clear Team recorder.
@@ -352,10 +424,11 @@ private suspend fun deliverOnlineTradeMon(
 }
 
 /**
- * The unified ONLINE tab: Lobby + Chat + Option-A Battle Matchmaking,
- * Interactive GTS + Wonder Trade + Inbox, Link Trade Rooms, and Leaderboard with Badge
- * Status & Teams Used to Win Gyms — all styled with PokeFlower's OPTION UI.
+ * The unified ONLINE tab: Lobby (+ Overworld Co-op MP & Battle Matchmaking),
+ * Unified Trade (GTS + Link Trade Room + Inbox), PokeStore (with Lab/Gen picker),
+ * and Leaderboard — all styled with PokeFlower's OPTION UI.
  */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun OnlineScreen(
     snapshot: SnapshotView,
@@ -364,6 +437,11 @@ fun OnlineScreen(
     onOpenWorld: (() -> Unit)? = null,
     onOpenGuide: (() -> Unit)? = null,
     onOpenUrl: ((String) -> Unit)? = null,
+    owJoined: Boolean? = null,
+    owNearbyCount: Int = 0,
+    selectedSpriteTag: Int = 0,
+    owLastNotice: String? = null,
+    onToggleJoin: (() -> Unit)? = null,
 ) {
     val m = rememberGbaTextMetrics()
     val small = rememberGbaTextMetrics(1f)
@@ -376,18 +454,24 @@ fun OnlineScreen(
     val isQuetzal = snapshot.game == com.pokedaisy.app.companion.data.GameKind.QUETZAL
     val visibleSubTabs = remember(isGbaGame, isQuetzal) {
         when {
-            !isGbaGame -> listOf(OnlineSubTab.LOBBY, OnlineSubTab.GTS, OnlineSubTab.TRADE, OnlineSubTab.BANK, OnlineSubTab.BOARD)
-            isQuetzal -> listOf(OnlineSubTab.LINK, OnlineSubTab.LOBBY, OnlineSubTab.GTS, OnlineSubTab.TRADE, OnlineSubTab.BANK, OnlineSubTab.BOARD)
+            !isGbaGame -> listOf(OnlineSubTab.LOBBY, OnlineSubTab.TRADE, OnlineSubTab.BANK, OnlineSubTab.BOARD)
+            isQuetzal -> listOf(OnlineSubTab.LINK, OnlineSubTab.LOBBY, OnlineSubTab.TRADE, OnlineSubTab.BANK, OnlineSubTab.BOARD)
             else -> listOf(OnlineSubTab.LINK, OnlineSubTab.BOARD)
         }
     }
     var subTab by remember(isGbaGame) { mutableStateOf(if (isGbaGame) OnlineSubTab.LINK else OnlineSubTab.LOBBY) }
+    var tradeMode by remember { mutableStateOf(TradeMode.GTS) }
+    var lobbyView by remember { mutableStateOf(LobbyView.TRAINERS) }
+    var coopExpanded by remember { mutableStateOf(false) }
     var myStatus by remember { mutableStateOf("ONLINE") }
     var health by remember { mutableStateOf<HubHealth?>(null) }
     var lobby by remember { mutableStateOf<HubLobbyState?>(null) }
     var boardSort by remember { mutableStateOf("badges") }
     var boardGame by remember(myGameId) { mutableStateOf(myGameId) }
     var boardOnlineOnly by remember { mutableStateOf(false) }
+    var showBoardGamePicker by remember { mutableStateOf(false) }
+    var showBoardSortPicker by remember { mutableStateOf(false) }
+    var showLabPicker by remember { mutableStateOf(false) }
     var leaderboard by remember { mutableStateOf<List<HubPlayer>>(emptyList()) }
     var openProfile by remember { mutableStateOf<HubPlayerProfile?>(null) }
     var comparePair by remember { mutableStateOf<Pair<HubPlayerProfile, HubPlayerProfile>?>(null) }
@@ -397,7 +481,6 @@ fun OnlineScreen(
     var gtsListings by remember { mutableStateOf<List<HubGtsListing>>(emptyList()) }
     var gtsShinyOnly by remember { mutableStateOf(false) }
     var inboxItems by remember { mutableStateOf<List<HubInboxItem>>(emptyList()) }
-    var showInbox by remember { mutableStateOf(false) }
     var activeRoom by remember { mutableStateOf<HubTradeRoom?>(null) }
     var roomCodeInput by remember { mutableStateOf("") }
     var myRoomOfferSlot by remember { mutableStateOf<Gen4PcSlot?>(null) }
@@ -419,6 +502,27 @@ fun OnlineScreen(
     var detectedHgrRomVer by remember(myGameId) { mutableIntStateOf(-1) }
     var romBannerDismissed by remember(myGameId) { mutableStateOf(false) }
     var showAccountSheet by remember { mutableStateOf(false) }
+
+    val effectiveOwJoined = owJoined ?: OverworldCoopController.joined
+    val effectiveOwNearby = if (owJoined != null) owNearbyCount else OverworldCoopController.nearbyCount
+    val effectiveOwNotice = if (owJoined != null) owLastNotice else OverworldCoopController.lastNotice
+    val effectiveSpriteTag = if (selectedSpriteTag != 0) selectedSpriteTag else OverworldCoopController.selectedSpriteTag
+    val effectiveSpriteLabel = remember(effectiveSpriteTag) {
+        VERIFIED_PLAYER_SPRITES.firstOrNull { it.tag == effectiveSpriteTag }?.label ?: "Default"
+    }
+    val toggleOverworldCoop: () -> Unit = {
+        val joining = !effectiveOwJoined
+        if (onToggleJoin != null) {
+            onToggleJoin()
+        } else {
+            OverworldCoopController.toggle(itemUse, playerId, trainerName, myGameId)
+        }
+        notice = if (joining) {
+            "Joining Overworld Multiplayer — auto-saving in-game..."
+        } else {
+            "Left Overworld Multiplayer — auto-saving in-game..."
+        }
+    }
 
     // Detect HeartGold Reloaded ROM version from PFD1 mailbox so PokeFlower can recommend ROM updates
     LaunchedEffect(itemUse, myGameId) {
@@ -497,11 +601,9 @@ fun OnlineScreen(
                     when (subTab) {
                         OnlineSubTab.LINK -> if (!GbaLinkClient.connected) GbaLinkClient.refreshRooms(snapshot.game)
                         OnlineSubTab.LOBBY -> lobby = OnlineHubClient.fetchLobby(playerId)
-                        OnlineSubTab.GTS -> {
+                        OnlineSubTab.TRADE -> {
                             gtsListings = OnlineHubClient.fetchGts(shinyOnly = gtsShinyOnly)
                             inboxItems = OnlineHubClient.fetchInbox(playerId)
-                        }
-                        OnlineSubTab.TRADE -> {
                             activeRoom?.let { r ->
                                 activeRoom = OnlineHubClient.tradeState(r.code, playerId) ?: r
                             }
@@ -592,7 +694,7 @@ fun OnlineScreen(
                         }
                         refreshAll()
                     } else {
-                        showNotice("Sent to Wonder Trade pool! When matched, claim your new Pokémon in GTS -> INBOX.")
+                        showNotice("Sent to Wonder Trade pool! When matched, claim your new Pokémon in TRADE -> INBOX.")
                         refreshAll()
                     }
                 }
@@ -688,12 +790,12 @@ fun OnlineScreen(
                         OnlineSubTab.LINK -> if (!GbaLinkClient.connected) GbaLinkClient.refreshRooms(snapshot.game)
                         OnlineSubTab.LOBBY -> lobby = OnlineHubClient.fetchLobby(playerId)
                         OnlineSubTab.BOARD -> leaderboard = OnlineHubClient.fetchLeaderboard(boardSort, boardGame)
-                        OnlineSubTab.GTS -> {
+                        OnlineSubTab.TRADE -> {
                             gtsListings = OnlineHubClient.fetchGts(shinyOnly = gtsShinyOnly)
                             inboxItems = OnlineHubClient.fetchInbox(playerId)
-                        }
-                        OnlineSubTab.TRADE -> activeRoom?.let { r ->
-                            activeRoom = OnlineHubClient.tradeState(r.code, playerId) ?: r
+                            activeRoom?.let { r ->
+                                activeRoom = OnlineHubClient.tradeState(r.code, playerId) ?: r
+                            }
                         }
                         OnlineSubTab.BANK -> bankMons = OnlineHubClient.bankList(playerId)
                     }
@@ -880,12 +982,16 @@ fun OnlineScreen(
         return
     }
 
-    // Controller B / BACK steps out of compare view, PC picker, Trainer profile, and GTS inbox before leaving the tab.
+    // Controller B / BACK steps out of selectors, compare view, PC picker, Trainer profile, and Trade Inbox before leaving the tab.
     CompanionBackHandler(enabled = showAccountSheet) { showAccountSheet = false }
     CompanionBackHandler(enabled = !showAccountSheet && comparePair != null) { comparePair = null }
     CompanionBackHandler(enabled = !showAccountSheet && comparePair == null && pcPickPurpose != null) { pcPickPurpose = null }
     CompanionBackHandler(enabled = !showAccountSheet && comparePair == null && pcPickPurpose == null && openProfile != null) { openProfile = null }
-    CompanionBackHandler(enabled = !showAccountSheet && comparePair == null && pcPickPurpose == null && openProfile == null && showInbox) { showInbox = false }
+    CompanionBackHandler(
+        enabled = !showAccountSheet && comparePair == null && pcPickPurpose == null && openProfile == null &&
+            !showLabPicker && !showBoardGamePicker && !showBoardSortPicker &&
+            subTab == OnlineSubTab.TRADE && tradeMode == TradeMode.INBOX,
+    ) { tradeMode = TradeMode.GTS }
 
     if (showAccountSheet && openProfile == null && editingCardPlayer == null) {
         AccountProfileSheet(
@@ -913,20 +1019,25 @@ fun OnlineScreen(
         return
     }
 
-    // Controller X / Y or L2 / R2 cycles Online Hub sub-tabs (LOBBY / GTS / TRADE / STORE / BOARD) cleanly.
-    CompanionKeyHandler(enabled = comparePair == null && pcPickPurpose == null && openProfile == null) { key, repeat ->
+    fun stepSubTab(delta: Int) {
+        if (visibleSubTabs.size <= 1) return
+        val curIdx = visibleSubTabs.indexOf(subTab).coerceAtLeast(0)
+        subTab = visibleSubTabs[(curIdx + delta + visibleSubTabs.size) % visibleSubTabs.size]
+    }
+
+    // Controller X / Y or L2 / R2 cycles ONLY visibleSubTabs (never hidden GBA/DS tabs!).
+    CompanionKeyHandler(
+        enabled = !showLabPicker && !showBoardGamePicker && !showBoardSortPicker &&
+            comparePair == null && pcPickPurpose == null && openProfile == null,
+    ) { key, repeat ->
         if (repeat) return@CompanionKeyHandler false
         when (key) {
             MenuKey.X, MenuKey.R2 -> {
-                val tabs = OnlineSubTab.entries
-                subTab = tabs[(tabs.indexOf(subTab) + 1) % tabs.size]
-                showInbox = false
+                stepSubTab(1)
                 true
             }
             MenuKey.Y, MenuKey.L2 -> {
-                val tabs = OnlineSubTab.entries
-                subTab = tabs[(tabs.indexOf(subTab) - 1 + tabs.size) % tabs.size]
-                showInbox = false
+                stepSubTab(-1)
                 true
             }
             else -> false
@@ -1055,520 +1166,554 @@ fun OnlineScreen(
         return
     }
 
-    Column(modifier.fillMaxSize()) {
-        val latestRomVer = health?.latestHgrRomVersion ?: OnlineDexNavBridge.LATEST_HGR_ROM_VERSION
-        val romLabel = if (!HubGameId.isGen5(myGameId) && !HubGameId.isQuetzal(myGameId) && detectedHgrRomVer >= latestRomVer) {
-            " · v${OnlineDexNavBridge.formatRomVersion(detectedHgrRomVer)}"
-        } else ""
-        val liveCount = health?.onlineCount ?: OnlineHubClient.liveOnlineCount
-        val onlineStr = (liveCount?.let { "$it ONLINE" } ?: if (offlineError != null) "OFFLINE" else "...") + romLabel
-        OptionTitleWindow(
-            title = "ONLINE HUB",
-            m = m,
-            trailing = onlineStr,
-        )
-        Spacer(Modifier.height(m.u * 2))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(m.u * 2))
-                .background(OptionColors.rowSelected)
-                .padding(horizontal = m.u * 4, vertical = m.u * 2),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(m.u * 3),
-        ) {
-            if (OnlineHubClient.isSignedIn) {
-                val sum = OnlineHubClient.authProfile?.summary
-                val dcTag = if (OnlineHubClient.authDiscordName.isNotBlank()) " · Discord" else ""
-                val sumTag = if (sum != null) "  (${sum.totalBadges} Badges · ${sum.totalWins}W)" else ""
-                GbaText(
-                    "@${OnlineHubClient.authUsername}$dcTag$sumTag",
-                    OptionColors.label,
-                    OptionColors.labelShadow,
-                    small,
-                    Modifier.weight(1f),
-                    maxLines = 1,
-                )
-                OptionButton("PROFILE", small, emphasis = true, onClick = { showAccountSheet = true })
-            } else {
-                GbaText(
-                    "Guest Profile — sign in to link saves & track stats",
-                    OptionColors.muted,
-                    OptionColors.mutedShadow,
-                    small,
-                    Modifier.weight(1f),
-                    maxLines = 1,
-                )
-                OptionButton("LOGIN", small, emphasis = true, onClick = { showAccountSheet = true })
-            }
-            OptionButton(
-                label = "CARD",
-                m = small,
-                emphasis = false,
-                onClick = {
-                    scope.launch {
-                        val prof = withContext(Dispatchers.IO) {
-                            if (snapshot.hasData) runCatching { OnlineHubClient.heartbeat(snapshot, status = myStatus) }
-                            runCatching { OnlineHubClient.fetchPlayerProfile(playerId) }.getOrNull()
-                        }
-                        if (prof != null) openProfile = prof
-                        else showNotice("Syncing trainer profile — try again in a moment.")
-                    }
-                },
-            )
-            if (onOpenGuide != null) {
-                OptionButton(
-                    label = "GUIDE",
-                    m = small,
-                    emphasis = false,
-                    onClick = onOpenGuide,
-                )
-            }
-        }
-        if (!romBannerDismissed && !HubGameId.isGen5(myGameId) && !HubGameId.isQuetzal(myGameId) && detectedHgrRomVer >= 0 &&
-            OnlineDexNavBridge.isRomUpdateRecommended(detectedHgrRomVer, latestRomVer)
-        ) {
-            Spacer(Modifier.height(m.u * 2))
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(m.u * 2))
-                    .background(OptionColors.rowSelected)
-                    .padding(horizontal = m.u * 4, vertical = m.u * 2),
-                verticalAlignment = Alignment.CenterVertically,
+    val canPcNow = itemUse?.canOnlinePc() == true
+    val latestRomVer = health?.latestHgrRomVersion ?: OnlineDexNavBridge.LATEST_HGR_ROM_VERSION
+    val liveCount = health?.onlineCount ?: OnlineHubClient.liveOnlineCount
+    val onlineStr = liveCount?.let { "$it ON" } ?: if (offlineError != null) "OFFLINE" else "..."
+    val romUpdateBanner = if (!romBannerDismissed && !HubGameId.isGen5(myGameId) && !HubGameId.isQuetzal(myGameId) &&
+        detectedHgrRomVer >= 0 && OnlineDexNavBridge.isRomUpdateRecommended(detectedHgrRomVer, latestRomVer)
+    ) {
+        "ROM UPDATE: HeartGold Reloaded v${OnlineDexNavBridge.formatRomVersion(latestRomVer)} available (v${OnlineDexNavBridge.formatRomVersion(detectedHgrRomVer)})."
+    } else null
+    val bannerText = notice ?: romUpdateBanner
+
+    Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            // Bar 1: Single title bar with compact CARD + Account/Login actions inline
+            OptionTitleWindow(
+                title = "ONLINE HUB",
+                m = m,
+                trailing = onlineStr,
             ) {
-                GbaText(
-                    "ROM UPDATE AVAILABLE: HeartGold Reloaded v${OnlineDexNavBridge.formatRomVersion(latestRomVer)} (you have v${OnlineDexNavBridge.formatRomVersion(detectedHgrRomVer)}) — update recommended!",
-                    OptionColors.value,
-                    OptionColors.valueShadow,
-                    small,
-                    Modifier.weight(1f),
-                    maxLines = 2,
-                )
                 Spacer(Modifier.width(m.u * 3))
-                OptionButton("OK", small, onClick = { romBannerDismissed = true })
-            }
-        }
-        Spacer(Modifier.height(m.u * 3))
-
-        // Sub-navigation bar matching PokeFlower's OPTION buttons
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(m.u * 2),
-        ) {
-            visibleSubTabs.forEach { tab ->
-                val label = when {
-                    tab == OnlineSubTab.LINK && com.pokedaisy.app.companion.GbaLinkClient.connected -> "LINK ●"
-                    tab == OnlineSubTab.GTS && inboxItems.isNotEmpty() -> "${tab.label} (${inboxItems.size})"
-                    else -> tab.label
+                OptionButton(
+                    label = "CARD",
+                    m = small,
+                    sidePadding = 4,
+                    verticalPadding = 2,
+                    onClick = {
+                        scope.launch {
+                            val prof = withContext(Dispatchers.IO) {
+                                if (snapshot.hasData) runCatching { OnlineHubClient.heartbeat(snapshot, status = myStatus) }
+                                runCatching { OnlineHubClient.fetchPlayerProfile(playerId) }.getOrNull()
+                            }
+                            if (prof != null) openProfile = prof
+                            else showNotice("Syncing trainer profile — try again in a moment.")
+                        }
+                    },
+                )
+                Spacer(Modifier.width(m.u * 2))
+                val accountLabel = if (OnlineHubClient.isSignedIn) {
+                    "@${OnlineHubClient.authUsername.take(8)}"
+                } else {
+                    "LOGIN"
                 }
                 OptionButton(
-                    label = label,
+                    label = accountLabel,
                     m = small,
-                    emphasis = subTab == tab,
-                    modifier = Modifier.weight(1f).focusStart(subTab == tab),
-                    onClick = { subTab = tab; showInbox = false },
+                    emphasis = !OnlineHubClient.isSignedIn,
+                    sidePadding = 4,
+                    verticalPadding = 2,
+                    onClick = { showAccountSheet = true },
                 )
             }
-        }
 
-        if (notice != null) {
             Spacer(Modifier.height(m.u * 2))
+
+            // Bar 2: Slim sub-navigation bar with subtle L2 / R2 controller hints
             Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(m.u * 2))
-                    .background(OptionColors.rowSelected)
-                    .padding(horizontal = m.u * 5, vertical = m.u * 2),
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(m.u * 2),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GbaText(notice!!, OptionColors.value, OptionColors.valueShadow, small, Modifier.weight(1f), maxLines = 2)
-                Spacer(Modifier.width(m.u * 4))
-                OptionButton("OK", small, onClick = { notice = null })
+                val showPadKeys = (PadHints.shown || LocalCompanionWindow.current || LocalShoulderHints.current) && visibleSubTabs.size > 1
+                if (showPadKeys) {
+                    PadKey("L2") { stepSubTab(-1) }
+                }
+                visibleSubTabs.forEach { tab ->
+                    val label = when {
+                        tab == OnlineSubTab.LINK && GbaLinkClient.connected -> "LINK ●"
+                        tab == OnlineSubTab.TRADE && inboxItems.isNotEmpty() -> "${tab.label} (${inboxItems.size})"
+                        else -> tab.label
+                    }
+                    OptionButton(
+                        label = label,
+                        m = small,
+                        emphasis = subTab == tab,
+                        sidePadding = 4,
+                        verticalPadding = 3,
+                        modifier = Modifier.weight(1f).focusStart(subTab == tab),
+                        onClick = { subTab = tab },
+                    )
+                }
+                if (showPadKeys) {
+                    PadKey("R2") { stepSubTab(1) }
+                }
             }
-        }
 
-        Spacer(Modifier.height(m.u * 3))
-
-        if (subTab != OnlineSubTab.LINK && offlineError != null && health == null) {
-            val canLocalPc = itemUse?.canOnlinePc() == true
-            OptionListWindow(m, Modifier.fillMaxWidth().weight(1f)) {
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(m.u * 6),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    GbaText("CAN'T REACH ONLINE HUB", OptionColors.value, OptionColors.valueShadow, m)
-                    Spacer(Modifier.height(m.u * 3))
-                    GbaText(offlineError ?: "", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
-                    Spacer(Modifier.height(m.u * 5))
-                    Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
+            // Single compact dismissible banner (notice or ROM-update alert, only when non-null)
+            if (bannerText != null) {
+                Spacer(Modifier.height(m.u * 2))
+                OptionListWindow(small, Modifier.fillMaxWidth(), fill = OptionColors.rowSelected, margin = -1) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = m.u * 3, vertical = m.u),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        GbaText(bannerText, OptionColors.value, OptionColors.valueShadow, small, Modifier.weight(1f), maxLines = 2)
+                        Spacer(Modifier.width(m.u * 3))
                         OptionButton(
-                            "RETRY",
-                            m,
-                            emphasis = true,
-                            modifier = Modifier.focusLanding("online-offline", take = true),
-                            onClick = { refreshAll() },
+                            "OK",
+                            small,
+                            sidePadding = 4,
+                            verticalPadding = 2,
+                            onClick = {
+                                if (notice != null) notice = null
+                                else romBannerDismissed = true
+                            },
                         )
-                        if (onOpenWorld != null) {
-                            OptionButton("WORLD TOOLS (OFFLINE)", m, onClick = onOpenWorld)
-                        }
-                    }
-                    if (canLocalPc) {
-                        Spacer(Modifier.height(m.u * 4))
-                        GbaText("OFFLINE PC TOOLS STILL AVAILABLE:", OptionColors.muted, OptionColors.mutedShadow, small)
-                        Spacer(Modifier.height(m.u * 2))
-                        Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
-                            OptionButton("POKELAB", small, onClick = { openPcPicker(PcPickPurpose.PokeLabPick) })
-                            OptionButton("GENERATOR (TO PC)", small, onClick = { showPokeGenerator = true })
-                        }
                     }
                 }
             }
-            return@Column
+
+            Spacer(Modifier.height(m.u * 2))
+
+            if (subTab != OnlineSubTab.LINK && offlineError != null && health == null) {
+                OptionListWindow(m, Modifier.fillMaxWidth().weight(1f)) {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(m.u * 6),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        GbaText("CAN'T REACH ONLINE HUB", OptionColors.value, OptionColors.valueShadow, m)
+                        Spacer(Modifier.height(m.u * 3))
+                        GbaText(offlineError ?: "", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
+                        Spacer(Modifier.height(m.u * 5))
+                        Row(horizontalArrangement = Arrangement.spacedBy(m.u * 3)) {
+                            OptionButton(
+                                "RETRY",
+                                m,
+                                emphasis = true,
+                                modifier = Modifier.focusLanding("online-offline", take = true),
+                                onClick = { refreshAll() },
+                            )
+                            if (onOpenWorld != null) {
+                                OptionButton("WORLD TOOLS", m, onClick = onOpenWorld)
+                            }
+                        }
+                        if (canPcNow) {
+                            Spacer(Modifier.height(m.u * 4))
+                            GbaText("OFFLINE PC TOOLS STILL AVAILABLE:", OptionColors.muted, OptionColors.mutedShadow, small)
+                            Spacer(Modifier.height(m.u * 2))
+                            OptionButton("LAB / GEN", small, onClick = { showLabPicker = true })
+                        }
+                    }
+                }
+            } else {
+                when (subTab) {
+                    OnlineSubTab.LINK -> {
+                        val romCode = remember(snapshot.game) { com.pokedaisy.app.companion.data.EmulatorCore.current.romCode().orEmpty() }
+                        val romSz = remember(snapshot.game) { com.pokedaisy.app.companion.data.EmulatorCore.current.romSize() }
+                        val verTag = remember(snapshot.game) {
+                            when {
+                                snapshot.game != com.pokedaisy.app.companion.data.GameKind.QUETZAL -> "${romCode}_${romSz}"
+                                com.pokedaisy.app.companion.data.quetzalV1 -> "qtz_a9v1"
+                                com.pokedaisy.app.companion.data.quetzalV084 -> "qtz_084"
+                                else -> "qtz_a9v0"
+                            }
+                        }
+                        val title = if (isQuetzal) {
+                            when {
+                                com.pokedaisy.app.companion.data.quetzalV1 -> "Pokémon Quetzal Alpha 9 v1"
+                                com.pokedaisy.app.companion.data.quetzalV084 -> "Pokémon Quetzal Alpha 0.8.4"
+                                else -> "Pokémon Quetzal"
+                            }
+                        } else snapshot.game?.name?.replace('_', ' ') ?: "GBA"
+                        Column(
+                            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
+                        ) {
+                            GbaLinkPanel(
+                                snapshot = snapshot,
+                                romSha1Prefix = verTag,
+                                romTitle = title,
+                                m = m,
+                            )
+                        }
+                    }
+
+                    OnlineSubTab.LOBBY -> LobbyPane(
+                        playerId = playerId,
+                        trainerName = trainerName,
+                        myStatus = myStatus,
+                        lobby = lobby,
+                        lobbyView = lobbyView,
+                        onSelectLobbyView = { lobbyView = it },
+                        showOverworldCoop = !isGbaGame,
+                        canNativeBattle = itemUse?.canOnlineBattle() == true,
+                        owJoined = effectiveOwJoined,
+                        owNearbyCount = effectiveOwNearby,
+                        owLastNotice = effectiveOwNotice,
+                        selectedSpriteLabel = effectiveSpriteLabel,
+                        coopExpanded = coopExpanded,
+                        onToggleCoopExpanded = { coopExpanded = !coopExpanded },
+                        onToggleOverworldCoop = toggleOverworldCoop,
+                        onOpenSprites = onOpenWorld,
+                        battleState = OnlineBattleBridge.state,
+                        battleFormat = battleFormat,
+                        battleLevelRule = battleLevelRule,
+                        onCycleFormat = { battleFormat = if (battleFormat == "SINGLES") "DOUBLES" else "SINGLES" },
+                        onCycleLevelRule = { battleLevelRule = if (battleLevelRule == "LV50") "OPEN" else "LV50" },
+                        chatInput = chatInput,
+                        onChatInputChange = { chatInput = it },
+                        onStatusCycle = {
+                            val idx = (STATUS_OPTIONS.indexOf(myStatus) + 1) % STATUS_OPTIONS.size
+                            myStatus = STATUS_OPTIONS[idx]
+                        },
+                        onSendChat = { msg ->
+                            val clean = msg.trim()
+                            if (clean.isNotEmpty()) {
+                                chatInput = ""
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        runCatching { OnlineHubClient.postChat(playerId, trainerName, clean) }
+                                    }
+                                    refreshAll()
+                                }
+                            }
+                        },
+                        onOpenProfile = { pid ->
+                            scope.launch {
+                                openProfile = withContext(Dispatchers.IO) {
+                                    runCatching { OnlineHubClient.fetchPlayerProfile(pid) }.getOrNull()
+                                }
+                            }
+                        },
+                        onChallenge = { target ->
+                            scope.launch {
+                                val ok = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        OnlineHubClient.battleChallenge(playerId, target.playerId, battleFormat, battleLevelRule)
+                                    }.getOrDefault(false)
+                                }
+                                showNotice(if (ok) "Challenged ${target.trainerName} ($battleFormat · $battleLevelRule)!" else "Challenge failed")
+                                refreshAll()
+                            }
+                        },
+                        onRespondChallenge = { ch, accept ->
+                            scope.launch {
+                                val ok = withContext(Dispatchers.IO) {
+                                    runCatching { OnlineHubClient.battleRespond(ch.id, playerId, accept) }.getOrDefault(false)
+                                }
+                                if (ok && accept) {
+                                    showNotice("Match accepted! Tap START (or use Basement Wi-Fi Club for real DS).")
+                                }
+                                refreshAll()
+                            }
+                        },
+                        onStartBattle = { ch ->
+                            val use = itemUse
+                            if (use == null || !use.canOnlineBattle()) {
+                                showNotice("Direct Wi-Fi battles require HeartGold Reloaded running in PokeFlower. Use Basement Wi-Fi Club on hardware.")
+                            } else if (snapshot.inBattle) {
+                                showNotice("Finish your current battle first!")
+                            } else {
+                                val oppId = if (ch.fromId == playerId) ch.toId else ch.fromId
+                                val oppGender = lobby?.players?.firstOrNull { it.playerId == oppId }?.gender ?: 0
+                                scope.launch {
+                                    OnlineBattleBridge.startMatch(ch, playerId, trainerName, oppGender, use)
+                                }
+                            }
+                        },
+                        onForfeitBattle = {
+                            scope.launch {
+                                OnlineBattleBridge.forfeit(itemUse)
+                                refreshAll()
+                            }
+                        },
+                        onDismissBattle = { OnlineBattleBridge.dismiss() },
+                        onReportWin = { ch ->
+                            scope.launch {
+                                val ok = withContext(Dispatchers.IO) {
+                                    runCatching { OnlineHubClient.battleReport(ch.id, playerId) }.getOrDefault(false)
+                                }
+                                showNotice(if (ok) "Victory recorded on the Leaderboard!" else "Could not record result")
+                                refreshAll()
+                            }
+                        },
+                        m = m,
+                        small = small,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
+
+                    OnlineSubTab.TRADE -> UnifiedTradePane(
+                        playerId = playerId,
+                        mode = tradeMode,
+                        onSelectMode = { tradeMode = it },
+                        listings = gtsListings,
+                        inbox = inboxItems,
+                        shinyOnly = gtsShinyOnly,
+                        loading = loading,
+                        canPc = canPcNow,
+                        onToggleShiny = { gtsShinyOnly = !gtsShinyOnly },
+                        onRefresh = { refreshAll() },
+                        onDeposit = { openPcPicker(PcPickPurpose.GtsDeposit) },
+                        onWonderTrade = { openPcPicker(PcPickPurpose.WonderTrade) },
+                        onTradeListing = { l -> openPcPicker(PcPickPurpose.GtsTrade(l)) },
+                        onCancelListing = { l ->
+                            itemUse?.let { use ->
+                                scope.launch {
+                                    val claimed = withContext(Dispatchers.IO) {
+                                        runCatching { OnlineHubClient.gtsCancel(l.id, playerId) }.getOrNull()
+                                    }
+                                    if (claimed != null) {
+                                        val (converted, _) = CrossGameMon.convertForTarget(claimed.pk4, claimed.sourceGame, myGameId)
+                                        val placed = converted?.let { use.placeOnlinePcSuspend(it) }
+                                        if (placed != null) com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use)
+                                        showNotice(
+                                            if (placed != null) "Cancelled listing — Pokémon returned to Box ${placed.first + 1}! Auto-saving in-game..."
+                                            else "Cancelled listing, but PC Boxes are full!"
+                                        )
+                                        refreshAll()
+                                    } else {
+                                        showNotice("Could not cancel GTS listing.")
+                                    }
+                                }
+                            }
+                        },
+                        onClaimInbox = { item ->
+                            itemUse?.let { use ->
+                                scope.launch {
+                                    val claimed = withContext(Dispatchers.IO) {
+                                        runCatching { OnlineHubClient.claimInbox(item.id, playerId) }.getOrNull()
+                                    }
+                                    if (claimed != null) {
+                                        val (converted, decision) = CrossGameMon.convertForTarget(claimed.pk4, claimed.sourceGame, myGameId)
+                                        if (converted == null) {
+                                            showNotice(decision.blockReason ?: "Could not convert inbox Pokémon.")
+                                        } else {
+                                            val (_, detail) = deliverOnlineTradeMon(
+                                                use = use,
+                                                sentPk4 = null,
+                                                recvPk4 = converted,
+                                                partnerName = item.fromName,
+                                                isWifiGts = true,
+                                                speciesName = { speciesName(it) },
+                                            )
+                                            val crossTag = if (claimed.sourceGame != myGameId) " [${HubGameId.shortTag(claimed.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
+                                            showNotice("Claimed$crossTag ${speciesName(item.species)} from ${item.fromName}. $detail")
+                                        }
+                                        refreshAll()
+                                    } else {
+                                        showNotice("Could not claim inbox item.")
+                                    }
+                                }
+                            }
+                        },
+                        room = activeRoom,
+                        codeInput = roomCodeInput,
+                        onCodeInputChange = { roomCodeInput = it.uppercase().take(4) },
+                        onCreateRoom = {
+                            scope.launch {
+                                val code = withContext(Dispatchers.IO) {
+                                    runCatching { OnlineHubClient.tradeCreate(playerId, trainerName) }.getOrNull()
+                                }
+                                if (code != null) {
+                                    activeRoom = withContext(Dispatchers.IO) {
+                                        runCatching { OnlineHubClient.tradeState(code, playerId) }.getOrNull()
+                                    }
+                                    showNotice("Created Trade Room $code! Share this code with a friend.")
+                                } else {
+                                    showNotice("Could not create room")
+                                }
+                            }
+                        },
+                        onJoinRoom = {
+                            if (roomCodeInput.length == 4) {
+                                scope.launch {
+                                    val r = withContext(Dispatchers.IO) {
+                                        runCatching { OnlineHubClient.tradeJoin(roomCodeInput, playerId, trainerName) }.getOrNull()
+                                    }
+                                    if (r != null) activeRoom = r else showNotice("Room $roomCodeInput not found")
+                                }
+                            }
+                        },
+                        onOfferMon = { code -> openPcPicker(PcPickPurpose.RoomOffer(code)) },
+                        onConfirmRoom = { code ->
+                            scope.launch {
+                                val updated = withContext(Dispatchers.IO) {
+                                    runCatching { OnlineHubClient.tradeConfirm(code, playerId) }.getOrNull()
+                                }
+                                if (updated != null) {
+                                    activeRoom = updated
+                                    if (updated.status != "COMPLETED") showNotice("Confirmed! Waiting on partner to confirm...")
+                                } else {
+                                    showNotice("Both trainers must offer a Pokémon first.")
+                                }
+                            }
+                        },
+                        onLeaveRoom = {
+                            activeRoom?.let { r ->
+                                scope.launch {
+                                    withContext(Dispatchers.IO) { runCatching { OnlineHubClient.tradeCancel(r.code, playerId) } }
+                                    activeRoom = null
+                                    myRoomOfferSlot = null
+                                }
+                            }
+                        },
+                        m = m,
+                        small = small,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
+
+                    OnlineSubTab.BANK -> BankPane(
+                        mons = bankMons,
+                        myGameId = myGameId,
+                        canPcTrade = canPcNow,
+                        loading = loading,
+                        speciesName = { speciesName(it) },
+                        onDeposit = { openPcPicker(PcPickPurpose.BankDeposit) },
+                        onOpenLabPicker = { showLabPicker = true },
+                        onWithdraw = { mon ->
+                            itemUse?.let { use ->
+                                scope.launch {
+                                    val claimed = withContext(Dispatchers.IO) {
+                                        runCatching { OnlineHubClient.bankWithdraw(mon.id, playerId) }.getOrNull()
+                                    }
+                                    if (claimed != null) {
+                                        val (converted, decision) = CrossGameMon.convertForTarget(claimed.pk4, claimed.sourceGame, myGameId)
+                                        if (converted == null) {
+                                            showNotice(decision.blockReason ?: "Could not convert Pokémon for this game.")
+                                        } else {
+                                            val (_, detail) = deliverOnlineTradeMon(
+                                                use = use,
+                                                sentPk4 = null,
+                                                recvPk4 = converted,
+                                                partnerName = "PF Bank",
+                                                isWifiGts = true,
+                                                speciesName = { speciesName(it) },
+                                            )
+                                            val crossTag = if (claimed.sourceGame != myGameId) " [${HubGameId.shortTag(claimed.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
+                                            showNotice("Withdrew$crossTag ${speciesName(mon.species)} Lv.${mon.level}. $detail")
+                                        }
+                                        refreshAll()
+                                    } else {
+                                        showNotice("Could not withdraw from PokeStore.")
+                                    }
+                                }
+                            }
+                        },
+                        m = m,
+                        small = small,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
+
+                    OnlineSubTab.BOARD -> LeaderboardPane(
+                        entries = leaderboard,
+                        sort = boardSort,
+                        gameFilter = boardGame,
+                        onlineOnly = boardOnlineOnly,
+                        myPlayerId = playerId,
+                        localPlayer = if (snapshot.hasData) {
+                            OnlineHubClient.localPlayerFromSnapshot(
+                                snapshot,
+                                leaderboard.firstOrNull { it.playerId == playerId },
+                            )
+                        } else null,
+                        loading = loading,
+                        onOpenGamePicker = { showBoardGamePicker = true },
+                        onOpenSortPicker = { showBoardSortPicker = true },
+                        onToggleOnlineOnly = { boardOnlineOnly = !boardOnlineOnly },
+                        onOpenProfile = { pid ->
+                            scope.launch {
+                                openProfile = withContext(Dispatchers.IO) {
+                                    runCatching { OnlineHubClient.fetchPlayerProfile(pid) }.getOrNull()
+                                }
+                            }
+                        },
+                        onCompareWith = { targetPid ->
+                            if (targetPid == playerId) {
+                                val rival = leaderboard.firstOrNull { it.playerId != playerId }
+                                if (rival != null) {
+                                    openCompare(playerId, rival.playerId)
+                                } else {
+                                    showNotice("Need another ranked trainer to compare!")
+                                }
+                            } else {
+                                openCompare(playerId, targetPid)
+                            }
+                        },
+                        onCompareTopTwo = {
+                            if (leaderboard.size >= 2) {
+                                val first = leaderboard[0]
+                                val second = leaderboard[1]
+                                openCompare(first.playerId, second.playerId)
+                            } else {
+                                showNotice("Need at least 2 trainers on the leaderboard to compare.")
+                            }
+                        },
+                        m = m,
+                        small = small,
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                    )
+                }
+            }
         }
 
-        when (subTab) {
-            OnlineSubTab.LINK -> {
-                val romCode = remember(snapshot.game) { com.pokedaisy.app.companion.data.EmulatorCore.current.romCode().orEmpty() }
-                val romSz = remember(snapshot.game) { com.pokedaisy.app.companion.data.EmulatorCore.current.romSize() }
-                val verTag = remember(snapshot.game) {
-                    when {
-                        snapshot.game != com.pokedaisy.app.companion.data.GameKind.QUETZAL -> "${romCode}_${romSz}"
-                        com.pokedaisy.app.companion.data.quetzalV1 -> "qtz_a9v1"
-                        com.pokedaisy.app.companion.data.quetzalV084 -> "qtz_084"
-                        else -> "qtz_a9v0"
-                    }
-                }
-                val title = if (isQuetzal) {
-                    when {
-                        com.pokedaisy.app.companion.data.quetzalV1 -> "Pokémon Quetzal Alpha 9 v1"
-                        com.pokedaisy.app.companion.data.quetzalV084 -> "Pokémon Quetzal Alpha 0.8.4"
-                        else -> "Pokémon Quetzal"
-                    }
-                } else snapshot.game?.name?.replace('_', ' ') ?: "GBA"
-                Column(
-                    modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
-                ) {
-                    GbaLinkPanel(
-                        snapshot = snapshot,
-                        romSha1Prefix = verTag,
-                        romTitle = title,
-                        m = m,
-                    )
-                }
-            }
-
-            OnlineSubTab.LOBBY -> LobbyPane(
-                playerId = playerId,
-                trainerName = trainerName,
-                myStatus = myStatus,
-                lobby = lobby,
-                battleState = OnlineBattleBridge.state,
-                canNativeBattle = itemUse?.canOnlineBattle() == true,
-                battleFormat = battleFormat,
-                battleLevelRule = battleLevelRule,
-                onCycleFormat = { battleFormat = if (battleFormat == "SINGLES") "DOUBLES" else "SINGLES" },
-                onCycleLevelRule = { battleLevelRule = if (battleLevelRule == "LV50") "OPEN" else "LV50" },
-                chatInput = chatInput,
-                onChatInputChange = { chatInput = it },
-                onStatusCycle = {
-                    val idx = (STATUS_OPTIONS.indexOf(myStatus) + 1) % STATUS_OPTIONS.size
-                    myStatus = STATUS_OPTIONS[idx]
-                },
-                onSendChat = { msg ->
-                    val clean = msg.trim()
-                    if (clean.isNotEmpty()) {
-                        chatInput = ""
-                        scope.launch {
-                            withContext(Dispatchers.IO) {
-                                runCatching { OnlineHubClient.postChat(playerId, trainerName, clean) }
-                            }
-                            refreshAll()
-                        }
-                    }
-                },
-                onOpenProfile = { pid ->
-                    scope.launch {
-                        openProfile = withContext(Dispatchers.IO) {
-                            runCatching { OnlineHubClient.fetchPlayerProfile(pid) }.getOrNull()
-                        }
-                    }
-                },
-                onChallenge = { target ->
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) {
-                            runCatching {
-                                OnlineHubClient.battleChallenge(playerId, target.playerId, battleFormat, battleLevelRule)
-                            }.getOrDefault(false)
-                        }
-                        showNotice(if (ok) "Challenged ${target.trainerName} ($battleFormat · $battleLevelRule)!" else "Challenge failed")
-                        refreshAll()
-                    }
-                },
-                onRespondChallenge = { ch, accept ->
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) {
-                            runCatching { OnlineHubClient.battleRespond(ch.id, playerId, accept) }.getOrDefault(false)
-                        }
-                        if (ok && accept) {
-                            showNotice("Match accepted! Tap START BATTLE (or use Basement Wi-Fi Club for real DS).")
-                        }
-                        refreshAll()
-                    }
-                },
-                onStartBattle = { ch ->
-                    val use = itemUse
-                    if (use == null || !use.canOnlineBattle()) {
-                        showNotice("Direct Wi-Fi battles require HeartGold Reloaded running in PokeFlower. Use Basement Wi-Fi Club on hardware.")
-                    } else if (snapshot.inBattle) {
-                        showNotice("Finish your current battle first!")
+        // LAB / GEN selector popup (keeps PokeStore focused on Pokémon Bank/Transfer)
+        if (showLabPicker) {
+            val labOptions = listOf("POKELAB", "POKE GENERATOR")
+            OptionSelector(
+                title = "LAB & GENERATOR",
+                options = labOptions,
+                selected = "",
+                label = { it },
+                m = m,
+                enabled = { opt -> opt != "POKELAB" || canPcNow },
+                subtitle = { opt ->
+                    if (opt == "POKELAB") {
+                        if (canPcNow) "Edit IVs, nature, moves & shiny on a PC Box Pokémon"
+                        else "Launch HeartGold Reloaded or Boundless Black 2 first"
                     } else {
-                        val oppId = if (ch.fromId == playerId) ch.toId else ch.fromId
-                        val oppGender = lobby?.players?.firstOrNull { it.playerId == oppId }?.gender ?: 0
-                        scope.launch {
-                            OnlineBattleBridge.startMatch(ch, playerId, trainerName, oppGender, use)
-                        }
+                        "Create a legal Pokémon into your PC Box or PokeStore"
                     }
                 },
-                onForfeitBattle = {
-                    scope.launch {
-                        OnlineBattleBridge.forfeit(itemUse)
-                        refreshAll()
-                    }
+                onPick = { picked ->
+                    showLabPicker = false
+                    if (picked == "POKELAB") openPcPicker(PcPickPurpose.PokeLabPick)
+                    else showPokeGenerator = true
                 },
-                onDismissBattle = { OnlineBattleBridge.dismiss() },
-                onReportWin = { ch ->
-                    scope.launch {
-                        val ok = withContext(Dispatchers.IO) {
-                            runCatching { OnlineHubClient.battleReport(ch.id, playerId) }.getOrDefault(false)
-                        }
-                        showNotice(if (ok) "Victory recorded on the Leaderboard!" else "Could not record result")
-                        refreshAll()
-                    }
-                },
-                m = m,
-                small = small,
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                onDismiss = { showLabPicker = false },
             )
+        }
 
-            OnlineSubTab.GTS -> GtsPane(
-                playerId = playerId,
-                listings = gtsListings,
-                inbox = inboxItems,
-                shinyOnly = gtsShinyOnly,
-                showInbox = showInbox,
-                loading = loading,
-                canPc = itemUse?.canOnlinePc() == true,
-                onToggleShiny = { gtsShinyOnly = !gtsShinyOnly },
-                onToggleInbox = { showInbox = !showInbox },
-                onRefresh = { refreshAll() },
-                onDeposit = { openPcPicker(PcPickPurpose.GtsDeposit) },
-                onWonderTrade = { openPcPicker(PcPickPurpose.WonderTrade) },
-                onTradeListing = { l -> openPcPicker(PcPickPurpose.GtsTrade(l)) },
-                onCancelListing = { l ->
-                    itemUse?.let { use ->
-                        scope.launch {
-                            val claimed = withContext(Dispatchers.IO) {
-                                runCatching { OnlineHubClient.gtsCancel(l.id, playerId) }.getOrNull()
-                            }
-                            if (claimed != null) {
-                                val (converted, _) = CrossGameMon.convertForTarget(claimed.pk4, claimed.sourceGame, myGameId)
-                                val placed = converted?.let { use.placeOnlinePcSuspend(it) }
-                                if (placed != null) com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use)
-                                showNotice(
-                                    if (placed != null) "Cancelled listing — Pokémon returned to Box ${placed.first + 1}! Auto-saving in-game..."
-                                    else "Cancelled listing, but PC Boxes are full!"
-                                )
-                                refreshAll()
-                            } else {
-                                showNotice("Could not cancel GTS listing.")
-                            }
-                        }
-                    }
-                },
-                onClaimInbox = { item ->
-                    itemUse?.let { use ->
-                        scope.launch {
-                            val claimed = withContext(Dispatchers.IO) {
-                                runCatching { OnlineHubClient.claimInbox(item.id, playerId) }.getOrNull()
-                            }
-                            if (claimed != null) {
-                                val (converted, decision) = CrossGameMon.convertForTarget(claimed.pk4, claimed.sourceGame, myGameId)
-                                if (converted == null) {
-                                    showNotice(decision.blockReason ?: "Could not convert inbox Pokémon.")
-                                } else {
-                                    val (_, detail) = deliverOnlineTradeMon(
-                                        use = use,
-                                        sentPk4 = null,
-                                        recvPk4 = converted,
-                                        partnerName = item.fromName,
-                                        isWifiGts = true,
-                                        speciesName = { speciesName(it) },
-                                    )
-                                    val crossTag = if (claimed.sourceGame != myGameId) " [${HubGameId.shortTag(claimed.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
-                                    showNotice("Claimed$crossTag ${speciesName(item.species)} from ${item.fromName}. $detail")
-                                }
-                                refreshAll()
-                            } else {
-                                showNotice("Could not claim inbox item.")
-                            }
-                        }
-                    }
-                },
+        // Leaderboard Game Filter selector popup
+        if (showBoardGamePicker) {
+            OptionSelector(
+                title = "GAME FILTER",
+                options = BOARD_GAMES.map { it.first },
+                selected = boardGame,
+                label = { key -> BOARD_GAMES.firstOrNull { it.first == key }?.second ?: key.uppercase() },
                 m = m,
-                small = small,
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                onPick = { picked ->
+                    boardGame = picked
+                    showBoardGamePicker = false
+                },
+                onDismiss = { showBoardGamePicker = false },
             )
+        }
 
-            OnlineSubTab.TRADE -> TradeRoomPane(
-                playerId = playerId,
-                room = activeRoom,
-                codeInput = roomCodeInput,
-                onCodeInputChange = { roomCodeInput = it.uppercase().take(4) },
-                onCreate = {
-                    scope.launch {
-                        val code = withContext(Dispatchers.IO) {
-                            runCatching { OnlineHubClient.tradeCreate(playerId, trainerName) }.getOrNull()
-                        }
-                        if (code != null) {
-                            activeRoom = withContext(Dispatchers.IO) {
-                                runCatching { OnlineHubClient.tradeState(code, playerId) }.getOrNull()
-                            }
-                            showNotice("Created Trade Room $code! Share this code with a friend.")
-                        } else {
-                            showNotice("Could not create room")
-                        }
-                    }
-                },
-                onJoin = {
-                    if (roomCodeInput.length == 4) {
-                        scope.launch {
-                            val r = withContext(Dispatchers.IO) {
-                                runCatching { OnlineHubClient.tradeJoin(roomCodeInput, playerId, trainerName) }.getOrNull()
-                            }
-                            if (r != null) activeRoom = r else showNotice("Room $roomCodeInput not found")
-                        }
-                    }
-                },
-                onOfferMon = { code -> openPcPicker(PcPickPurpose.RoomOffer(code)) },
-                onConfirm = { code ->
-                    scope.launch {
-                        val updated = withContext(Dispatchers.IO) {
-                            runCatching { OnlineHubClient.tradeConfirm(code, playerId) }.getOrNull()
-                        }
-                        if (updated != null) {
-                            activeRoom = updated
-                            if (updated.status != "COMPLETED") showNotice("Confirmed! Waiting on partner to confirm...")
-                        } else {
-                            showNotice("Both trainers must offer a Pokémon first.")
-                        }
-                    }
-                },
-                onLeave = {
-                    activeRoom?.let { r ->
-                        scope.launch {
-                            withContext(Dispatchers.IO) { runCatching { OnlineHubClient.tradeCancel(r.code, playerId) } }
-                            activeRoom = null
-                            myRoomOfferSlot = null
-                        }
-                    }
-                },
+        // Leaderboard Sort selector popup
+        if (showBoardSortPicker) {
+            OptionSelector(
+                title = "SORT BY",
+                options = LEADERBOARD_SORTS.map { it.first },
+                selected = boardSort,
+                label = { key -> LEADERBOARD_SORTS.firstOrNull { it.first == key }?.second ?: key.uppercase() },
                 m = m,
-                small = small,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-            )
-
-            OnlineSubTab.BANK -> BankPane(
-                mons = bankMons,
-                myGameId = myGameId,
-                canPcTrade = itemUse?.canOnlinePc() == true,
-                loading = loading,
-                speciesName = { speciesName(it) },
-                onDeposit = { openPcPicker(PcPickPurpose.BankDeposit) },
-                onOpenPokeLab = { openPcPicker(PcPickPurpose.PokeLabPick) },
-                onOpenGenerator = { showPokeGenerator = true },
-                onWithdraw = { mon ->
-                    itemUse?.let { use ->
-                        scope.launch {
-                            val claimed = withContext(Dispatchers.IO) {
-                                runCatching { OnlineHubClient.bankWithdraw(mon.id, playerId) }.getOrNull()
-                            }
-                            if (claimed != null) {
-                                val (converted, decision) = CrossGameMon.convertForTarget(claimed.pk4, claimed.sourceGame, myGameId)
-                                if (converted == null) {
-                                    showNotice(decision.blockReason ?: "Could not convert Pokémon for this game.")
-                                } else {
-                                    val (_, detail) = deliverOnlineTradeMon(
-                                        use = use,
-                                        sentPk4 = null,
-                                        recvPk4 = converted,
-                                        partnerName = "PF Bank",
-                                        isWifiGts = true,
-                                        speciesName = { speciesName(it) },
-                                    )
-                                    val crossTag = if (claimed.sourceGame != myGameId) " [${HubGameId.shortTag(claimed.sourceGame)}→${HubGameId.shortTag(myGameId)}]" else ""
-                                    showNotice("Withdrew$crossTag ${speciesName(mon.species)} Lv.${mon.level}. $detail")
-                                }
-                                refreshAll()
-                            } else {
-                                showNotice("Could not withdraw from PokeStore.")
-                            }
-                        }
-                    }
+                onPick = { picked ->
+                    boardSort = picked
+                    showBoardSortPicker = false
                 },
-                m = m,
-                small = small,
-                modifier = Modifier.fillMaxWidth().weight(1f),
-            )
-
-            OnlineSubTab.BOARD -> LeaderboardPane(
-                entries = leaderboard,
-                sort = boardSort,
-                gameFilter = boardGame,
-                onlineOnly = boardOnlineOnly,
-                myPlayerId = playerId,
-                localPlayer = if (snapshot.hasData) {
-                    OnlineHubClient.localPlayerFromSnapshot(
-                        snapshot,
-                        leaderboard.firstOrNull { it.playerId == playerId },
-                    )
-                } else null,
-                loading = loading,
-                onSort = { boardSort = it },
-                onGameFilter = { boardGame = it },
-                onToggleOnlineOnly = { boardOnlineOnly = !boardOnlineOnly },
-                onOpenProfile = { pid ->
-                    scope.launch {
-                        openProfile = withContext(Dispatchers.IO) {
-                            runCatching { OnlineHubClient.fetchPlayerProfile(pid) }.getOrNull()
-                        }
-                    }
-                },
-                onCompareWith = { targetPid ->
-                    if (targetPid == playerId) {
-                        val rival = leaderboard.firstOrNull { it.playerId != playerId }
-                        if (rival != null) {
-                            openCompare(playerId, rival.playerId)
-                        } else {
-                            showNotice("Need another ranked trainer to compare!")
-                        }
-                    } else {
-                        openCompare(playerId, targetPid)
-                    }
-                },
-                onCompareTopTwo = {
-                    if (leaderboard.size >= 2) {
-                        val first = leaderboard[0]
-                        val second = leaderboard[1]
-                        openCompare(first.playerId, second.playerId)
-                    } else {
-                        showNotice("Need at least 2 trainers on the leaderboard to compare.")
-                    }
-                },
-                m = m,
-                small = small,
-                modifier = Modifier.fillMaxWidth().weight(1f),
+                onDismiss = { showBoardSortPicker = false },
             )
         }
     }
@@ -1582,89 +1727,86 @@ private fun BankPane(
     loading: Boolean,
     speciesName: (Int) -> String,
     onDeposit: () -> Unit,
-    onOpenPokeLab: () -> Unit,
-    onOpenGenerator: () -> Unit,
+    onOpenLabPicker: () -> Unit,
     onWithdraw: (HubBankMon) -> Unit,
     m: GbaTextMetrics,
     small: GbaTextMetrics,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(m.u * 4)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+    val u = m.u
+    OptionListWindow(m, modifier) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(u * 4),
+            verticalArrangement = Arrangement.spacedBy(u * 3),
         ) {
-            GbaText(
-                "POKESTORE (${mons.size})",
-                OptionColors.value,
-                OptionColors.valueShadow,
-                small,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(m.u * 2)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(u * 2),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                GbaText(
+                    "POKESTORE (${mons.size})",
+                    OptionColors.value,
+                    OptionColors.valueShadow,
+                    small,
+                    Modifier.weight(1f),
+                )
                 OptionButton(
-                    label = "+ GENERATE",
+                    label = if (canPcTrade) "DEPOSIT" else "NO PC",
                     m = small,
-                    emphasis = true,
+                    emphasis = canPcTrade,
+                    enabled = canPcTrade,
+                    sidePadding = 5,
+                    verticalPadding = 3,
                     modifier = Modifier.focusLanding("bank-pane", take = true),
-                    onClick = onOpenGenerator,
-                )
-                OptionButton(
-                    label = "POKELAB",
-                    m = small,
-                    emphasis = canPcTrade,
-                    enabled = canPcTrade,
-                    onClick = onOpenPokeLab,
-                )
-                OptionButton(
-                    label = if (canPcTrade) "DEPOSIT PC" else "PC UNAVAIL",
-                    m = small,
-                    emphasis = canPcTrade,
-                    enabled = canPcTrade,
                     onClick = onDeposit,
                 )
+                OptionButton(
+                    label = "LAB / GEN",
+                    m = small,
+                    sidePadding = 5,
+                    verticalPadding = 3,
+                    onClick = onOpenLabPicker,
+                )
             }
-        }
-        GbaText(
-            "Store & move Pokémon freely between HG Reloaded and Boundless Black 2.",
-            OptionColors.muted,
-            OptionColors.mutedShadow,
-            small,
-            maxLines = 2,
-        )
-        Box(
-            modifier = Modifier.fillMaxWidth().weight(1f)
-                .background(OptionColors.rowSelected.copy(alpha = 0.35f))
-                .border(m.u, OptionColors.muted.copy(alpha = 0.4f))
-                .padding(m.u * 3),
-        ) {
             when {
-                loading && mons.isEmpty() -> GbaText("Loading Bank...", OptionColors.muted, OptionColors.mutedShadow, small)
-                mons.isEmpty() -> GbaText("Your PokeStore is empty. Tap DEPOSIT PC to store Pokémon from your PC Boxes.", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 3)
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(m.u * 3)) {
-                    items(mons, key = { it.id }) { mon ->
+                loading && mons.isEmpty() -> GbaText("Loading PokeStore...", OptionColors.muted, OptionColors.mutedShadow, small, Modifier.padding(u * 3))
+                mons.isEmpty() -> GbaText(
+                    "Your PokeStore is empty. Tap DEPOSIT to store Pokémon from PC Boxes and transfer between HG Reloaded & Boundless Black 2.",
+                    OptionColors.muted,
+                    OptionColors.mutedShadow,
+                    small,
+                    Modifier.padding(u * 3),
+                    maxLines = 3,
+                )
+                else -> LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                    itemsIndexed(mons, key = { _, it -> it.id }) { idx, mon ->
                         val name = mon.nickname.ifBlank { speciesName(mon.species) }
                         val shinyTag = if (mon.shiny) " ★" else ""
                         val originTag = HubGameId.shortTag(mon.sourceGame)
                         val crossTag = if (mon.sourceGame != myGameId) " → ${HubGameId.shortTag(myGameId)}" else ""
                         Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .background(OptionColors.rowSelected.copy(alpha = 0.55f))
-                                .border(m.u, OptionColors.muted.copy(alpha = 0.35f))
-                                .padding(horizontal = m.u * 4, vertical = m.u * 3),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .rowBand(idx % 2 == 1)
+                                .focusRow()
+                                .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
+                                .padding(horizontal = u * 3, vertical = u * 2.5f),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                GbaText("$name$shinyTag  Lv.${mon.level}", OptionColors.value, OptionColors.valueShadow, small)
+                                GbaText("$name$shinyTag  Lv.${mon.level}", OptionColors.label, OptionColors.labelShadow, small, maxLines = 1)
                                 val legalTag = if (mon.legalStatus == "LEGAL" || mon.legalStatus == "FLAGGED") " · ${mon.legalStatus}" else ""
-                                GbaText("[$originTag$crossTag]$legalTag", OptionColors.muted, OptionColors.mutedShadow, small)
+                                GbaText("[$originTag$crossTag]$legalTag", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 1)
                             }
                             OptionButton(
                                 label = "WITHDRAW",
                                 m = small,
                                 emphasis = canPcTrade,
                                 enabled = canPcTrade,
+                                sidePadding = 5,
+                                verticalPadding = 2,
                                 onClick = { onWithdraw(mon) },
                             )
                         }
@@ -1681,8 +1823,19 @@ private fun LobbyPane(
     trainerName: String,
     myStatus: String,
     lobby: HubLobbyState?,
-    battleState: com.pokedaisy.app.companion.OnlineBattleUiState,
+    lobbyView: LobbyView,
+    onSelectLobbyView: (LobbyView) -> Unit,
+    showOverworldCoop: Boolean,
     canNativeBattle: Boolean,
+    owJoined: Boolean,
+    owNearbyCount: Int,
+    owLastNotice: String?,
+    selectedSpriteLabel: String,
+    coopExpanded: Boolean,
+    onToggleCoopExpanded: () -> Unit,
+    onToggleOverworldCoop: () -> Unit,
+    onOpenSprites: (() -> Unit)?,
+    battleState: com.pokedaisy.app.companion.OnlineBattleUiState,
     battleFormat: String,
     battleLevelRule: String,
     onCycleFormat: () -> Unit,
@@ -1703,8 +1856,84 @@ private fun LobbyPane(
     modifier: Modifier = Modifier,
 ) {
     val u = m.u
+    val shortScreen = LocalShortCompanion.current
+    val players = lobby?.players.orEmpty()
+    val chat = lobby?.chat.orEmpty()
+
     OptionListWindow(m, modifier) {
         Column(Modifier.fillMaxSize().padding(u * 4)) {
+            // Compact collapsible Overworld Co-op MP strip for DS games
+            if (showOverworldCoop) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(PixelRoundedShape(u * 2))
+                        .background(if (owJoined) OptionColors.rowSelected else OptionColors.well)
+                        .padding(horizontal = u * 3, vertical = u * 2),
+                    verticalArrangement = Arrangement.spacedBy(u * 1.5f),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(u * 2),
+                    ) {
+                        Box(
+                            Modifier
+                                .size(u * 4)
+                                .clip(CircleShape)
+                                .background(if (owJoined) OptionColors.success else OptionColors.muted),
+                        )
+                        GbaText(
+                            if (owJoined) "OVERWORLD MP · LIVE ($owNearbyCount NEARBY)" else "OVERWORLD MP · OFF",
+                            if (owJoined) OptionColors.success else OptionColors.label,
+                            OptionColors.labelShadow,
+                            small,
+                            Modifier.weight(1f),
+                            maxLines = 1,
+                        )
+                        OptionButton(
+                            label = if (owJoined) "LEAVE" else "JOIN",
+                            m = small,
+                            emphasis = canNativeBattle && !owJoined,
+                            enabled = canNativeBattle,
+                            sidePadding = 4,
+                            verticalPadding = 2,
+                            onClick = onToggleOverworldCoop,
+                        )
+                        OptionButton(
+                            label = if (coopExpanded) "▴" else "▾",
+                            m = small,
+                            sidePadding = 4,
+                            verticalPadding = 2,
+                            onClick = onToggleCoopExpanded,
+                        )
+                    }
+                    if (coopExpanded) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(u * 2),
+                        ) {
+                            GbaText(
+                                "Sprite: $selectedSpriteLabel · Auto-saves safely on join/leave/disconnect.",
+                                OptionColors.muted,
+                                OptionColors.mutedShadow,
+                                small,
+                                Modifier.weight(1f),
+                                maxLines = 2,
+                            )
+                            if (onOpenSprites != null) {
+                                OptionButton("SPRITES", small, sidePadding = 4, verticalPadding = 2, onClick = onOpenSprites)
+                            }
+                        }
+                        if (!owJoined && !owLastNotice.isNullOrBlank()) {
+                            GbaText(owLastNotice, OptionColors.value, OptionColors.valueShadow, small, maxLines = 2)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(u * 2))
+            }
+
             // Status + Battle Rule strip
             Row(
                 Modifier.fillMaxWidth(),
@@ -1712,32 +1941,32 @@ private fun LobbyPane(
                 horizontalArrangement = Arrangement.spacedBy(u * 2),
             ) {
                 GbaText("$trainerName · $myStatus", OptionColors.value, OptionColors.valueShadow, small, Modifier.weight(1f), maxLines = 1)
-                OptionButton(battleFormat, small, onClick = onCycleFormat)
-                OptionButton(battleLevelRule, small, onClick = onCycleLevelRule)
-                OptionButton("ST: $myStatus", small, onClick = onStatusCycle)
+                OptionButton(battleFormat, small, sidePadding = 4, verticalPadding = 2, onClick = onCycleFormat)
+                OptionButton(battleLevelRule, small, sidePadding = 4, verticalPadding = 2, onClick = onCycleLevelRule)
+                OptionButton("ST: $myStatus", small, sidePadding = 4, verticalPadding = 2, onClick = onStatusCycle)
             }
-            Spacer(Modifier.height(u * 3))
+            Spacer(Modifier.height(u * 2))
 
             // Active PokeFlower Battle Room Card
             if (battleState.phase != OnlineBattlePhase.IDLE) {
-                val activeColor = when (battleState.phase) {
-                    OnlineBattlePhase.FINISHED -> Color(0xFF1F4B2C)
-                    OnlineBattlePhase.ERROR -> Color(0xFF4B2222)
-                    else -> OptionColors.rowSelected
+                val accent = when (battleState.phase) {
+                    OnlineBattlePhase.FINISHED -> OptionColors.success
+                    OnlineBattlePhase.ERROR -> OptionColors.value
+                    else -> OptionColors.value
                 }
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(u * 2))
-                        .background(activeColor)
+                        .clip(PixelRoundedShape(u * 2))
+                        .background(OptionColors.rowSelected)
                         .padding(u * 3),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
                         GbaText(
                             "BATTLE ROOM: vs ${battleState.opponentName.ifBlank { "Rival" }}",
-                            OptionColors.value,
-                            OptionColors.valueShadow,
+                            accent,
+                            OptionColors.labelShadow,
                             small,
                         )
                         GbaText(
@@ -1750,9 +1979,9 @@ private fun LobbyPane(
                     }
                     Spacer(Modifier.width(u * 2))
                     if (battleState.phase == OnlineBattlePhase.FINISHED || battleState.phase == OnlineBattlePhase.ERROR) {
-                        OptionButton("DISMISS", small, emphasis = true, onClick = onDismissBattle)
+                        OptionButton("DISMISS", small, emphasis = true, sidePadding = 4, verticalPadding = 2, onClick = onDismissBattle)
                     } else {
-                        OptionButton("FORFEIT", small, onClick = onForfeitBattle)
+                        OptionButton("FORFEIT", small, sidePadding = 4, verticalPadding = 2, onClick = onForfeitBattle)
                     }
                 }
                 Spacer(Modifier.height(u * 2))
@@ -1767,7 +1996,7 @@ private fun LobbyPane(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(u * 2))
+                            .clip(PixelRoundedShape(u * 2))
                             .background(OptionColors.rowSelected)
                             .padding(u * 3),
                         verticalAlignment = Alignment.CenterVertically,
@@ -1789,129 +2018,163 @@ private fun LobbyPane(
                             )
                         }
                         if (ch.status == "PENDING" && incoming) {
-                            OptionButton("ACCEPT", small, emphasis = true, onClick = { onRespondChallenge(ch, true) })
+                            OptionButton("ACCEPT", small, emphasis = true, sidePadding = 4, verticalPadding = 2, onClick = { onRespondChallenge(ch, true) })
                             Spacer(Modifier.width(u * 2))
-                            OptionButton("NO", small, onClick = { onRespondChallenge(ch, false) })
+                            OptionButton("NO", small, sidePadding = 4, verticalPadding = 2, onClick = { onRespondChallenge(ch, false) })
                         } else if (ch.status == "ACCEPTED" && !isRoomRunning) {
                             if (canNativeBattle) {
-                                OptionButton("START", small, emphasis = true, onClick = { onStartBattle(ch) })
+                                OptionButton("START", small, emphasis = true, sidePadding = 4, verticalPadding = 2, onClick = { onStartBattle(ch) })
                                 Spacer(Modifier.width(u * 2))
                             }
-                            OptionButton("WIN", small, emphasis = !canNativeBattle, onClick = { onReportWin(ch) })
+                            OptionButton("WIN", small, emphasis = !canNativeBattle, sidePadding = 4, verticalPadding = 2, onClick = { onReportWin(ch) })
                         }
                     }
                     Spacer(Modifier.height(u * 2))
                 }
             }
 
-            // Online Trainers
-            val players = lobby?.players.orEmpty()
-            GbaText("ONLINE TRAINERS (${players.size})", OptionColors.muted, OptionColors.mutedShadow, small)
-            Spacer(Modifier.height(u * 2))
-            LazyColumn(Modifier.fillMaxWidth().weight(0.48f)) {
-                if (players.isEmpty()) {
-                    item {
-                        GbaText("No other trainers online right now.", OptionColors.muted, OptionColors.mutedShadow, small, Modifier.padding(u * 3))
-                    }
-                } else {
-                    items(players, key = { it.playerId }) { p ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .focusRow()
-                                .soundClickable { onOpenProfile(p.playerId) }
-                                .menuFocusAction(true) { onOpenProfile(p.playerId) }
-                                .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
-                                .padding(vertical = u * 2, horizontal = u * 2),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(Modifier.size(u * 4).clip(CircleShape).background(Color(0xFF38C858)))
-                            Spacer(Modifier.width(u * 3))
-                            Column(Modifier.weight(1f)) {
-                                GbaText("${p.trainerName} [${HubGameId.shortTag(p.gameId)}] · ${p.badgeCount}/16", OptionColors.label, OptionColors.labelShadow, small)
-                                val sub = buildString {
-                                    if (p.currentLocation.isNotBlank()) append(p.currentLocation)
-                                    if (p.battleWins + p.battleLosses > 0) {
-                                        if (isNotEmpty()) append(" · ")
-                                        append("${p.battleWins}W-${p.battleLosses}L")
+            // On short/handheld screens (640x480), toggle cleanly between TRAINERS and CHAT instead of squishing two tiny lists
+            if (shortScreen) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                    OptionButton(
+                        label = "TRAINERS (${players.size})",
+                        m = small,
+                        emphasis = lobbyView == LobbyView.TRAINERS,
+                        sidePadding = 4,
+                        verticalPadding = 2,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelectLobbyView(LobbyView.TRAINERS) },
+                    )
+                    OptionButton(
+                        label = "CHAT (${chat.size})",
+                        m = small,
+                        emphasis = lobbyView == LobbyView.CHAT,
+                        sidePadding = 4,
+                        verticalPadding = 2,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSelectLobbyView(LobbyView.CHAT) },
+                    )
+                }
+                Spacer(Modifier.height(u * 2))
+            }
+
+            if (!shortScreen || lobbyView == LobbyView.TRAINERS) {
+                if (!shortScreen) {
+                    GbaText("ONLINE TRAINERS (${players.size})", OptionColors.muted, OptionColors.mutedShadow, small)
+                    Spacer(Modifier.height(u * 1.5f))
+                }
+                LazyColumn(Modifier.fillMaxWidth().weight(if (shortScreen) 1f else 0.48f)) {
+                    if (players.isEmpty()) {
+                        item {
+                            GbaText("No other trainers online right now.", OptionColors.muted, OptionColors.mutedShadow, small, Modifier.padding(u * 3))
+                        }
+                    } else {
+                        itemsIndexed(players, key = { _, it -> it.playerId }) { idx, p ->
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .rowBand(idx % 2 == 1)
+                                    .focusRow()
+                                    .soundClickable { onOpenProfile(p.playerId) }
+                                    .menuFocusAction(true) { onOpenProfile(p.playerId) }
+                                    .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
+                                    .padding(vertical = u * 2, horizontal = u * 2),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(Modifier.size(u * 4).clip(CircleShape).background(OptionColors.success))
+                                Spacer(Modifier.width(u * 3))
+                                Column(Modifier.weight(1f)) {
+                                    GbaText("${p.trainerName} [${HubGameId.shortTag(p.gameId)}] · ${p.badgeCount}/16", OptionColors.label, OptionColors.labelShadow, small, maxLines = 1)
+                                    val sub = buildString {
+                                        if (p.currentLocation.isNotBlank()) append(p.currentLocation)
+                                        if (p.battleWins + p.battleLosses > 0) {
+                                            if (isNotEmpty()) append(" · ")
+                                            append("${p.battleWins}W-${p.battleLosses}L")
+                                        }
+                                        if (p.status != "ONLINE") {
+                                            if (isNotEmpty()) append(" · ")
+                                            append(p.status)
+                                        }
                                     }
-                                    if (p.status != "ONLINE") {
-                                        if (isNotEmpty()) append(" · ")
-                                        append(p.status)
-                                    }
+                                    if (sub.isNotEmpty()) GbaText(sub, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 1)
                                 }
-                                if (sub.isNotEmpty()) GbaText(sub, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 1)
-                            }
-                            if (p.playerId != playerId) {
-                                OptionButton("BATTLE", small, onClick = { onChallenge(p) })
+                                if (p.playerId != playerId) {
+                                    OptionButton("BATTLE", small, sidePadding = 4, verticalPadding = 2, onClick = { onChallenge(p) })
+                                }
                             }
                         }
                     }
                 }
             }
 
-            Spacer(Modifier.height(u * 3))
-            GbaText("GLOBAL CHAT", OptionColors.muted, OptionColors.mutedShadow, small)
-            Spacer(Modifier.height(u * 2))
-
-            // Chat feed
-            val chat = lobby?.chat.orEmpty()
-            LazyColumn(Modifier.fillMaxWidth().weight(0.52f)) {
-                if (chat.isEmpty()) {
-                    item {
-                        GbaText("Say hi to the server!", OptionColors.muted, OptionColors.mutedShadow, small, Modifier.padding(u * 2))
-                    }
-                } else {
-                    items(chat, key = { it.id }) { msg ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = u)) {
-                            GbaText("[${msg.badgeCount}] ${msg.trainerName}: ", OptionColors.value, OptionColors.valueShadow, small)
-                            GbaText(msg.message, OptionColors.label, OptionColors.labelShadow, small, Modifier.weight(1f), maxLines = 2)
+            if (!shortScreen || lobbyView == LobbyView.CHAT) {
+                if (!shortScreen) {
+                    Spacer(Modifier.height(u * 3))
+                    GbaText("GLOBAL CHAT", OptionColors.muted, OptionColors.mutedShadow, small)
+                    Spacer(Modifier.height(u * 1.5f))
+                }
+                LazyColumn(Modifier.fillMaxWidth().weight(if (shortScreen) 1f else 0.52f)) {
+                    if (chat.isEmpty()) {
+                        item {
+                            GbaText("Say hi to the server!", OptionColors.muted, OptionColors.mutedShadow, small, Modifier.padding(u * 2))
+                        }
+                    } else {
+                        items(chat, key = { it.id }) { msg ->
+                            Row(Modifier.fillMaxWidth().padding(vertical = u)) {
+                                GbaText("[${msg.badgeCount}] ${msg.trainerName}: ", OptionColors.value, OptionColors.valueShadow, small)
+                                GbaText(msg.message, OptionColors.label, OptionColors.labelShadow, small, Modifier.weight(1f), maxLines = 2)
+                            }
                         }
                     }
                 }
-            }
-
-            Spacer(Modifier.height(u * 2))
-            // Quick preset buttons (handheld-friendly)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
-                QUICK_CHATS.forEach { preset ->
-                    OptionButton(preset, small, modifier = Modifier.weight(1f), onClick = { onSendChat(preset) })
+                Spacer(Modifier.height(u * 2))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                    QUICK_CHATS.forEach { preset ->
+                        OptionButton(preset, small, sidePadding = 3, verticalPadding = 2, modifier = Modifier.weight(1f), onClick = { onSendChat(preset) })
+                    }
                 }
-            }
-            Spacer(Modifier.height(u * 2))
-            // Custom text input
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                OptionTextField(
-                    value = chatInput,
-                    onValueChange = { onChatInputChange(it.take(120)) },
-                    m = small,
-                    placeholder = "Type message...",
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(u * 2))
-                OptionButton("SEND", small, emphasis = true, onClick = { onSendChat(chatInput) })
+                Spacer(Modifier.height(u * 2))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    OptionTextField(
+                        value = chatInput,
+                        onValueChange = { onChatInputChange(it.take(120)) },
+                        m = small,
+                        placeholder = "Type message...",
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(u * 2))
+                    OptionButton("SEND", small, emphasis = true, sidePadding = 5, verticalPadding = 3, onClick = { onSendChat(chatInput) })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun GtsPane(
+private fun UnifiedTradePane(
     playerId: String,
+    mode: TradeMode,
+    onSelectMode: (TradeMode) -> Unit,
     listings: List<HubGtsListing>,
     inbox: List<HubInboxItem>,
     shinyOnly: Boolean,
-    showInbox: Boolean,
     loading: Boolean,
     canPc: Boolean,
     onToggleShiny: () -> Unit,
-    onToggleInbox: () -> Unit,
     onRefresh: () -> Unit,
     onDeposit: () -> Unit,
     onWonderTrade: () -> Unit,
     onTradeListing: (HubGtsListing) -> Unit,
     onCancelListing: (HubGtsListing) -> Unit,
     onClaimInbox: (HubInboxItem) -> Unit,
+    room: HubTradeRoom?,
+    codeInput: String,
+    onCodeInputChange: (String) -> Unit,
+    onCreateRoom: () -> Unit,
+    onJoinRoom: () -> Unit,
+    onOfferMon: (String) -> Unit,
+    onConfirmRoom: (String) -> Unit,
+    onLeaveRoom: () -> Unit,
     m: GbaTextMetrics,
     small: GbaTextMetrics,
     modifier: Modifier = Modifier,
@@ -1919,186 +2182,196 @@ private fun GtsPane(
     val u = m.u
     OptionListWindow(m, modifier) {
         Column(Modifier.fillMaxSize().padding(u * 4)) {
+            // Crisp 3-way segmented mode bar (GTS | ROOM | INBOX) + single SYNC button
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
                 OptionButton(
-                    if (shinyOnly) "SHINY" else "ALL",
-                    small,
-                    emphasis = shinyOnly,
+                    label = "GTS",
+                    m = small,
+                    emphasis = mode == TradeMode.GTS,
+                    sidePadding = 4,
+                    verticalPadding = 2,
                     modifier = Modifier.weight(1f),
-                    onClick = onToggleShiny,
+                    onClick = { onSelectMode(TradeMode.GTS) },
                 )
                 OptionButton(
-                    if (showInbox) "GTS" else "INBOX (${inbox.size})",
-                    small,
-                    emphasis = showInbox || inbox.isNotEmpty(),
+                    label = if (room != null) "ROOM ●" else "ROOM",
+                    m = small,
+                    emphasis = mode == TradeMode.ROOM,
+                    sidePadding = 4,
+                    verticalPadding = 2,
                     modifier = Modifier.weight(1f),
-                    onClick = onToggleInbox,
+                    onClick = { onSelectMode(TradeMode.ROOM) },
                 )
-                if (canPc) {
-                    OptionButton("DEPOSIT", small, emphasis = true, modifier = Modifier.weight(1f), onClick = onDeposit)
-                    OptionButton("WONDER", small, modifier = Modifier.weight(1f), onClick = onWonderTrade)
-                } else {
-                    OptionButton("REFRESH", small, onClick = onRefresh)
-                }
+                OptionButton(
+                    label = if (inbox.isNotEmpty()) "INBOX (${inbox.size})" else "INBOX",
+                    m = small,
+                    emphasis = mode == TradeMode.INBOX || (mode != TradeMode.INBOX && inbox.isNotEmpty()),
+                    sidePadding = 4,
+                    verticalPadding = 2,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onSelectMode(TradeMode.INBOX) },
+                )
+                OptionButton(
+                    label = if (loading) "..." else "SYNC",
+                    m = small,
+                    sidePadding = 4,
+                    verticalPadding = 2,
+                    onClick = onRefresh,
+                )
             }
-            Spacer(Modifier.height(u * 3))
+            Spacer(Modifier.height(u * 2.5f))
 
-            if (showInbox) {
-                GbaText("TRADE INBOX (GTS & WONDER TRADE)", OptionColors.muted, OptionColors.mutedShadow, small)
-                Spacer(Modifier.height(u * 2))
-                if (inbox.isEmpty()) {
-                    GbaText("No Pokémon waiting in your inbox.", OptionColors.muted, OptionColors.mutedShadow, small, Modifier.padding(u * 4))
-                } else {
-                    LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-                        items(inbox, key = { it.id }) { item ->
-                            val sp = item.nickname.ifBlank { speciesName(item.species) }
-                            val star = if (item.shiny) " ★" else ""
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
-                                    .padding(vertical = u * 3),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    GbaText("$sp$star  Lv.${item.level}  [${HubGameId.shortTag(item.sourceGame)}]", OptionColors.label, OptionColors.labelShadow, small)
-                                    GbaText("${item.source} from ${item.fromName}", OptionColors.muted, OptionColors.mutedShadow, small)
-                                }
-                                if (canPc) {
-                                    OptionButton("CLAIM", small, emphasis = true, onClick = { onClaimInbox(item) })
-                                }
-                            }
+            when (mode) {
+                TradeMode.GTS -> {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2), verticalAlignment = Alignment.CenterVertically) {
+                        OptionButton(
+                            label = if (shinyOnly) "SHINY ★" else "ALL",
+                            m = small,
+                            emphasis = shinyOnly,
+                            sidePadding = 4,
+                            verticalPadding = 2,
+                            modifier = Modifier.weight(1f),
+                            onClick = onToggleShiny,
+                        )
+                        if (canPc) {
+                            OptionButton("DEPOSIT", small, emphasis = true, sidePadding = 4, verticalPadding = 2, modifier = Modifier.weight(1f), onClick = onDeposit)
+                            OptionButton("WONDER", small, sidePadding = 4, verticalPadding = 2, modifier = Modifier.weight(1f), onClick = onWonderTrade)
                         }
                     }
-                }
-            } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    GbaText(
-                        if (loading) "LOADING GTS..." else "LIVE GTS LISTINGS (${listings.size})",
-                        OptionColors.muted,
-                        OptionColors.mutedShadow,
-                        small,
-                    )
-                    OptionButton("REFRESH", small, onClick = onRefresh)
-                }
-                Spacer(Modifier.height(u * 2))
-                if (listings.isEmpty() && !loading) {
-                    GbaText(
-                        "No open GTS listings right now. Tap DEPOSIT to list a PC Box Pokémon or WONDER for Wonder Trade!",
-                        OptionColors.muted,
-                        OptionColors.mutedShadow,
-                        small,
-                        Modifier.padding(u * 4),
-                        maxLines = 3,
-                    )
-                } else {
-                    LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-                        items(listings, key = { it.id }) { l ->
-                            val sp = l.nickname.ifBlank { speciesName(l.species) }
-                            val star = if (l.shiny) " ★" else ""
-                            val want = if (l.wantSpecies > 0) "${speciesName(l.wantSpecies)} Lv.${l.wantMinLevel}-${l.wantMaxLevel}" else "Any Pokémon"
-                            val isMine = l.sellerId == playerId
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
-                                    .padding(vertical = u * 3),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    GbaText("$sp$star  Lv.${l.level} [${HubGameId.shortTag(l.sourceGame)}] · ${l.sellerName}", OptionColors.label, OptionColors.labelShadow, small)
-                                    GbaText("Wants: $want", OptionColors.muted, OptionColors.mutedShadow, small)
-                                    if (l.note.isNotBlank()) {
-                                        GbaText("\"${l.note}\"", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 1)
+                    Spacer(Modifier.height(u * 2))
+                    if (listings.isEmpty() && !loading) {
+                        GbaText(
+                            "No open GTS listings right now. Tap DEPOSIT to list a PC Box Pokémon or WONDER for Wonder Trade!",
+                            OptionColors.muted,
+                            OptionColors.mutedShadow,
+                            small,
+                            Modifier.padding(u * 4),
+                            maxLines = 3,
+                        )
+                    } else {
+                        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                            itemsIndexed(listings, key = { _, it -> it.id }) { idx, l ->
+                                val sp = l.nickname.ifBlank { speciesName(l.species) }
+                                val star = if (l.shiny) " ★" else ""
+                                val want = if (l.wantSpecies > 0) "${speciesName(l.wantSpecies)} Lv.${l.wantMinLevel}-${l.wantMaxLevel}" else "Any Pokémon"
+                                val isMine = l.sellerId == playerId
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .rowBand(idx % 2 == 1)
+                                        .focusRow()
+                                        .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
+                                        .padding(vertical = u * 2.5f, horizontal = u * 2),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        GbaText("$sp$star  Lv.${l.level} [${HubGameId.shortTag(l.sourceGame)}] · ${l.sellerName}", OptionColors.label, OptionColors.labelShadow, small, maxLines = 1)
+                                        GbaText("Wants: $want", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 1)
+                                        if (l.note.isNotBlank()) {
+                                            GbaText("\"${l.note}\"", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 1)
+                                        }
                                     }
-                                }
-                                if (canPc) {
-                                    if (isMine) {
-                                        OptionButton("CANCEL", small, onClick = { onCancelListing(l) })
-                                    } else {
-                                        OptionButton("TRADE", small, emphasis = true, onClick = { onTradeListing(l) })
+                                    if (canPc) {
+                                        if (isMine) {
+                                            OptionButton("CANCEL", small, sidePadding = 4, verticalPadding = 2, onClick = { onCancelListing(l) })
+                                        } else {
+                                            OptionButton("TRADE", small, emphasis = true, sidePadding = 4, verticalPadding = 2, onClick = { onTradeListing(l) })
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
-            }
-        }
-    }
-}
 
-@Composable
-private fun TradeRoomPane(
-    playerId: String,
-    room: HubTradeRoom?,
-    codeInput: String,
-    onCodeInputChange: (String) -> Unit,
-    onCreate: () -> Unit,
-    onJoin: () -> Unit,
-    onOfferMon: (String) -> Unit,
-    onConfirm: (String) -> Unit,
-    onLeave: () -> Unit,
-    m: GbaTextMetrics,
-    small: GbaTextMetrics,
-    modifier: Modifier = Modifier,
-) {
-    val u = m.u
-    OptionListWindow(m, modifier) {
-        Column(
-            Modifier.fillMaxSize().padding(u * 6),
-            verticalArrangement = Arrangement.spacedBy(u * 4),
-        ) {
-            if (room == null) {
-                GbaText("DIRECT LINK TRADE ROOM", OptionColors.value, OptionColors.valueShadow, m)
-                GbaText(
-                    "Create a 4-letter room code to trade directly with a friend from anywhere in the overworld.",
-                    OptionColors.muted,
-                    OptionColors.mutedShadow,
-                    small,
-                    maxLines = 3,
-                )
-                OptionButton("CREATE ROOM", m, emphasis = true, onClick = onCreate)
-                Spacer(Modifier.height(u * 2))
-                GbaText("OR JOIN WITH CODE:", OptionColors.muted, OptionColors.mutedShadow, small)
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    OptionTextField(
-                        value = codeInput,
-                        onValueChange = onCodeInputChange,
-                        m = small,
-                        placeholder = "4-LETTER CODE",
-                        code = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Spacer(Modifier.width(u * 3))
-                    OptionButton("JOIN", small, emphasis = codeInput.length == 4, onClick = onJoin)
+                TradeMode.ROOM -> {
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(u * 2),
+                        verticalArrangement = Arrangement.spacedBy(u * 3),
+                    ) {
+                        if (room == null) {
+                            GbaText("DIRECT LINK TRADE ROOM", OptionColors.value, OptionColors.valueShadow, m)
+                            GbaText(
+                                "Create a 4-letter room code to trade directly with a friend from anywhere in the overworld.",
+                                OptionColors.muted,
+                                OptionColors.mutedShadow,
+                                small,
+                                maxLines = 3,
+                            )
+                            OptionButton("CREATE ROOM", m, emphasis = true, onClick = onCreateRoom)
+                            Spacer(Modifier.height(u * 2))
+                            GbaText("OR JOIN WITH CODE:", OptionColors.muted, OptionColors.mutedShadow, small)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                OptionTextField(
+                                    value = codeInput,
+                                    onValueChange = onCodeInputChange,
+                                    m = small,
+                                    placeholder = "4-LETTER CODE",
+                                    code = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Spacer(Modifier.width(u * 3))
+                                OptionButton("JOIN", small, emphasis = codeInput.length == 4, onClick = onJoinRoom)
+                            }
+                        } else {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                GbaText("ROOM ${room.code} · ${room.status}", OptionColors.value, OptionColors.valueShadow, m)
+                                OptionButton("LEAVE", small, sidePadding = 4, verticalPadding = 2, onClick = onLeaveRoom)
+                            }
+                            GbaText("HOST: ${room.hostName}${if (room.hostId == playerId) " (YOU)" else ""}", OptionColors.label, OptionColors.labelShadow, small)
+                            GbaText(
+                                "OFFER: ${room.hostOffer?.let { "${it.name} Lv.${it.level}" } ?: "None yet"}${if (room.hostConfirmed) " [READY]" else ""}",
+                                OptionColors.muted,
+                                OptionColors.mutedShadow,
+                                small,
+                            )
+                            Spacer(Modifier.height(u * 2))
+                            GbaText("GUEST: ${room.guestName ?: "Waiting for partner..."}${if (room.guestId == playerId) " (YOU)" else ""}", OptionColors.label, OptionColors.labelShadow, small)
+                            GbaText(
+                                "OFFER: ${room.guestOffer?.let { "${it.name} Lv.${it.level}" } ?: "None yet"}${if (room.guestConfirmed) " [READY]" else ""}",
+                                OptionColors.muted,
+                                OptionColors.mutedShadow,
+                                small,
+                            )
+                            if (room.status == "WAITING" || room.status == "OPEN") {
+                                Spacer(Modifier.height(u * 2))
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 3)) {
+                                    OptionButton("OFFER MON", small, modifier = Modifier.weight(1f), onClick = { onOfferMon(room.code) })
+                                    if (room.hostOffer != null && room.guestOffer != null) {
+                                        OptionButton("CONFIRM TRADE", small, emphasis = true, modifier = Modifier.weight(1f), onClick = { onConfirmRoom(room.code) })
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-            } else {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    GbaText("ROOM ${room.code} · ${room.status}", OptionColors.value, OptionColors.valueShadow, m)
-                    OptionButton("LEAVE", small, onClick = onLeave)
-                }
-                GbaText("HOST: ${room.hostName}${if (room.hostId == playerId) " (YOU)" else ""}", OptionColors.label, OptionColors.labelShadow, small)
-                GbaText(
-                    "OFFER: ${room.hostOffer?.let { "${it.name} Lv.${it.level}" } ?: "None yet"}${if (room.hostConfirmed) " [READY]" else ""}",
-                    OptionColors.muted,
-                    OptionColors.mutedShadow,
-                    small,
-                )
-                Spacer(Modifier.height(u * 2))
-                GbaText("GUEST: ${room.guestName ?: "Waiting for partner..."}${if (room.guestId == playerId) " (YOU)" else ""}", OptionColors.label, OptionColors.labelShadow, small)
-                GbaText(
-                    "OFFER: ${room.guestOffer?.let { "${it.name} Lv.${it.level}" } ?: "None yet"}${if (room.guestConfirmed) " [READY]" else ""}",
-                    OptionColors.muted,
-                    OptionColors.mutedShadow,
-                    small,
-                )
-                if (room.status == "WAITING" || room.status == "OPEN") {
-                    Spacer(Modifier.height(u * 3))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 3)) {
-                        OptionButton("OFFER MON", small, modifier = Modifier.weight(1f), onClick = { onOfferMon(room.code) })
-                        if (room.hostOffer != null && room.guestOffer != null) {
-                            OptionButton("CONFIRM TRADE", small, emphasis = true, modifier = Modifier.weight(1f), onClick = { onConfirm(room.code) })
+
+                TradeMode.INBOX -> {
+                    if (inbox.isEmpty()) {
+                        GbaText("No Pokémon waiting in your trade inbox.", OptionColors.muted, OptionColors.mutedShadow, small, Modifier.padding(u * 4))
+                    } else {
+                        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                            itemsIndexed(inbox, key = { _, it -> it.id }) { idx, item ->
+                                val sp = item.nickname.ifBlank { speciesName(item.species) }
+                                val star = if (item.shiny) " ★" else ""
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .rowBand(idx % 2 == 1)
+                                        .focusRow()
+                                        .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
+                                        .padding(vertical = u * 2.5f, horizontal = u * 2),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        GbaText("$sp$star  Lv.${item.level}  [${HubGameId.shortTag(item.sourceGame)}]", OptionColors.label, OptionColors.labelShadow, small, maxLines = 1)
+                                        GbaText("${item.source} from ${item.fromName}", OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 1)
+                                    }
+                                    if (canPc) {
+                                        OptionButton("CLAIM", small, emphasis = true, sidePadding = 5, verticalPadding = 2, onClick = { onClaimInbox(item) })
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -2116,8 +2389,8 @@ private fun LeaderboardPane(
     myPlayerId: String,
     localPlayer: HubPlayer?,
     loading: Boolean,
-    onSort: (String) -> Unit,
-    onGameFilter: (String) -> Unit,
+    onOpenGamePicker: () -> Unit,
+    onOpenSortPicker: () -> Unit,
     onToggleOnlineOnly: () -> Unit,
     onOpenProfile: (String) -> Unit,
     onCompareWith: (String) -> Unit,
@@ -2144,190 +2417,156 @@ private fun LeaderboardPane(
     val selfEntry = remember(entries, myPlayerId, localPlayer) {
         entries.firstOrNull { it.playerId == myPlayerId } ?: localPlayer
     }
+    val gameLabel = BOARD_GAMES.firstOrNull { it.first == gameFilter }?.second ?: gameFilter.uppercase()
+    val sortLabel = LEADERBOARD_SORTS.firstOrNull { it.first == sort }?.second ?: sort.uppercase()
 
     OptionListWindow(m, modifier) {
-        LazyColumn(
+        Column(
             Modifier.fillMaxSize().padding(u * 3),
             verticalArrangement = Arrangement.spacedBy(u * 2),
         ) {
-            item(key = "game_tabs") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.5f)) {
-                    listOf(
-                        HubGameId.HGRELOADED to "HGRL",
-                        HubGameId.BOUNDLESS_BLACK2 to "BB2",
-                        HubGameId.QUETZAL to "QTZ",
-                        "all" to "ALL",
-                    ).forEach { (gKey, gLabel) ->
-                        OptionButton(
-                            label = gLabel,
-                            m = small,
-                            emphasis = gameFilter == gKey,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onGameFilter(gKey) },
-                        )
-                    }
-                    OptionButton(
-                        label = if (onlineOnly) "ONLINE ●" else "ONLINE",
-                        m = small,
-                        emphasis = onlineOnly,
-                        onClick = onToggleOnlineOnly,
-                    )
-                    if (entries.size >= 2) {
-                        OptionButton(
-                            label = "COMPARE",
-                            m = small,
-                            onClick = onCompareTopTwo,
-                        )
-                    }
-                }
-            }
-            item(key = "sort_tabs") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 1.5f)) {
-                    LEADERBOARD_SORTS.forEach { (key, label) ->
-                        OptionButton(
-                            label = label,
-                            m = small,
-                            emphasis = sort == key,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onSort(key) },
-                        )
-                    }
-                }
-            }
-            if (selfEntry != null) {
-                item(key = "self_banner") {
-                    val rankText = if (selfEntry.rank > 0) "#${selfEntry.rank}" else "UNRANKED"
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(u * 2.5f))
-                            .background(Color(0x336BC5FF))
-                            .border(1.dp, Color(0xFF6BC5FF), RoundedCornerShape(u * 2.5f))
-                            .padding(horizontal = u * 3, vertical = u * 2),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(u * 2),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            GbaText(
-                                "YOUR RANK: $rankText · ${selfEntry.trainerName}",
-                                Color(0xFF9BE4FF),
-                                OptionColors.labelShadow,
-                                small,
-                                maxLines = 1,
-                            )
-                            GbaText(
-                                "Badges ${selfEntry.badgeCount}/16 · Dex ${selfEntry.pokedexCaught} · ${selfEntry.battleWins}W-${selfEntry.battleLosses}L · E4 ${selfEntry.e4Clears}x · ${formatPlaytimeCompact(selfEntry.playMinutes)}",
-                                OptionColors.muted,
-                                OptionColors.mutedShadow,
-                                small,
-                                maxLines = 1,
-                            )
-                        }
-                        OptionButton("MY CARD", small, onClick = { onOpenProfile(myPlayerId) })
-                    }
-                }
-            }
-            item(key = "hint") {
-                GbaText(
-                    if (loading) "LOADING LEADERBOARD..." else "A: CARD & GYM TEAMS · VS: COMPARE SIDE-BY-SIDE",
-                    OptionColors.muted,
-                    OptionColors.mutedShadow,
-                    small,
-                    maxLines = 1,
+            // ONE single compact filter bar: [Game ▾] [Sort ▾] [Online ●] [VS]
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u * 2)) {
+                OptionButton(
+                    label = "$gameLabel ▾",
+                    m = small,
+                    sidePadding = 4,
+                    verticalPadding = 2,
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenGamePicker,
                 )
-            }
-            if (filteredEntries.isEmpty() && !loading) {
-                item(key = "empty") {
-                    GbaText(
-                        if (onlineOnly) "No trainers currently online in this view." else "No trainers ranked yet. Sync your save to claim #1!",
-                        OptionColors.muted,
-                        OptionColors.mutedShadow,
-                        small,
-                        Modifier.padding(u * 4),
+                OptionButton(
+                    label = "$sortLabel ▾",
+                    m = small,
+                    sidePadding = 4,
+                    verticalPadding = 2,
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenSortPicker,
+                )
+                OptionButton(
+                    label = if (onlineOnly) "ONLINE ●" else "ONLINE",
+                    m = small,
+                    emphasis = onlineOnly,
+                    sidePadding = 4,
+                    verticalPadding = 2,
+                    onClick = onToggleOnlineOnly,
+                )
+                if (entries.size >= 2) {
+                    OptionButton(
+                        label = "VS",
+                        m = small,
+                        sidePadding = 4,
+                        verticalPadding = 2,
+                        onClick = onCompareTopTwo,
                     )
                 }
-            } else {
-                items(filteredEntries, key = { it.playerId }) { e ->
-                    val isMe = e.playerId == myPlayerId
-                    val medalBg = when (e.rank) {
-                        1 -> Color(0x44FFD84D)
-                        2 -> Color(0x38D0D8E8)
-                        3 -> Color(0x3CE09050)
-                        else -> Color.Transparent
+            }
+
+            if (selfEntry != null) {
+                val rankText = if (selfEntry.rank > 0) "#${selfEntry.rank}" else "UNRANKED"
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(PixelRoundedShape(u * 2))
+                        .background(OptionColors.well)
+                        .padding(horizontal = u * 3, vertical = u * 1.5f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(u * 2),
+                ) {
+                    GbaText(
+                        "YOU: $rankText · ${selfEntry.badgeCount}/16 Bdg · ${selfEntry.battleWins}W · Dex ${selfEntry.pokedexCaught}",
+                        OptionColors.value,
+                        OptionColors.valueShadow,
+                        small,
+                        Modifier.weight(1f),
+                        maxLines = 1,
+                    )
+                    OptionButton("MY CARD", small, sidePadding = 4, verticalPadding = 2, onClick = { onOpenProfile(myPlayerId) })
+                }
+            }
+
+            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                if (filteredEntries.isEmpty()) {
+                    item(key = "empty") {
+                        GbaText(
+                            when {
+                                loading -> "Loading leaderboard..."
+                                onlineOnly -> "No trainers currently online in this view."
+                                else -> "No trainers ranked yet. Sync your save to claim #1!"
+                            },
+                            OptionColors.muted,
+                            OptionColors.mutedShadow,
+                            small,
+                            Modifier.padding(u * 4),
+                        )
                     }
-                    val medalBorder = when (e.rank) {
-                        1 -> Color(0xFFFFD84D)
-                        2 -> Color(0xFFC8D4E6)
-                        3 -> Color(0xFFE09050)
-                        else -> OptionColors.divider
-                    }
-                    val medalText = when (e.rank) {
-                        1 -> Color(0xFFFFE87C)
-                        2 -> Color(0xFFEAF0FA)
-                        3 -> Color(0xFFFFBA82)
-                        else -> OptionColors.value
-                    }
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(u * 2))
-                            .background(if (isMe) Color(0x286BC5FF) else Color.Transparent)
-                            .then(if (isMe) Modifier.border(1.dp, Color(0x886BC5FF), RoundedCornerShape(u * 2)) else Modifier)
-                            .focusRow(selected = isMe)
-                            .soundClickable { onOpenProfile(e.playerId) }
-                            .menuFocusAction(true) { onOpenProfile(e.playerId) }
-                            .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
-                            .padding(vertical = u * 2.5f, horizontal = u * 2),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(
+                } else {
+                    itemsIndexed(filteredEntries, key = { _, it -> it.playerId }) { idx, e ->
+                        val isMe = e.playerId == myPlayerId
+                        val rankColor = when (e.rank) {
+                            1 -> OptionColors.favorite
+                            2, 3 -> OptionColors.value
+                            else -> OptionColors.muted
+                        }
+                        val rankShadow = when (e.rank) {
+                            1 -> OptionColors.labelShadow
+                            2, 3 -> OptionColors.valueShadow
+                            else -> OptionColors.mutedShadow
+                        }
+                        Row(
                             Modifier
-                                .width(u * 26)
-                                .clip(RoundedCornerShape(u * 2))
-                                .background(medalBg)
-                                .border(if (e.rank in 1..3) 1.dp else 0.dp, medalBorder, RoundedCornerShape(u * 2))
-                                .padding(vertical = u * 1.5f),
-                            contentAlignment = Alignment.Center,
+                                .fillMaxWidth()
+                                .rowBand(idx % 2 == 1 && !isMe)
+                                .focusRow(selected = isMe)
+                                .soundClickable { onOpenProfile(e.playerId) }
+                                .menuFocusAction(true) { onOpenProfile(e.playerId) }
+                                .drawBehind { drawRowDivider(OptionColors.divider, u.toPx(), 2 * u.toPx()) }
+                                .padding(vertical = u * 2.5f, horizontal = u * 2),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            GbaText("#${e.rank}", medalText, OptionColors.valueShadow, small, maxLines = 1)
-                        }
-                        Spacer(Modifier.width(u * 2))
-                        if (e.online) {
-                            Box(Modifier.size(u * 4).clip(CircleShape).background(Color(0xFF38C858)))
-                            Spacer(Modifier.width(u * 2))
-                        }
-                        Column(Modifier.weight(1f)) {
-                            val gTag = if (gameFilter == "all") " [${HubGameId.shortTag(e.gameId)}]" else ""
-                            GbaText(
-                                "${e.trainerName}$gTag${if (isMe) " (YOU)" else ""}",
-                                if (isMe) Color(0xFF9BE4FF) else OptionColors.label,
-                                OptionColors.labelShadow,
-                                small,
-                                maxLines = 1,
-                            )
-                            val e4Tag = if (e.e4Clears > 0) " · E4 ${e.e4Clears}x" else ""
-                            val dexTag = if (e.pokedexSeen > e.pokedexCaught) "${e.pokedexCaught}/${e.pokedexSeen}" else "${e.pokedexCaught}"
-                            GbaText(
-                                "Bdg ${e.badgeCount}/16 · ${e.battleWins}W-${e.battleLosses}L$e4Tag · Dex $dexTag · ${formatPlaytimeCompact(e.playMinutes)}",
-                                OptionColors.muted,
-                                OptionColors.mutedShadow,
-                                small,
-                                maxLines = 1,
-                            )
-                        }
-                        Spacer(Modifier.width(u * 1.5f))
-                        val metric = when (sort) {
-                            "wins" -> "${e.battleWins}W"
-                            "e4" -> if (e.e4BestMoves > 0) "${e.e4Clears}x/${e.e4BestMoves}m" else "${e.e4Clears}x"
-                            "dex" -> "${e.pokedexCaught}"
-                            "playtime" -> "${e.playMinutes / 60}h"
-                            "trades" -> "${e.tradesCompleted}T"
-                            else -> "${e.badgeCount}/16"
-                        }
-                        GbaText(metric, OptionColors.value, OptionColors.valueShadow, small, maxLines = 1)
-                        if (!isMe) {
-                            Spacer(Modifier.width(u * 2))
-                            OptionButton("VS", small, onClick = { onCompareWith(e.playerId) })
+                            Box(
+                                Modifier.width(u * 24),
+                                contentAlignment = Alignment.CenterStart,
+                            ) {
+                                GbaText("#${e.rank}", rankColor, rankShadow, small, maxLines = 1)
+                            }
+                            if (e.online) {
+                                Box(Modifier.size(u * 4).clip(CircleShape).background(OptionColors.success))
+                                Spacer(Modifier.width(u * 2))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                val gTag = if (gameFilter == "all") " [${HubGameId.shortTag(e.gameId)}]" else ""
+                                GbaText(
+                                    "${e.trainerName}$gTag${if (isMe) " (YOU)" else ""}",
+                                    if (isMe) OptionColors.value else OptionColors.label,
+                                    if (isMe) OptionColors.valueShadow else OptionColors.labelShadow,
+                                    small,
+                                    maxLines = 1,
+                                )
+                                val e4Tag = if (e.e4Clears > 0) " · E4 ${e.e4Clears}x" else ""
+                                val dexTag = if (e.pokedexSeen > e.pokedexCaught) "${e.pokedexCaught}/${e.pokedexSeen}" else "${e.pokedexCaught}"
+                                GbaText(
+                                    "Bdg ${e.badgeCount}/16 · ${e.battleWins}W-${e.battleLosses}L$e4Tag · Dex $dexTag · ${formatPlaytimeCompact(e.playMinutes)}",
+                                    OptionColors.muted,
+                                    OptionColors.mutedShadow,
+                                    small,
+                                    maxLines = 1,
+                                )
+                            }
+                            Spacer(Modifier.width(u * 1.5f))
+                            val metric = when (sort) {
+                                "wins" -> "${e.battleWins}W"
+                                "e4" -> if (e.e4BestMoves > 0) "${e.e4Clears}x/${e.e4BestMoves}m" else "${e.e4Clears}x"
+                                "dex" -> "${e.pokedexCaught}"
+                                "playtime" -> "${e.playMinutes / 60}h"
+                                "trades" -> "${e.tradesCompleted}T"
+                                else -> "${e.badgeCount}/16"
+                            }
+                            GbaText(metric, OptionColors.value, OptionColors.valueShadow, small, maxLines = 1)
+                            if (!isMe) {
+                                Spacer(Modifier.width(u * 2))
+                                OptionButton("VS", small, sidePadding = 4, verticalPadding = 2, onClick = { onCompareWith(e.playerId) })
+                            }
                         }
                     }
                 }
@@ -2412,7 +2651,7 @@ private fun TrainerProfileView(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .gbaFocusRing(cardFocused, RoundedCornerShape(u * 6))
+                        .gbaFocusRing(cardFocused, PixelRoundedShape(u * 3))
                         .onPreviewKeyEvent { e ->
                             if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (e.key) {

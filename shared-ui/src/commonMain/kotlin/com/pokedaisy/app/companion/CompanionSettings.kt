@@ -1,7 +1,9 @@
 package com.pokedaisy.app.companion
 
 import com.pokedaisy.app.AutoZoomMode
+import com.pokedaisy.app.companion.data.GameKind
 import com.pokedaisy.app.companion.data.fixed
+import com.pokedaisy.app.companion.data.isGen5
 import com.pokedaisy.app.GbaControls
 import com.pokedaisy.app.Hotkeys
 import com.pokedaisy.app.shown
@@ -720,7 +722,7 @@ val COMPANION_TABS: List<String> get() = listOfNotNull(
 )
 /** HOME took GUIDE's place on the bar (GUIDE is under MORE and one of HOME's shortcuts). */
 val DEFAULT_COMPANION_TABS: List<String> get() =
-    if (FlaggedFeatures.homeTab) listOf(HomeTab.ID, "PARTY", "DEX", "MAP", "ITEMS") else listOf("PARTY", "DEX", "MAP", "ITEMS", "GUIDE")
+    if (FlaggedFeatures.homeTab) listOf(HomeTab.ID, "PARTY", "MAP", "DEX", "ITEMS") else listOf("PARTY", "MAP", "DEX", "ITEMS", "GUIDE")
 
 /** Tabs next to SETTINGS (HOME counts; MORE and the gear don't): six fit on every companion size, the RG DS's 640x480
  * and a docked side panel too, long names narrowing their letters. During a battle BATTLE takes the last chosen tab's place. */
@@ -856,10 +858,19 @@ enum class BattleStyle(val id: Int, val label: String) {
 
     /** Black-like: a Poké Ball split red / white, dark octagon plates. */
     GEN5(1, tk("GEN 5")),
+
+    /** Matches the running game's generation (Gen 5 for Black/White/B2/W2, Gen 4 otherwise). */
+    AUTO(2, tk("AUTO")),
     ;
 
+    /** Resolves [AUTO] to the concrete battle style for [game]; explicit styles pass through unchanged. */
+    fun resolveFor(game: GameKind?): BattleStyle = when (this) {
+        AUTO -> if (game.isGen5) GEN5 else GEN4
+        else -> this
+    }
+
     companion object {
-        fun of(id: Int): BattleStyle = entries.firstOrNull { it.id == id } ?: GEN4
+        fun of(id: Int): BattleStyle = entries.firstOrNull { it.id == id } ?: AUTO
     }
 }
 

@@ -620,7 +620,7 @@ internal fun BattlerCard(
                     if (order != null) TurnOrderPill(order) else ThreatPill(mon, threats)
                 }
             }
-            SummaryBar(tr("HP"), "${mon.hp}/${mon.maxHp}", mon.hp, mon.maxHp, AppColors.hpColor(mon.hp, mon.maxHp), small)
+            BattleHpBar(mon.hp, mon.maxHp, small)
         }
     }
 }

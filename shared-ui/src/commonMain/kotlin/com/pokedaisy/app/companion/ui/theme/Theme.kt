@@ -423,8 +423,12 @@ fun pixelFontFamily(): FontFamily {
     if (!font.pixel) return remember(font, AppFonts.custom) { font.family() }
     com.pokedaisy.app.companion.ui.CompanionSkins.current.font?.let { return it }
     LocalGameFont.current?.let { return it }
-    // Pixel Operator (or PIXEL SMALL over it) + its Japanese / Korean fallbacks (PixelTypeface.kt), one per process.
-    return if (font == AppFont.PIXEL_SMALL) FontSource.get().pixelSmall() else FontSource.get().pixel()
+    // PokemonClassic (default), PixelSmall, or Pixel Operator + Japanese / Korean / Chinese / Cyrillic fallbacks.
+    return when (font) {
+        AppFont.POKEMON -> FontSource.get().pokemon()
+        AppFont.PIXEL_SMALL -> FontSource.get().pixelSmall()
+        else -> FontSource.get().pixel()
+    }
 }
 
 /**
@@ -476,6 +480,7 @@ fun rememberGameFont(game: GameKind?): FontFamily? {
             GameKind.PRISM -> com.pokedaisy.app.companion.data.Gen2Art.PRISM_FONT
             GameKind.POLISHED_CRYSTAL -> com.pokedaisy.app.companion.data.Gen2Art.POLISHED_FONT
             GameKind.GOLD, GameKind.SILVER -> com.pokedaisy.app.companion.data.Gen2Art.GOLD_SILVER_FONT
+            GameKind.HEARTGOLD, GameKind.SOULSILVER, GameKind.PLATINUM -> com.pokedaisy.app.companion.data.NdsArt.GEN4_FONT
             else -> null
         } ?: return@remember null
         com.pokedaisy.app.companion.data.RomArt.file(path)?.let { FontSource.get().game(it) }

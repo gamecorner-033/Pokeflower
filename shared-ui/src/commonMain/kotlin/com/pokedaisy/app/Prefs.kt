@@ -1565,9 +1565,9 @@ class Prefs(
         set(v) = p.edit().putInt("reduce_motion", v).apply()
 
     /** SETTINGS > FONT: the app's text font by AppFont ordinal (companion/ui/theme/AppFont.kt). Unset = AppFont.DEFAULT
-     * (PIXEL SMALL, 4): a player who picked PIXEL (0) keeps it. */
+     * (POKÉMON, 9): a player who picked PIXEL (0) or PIXEL SMALL (4) keeps it. */
     var appFont: Int
-        get() = p.getInt("app_font", 4)   // AppFont.PIXEL_SMALL.ordinal (PrefsCompanionSettingsTest checks it)
+        get() = p.getInt("app_font", 9)   // AppFont.POKEMON.ordinal (PrefsCompanionSettingsTest checks it)
         set(v) = p.edit().putInt("app_font", v).apply()
 
     /** SETTINGS > FONT SIZE: an AppFontSize ordinal (0 SMALL, 1 MEDIUM the default, 2 LARGE, 3 MORE SIZES). */
@@ -1638,7 +1638,7 @@ class Prefs(
 
     /** The font RETRO wore before VIEW MODERN put on its own (AppViews.set gives it back). */
     var appFontRetro: Int
-        get() = p.getInt("app_font_retro", 4)
+        get() = p.getInt("app_font_retro", 9)
         set(v) = p.edit().putInt("app_font_retro", v).apply()
 
     /** SETTINGS > VIEW: 0 RETRO (the default), 1 MODERN (AppView, companion/ui/theme/AppView.kt). */

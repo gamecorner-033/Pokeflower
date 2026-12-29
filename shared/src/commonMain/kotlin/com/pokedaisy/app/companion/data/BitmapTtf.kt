@@ -20,11 +20,45 @@ object BitmapTtf {
     private const val DESCENT = -300
     private const val LINE_GAP = 72
 
+    /** A proportional bitmap glyph (up to 16 px wide): [advancePx] is its horizontal advance in font pixels, and [rows]
+     * are 16-bit masks top-to-bottom where bit 15 is the leftmost pixel (x = 0) and bit 0 is x = 15. */
+    class Glyph(val advancePx: Int, val rows: IntArray)
+
     fun build(family: String, glyphs: Map<Char, ByteArray>, advancePx: Int = 8, baselineRow: Int = 6): ByteArray {
+        val proportional = glyphs.mapValues { (_, rows) ->
+            Glyph(advancePx, IntArray(rows.size) { r -> (rows[r].toInt() and 0xFF) shl 8 })
+        }
+        return buildInternal(family, proportional, baselineRow, capHeightPx = 7, xHeightPx = 5, defaultAdvancePx = advancePx, fixedPitch = true)
+    }
+
+    /** Builds a proportional TrueType font on Pixel Operator's 1600 UPM / 100-unit pixel grid from up to 16x16 bitmap
+     * glyphs ([Glyph]). Rows 0..[baselineRow] sit above the baseline (y = 0); remaining rows sit below it. */
+    fun buildProportional(
+        family: String,
+        glyphs: Map<Char, Glyph>,
+        baselineRow: Int = 11,
+        capHeightPx: Int = 9,
+        xHeightPx: Int = 6,
+        defaultAdvancePx: Int = 6,
+    ): ByteArray = buildInternal(family, glyphs, baselineRow, capHeightPx, xHeightPx, defaultAdvancePx, fixedPitch = false)
+
+    private fun buildInternal(
+        family: String,
+        glyphs: Map<Char, Glyph>,
+        baselineRow: Int,
+        capHeightPx: Int,
+        xHeightPx: Int,
+        defaultAdvancePx: Int,
+        fixedPitch: Boolean,
+    ): ByteArray {
+        require(glyphs.isNotEmpty()) { "glyphs must not be empty" }
         val chars = glyphs.keys.sorted()
-        val advance = advancePx * PX
+        val advances = IntArray(chars.size + 1)
+        advances[0] = defaultAdvancePx.coerceAtLeast(1) * PX
+        chars.forEachIndexed { i, c -> advances[i + 1] = glyphs.getValue(c).advancePx.coerceAtLeast(1) * PX }
+        val maxAdvance = advances.max()
         // Glyph 0 is .notdef (empty); glyph i + 1 is chars[i].
-        val outlines = listOf(IntArray(0)) + chars.map { outline(glyphs.getValue(it), baselineRow) }
+        val outlines = listOf(IntArray(0)) + chars.map { outline16(glyphs.getValue(it).rows, baselineRow) }
         val glyf = Buffer()
         val loca = IntArray(outlines.size + 1)
         var maxPoints = 0
@@ -62,33 +96,43 @@ object BitmapTtf {
         }
         loca[outlines.size] = glyf.size.toInt()
 
+        val avgAdvance = defaultAdvancePx.coerceAtLeast(1) * PX
         val tables = listOf(
-            "OS/2" to os2(chars, advance),
+            "OS/2" to os2(chars, avgAdvance, xHeightPx * PX, capHeightPx * PX),
             "cmap" to cmap(chars),
             "glyf" to glyf.readByteArray(),
             "head" to head(xMin, yMin, xMax, yMax),
-            "hhea" to hhea(advance, outlines.size),
-            "hmtx" to bytes { d -> outlines.forEach { r -> d.writeShort(advance); d.writeShort(if (r.isEmpty()) 0 else (0 until r.size / 4).minOf { r[it * 4] }) } },
+            "hhea" to hhea(maxAdvance, outlines.size),
+            "hmtx" to bytes { d ->
+                outlines.forEachIndexed { idx, r ->
+                    d.writeShort(advances[idx])
+                    d.writeShort(if (r.isEmpty()) 0 else (0 until r.size / 4).minOf { r[it * 4] })
+                }
+            },
             "loca" to bytes { d -> loca.forEach { d.writeInt(it) } },
             "maxp" to bytes { d ->
                 d.writeInt(0x00010000); d.writeShort(outlines.size); d.writeShort(maxPoints); d.writeShort(maxContours)
                 d.writeShort(0); d.writeShort(0); d.writeShort(2); repeat(8) { d.writeShort(0) }   // composites, zones, the rest 0
             },
             "name" to name(family),
-            "post" to bytes { d -> d.writeInt(0x00030000); d.writeInt(0); d.writeShort(-PX); d.writeShort(PX); d.writeInt(1); repeat(4) { d.writeInt(0) } },
+            "post" to bytes { d ->
+                d.writeInt(0x00030000); d.writeInt(0); d.writeShort(-PX); d.writeShort(PX)
+                d.writeInt(if (fixedPitch) 1 else 0); repeat(4) { d.writeInt(0) }
+            },
         ).sortedBy { it.first }.toMap()   // the table directory in tag order
         return assemble(tables)
     }
 
-    /** Rectangles {x0, y0, x1, y1} (font units), one per run of lit pixels in a row. */
-    private fun outline(rows: ByteArray, baselineRow: Int): IntArray {
+    /** Rectangles {x0, y0, x1, y1} (font units), one per horizontal run of lit pixels in a 16-bit row (bit 15 = x 0). */
+    private fun outline16(rows: IntArray, baselineRow: Int): IntArray {
         val out = ArrayList<Int>()
         rows.forEachIndexed { r, bits ->
+            if (bits == 0) return@forEachIndexed
             var x = 0
-            while (x < 8) {
-                if ((bits.toInt() shr (7 - x)) and 1 == 0) { x++; continue }
+            while (x < 16) {
+                if ((bits ushr (15 - x)) and 1 == 0) { x++; continue }
                 val start = x
-                while (x < 8 && (bits.toInt() shr (7 - x)) and 1 == 1) x++
+                while (x < 16 && (bits ushr (15 - x)) and 1 == 1) x++
                 val top = (baselineRow + 1 - r) * PX
                 out += listOf(start * PX, top - PX, x * PX, top)
             }
@@ -113,18 +157,18 @@ object BitmapTtf {
         d.writeShort(0); d.writeShort(numGlyphs)
     }
 
-    private fun os2(chars: List<Char>, advance: Int) = bytes { d ->
+    private fun os2(chars: List<Char>, advance: Int, xHeight: Int, capHeight: Int) = bytes { d ->
         d.writeShort(4); d.writeShort(advance); d.writeShort(400); d.writeShort(5); d.writeShort(0)
         repeat(8) { d.writeShort(PX * 4) }                          // sub/superscript sizes + offsets
         d.writeShort(PX); d.writeShort(PX * 3)                      // strikeout
         d.writeShort(0); repeat(10) { d.writeByte(0) }              // family class, panose
         d.writeInt(1); repeat(3) { d.writeInt(0) }                  // Basic Latin
         d.writeUtf8("NONE"); d.writeShort(0x40)                    // vendor, REGULAR
-        d.writeShort(chars.first().code); d.writeShort(chars.last().code)
+        d.writeShort(chars.first().code); d.writeShort(chars.last().code.coerceAtMost(0xFFFF))
         d.writeShort(ASCENT); d.writeShort(DESCENT); d.writeShort(LINE_GAP)
         d.writeShort(ASCENT); d.writeShort(-DESCENT)
         d.writeInt(1); d.writeInt(0)                                // Latin 1 code page
-        d.writeShort(PX * 5); d.writeShort(PX * 7); d.writeShort(0); d.writeShort(' '.code); d.writeShort(1)
+        d.writeShort(xHeight); d.writeShort(capHeight); d.writeShort(0); d.writeShort(' '.code); d.writeShort(1)
     }
 
     /** Format 4, one segment per character (glyph i + 1 for chars[i]). */

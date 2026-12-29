@@ -29,16 +29,18 @@ class FirstLookTest {
     @AfterTest fun off() { FlaggedFeatures.modernLook = false }
 
     @Test fun itsNumbersAreTheLooks() {
+        assertEquals(AppView.RETRO.ordinal, FirstLook.VIEW_RETRO)
         assertEquals(AppView.MODERN.ordinal, FirstLook.VIEW_MODERN)
         assertEquals(AppFont.MODERN.ordinal, FirstLook.FONT_MODERN)
+        assertEquals(AppFont.POKEMON.ordinal, FirstLook.FONT_POKEMON)
     }
 
-    @Test fun aNewInstallStartsOnModernWithItsFontAndNoAsk() {
+    @Test fun aNewInstallStartsOnRetroPokemonWithNoAsk() {
         val prefs = Prefs(Store())
         FirstLook.settle(prefs, freshInstall = true)
-        assertEquals(AppView.MODERN.ordinal, prefs.appView)
-        assertEquals(AppFont.MODERN.ordinal, prefs.appFont)
-        assertEquals(AppFont.PIXEL_SMALL.ordinal, prefs.appFontRetro, "RETRO gives back the default pixel font")
+        assertEquals(AppView.RETRO.ordinal, prefs.appView)
+        assertEquals(AppFont.POKEMON.ordinal, prefs.appFont)
+        assertEquals(AppFont.POKEMON.ordinal, prefs.appFontRetro, "RETRO keeps the vanilla Pokémon pixel font")
         assertFalse(FirstLook.askDue(prefs))
         assertTrue(prefs.appViewAsked)
     }
@@ -59,9 +61,9 @@ class FirstLookTest {
     @Test fun itIsDecidedOnceAndNeverUndoesAPlayersPick() {
         val prefs = Prefs(Store())
         FirstLook.settle(prefs, freshInstall = true)
-        prefs.appView = AppView.RETRO.ordinal
+        prefs.appView = AppView.MODERN.ordinal
         FirstLook.settle(prefs, freshInstall = true)
-        assertEquals(AppView.RETRO.ordinal, prefs.appView)
+        assertEquals(AppView.MODERN.ordinal, prefs.appView)
         // A later start after an update doesn't bring the ask back either.
         FirstLook.settle(prefs, freshInstall = false)
         assertFalse(FirstLook.askDue(prefs))
