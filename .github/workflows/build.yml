@@ -151,16 +151,7 @@ jobs:
             version="${version:-1.0.0}"
           fi
           ios_ver="${version%%-*}"
-          build_num="$(python3 -c '
-import sys
-v = sys.argv[1]
-if "pokeflower." in v:
-    print(28 + int(v.rsplit("pokeflower.", 1)[1]))
-else:
-    p = [int(x) for x in v.split("-", 1)[0].split(".") if x.isdigit()]
-    while len(p) < 3: p.append(0)
-    print(max(10000, p[0]*10000 + p[1]*100 + p[2]))
-' "$version")"
+          build_num="$(python3 -c 'import sys; v=sys.argv[1]; print(28+int(v.rsplit("pokeflower.",1)[1]) if "pokeflower." in v else max(10000, sum(int(x)*m for x,m in zip((v.split("-",1)[0].split(".")+["0","0"])[:3],[10000,100,1]))))' "$version")"
           scripts/ci/ios_release.sh "$ios_ver" "$build_num" dist-ios "PokeFlower-${version}.ipa" "v${version}"
       - uses: actions/upload-artifact@v4
         with:
@@ -198,16 +189,7 @@ else:
             version="${version:-1.0.0}"
           fi
           ios_ver="${version%%-*}"
-          build_num="$(python3 -c '
-import sys
-v = sys.argv[1]
-if "pokeflower." in v:
-    print(28 + int(v.rsplit("pokeflower.", 1)[1]))
-else:
-    p = [int(x) for x in v.split("-", 1)[0].split(".") if x.isdigit()]
-    while len(p) < 3: p.append(0)
-    print(max(10000, p[0]*10000 + p[1]*100 + p[2]))
-' "$version")"
+          build_num="$(python3 -c 'import sys; v=sys.argv[1]; print(28+int(v.rsplit("pokeflower.",1)[1]) if "pokeflower." in v else max(10000, sum(int(x)*m for x,m in zip((v.split("-",1)[0].split(".")+["0","0"])[:3],[10000,100,1]))))' "$version")"
           scripts/ci/ios12_release.sh "$ios_ver" "$build_num" dist-ios12 "PokeFlower-${version}-iOS12.ipa"
       - uses: actions/upload-artifact@v4
         with:
