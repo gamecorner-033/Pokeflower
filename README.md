@@ -2,13 +2,13 @@
   <img src="docs/screenshots/pokeflower-logo.png" alt="PokeFlower Logo" width="140" />
 </p>
 
-<h1 align="center">🌸 PokeFlower</h1>
+<h1 align="center">🌸 PokeFlower v1.0.0</h1>
 
 <h3 align="center">The Ultimate Pokémon Companion &amp; Online Experience</h3>
 
-PokeFlower is a custom Pokémon emulator and companion platform built around an expanded Pokémon experience. Originally forked from [PokeDaisy](https://gitlab.com/pokedaisy/pokedaisy), PokeFlower has evolved into its own multi-game ecosystem, bringing together enhanced emulation, live game data, online multiplayer, cross-game trading, competitive features, and trainer customization.
+PokeFlower is a standalone Pokémon emulator and companion platform (now versioned independently starting with **v1.0.0**). Originally forked from [PokeDaisy](https://gitlab.com/pokedaisy/pokedaisy), PokeFlower brings together enhanced emulation, vanilla Pokémon fonts & battle UI, live game data, online multiplayer, cross-game trading, competitive leaderboards, and trainer customization.
 
-Designed primarily around **Pokémon HeartGold Reloaded** and **Pokémon Boundless Black 2**, PokeFlower connects multiple Pokémon adventures through a shared online ecosystem.
+Designed around **Pokémon HeartGold Reloaded v9.8**, **Pokémon Boundless Black 2**, **Pokémon Quetzal (Alpha 9 v1)**, and vanilla Gen 1–3 games with **Gen1Recomp** mod support, PokeFlower connects multiple Pokémon adventures through one shared online ecosystem.
 
 Whether you're exploring Johto, completing your National Pokédex, battling other trainers, or trading Pokémon between games, PokeFlower aims to bring everything together in one place.
 
@@ -45,13 +45,15 @@ A shared online ecosystem connecting supported Pokémon games (backed by our cus
 
 ---
 
-### 🗺️ Offline-First `WORLD` Tab (HeartGold Reloaded v9.7+)
+### 🗺️ Offline-First `WORLD` Tab (HeartGold Reloaded v9.8+)
 
-Built directly for **HeartGold Reloaded v9.7+**, the dedicated **`WORLD`** tab brings live overworld tools that work even completely offline:
+Built directly for **HeartGold Reloaded v9.8+**, the dedicated **`WORLD`** tab (accessible from `MORE` & `HOME`) brings live overworld tools that work even completely offline:
 
 - **DexNav Hunter (`PFD1` — Works Offline):** View the live land, cave, and water encounter pool for your current area, pick any target species, and trigger instant overworld scans with chain bonuses (guaranteed 31 IVs, Hidden Ability boost, and boosted Shiny odds).
 - **Character Selector (Works Offline):** Swap your overworld protagonist into **54 visually verified HGSS sprites** — organized across `HEROES`, `RIVALS`, `JOHTO`, `KANTO`, `ELITE 4`, `ROCKET`, and `NPCS` (including Red, Blue, Silver, Lance, Gym Leaders, and Team Rocket) with zero map-transition flash and smooth fast-walk running.
-- **Opt-In Co-Op Overworld Multiplayer (`PFO1`):** Tap **Join Overworld** whenever you want to see other online PokeFlower trainers walking around Johto & Kanto in real time (stays active across tabs while stats & leaderboards remain online automatically).
+- **Mega Encounter Tracker (`WORLD → MEGAS`):** Track all **46 Mega Pokémon** across Kanto & Johto (seen, caught, remaining, and weekly Sunday respawns).
+- **Live Overworld Co-Op MP (`ONLINE → LOBBY`):** Join live Overworld Co-Op Multiplayer to see other online PokeFlower players and their follower Pokémon walking around Johto & Kanto in real time, with in-game battle & trade prompts.
+- **Pokémon Quetzal 1-Tap Link Cable (`ONLINE → LINK`):** 2–4 player GBA Link Cable rooms over our Oracle Cloud relay plus Party-backed GTS, PokeStore, PokeLab, and Hoenn Leaderboard tracking.
 
 ---
 

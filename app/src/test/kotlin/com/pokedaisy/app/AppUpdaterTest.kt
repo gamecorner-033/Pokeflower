@@ -52,4 +52,15 @@ class AppUpdaterTest {
         val list = JSONArray().put(release("1.7.0-rc.2", pre = true)).put(release("1.7.0"))
         assertEquals("1.7.0", AppUpdater.newest(list, betas = true)?.version)
     }
+
+    @Test
+    fun standalonePokeflowerOutranksLegacyTags() {
+        assertTrue(AppUpdater.isNewer("1.0.0", "1.7.3-pokeflower.14"))
+        assertFalse(AppUpdater.isNewer("1.7.3-pokeflower.14", "1.0.0"))
+        assertTrue(AppUpdater.isNewer("1.0.1", "1.0.0"))
+        val list = JSONArray()
+            .put(release("1.7.3-pokeflower.14"))
+            .put(release("1.0.0"))
+        assertEquals("1.0.0", AppUpdater.newest(list)?.version)
+    }
 }

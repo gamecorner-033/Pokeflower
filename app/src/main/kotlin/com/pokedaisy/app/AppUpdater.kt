@@ -63,8 +63,14 @@ object AppUpdater {
      * Semantic-version order: `1.0.0-beta.1` < `1.0.0-beta.2` < `1.0.0-rc.1` < `1.0.0`
      * < `1.0.1`. Numeric pre-release parts compare as numbers, the rest as text; a
      * missing part counts as 0 (`1.0` == `1.0.0`). Build metadata (`+…`) is ignored.
+     *
+     * Standalone PokeFlower releases (`1.0.0+`, independent of PokeDaisy versioning) always
+     * outrank legacy PokeDaisy-coupled `*-pokeflower.<N>` tags (`1.7.3-pokeflower.14`).
      */
     fun compareVersions(a: String, b: String): Int {
+        val aLegacy = a.contains("-pokeflower.", ignoreCase = true)
+        val bLegacy = b.contains("-pokeflower.", ignoreCase = true)
+        if (aLegacy != bLegacy) return if (aLegacy) -1 else 1
         fun split(v: String): Pair<List<Int>, List<String>> {
             val clean = v.trim().removePrefix("v").substringBefore('+')
             val core = clean.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }

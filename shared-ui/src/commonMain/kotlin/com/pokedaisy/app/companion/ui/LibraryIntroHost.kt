@@ -53,7 +53,7 @@ class LibraryIntroState(private val prefs: Prefs) {
         customizeIntro = com.pokedaisy.app.companion.FirstLook.askDue(prefs)
         appViewIntro = !customizeIntro && !prefs.appViewAsked
         WhatsNew.due(appVersion, prefs.whatsNewSeen, updated)?.let { whatsNew = it }
-        if (!updated && prefs.whatsNewSeen == null && !appVersion.contains("-pokeflower.")) prefs.whatsNewSeen = appVersion
+        if (!updated && prefs.whatsNewSeen == null && !WhatsNew.isPokeFlowerRelease(appVersion)) prefs.whatsNewSeen = appVersion
         refreshPeriodic()
     }
 
@@ -124,7 +124,7 @@ fun LibraryIntroModals(
     } else if (whatsNewShown) {
         val notes = state.whatsNew ?: return
         LaunchedEffect(notes) { prefs.whatsNewSeen = state.appVersionSeen.ifBlank { notes.version } }
-        val url = if (notes.version.contains("-pokeflower.")) {
+        val url = if (WhatsNew.isPokeFlowerRelease(notes.version)) {
             "https://github.com/gamecorner-033/Pokeflower/releases/tag/v${notes.version}"
         } else {
             "${releasesPageBase}v${notes.version}/"

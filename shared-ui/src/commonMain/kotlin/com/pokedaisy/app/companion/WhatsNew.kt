@@ -38,10 +38,18 @@ object WhatsNew {
         return version.substringBefore('-').split('.').let { if (it.size > 3) it.take(3).joinToString(".") else it.joinToString(".") }
     }
 
+    /** Standalone PokeFlower releases (separate from upstream PokeDaisy versioning), newest first. */
+    private val POKEFLOWER_RELEASES: List<Notes> by lazy {
+        listOf(NOTES_1_0_0)
+    }
+
+    /** True for PokeFlower releases (standalone 1.0.0+ or legacy *-pokeflower.<N> tags). */
+    fun isPokeFlowerRelease(version: String): Boolean =
+        version.contains("-pokeflower.") || POKEFLOWER_RELEASES.any { it.version == releaseOf(version) }
+
     /** Newest first. */
     val RELEASES: List<Notes> by lazy {
-        listOf(
-            NOTES_POKEFLOWER_15,
+        POKEFLOWER_RELEASES + listOf(
             NOTES_1_7_3,
             hotfix("1.7.2.4", NOTES_1_7_2, "1.7.2.4 HOTFIX: 3DS games on Windows are drawn by your graphics card and no longer close as they start, and a second DS game no longer closes the app."),
             NOTES_1_7_2,
@@ -58,19 +66,19 @@ object WhatsNew {
         ) + OLDER
     }
 
-    private val NOTES_POKEFLOWER_15 = Notes(
-        "1.7.3-pokeflower.15",
+    private val NOTES_1_0_0 = Notes(
+        "1.0.0",
         listOf(
             Section(
                 NEW,
                 listOf(
+                    "POKEFLOWER 1.0 + HGR v9.8: Standalone PokeFlower 1.0 release paired with HeartGold Reloaded v9.8 (46 Mega events, Primal Reversion quest, Nugget Bridge gauntlet).",
                     "POKÉMON QUETZAL: Alpha 9 v1 support with 1-tap 2–4 player GBA Link Cable rooms (ONLINE → LINK) plus Party-backed GTS, Store, and PokeLab.",
                     "VANILLA POKÉMON FONTS: Crisp classic Pokémon pixel font and Classic Retro frames now default everywhere, plus automatic Gen 4 DS ROM font extraction.",
                     "VANILLA BATTLE UI: Pixel-locked HGSS, Platinum, and BW battle strips, stepped two-tone buttons, move Category icons, PP cur/max, and slim PokéGear headers.",
                     "QUICK BALL THROW: Tap R in wild DS battles to throw a Poké Ball instantly; hold R + Left/Right to cycle balls in your bag.",
                     "CLEANER UI: 5-tab companion bar (MAP restored, WORLD in MORE & HOME), 4-tab ONLINE, 3-tab offline WORLD, 7-group Settings, and 4-icon Library bar.",
-                    "GEN 1–3 RECOMP: Automatic Gen1Recomp switching and mod support for vanilla Gen 1–3 games.",
-                    "MEGA & OVERWORLD MP: Track all 46 Mega encounters in WORLD → MEGAS, and join live Overworld Co-op MP inside ONLINE → LOBBY.",
+                    "GEN 1–3 RECOMP & MEGAS: Automatic Gen1Recomp + mod support for vanilla Gen 1–3 games, WORLD → MEGAS tracker, and live Overworld Co-op MP in ONLINE → LOBBY.",
                 ),
             ),
             Section(
@@ -396,10 +404,10 @@ object WhatsNew {
         ),
     )
 
-    /** [version]'s notes; PokeFlower builds resolve to the latest PokeFlower release notes; betas show their release's. */
+    /** [version]'s notes; PokeFlower builds resolve to their release notes; betas show their release's. */
     fun notesFor(version: String): Notes? =
         RELEASES.firstOrNull { it.version == version }
-            ?: (if (version.contains("-pokeflower.")) RELEASES.firstOrNull { it.version.contains("-pokeflower.") } else null)
+            ?: (if (version.contains("-pokeflower.")) POKEFLOWER_RELEASES.firstOrNull() else null)
             ?: RELEASES.firstOrNull { it.version == version.substringBefore('-') }
 
     /**
@@ -407,7 +415,7 @@ object WhatsNew {
      * or after an update to an upstream release the player hasn't seen yet ([lastSeen]: Prefs.whatsNewSeen).
      */
     fun due(current: String, lastSeen: String?, updated: Boolean): Notes? {
-        val eligible = updated || current.contains("-pokeflower.")
+        val eligible = updated || isPokeFlowerRelease(current)
         return if (eligible && lastSeen != current && lastSeen?.let(::releaseOf) != releaseOf(current)) notesFor(current) else null
     }
 }

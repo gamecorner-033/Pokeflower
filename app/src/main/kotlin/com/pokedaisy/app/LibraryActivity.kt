@@ -687,7 +687,7 @@ class LibraryActivity : ComponentActivity() {
             packageManager.getPackageInfo(packageName, 0).let { it.firstInstallTime != it.lastUpdateTime }
         }.getOrDefault(false)
         com.pokedaisy.app.companion.WhatsNew.due(BuildConfig.VERSION_NAME, prefs.whatsNewSeen, updated)?.let { whatsNew = it }
-        if (!updated && !BuildConfig.VERSION_NAME.contains("-pokeflower.")) prefs.whatsNewSeen = BuildConfig.VERSION_NAME
+        if (!updated && !com.pokedaisy.app.companion.WhatsNew.isPokeFlowerRelease(BuildConfig.VERSION_NAME)) prefs.whatsNewSeen = BuildConfig.VERSION_NAME
 
         edgeToEdge()
         setContent {

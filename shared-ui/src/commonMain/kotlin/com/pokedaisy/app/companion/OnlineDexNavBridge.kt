@@ -61,19 +61,35 @@ object OnlineDexNavBridge {
     private const val PFD_VERSION = 2
     private const val PFD_SIZE = 0x40 // 64 bytes
 
-    /** Latest released HeartGold Reloaded ROM version code (major*100 + minor*10 + patch; 970 = v9.7). */
-    const val LATEST_HGR_ROM_VERSION = 970
+    /**
+     * Latest released HeartGold Reloaded ROM version code.
+     * Supports both legacy 3-digit codes (970 = v9.7, 971 = v9.7.1) and 4-digit codes
+     * (9732 = v9.7.3.2, 9800 = v9.8) via [normalizeRomVersion].
+     */
+    const val LATEST_HGR_ROM_VERSION = 9800
+
+    fun normalizeRomVersion(code: Int): Int = when {
+        code <= 0 -> 0
+        code < 1000 -> code * 10
+        else -> code
+    }
 
     fun formatRomVersion(code: Int): String {
-        if (code <= 0) return "9.6 or older"
-        val major = code / 100
-        val minor = (code / 10) % 10
-        val patch = code % 10
-        return if (patch == 0) "$major.$minor" else "$major.$minor.$patch"
+        val norm = normalizeRomVersion(code)
+        if (norm <= 0) return "9.6 or older"
+        val major = norm / 1000
+        val minor = (norm / 100) % 10
+        val patch = (norm / 10) % 10
+        val rev = norm % 10
+        return when {
+            rev != 0 -> "$major.$minor.$patch.$rev"
+            patch != 0 -> "$major.$minor.$patch"
+            else -> "$major.$minor"
+        }
     }
 
     fun isRomUpdateRecommended(detectedCode: Int, latestCode: Int = LATEST_HGR_ROM_VERSION): Boolean =
-        detectedCode in 0 until latestCode
+        normalizeRomVersion(detectedCode) in 0 until normalizeRomVersion(latestCode)
 
     private fun putLe32(buf: ByteArray, off: Int, v: Long) {
         buf[off] = (v and 0xFF).toByte()

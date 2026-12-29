@@ -76,13 +76,22 @@ android {
         applicationId = "com.pokeflower.hgreloaded"
         minSdk = 26
         targetSdk = 34
-        // Bump both for every GitHub release: the updater compares versionName
-        // against the release tag (v<versionName>), Android needs versionCode to grow.
-        // In GitHub Actions tag builds (v1.7.3-pokeflower.N), auto-derive both from the tag.
+        // Standalone PokeFlower versioning (starts at 1.0.0, separate from upstream PokeDaisy).
+        // versionCode uses major*10000 + minor*100 + patch (1.0.0 -> 10000, strictly above legacy 1.7.3-pokeflower.14's 74)
+        // so Android installs v1.0.0 cleanly as an upgrade over earlier PokeFlower builds.
         val ciTag = System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }?.removePrefix("v")
-        val pfNum = ciTag?.substringAfterLast("pokeflower.", "")?.toIntOrNull()
-        versionCode = if (pfNum != null) 60 + pfNum else 61
-        versionName = ciTag ?: "1.7.3-pokeflower.1"
+        val resolvedVersion = ciTag ?: "1.0.0"
+        val legacyPfNum = resolvedVersion.substringAfterLast("pokeflower.", "").toIntOrNull()
+        val semverParts = resolvedVersion.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        versionCode = if (legacyPfNum != null) {
+            60 + legacyPfNum
+        } else {
+            val maj = semverParts.getOrElse(0) { 1 }
+            val min = semverParts.getOrElse(1) { 0 }
+            val pat = semverParts.getOrElse(2) { 0 }
+            (maj * 10000 + min * 100 + pat).coerceAtLeast(10000)
+        }
+        versionName = resolvedVersion
         // Whether this build can send crash reports at all (CrashReports.available).
         buildConfigField("boolean", "CRASHLYTICS", crashlytics.toString())
         buildConfigField("String", "SCREENSCRAPER_DEV_ID", "\"${buildSecret("screenscraper.devId", "SCREENSCRAPER_DEV_ID")}\"")

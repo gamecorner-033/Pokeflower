@@ -74,7 +74,8 @@ jobs:
           if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then
             version="${GITHUB_REF_NAME#v}"
           else
-            version="$(sed -n 's/^ *versionName =.*"\(.*\)"/\1/p' app/build.gradle.kts)"
+            version="$(sed -n 's/^ *val resolvedVersion = ciTag ?: "\(.*\)"/\1/p' app/build.gradle.kts)"
+            version="${version:-1.0.0}"
           fi
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/PokeFlower-${version}.apk"
@@ -145,13 +146,21 @@ jobs:
         run: |
           if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then
             version="${GITHUB_REF_NAME#v}"
-            pf_num="${version##*pokeflower.}"
-            build_num=$((28 + pf_num))
           else
-            version="$(sed -n 's/^ *versionName =.*"\(.*\)"/\1/p' app/build.gradle.kts)"
-            build_num="$(sed -n 's/^ *versionCode =.*else \([0-9]*\)/\1/p' app/build.gradle.kts)"
+            version="$(sed -n 's/^ *val resolvedVersion = ciTag ?: "\(.*\)"/\1/p' app/build.gradle.kts)"
+            version="${version:-1.0.0}"
           fi
           ios_ver="${version%%-*}"
+          build_num="$(python3 -c '
+import sys
+v = sys.argv[1]
+if "pokeflower." in v:
+    print(28 + int(v.rsplit("pokeflower.", 1)[1]))
+else:
+    p = [int(x) for x in v.split("-", 1)[0].split(".") if x.isdigit()]
+    while len(p) < 3: p.append(0)
+    print(max(10000, p[0]*10000 + p[1]*100 + p[2]))
+' "$version")"
           scripts/ci/ios_release.sh "$ios_ver" "$build_num" dist-ios "PokeFlower-${version}.ipa" "v${version}"
       - uses: actions/upload-artifact@v4
         with:
@@ -184,13 +193,21 @@ jobs:
         run: |
           if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then
             version="${GITHUB_REF_NAME#v}"
-            pf_num="${version##*pokeflower.}"
-            build_num=$((28 + pf_num))
           else
-            version="$(sed -n 's/^ *versionName =.*"\(.*\)"/\1/p' app/build.gradle.kts)"
-            build_num="$(sed -n 's/^ *versionCode =.*else \([0-9]*\)/\1/p' app/build.gradle.kts)"
+            version="$(sed -n 's/^ *val resolvedVersion = ciTag ?: "\(.*\)"/\1/p' app/build.gradle.kts)"
+            version="${version:-1.0.0}"
           fi
           ios_ver="${version%%-*}"
+          build_num="$(python3 -c '
+import sys
+v = sys.argv[1]
+if "pokeflower." in v:
+    print(28 + int(v.rsplit("pokeflower.", 1)[1]))
+else:
+    p = [int(x) for x in v.split("-", 1)[0].split(".") if x.isdigit()]
+    while len(p) < 3: p.append(0)
+    print(max(10000, p[0]*10000 + p[1]*100 + p[2]))
+' "$version")"
           scripts/ci/ios12_release.sh "$ios_ver" "$build_num" dist-ios12 "PokeFlower-${version}-iOS12.ipa"
       - uses: actions/upload-artifact@v4
         with:

@@ -13,7 +13,7 @@ build=$(cd "$1" && pwd)
 mkdir -p "$2"
 out=$(cd "$2" && pwd) # absolute: the zip is made from inside the staging folder
 root=$(cd "$(dirname "$0")/.." && pwd)
-version=${3:-$(if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then echo "${GITHUB_REF_NAME#v}"; else sed -n 's/^ *versionName =.*"\(.*\)"/\1/p' "$root/app/build.gradle.kts"; fi)}
+version=${3:-$(if [[ "${GITHUB_REF_NAME:-}" == v* ]]; then echo "${GITHUB_REF_NAME#v}"; else v=$(sed -n 's/^ *val resolvedVersion = ciTag ?: "\(.*\)"/\1/p' "$root/app/build.gradle.kts"); echo "${v:-1.0.0}"; fi)}
 commit=${4:-$(git -C "$root" rev-parse HEAD)}
 name="PokeFlower-${version}-windows-x86_64"
 mingw=/usr/x86_64-w64-mingw32/sys-root/mingw/bin

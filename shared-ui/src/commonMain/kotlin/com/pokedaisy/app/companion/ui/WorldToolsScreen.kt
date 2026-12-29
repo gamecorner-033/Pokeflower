@@ -213,7 +213,7 @@ fun WorldToolsScreen(
         Column(Modifier.fillMaxSize()) {
             val locName = snapshot.location.mapSecName.ifBlank { "OFFLINE TOOLS" }.uppercase()
             val romVer = dexNavStatus?.romVersion ?: -1
-            val verTag = if (romVer >= OnlineDexNavBridge.LATEST_HGR_ROM_VERSION) {
+            val verTag = if (romVer > 0 && !OnlineDexNavBridge.isRomUpdateRecommended(romVer)) {
                 "HGR v${OnlineDexNavBridge.formatRomVersion(romVer)}"
             } else {
                 locName.take(14)
