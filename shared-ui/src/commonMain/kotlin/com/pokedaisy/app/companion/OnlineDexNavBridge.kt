@@ -66,7 +66,7 @@ object OnlineDexNavBridge {
      * Supports both legacy 3-digit codes (970 = v9.7, 971 = v9.7.1) and 4-digit codes
      * (9732 = v9.7.3.2, 9800 = v9.8) via [normalizeRomVersion].
      */
-    const val LATEST_HGR_ROM_VERSION = 9800
+    const val LATEST_HGR_ROM_VERSION = 9810
 
     fun normalizeRomVersion(code: Int): Int = when {
         code <= 0 -> 0

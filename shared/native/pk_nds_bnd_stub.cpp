@@ -8,15 +8,22 @@ extern "C" {
 bool pk_ndsb_init(const char*, const char*, int) { return false; }
 void pk_ndsb_deinit(void) {}
 bool pk_ndsb_active(void) { return false; }
+void pk_ndsb_set_language(int) {}
+void pk_ndsb_main_first(bool) {}
 
 void pk_ndsb_set_keys(uint32_t) {}
 void pk_ndsb_touch(bool, int, int) {}
 void pk_ndsb_run_frame(void) {}
 uint32_t* pk_ndsb_top(void) { return nullptr; }
 uint32_t* pk_ndsb_bottom(void) { return nullptr; }
+bool pk_ndsb_set_top_out(uint32_t*, size_t) { return false; }
+bool pk_ndsb_used_top_out(void) { return false; }
+void pk_ndsb_sync_top(void) {}
+void pk_ndsb_set_bottom_needed(bool) {}
 int pk_ndsb_read_audio(int16_t*, int) { return 0; }
 void pk_ndsb_set_audio_rate(double) {}
 bool pk_ndsb_flush_save(void) { return false; }
+bool pk_ndsb_save_read_only(void) { return false; }
 int pk_ndsb_finish_save(int) { return 0; }
 bool pk_ndsb_save_state(const char*) { return false; }
 bool pk_ndsb_load_state(const char*) { return false; }
@@ -34,9 +41,21 @@ bool pk_ndsb_code_write(uint32_t, const uint8_t*, int) { return false; }
 void pk_ndsb_set_keep_start_menu(bool) {}
 void pk_ndsb_set_exp_share(int, uint32_t) {}
 void pk_ndsb_set_level_cap(int) {}
+void pk_ndsb_set_always_catch(bool) {}
+void pk_ndsb_set_low_hp_quiet(bool) {}
+void pk_ndsb_set_easy_fishing(bool) {}
+void pk_ndsb_set_field_poison_quiet(bool) {}
 void pk_ndsb_set_hm_free(bool) {}
 void pk_ndsb_set_hm_owned(uint32_t) {}
+void pk_ndsb_set_wild_pin(int, int, int, const uint32_t*, int, int, int) {}
+void pk_ndsb_set_wild_pin_writes(int, const uint32_t*, int) {}
+int pk_ndsb_wild_pin_state(void) { return 0; }
 void pk_ndsb_set_cpu_boost(bool) {}
+bool pk_ndsb_slot2_put(const uint8_t*, size_t, const uint8_t*, size_t) { return false; }
+bool pk_ndsb_slot2_in(void) { return false; }
+size_t pk_ndsb_slot2_save(uint8_t*, size_t) { return 0; }
+void pk_ndsb_set_smooth(bool) {}
+void pk_ndsb_set_battle_zoom(int) {}
 int pk_ndsb_set_cheats(const uint32_t*, int, const int32_t*, int) { return -1; }
 void pk_ndsb_set_wild_rates(const int32_t*, int) {}
 void pk_ndsb_keep_itcm(uint32_t, const uint8_t*, uint32_t) {}
