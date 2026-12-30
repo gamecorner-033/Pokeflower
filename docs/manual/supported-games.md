@@ -205,7 +205,7 @@ A DS game can be dumped from the same cartridge in more than one way, so two goo
 
 ## Check your ROM before you play
 
-The website's [ROM check](https://pokedaisy.com/compatibility/#rom-check) tells you whether a file is supported. Pick the ROM and it runs the same checks the app does, right in your browser. **The ROM never leaves your device**: nothing is uploaded.
+The website's [ROM check](https://pokedaisy.com/compatibility/#rom-check) tells you whether a file is supported. Pick the ROM and it runs the same checks the app does, right in your browser. **The ROM never leaves your device**: nothing is uploaded. It takes Game Boy, GBA, DS and 3DS files (a 3DS one as `.3ds`, `.cci` or `.cxi`).
 
 In the app, the library tags games the companion can't read as `NOT SUPPORTED`, and ones it reads only in part as `PARTIALLY SUPPORTED`. A game's `INFO` (long-press it in the library) tells you more.
 

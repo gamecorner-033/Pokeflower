@@ -12,8 +12,7 @@ quick menu and `EXPAND`, in a window you can resize, or make fullscreen with `F1
 download to your first game.
 
 > [!WARNING]
-> The Windows version is new and in the betas only for now. Its menus are in English, and it has been tried on few
-> PCs yet. If something goes wrong, [tell us](https://pokedaisy.com/feedback/#bug) which file and which PC you used.
+> The Windows version is new, and it has been tried on few PCs yet. If something goes wrong, [tell us](https://pokedaisy.com/feedback/#bug) which file and which PC you used.
 
 ## What you need
 
@@ -39,11 +38,12 @@ The game list opens: pick a game with the arrow keys or a controller's D-pad and
 it. By default PokeDaisy keeps `roms`, `saves`, `states` and its settings in its own folder, next to `PokeDaisy.exe`.
 You can choose other folders in `SETTINGS`: see [Choose folders on another drive](#choose-folders-on-another-drive).
 
-The folder holds the program, its three cores and SDL2:
+The folder holds the program, its four cores and SDL2:
 
 - `pokedaisy_gba_libretro.dll` plays Game Boy Advance games.
 - `pokedaisy_gbc_libretro.dll` plays Game Boy and Game Boy Color games.
 - `pokedaisy_ds_libretro.dll` plays DS games.
+- `pokedaisy_3ds_libretro.dll` plays 3DS games.
 
 Keep them all together: PokeDaisy loads the cores from beside itself.
 
@@ -61,18 +61,19 @@ Its `ACHIEVEMENT POPUPS` and `PROGRESS POPUPS` rows are the same two the `RETRO`
 companion's `APP` group has `RESUME GAMES`, which saves a state when you leave a game and picks it up there next time,
 and `TIPS`, which shows one short tip a few seconds after a game starts. `DISCORD`, `SEND A BUG REPORT` and `HELP`
 open the server, the feedback page and this manual in your browser. The `COMPANION` group also has `LAST BALL`, `FOE
-IVS` and `BATTLE VIEW` (`BUTTONS`, `INFO` or `SUGGESTIONS`). The desktop DS rows work on Windows as on Linux:
+IVS` and `BATTLE VIEW` (`BUTTONS` or `INFO`). The desktop DS rows work on Windows as on Linux:
 `GAME SPEED` with `SPEED OPTIONS`, `AUDIO EFFECTS` and `CLICK SOUND`, `BOSS RETRY`, `LOW HP BEEP`, `ITEM POPUPS`,
 `OVERLAY`, `LIGHT COMPANION`, `FONT`, `POKéMON PICTURES`, `BATTLE FOCUS`, `JUMP TO BATTLE`, `SWAP SCREENS`,
 `SINGLE SCREEN` and `DS TOUCH SCREEN`. In a DS game the mouse is the stylus; with a controller, push the right stick
 while the touch screen is showing and a cursor comes up over it, with `L2` as the stylus until the cursor goes three
-seconds after you stop. `GAME BUTTONS` and `HOTKEYS` show `IN MENU`, where they are changed. `ONE-TAP MOVES`, `CHALLENGE
-ICONS`, `COMPANION LOOK`, `STYLUS SPEED`, `TOUCH CONTROLS`, `HIDE BATTLE MENU`, `TAB ANIMATIONS`, `BATTLE BUTTONS` and
+seconds after you stop. `GAME BUTTONS` and `HOTKEYS` show `IN MENU`, where they are changed. `CHALLENGE
+ICONS`, `STYLUS SPEED`, `TOUCH CONTROLS`, `HIDE BATTLE MENU`, `TAB ANIMATIONS` and
 the ROM patches (`FIELD POISON`, `FLY STYLE`, `RUN INDOORS`) say `N/A` on the
 Windows melonDS core. [`NO HMS NEEDED`](controls.md#no-hms-needed), [`LEVEL CAP`](controls.md#level-cap),
 [`TRADE EVOS`](party.md#trade-evolutions), [`SHINY ODDS`](controls.md#shiny-odds) and
-[`GAME CLOCK`](controls.md#game-clock) work there as in the app, in the original Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 (`LEVEL CAP` in the
-English ones); with `NO HMS NEEDED` on, the companion's `FLY` takes any Pokémon too. `CHEATS` runs the game's Action Replay DS codes from the game list's `CHEATS` page.
+[`GAME CLOCK`](controls.md#game-clock) work there as in the app, in the original Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 (`LEVEL CAP` and `SHINY ODDS`
+in the English ones; `TRADE EVOS`, and `NO HMS NEEDED` in Black, White and their sequels, in few other languages or
+none: the row says `N/A` where it doesn't work); with `NO HMS NEEDED` on, the companion's `FLY` takes any Pokémon too. `CHEATS` runs the game's Action Replay DS codes from the game list's `CHEATS` page.
 
 ## Open games from their folder
 
@@ -120,11 +121,11 @@ choose it in Dolphin's own settings, the way that setup named it.
 
 ## Bring your saves
 
-A game's save is in the `saves` folder next to `roms`, or in the save folder you chose, named after the whole ROM file
-name plus `.sav`: for `FireRed.gba` that's `saves\FireRed.gba.sav`. A save from another emulator works when you copy
-it there under that name, a RetroArch `.srm` included. A save named after the ROM without its extension works too:
-`saves\FireRed.sav` is used for `FireRed.gba` when `saves\FireRed.gba.sav` isn't there. Keep a copy of your old save
-somewhere else first.
+A game's save is in the `saves` folder next to `roms`, or in the save folder you chose, named after the ROM without its
+extension plus `.sav`, the way the Android app and other emulators name it: for `FireRed.gba` that's
+`saves\FireRed.sav`. A save from another emulator works when you copy it there under that name, a RetroArch `.srm`
+included. A save an older version made under the whole ROM file name (`saves\FireRed.gba.sav`) is still used, and if
+both are there, the one written last wins. Keep a copy of your old save somewhere else first.
 
 Before a game opens, PokeDaisy copies its save to `pokedaisy-backups` in the save folder and keeps the newest 10 copies,
 so an older one is there if you need it. Save states from another emulator don't load.
@@ -135,14 +136,15 @@ You can keep your games or their saves on another drive, including a USB drive, 
 folder.
 
 1. Open `SETTINGS` on the game list.
-2. Choose `ROMS FOLDER` or `SAVES FOLDER` under `FOLDERS`.
+2. Under `FOLDERS`, pick `ROMS FOLDERS`, then `ADD A ROMS FOLDER`. For the saves, pick `GAME SAVES`, then
+   `CHANGE FOLDER`.
 3. Windows' own folder window opens: pick the folder, on any drive, and choose **Select Folder**.
 
-Once you've picked a folder, the row asks first: `CHOOSE A FOLDER` picks another, and `DEFAULT` goes back to PokeDaisy's
-own `roms` or `saves` folder.
+You can add more than one ROMs folder; pick one in the list to remove it. Under `GAME SAVES`, `USE DEFAULT` goes back to
+PokeDaisy's own `saves` folder.
 
 The game list reads the ROM folder again as soon as you choose it. Save states go in a `states` folder beside the save
-folder, so they stay on the same drive. The two folders are separate: you can keep games on the drive and saves in
+folder, so they stay on the same drive, or in the folder you pick under `SAVE STATES`. The two folders are separate: you can keep games on the drive and saves in
 PokeDaisy's folder, or both on the drive.
 
 Changing a folder does not move or delete the games and saves already in the old one. Copy them yourself if you want
@@ -157,7 +159,7 @@ folder that already has its own keeps it.
 
 You can show the companion in a browser on a phone or tablet, and tap it there. The page is a second screen: it shows the companion while `WEB COMPANION` is on, whether or not the companion is open on the PC, and taps work it without touching the game. The other device only needs to be on the same network as the PC. On a phone or tablet you can add the page to its home screen and open it from there.
 
-1. Open the `START+SELECT` menu and turn on `WEB COMPANION`. On the game list you can also turn it on in `SETTINGS`, at `WEB COMPANION` in the `ONLINE` group.
+1. On the game list, open `SETTINGS` and turn on `WEB COMPANION`, in the `ONLINE` group.
 2. PokeDaisy shows an address such as `http://192.168.1.20:8422/k7mq3xpd/`. While it is on, `SETTINGS` has two more rows: `OPEN IN A BROWSER` opens the page on this PC, and `COPY ITS ADDRESS` shows the address and copies it. Type all of it: the letters at the end are a code that's new each time you turn `WEB COMPANION` on.
 3. On the other device, open that address in any browser.
 4. That is all: the page is live as soon as the game starts. It shows the companion in the middle, with the game's controls around it. You do not have to open the companion on the PC; the page works it either way. The PC keeps the game, and a tap on the page works the companion without pressing a game button. Tap the tabs along the bottom to switch pages, and drag a list up or down to scroll it.
@@ -181,13 +183,12 @@ they stay as they are.
   `PokeDaisy.exe` from there.
 - **Nothing opens, or it closes at once:** extract the zip to a folder you can write to (not `Program Files`), so
   PokeDaisy can make its `roms` and `saves` folders.
-- **A game isn't listed:** it has to be right in the ROM folder (normally `roms`, or the folder you chose), not in a
-  folder inside it, end in `.gba`, `.gb`, `.gbc`, `.nds`, `.iso`, `.gcm`, `.ciso` or `.rvz`, or be a `.zip` with one
-  inside. `.7z` files have to be unpacked.
+- **A game isn't listed:** it has to be in the ROM folder (normally `roms`, or one you added) or a folder inside it, end in
+  `.gba`, `.gb`, `.gbc`, `.nds`, `.3ds`, `.iso`, `.gcm`, `.ciso`, `.rvz`, `.gcz` or `.wbfs`, or be a `.zip` with one
+  inside (not a 3DS game: unzip those). `.7z` files have to be unpacked.
 - **A GameCube game won't start:** check that `dolphin_libretro.dll` and the `dolphin-emu` folder sit next to
   `PokeDaisy.exe`, and that the PC's graphics driver supports OpenGL 3.3.
-- **My save didn't load:** the save needs the ROM's whole file name with `.sav` added, or the ROM's name without its
-  extension, in the save folder. Check `pokedaisy-backups` there for an older copy.
+- **My save didn't load:** the save needs the ROM's name without its extension plus `.sav`, in the save folder. Check `pokedaisy-backups` there for an older copy.
 - **The controller does nothing:** SDL doesn't know it yet. Put a `gamecontrollerdb.txt` with its mapping in the
   folder, next to `roms`.
 

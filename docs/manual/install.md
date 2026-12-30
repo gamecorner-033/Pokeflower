@@ -1,6 +1,6 @@
 ---
 title: Install and first setup
-summary: Download the app, install it, go through the five setup steps and keep it up to date.
+summary: Download the app, install it, go through the six setup steps and keep it up to date.
 section: start
 order: 2
 keywords: [download, apk, sideload, 32-bit, armv7, older tablet, setup, first time, onboarding, permission, storage, update, upgrade, new version, unknown sources, wizard]

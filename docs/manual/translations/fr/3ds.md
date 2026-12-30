@@ -7,7 +7,7 @@ section: start
 PokeDaisy fonctionne aussi sur Nintendo 3DS, comme application homebrew : votre jeu tourne sur l'écran supérieur et le compagnon vit sur l'écran tactile, avec sa propre bibliothèque de jeux, un éditeur de sauvegardes et des échanges entre sauvegardes. Cette page vous guide d'une console avec un firmware personnalisé jusqu'à votre premier jeu.
 
 > [!NOTE]
-> La version 3DS est un aperçu précoce. Elle est faite pour la **New Nintendo 3DS, la New Nintendo 3DS XL et la New Nintendo 2DS XL**. Une Nintendo 3DS, 3DS XL ou 2DS d'origine peut la lancer, mais elle risque d'être lente. Ses menus sont en anglais pour l'instant.
+> La version 3DS est un aperçu précoce. Elle est faite pour la **New Nintendo 3DS, la New Nintendo 3DS XL et la New Nintendo 2DS XL**. Une Nintendo 3DS, 3DS XL ou 2DS d'origine peut la lancer, mais elle risque d'être lente.
 
 ![La bibliothèque PokeDaisy sur 3DS : le jeu sélectionné sur l'écran supérieur, la liste des jeux sur l'écran tactile](shots/3ds-library.png "La bibliothèque : le jeu sous le curseur en haut, vos jeux en bas")
 
@@ -79,6 +79,7 @@ Pendant une partie, les boutons de la GBA sont ceux de la 3DS (le pad circulaire
 | **X** | Sur le terrain, confier les boutons au compagnon (**X** à nouveau les rend au jeu) |
 | **ZR** | Avance rapide tant que vous le maintenez (New 3DS) |
 | **ZL** | L'onglet précédent du compagnon (New 3DS) |
+| **C-stick** | Avec `EXPAND` activé, regarder autour de vous sur la carte (New 3DS) |
 
 Pendant l'avance rapide, vous entendez toujours le jeu, accéléré : la musique est plus rapide et plus aiguë. Pour avancer en silence, mettez `FF MUSIC` dans les `SETTINGS` du compagnon sur `OFF`.
 
@@ -104,12 +105,14 @@ Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 et White 
 
 1. Installez TWiLight Menu++ si ce n'est pas fait. [Son guide](https://wiki.ds-homebrew.com/twilightmenu/) couvre toutes les consoles.
 2. Copiez le fichier `.nds` du jeu dans `sdmc:/roms/nds/`, le dossier où cherche TWiLight Menu++. Il apparaît dans la bibliothèque de PokeDaisy à sa prochaine ouverture.
-3. Sélectionnez-le et appuyez sur **A**. La page s'ouvre avec quatre onglets (**SELECT** ou les onglets de l'écran tactile les changent) :
+3. Sélectionnez-le et appuyez sur **A**. La page s'ouvre avec six onglets (**SELECT** ou les onglets de l'écran tactile les changent) :
 
 | Onglet | Ce qu'il montre |
 | --- | --- |
 | `PLAY` | Le jeu, votre dresseur et un bouton `PLAY` qui le lance dans TWiLight Menu++ |
 | `PARTY` | Votre équipe : icônes, niveaux, santé, objets tenus. **A** ouvre les capacités d'un Pokémon |
+| `BAG` | Le contenu de votre sac. **L** et **R** changent de poche |
+| `DEX` | Votre Pokédex, tel qu'à votre dernière sauvegarde |
 | `TRAINER` | Votre nom, votre ID, votre argent, votre temps de jeu et vos badges |
 | `BOXES` | Toutes les boîtes du PC. **L** et **R** changent de boîte, **A** ouvre un Pokémon |
 
@@ -136,7 +139,11 @@ Sans sauvegarde, la page le dit, et `PLAY` lance quand même le jeu. Pour lancer
 
 ## Mettre à jour
 
-Téléchargez le nouveau `pokedaisy.3dsx` et copiez-le par-dessus l'ancien dans `sdmc:/3ds/`. Vos jeux, sauvegardes, états et réglages sont tous dans `sdmc:/pokedaisy/` et restent tels quels.
+Avec le Wi-Fi activé, PokeDaisy cherche une version plus récente à l'ouverture et le dit dans la liste des jeux. Choisissez `UPDATE` : il télécharge la nouvelle version, vérifie qu'elle vient bien de nous et la met en place, pour le `.3dsx` comme pour l'application installée. Fermez ensuite PokeDaisy et rouvrez-le. `LATER` redemande à la prochaine ouverture.
+
+Vous pouvez aussi vérifier vous-même : dans les `SETTINGS` de la bibliothèque, choisissez `VERSION`. Activez-y `BETA UPDATES` pour qu'on vous propose aussi les [versions bêta](install.md#beta-versions).
+
+Si la fenêtre n'a pas de bouton `UPDATE`, faites-le à la main : téléchargez le nouveau `pokedaisy.3dsx` et copiez-le par-dessus l'ancien dans `sdmc:/3ds/`. Vos jeux, sauvegardes, états et réglages sont tous dans `sdmc:/pokedaisy/` et restent tels quels.
 
 ## En cas de problème
 
@@ -144,7 +151,7 @@ Téléchargez le nouveau `pokedaisy.3dsx` et copiez-le par-dessus l'ancien dans 
 - **PokeDaisy n'apparaît pas dans le Homebrew Launcher :** le fichier doit être dans `sdmc:/3ds/` et se terminer par `.3dsx`.
 - **Un jeu n'est pas dans la liste :** il doit être dans `sdmc:/pokedaisy/roms/` ou dans un dossier à l'intérieur, et pas compressé. Deux fichiers du même nom dans des dossiers différents n'apparaissent qu'une fois.
 - **Ma sauvegarde n'a pas été chargée :** elle doit porter exactement le nom du jeu avec `.sav` à la fin. À chaque lancement, la sauvegarde est d'abord copiée dans `sdmc:/pokedaisy/roms/pokedaisy-backups/` : une copie plus ancienne vous y attend si besoin.
-- **C'est lent :** une 3DS ou une 2DS d'origine est plus lente que les modèles New. Dans les `SETTINGS` de la bibliothèque, laissez `VIEW` sur `SHARP 1.5x`, la vue la plus légère : les vues `EXPAND` dessinent plus de carte et demandent plus à la console. Pour un jeu GBA, `GBA CORE` sur `AUTO` utilise déjà `GPSP` sur ces modèles, un cœur expérimental plus rapide.
+- **C'est lent :** une 3DS ou une 2DS d'origine est plus lente que les modèles New. Dans les `SETTINGS` de la bibliothèque, laissez `VIEW` sur `SHARP 1.5x`, la vue la plus légère : les vues `EXPAND` dessinent plus de carte et demandent plus à la console. Dans l'application installée (`pokedaisy.cia`), `GBA CORE` sur `AUTO` utilise déjà `GPSP` pour les jeux GBA sur ces modèles, un cœur expérimental plus rapide. Le `.3dsx` a moins de mémoire : il reste sur `ARMGBA` et ne peut pas lancer de jeux de plus de 16 Mo. Pour ceux-là, installez le `.cia`.
 - **Un jeu dit que seul gpSP peut le lancer :** une 3DS ou 2DS d'origine n'a pas la place pour un gros jeu entier, alors PokeDaisy le lit sur la carte SD pendant que vous jouez. Seul `GPSP` sait le faire. Les autres cœurs y lancent les jeux de 16 Mo au plus. Appuyez sur `X` sur le jeu dans la bibliothèque et mettez `GBA CORE` sur `AUTO`. Votre sauvegarde dans le jeu est conservée. Les sauvegardes d'état faites avec un autre cœur restent sur la carte SD, mais `GPSP` ne peut pas les charger.
 - **Le jeu ne démarre pas :** l'écran du haut indique pourquoi, suivi de la mémoire de votre 3DS. Quand vous nous écrivez, prenez en photo tout le message ou joignez `sdmc:/pokedaisy/log.txt`.
 

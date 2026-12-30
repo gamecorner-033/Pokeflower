@@ -95,8 +95,7 @@ Y Legacy (see [Save editor and save trades](save-trade.md#3ds-games)).
 
 ### A copy you can edit
 
-If the 3DS folder stays in the app's own files, you can still reach a save another way. When you've picked a saves folder (Settings > `FOLDERS` > `GAME SAVES`) or the game has its own (`SAVE FOLDER` in its
-library menu), PokeDaisy keeps a copy of the save there too, as `<game name>.sav`, the way it does for every other game.
+If the 3DS folder stays in the app's own files, you can still reach a save another way. When you've picked a saves folder (Settings > `FOLDERS` > `GAME SAVES`), PokeDaisy keeps a copy of the save there too, as `<game name>.sav`, the way it does for every other game.
 The copy is brought up to date when you leave the game or go to the home screen.
 
 To edit the save with another tool, close the game first, change that `.sav` and start the game again: a copy newer
@@ -121,7 +120,7 @@ game again then takes you back to the last one.
 Fast forward works too, at the speed you picked in `FF SPEED`, and the slow motion hotkey halves the game's speed
 while you hold it. `GAME SPEED` sets the game's pace while fast forward is off, from 0.25x to 4x, and is kept for each game; the `SPEED CYCLE` hotkey steps through 1x to 4x. With `FF MODE` on `SMART` (in `SPEED OPTIONS`), fast forward goes back to the game's own pace while a battle waits for you to pick, and while the game's menus are open (the field menu, your party, the bag), as in the other games. In `SPEED OPTIONS`, `SCENE SPEEDS`' `BATTLE SPEED` and `MENU SPEED` work too (a battle's bag and party screens follow `MENU SPEED`); `TEXT SPEED`, `BIKE SPEED` and `SURF SPEED` show `N/A`. `REWIND`, `SHADERS`, `OVERLAY` and `FF MUSIC` don't work on 3DS games, so the companion's `SETTINGS` leaves those rows out while one runs.
 
-`3DS RESOLUTION` (in the settings on either screen) picks how sharp the game is drawn: `ORIGINAL` is the console's own
+`3DS RESOLUTION` (in the settings on either screen, `DS` > `DS PERFORMANCE`) picks how sharp the game is drawn: `ORIGINAL` is the console's own
 picture, and `2x` to `5x` draw it that many times finer. It starts on `3x`, or on `ORIGINAL` on a device with less power. If a game runs slow on your device, lower it.
 
 On `AZAHAR RF` (below), a device whose graphics chip can't draw every picture in time skips some of them, so the game and
@@ -131,7 +130,7 @@ appear a few seconds late while the app prepares them. After that they're there 
 
 ### Two 3DS cores
 
-`3DS CORE` (in the settings on either screen) picks which emulator plays your 3DS games. `AZAHAR` is the one every
+`3DS CORE` (in the settings on either screen, `DS` > `DS PERFORMANCE`) picks which emulator plays your 3DS games. `AZAHAR` is the one every
 device uses. `AZAHAR RF` is an experimental version of it made only for phones and handhelds with an Adreno graphics
 chip (the ones with a Snapdragon inside), so the row only shows up on those. Try it if a game runs slow for you on
 `AZAHAR`, and go back if something looks wrong.
@@ -146,7 +145,7 @@ state made on one core doesn't load on the other: the app tells you so when you 
 `COMPANION` / `GAME SCREEN` switch under it, as for a [DS game](devices.md#ds-games). Tap the bottom screen wherever
 the game wants the stylus.
 
-**With one screen**, `DS LAYOUT` in the SCREEN settings picks how the two screens share it (see
+**With one screen**, `DS LAYOUT` in the `DS` settings picks how the two screens share it (see
 [DS layout: two screens on one](devices.md#ds-layout-two-screens-on-one)). On `ONE SCREEN`, the default, the top screen
 fills the display and the touch screen floats in over it when the game wants it: the X menu, the screens where you
 pick from the touch screen, a "save the game?" question. When the game shows a screen of its own, such as the party or
@@ -165,8 +164,8 @@ On the field you can move the game's own camera:
 
 ### EXPAND: the whole screen
 
-The 3DS top screen is a little narrower than most handhelds and phones. Set `ASPECT` to `EXPAND` (in the SCREEN
-settings) and the game's world is drawn past the top screen's sides to fill yours: more of the map on the left and the
+The 3DS top screen is a little narrower than most handhelds and phones. Set `ASPECT` to `EXPAND` (in the
+`GAME SCREEN` settings) and the game's world is drawn past the top screen's sides to fill yours: more of the map on the left and the
 right, in battles too, with nothing stretched.
 
 - **The game's boxes stay in the middle.** Text, battle boxes and menus on the top screen keep their size and their
@@ -264,7 +263,7 @@ with the companion a tap away under it: see [Two screens](linux.md#two-screens).
 | L2 | 1 | Opens the companion. Hold it for the quick menu. |
 | R2 | 2 | Floats the touch screen in, and away again. |
 | L3 | 3 | Opens the quick menu. |
-| R3 | | Steps `ZOOM` on the field and `BATTLE ZOOM` in a battle. |
+| R3 | | Fast-forwards while you hold it. Give `FAST FORWARD` another button in `HOTKEYS` and R3 steps `ZOOM` on the field and `BATTLE ZOOM` in a battle. |
 | Left stick | | Moves you, as the Circle Pad does. The D-pad stays the game's own D-pad. |
 | Right stick | | Turns the game's camera on the field. |
 

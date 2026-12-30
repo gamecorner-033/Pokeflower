@@ -68,7 +68,7 @@ Sometimes only one game should use another folder, such as a hack you play in an
 
 If that folder has no save for the game yet, your current save is copied there (copied, not moved: the old file stays where it was). From then on, the game reads and writes its save in that folder. `DEFAULT SAVE FOLDER` in the same menu sends it back to the usual folders.
 
-A 3DS game is different: its save stays in PokeDaisy's own folder, and the folder you pick gets a copy of it you can edit (see [3DS games](3ds-games.md#a-copy-you-can-edit)).
+A 3DS game has no `SAVE FOLDER`: its save stays in PokeDaisy's own folder. If you picked a `GAME SAVES` folder in Settings, a copy you can edit is kept there (see [3DS games](3ds-games.md#a-copy-you-can-edit)).
 
 ## Backups and RESTORE BACKUP
 
@@ -192,7 +192,7 @@ You can save and load without opening the tab:
 | `UNDO SAVE` | F3 |
 | `UNDO LOAD` | F4 |
 | `SLOT NEXT` | ] on a keyboard |
-| `SLOT PREV` | L3 ([ on a keyboard) |
+| `SLOT PREV` | [ on a keyboard |
 
 Change them under `HOTKEYS` in Settings. See [Controls](controls.md).
 

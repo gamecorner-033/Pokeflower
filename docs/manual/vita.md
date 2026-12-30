@@ -10,7 +10,7 @@ PokeDaisy runs on a PS Vita that can start homebrew programs. It plays Game Boy,
 games, with the companion opening over the game on the Vita's one screen.
 
 > [!WARNING]
-> The Vita version is an early preview, in the betas for now. If something goes wrong,
+> The Vita version is an early preview. If something goes wrong,
 > [tell us](https://pokedaisy.com/feedback/#bug) which game you played and what you did, and keep the log
 > ([below](#when-something-goes-wrong)).
 
@@ -48,6 +48,8 @@ one `.gba`, say) would share a save, so neither starts until you rename one.
 Before a game starts, its save is copied to `roms/pokedaisy-backups/` first, the newest 10 copies of each game kept. If
 that copy can't be made, the game doesn't start. Save states are in `ux0:data/pokedaisy/states/`.
 
+[Game kits](game-kits.md) for Game Boy Advance games go in `ux0:data/pokedaisy/kits/`.
+
 ## Controls
 
 In a game the Vita's buttons are the Game Boy's, and the left stick works as the D-pad.
@@ -71,6 +73,9 @@ In the library, `START` closes PokeDaisy.
 
 The companion opens in a window over the game, which is dimmed behind it. Want it beside the game? Set `COMPANION VIEW`
 to the side panel in its SETTINGS, under SCREEN. `EXPAND` draws more of the map around the game, as on the other versions.
+
+The frame around the game is `OVERLAY`, in the same place: `DAISY`, `BEZEL` or `NONE`. `BACKGROUND` turns the moving
+background off.
 
 It knows the same games as the [3DS version](3ds.md): the Game Boy and GBA games in
 [Supported games](supported-games.md), and many of the ROM hacks. Any other game plays without a companion.

@@ -11,8 +11,7 @@ companion, `SETTINGS` and touch controls as on Android. It isn't on the App Stor
 AltStore and SideStore source (or directly from `PokeDaisy.ipa`). This page takes you from setup to your first game.
 
 > [!WARNING]
-> The iPhone and iPad version is new and in the betas for now, and some of Android's features aren't on it yet, 3DS
-> games among them. If something goes wrong, [tell us](https://pokedaisy.com/feedback/#bug) which device and which game
+> Some of Android's features aren't on iPhone and iPad yet, 3DS games among them. If something goes wrong, [tell us](https://pokedaisy.com/feedback/#bug) which device and which game
 > you used.
 
 ## What you need
@@ -37,7 +36,7 @@ and SideStore do that for you, renew it, and deliver new releases from PokeDaisy
 
    Add only one. To change, remove the one you have and add the other: it's the same app, so your games and saves stay.
    If you added a beta's own source before 1.7.0 (an address with `/dl/` in it), remove it: it never updates.
-3. Open **PokeDaisy Builds**, install **PokeDaisy**, and sign in with your Apple ID when it asks. PokeDaisy appears on
+3. Open **PokeDaisy Builds** (**PokeDaisy Betas** if you added the betas), install **PokeDaisy**, and sign in with your Apple ID when it asks. PokeDaisy appears on
    your Home Screen when it's done.
 4. On iOS 16 or newer, the first time you open an app installed this way, iOS asks for **Developer Mode**: turn it on
    in **Settings > Privacy & Security > Developer Mode**, and restart when it asks.

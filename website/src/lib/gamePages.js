@@ -76,7 +76,7 @@ export const GAME_PAGES = [
     features: ['expand', 'zoom', 'hud', 'quick', 'pc', 'fly', 'repel', 'wild', 'bike', 'battle', 'battleButtons', 'card', 'dex', 'guide', 'achievements', 'ff'],
     notes: [
       msg('Its TMs never run out by themselves, so REUSABLE TMS shows ON.'),
-      msg('Works with English and French v2.1.1.1, recognised by the exact file.'),
+      msg('Works with v2.1.1.1 in English, French, German, Italian and Spanish, recognised by the exact file.'),
     ],
   },
   {
@@ -91,10 +91,10 @@ export const GAME_PAGES = [
     lead: playLead('Johto'),
     description: description('Pokémon SoulGold'),
     // compat.json's names for the three v1.2 builds are ours; players know them as one release.
-    versions: ['v1.1.4', msg('v1.2 (all three builds)')],
+    versions: ['v1.1.4', msg('v1.2 (all three builds)'), 'v1.2.1'],
     top: ['top-original', 'top-expand', 'top-hud', 'top-zoom', 'top-quick'],
     companion: ['party', 'summary', 'bag', 'map', 'dex', 'battle', 'guide'],
-    // Its row in docs/ROM_FEATURES.md: field items are the Repels alone, no AUTO-RUN / bike reads, no achievements set checked.
+    // Its row in docs/ROM_FEATURES.md: field items are the Repels alone, no bike reads, no achievements set checked.
     features: ['expand', 'zoom', 'hud', 'quick', 'pc', 'fly',
       ['spray', msg('REPELS IN ONE PRESS'), msg('Use a Repel from the companion\'s bag or the quick menu, and the HUD counts its steps down.')],
       'wild', 'battle', 'battleButtons', 'card', 'dex',
@@ -103,7 +103,7 @@ export const GAME_PAGES = [
     notes: [
       msg('Its TMs never run out by themselves, so REUSABLE TMS shows ON.'),
       msg('The quick menu\'s BIKE and ROD use the game\'s own SELECT wheel.'),
-      msg('Works with v1.1.4 and every v1.2 build, recognised by the exact file.'),
+      msg('Works with v1.1.4, every v1.2 build and v1.2.1, recognised by the exact file.'),
     ],
   },
   {
@@ -119,8 +119,7 @@ export const GAME_PAGES = [
     top: TOP, companion: COMPANION,
     features: ['expand', 'zoom', 'hud', 'quick', 'pc', 'fly', 'repel', 'wild', 'bike', 'battle', 'battleButtons', 'card', 'dex', 'guide', 'tms', 'look', 'achievements', 'ff'],
     notes: [
-      msg('Every release in every language, recognised by the exact file. The first English release (rev 0) and the other languages have no trainer card yet.'),
-      msg('On English rev 1 a move is picked in one press; elsewhere the companion steers the game\'s own cursor to it.'),
+      msg('Every release in every language, recognised by the exact file. Every one but the Japanese has its trainer card.'),
     ],
   },
   {
@@ -134,11 +133,9 @@ export const GAME_PAGES = [
     description: description('Pokémon LeafGreen'),
     versions: [msg('English'), 'ES / DE / FR / IT / JP'],
     top: TOP, companion: COMPANION,
-    features: ['expand', 'zoom', 'hud', 'quick', 'pc', 'fly', 'repel', 'wild', 'bike', 'battle',
-      ['battle', msg('ONE-TAP BATTLES'), msg('FIGHT, a move or RUN in one tap from the companion, steered through the game\'s own menus.')],
-      'card', 'dex', 'guide', 'tms', 'look', 'achievements', 'ff'],
+    features: ['expand', 'zoom', 'hud', 'quick', 'pc', 'fly', 'repel', 'wild', 'bike', 'battle', 'battleButtons', 'card', 'dex', 'guide', 'tms', 'look', 'achievements', 'ff'],
     notes: [
-      msg('Every release in every language, recognised by the exact file. The trainer card is on the English releases.'),
+      msg('Every release in every language, recognised by the exact file. Every one but the Japanese has its trainer card.'),
       msg('Its own guide: the Game Corner prizes and trades are LeafGreen\'s.'),
     ],
   },
@@ -155,7 +152,7 @@ export const GAME_PAGES = [
     top: TOP, companion: COMPANION,
     features: ['expand', 'zoom', 'hud', 'quick', 'pc', 'fly', 'repel', 'wild', 'bike', 'battle', 'battleButtons', 'card', 'dex', 'guide', 'tms', 'look', 'achievements', 'ff'],
     notes: [
-      msg('Every release in every language, recognised by the exact file. The Spanish, German, French and Italian ones show names in their own language; the trainer card is on the English one.'),
+      msg('Every release in every language, recognised by the exact file. Every one but the Japanese has its trainer card.'),
     ],
   },
   {
@@ -169,7 +166,7 @@ export const GAME_PAGES = [
     lead: playLead('Lazarus'),
     description: description('Pokémon Lazarus'),
     top: TOP, companion: COMPANION,
-    // Its row in docs/ROM_FEATURES.md: no field items (so no REPEL / BIKE / ROD tiles), no reusable TMs or player look.
+    // Its row in docs/ROM_FEATURES.md: no field items (so no REPEL / BIKE / ROD tiles), no player look; its TMs never run out.
     features: ['expand', 'zoom', 'hud',
       ['ring', msg('QUICK MENU'), msg('One button opens a ring of shortcuts: PC, FLY, wild encounters, save states and fast-forward. Aim with the stick.')],
       'pc', 'fly', 'wild',

@@ -59,7 +59,7 @@ The DS games have AREA maps too, on phones, tablets, Android handhelds, computer
 
 ### The AREA map on a computer and the Switch
 
-The Linux, Windows, Mac and Nintendo Switch versions have the AREA map in the GBA games, in Red, Blue, Yellow, Gold, Silver and Crystal, and in the DS games, with `MAP OPENS ON` and `MAP ITEMS` in `SETTINGS` > `COMPANION`. `ZOOM` shows the map at the game's own size around you and `ZOOM OUT` the whole floor again; the floor buttons, `ME`, `REGION MAP` and `AREA MAP` work as above, a click on a marker names its item, and the HUD's minimap shows the floor around you with the items' dots. Pick a place on the region map and `AREA MAP` opens that place's own map; `REGION MAP` or `BACK` returns (in the GBA games, Diamond, Pearl, Platinum, Black, White, Black 2 and White 2; in HeartGold and SoulSilver `AREA MAP` is for the place you're in).
+The Linux, Windows, Mac and Nintendo Switch versions have the AREA map in the GBA games, in Red, Blue, Yellow, Gold, Silver and Crystal, and in the DS games, with `MAP OPENS ON` and `MAP ITEMS` in `SETTINGS` > `COMPANION`. `ZOOM` shows the map at the game's own size around you and `ZOOM OUT` the whole floor again; the floor buttons, `ME`, `REGION MAP` and `AREA MAP` work as above, a click on a marker names its item, and the HUD's minimap shows the floor around you with the items' dots. Pick a place on the region map and `AREA MAP` opens that place's own map; `REGION MAP` or `BACK` returns (in the GBA games, Diamond, Pearl, Platinum, Black, White, Black 2 and White 2; in HeartGold and SoulSilver `AREA MAP` is for the place you're in). The 3DS and PS Vita versions have the AREA map in the same GBA and Game Boy games.
 
 ## Tap a spot to name it
 

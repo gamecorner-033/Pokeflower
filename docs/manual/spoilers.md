@@ -28,9 +28,9 @@ You can change it any time in the companion's `SETTINGS`, `COMPANION`, `SPOILERS
 
 What counts as seen is your game's own Pokédex, plus every Pokémon the companion has read in your party, your boxes and your battles. Whatever you tap open stays open in that game.
 
-## On Linux, the Steam Deck, Windows and the Switch
+## On computers, the Switch, the 3DS and the PS Vita
 
-`SPOILERS` works in every game the companion reads there, its row in the companion's `SETTINGS`, `COMPANION`. The question comes up over the companion: when you open it on a new save, or the first time you open the `DEX` or the `GUIDE` on a save that's further along.
+`SPOILERS` works in the Game Boy and GBA games the companion reads there, not in DS or 3DS games. Its row is in the companion's `SETTINGS`, `COMPANION`. The question comes up over the companion: when you open it on a new save, or the first time you open the `DEX` or the `GUIDE` on a save that's further along.
 
 It hides the same things, with a few differences. A Pokémon's page you haven't seen opens shut, with `SHOW IT`. In the `DEX`'s `MOVES`, press A on a "???" to see that move. On `HERE`, a row opened to its name keeps that Pokémon shown. The `HUD`'s `WILD` only counts what's left to catch, so it names nothing.
 

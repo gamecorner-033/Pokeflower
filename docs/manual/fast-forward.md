@@ -10,7 +10,7 @@ Pokémon games have a lot of walking, text and grinding. Fast-forward runs the g
 
 You'll find all the speed settings under `FF / SPEED` at the top of the companion's `SETTINGS`. The ones you set once and leave, `SCENE SPEEDS`, `FF MODE`, `FF MUSIC` and `FF SOUNDS`, are a tap further in, on its `SPEED OPTIONS` page. Most of them are on the top screen's Settings too.
 
-![The companion's SETTINGS tab, with the FF / SPEED group at the top: FF, FF SPEED, GAME SPEED, REWIND and SPEED OPTIONS](shots/companion-settings.png "The FF / SPEED group in the companion's SETTINGS")
+![The companion's SETTINGS tab, scrolled to the FF / SPEED group: FF, FF SPEED, GAME SPEED, REWIND and SPEED OPTIONS](shots/companion-settings.png "The FF / SPEED group in the companion's SETTINGS")
 
 ## Turning fast-forward on
 
@@ -56,7 +56,7 @@ The `SPEED CYCLE` hotkey (L2 on a controller, or the = key) steps through `1×`,
 
 ## Battles, text and menus at their own speed: SCENE SPEEDS
 
-`SCENE SPEEDS` (companion `SETTINGS` only, on the `SPEED OPTIONS` page; on the Linux, Steam Deck, Windows and Switch versions right under `GAME SPEED` in `FF / SPEED` for the Game Boy and Game Boy Advance games, on the DS games' `SPEED OPTIONS` page with the melonDS core, and in the 3DS games `BATTLE SPEED` and `MENU SPEED` alone) gives parts of the game a speed of their own. You can keep walking around at normal speed and still have battles go by at 2x, for example:
+`SCENE SPEEDS` (companion `SETTINGS` only, on the `SPEED OPTIONS` page; on the Linux, Steam Deck, Windows, Mac and Switch versions right under `GAME SPEED` in `FF / SPEED` for the Game Boy and Game Boy Advance games, on the DS games' `SPEED OPTIONS` page with the melonDS core, and in the 3DS games `BATTLE SPEED` and `MENU SPEED` alone) gives parts of the game a speed of their own. You can keep walking around at normal speed and still have battles go by at 2x, for example:
 
 - **`BATTLE SPEED`** covers the whole battle, from the first message to the last. Its bag and party screens follow `MENU SPEED` instead.
 - **`TEXT SPEED`** applies whenever a text box is open on the field: someone talking, a sign, a message after you pick something up. The words come out that much faster, close to instant text. The START menu counts too.
@@ -65,7 +65,7 @@ The `SPEED CYCLE` hotkey (L2 on a controller, or the = key) steps through `1×`,
 
 Each one is `SAME` (the default: it follows `GAME SPEED`, like walking around does) or `1×` up to `4×`. These apply while fast-forward is off; turn fast-forward on and it wins everywhere. A sped-up scene's music follows `FF MUSIC`, the same as fast-forward's.
 
-`TEXT SPEED` shows `N/A` on a game PokeDaisy can't read text boxes in yet. `BIKE SPEED` and `SURF SPEED` show `N/A` until you've walked around for a moment in a game, and stay that way on hacks where PokeDaisy can't tell yet whether you're riding or surfing: Heart and Soul, SoulGold, Too Many Types 2, Emerald Rogue and Quetzal.
+`TEXT SPEED` shows `N/A` on a game PokeDaisy can't read text boxes in yet. `BIKE SPEED` and `SURF SPEED` show `N/A` until you've walked around for a moment in a game, and stay that way on hacks where PokeDaisy can't tell yet whether you're riding or surfing. That's most hacks made with the newer tools, such as Heart and Soul, SoulGold, Too Many Types 2, Emerald Rogue, Quetzal, Generation 3 Evolved and Wishes of Tomorrow.
 
 ## Instant text
 

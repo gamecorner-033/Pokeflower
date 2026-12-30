@@ -11,7 +11,7 @@ También en la web: https://pokedaisy.com/es/docs/3ds/
 PokeDaisy también funciona en Nintendo 3DS, como aplicación homebrew: tu juego se ve en la pantalla superior y el compañero vive en la pantalla táctil, con su propia biblioteca de juegos, un editor de partidas guardadas e intercambios entre partidas. Esta página te lleva desde una consola con firmware personalizado hasta tu primer juego.
 
 > [!NOTE]
-> La versión para 3DS es un avance temprano. Está hecha para **New Nintendo 3DS, New Nintendo 3DS XL y New Nintendo 2DS XL**. Una Nintendo 3DS, 3DS XL o 2DS original puede abrirla, pero puede ir lenta. Sus menús están en inglés por ahora.
+> La versión para 3DS es un avance temprano. Está hecha para **New Nintendo 3DS, New Nintendo 3DS XL y New Nintendo 2DS XL**. Una Nintendo 3DS, 3DS XL o 2DS original puede abrirla, pero puede ir lenta.
 
 ![La biblioteca de PokeDaisy en una 3DS: el juego elegido en la pantalla superior, la lista de juegos en la pantalla táctil](../docs/manual/shots/3ds-library.png "La biblioteca: arriba el juego bajo el cursor, abajo tus juegos")
 
@@ -83,6 +83,7 @@ Mientras juegas, los botones de la GBA son los de la 3DS (el botón deslizante s
 | **X** | En el campo, pasar los botones al compañero (**X** otra vez se los devuelve al juego) |
 | **ZR** | Avance rápido mientras lo mantienes (New 3DS) |
 | **ZL** | La pestaña anterior del compañero (New 3DS) |
+| **C-stick** | Con `EXPAND` activado, mirar por el mapa (New 3DS) |
 
 Mientras avanzas rápido, sigues oyendo el juego, acelerado: la música suena más rápida y más aguda. Para avanzar rápido en silencio, pon `FF MUSIC` en los `SETTINGS` del compañero en `OFF`.
 
@@ -108,12 +109,14 @@ Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 y White 2
 
 1. Instala TWiLight Menu++ si aún no lo tienes. [Su guía](https://wiki.ds-homebrew.com/twilightmenu/) cubre todas las consolas.
 2. Copia el archivo `.nds` del juego en `sdmc:/roms/nds/`, la carpeta donde busca TWiLight Menu++. Aparece en la biblioteca de PokeDaisy la próxima vez que se abra.
-3. Selecciónalo y pulsa **A**. La página se abre con cuatro pestañas (**SELECT** o las pestañas de la pantalla táctil las cambian):
+3. Selecciónalo y pulsa **A**. La página se abre con seis pestañas (**SELECT** o las pestañas de la pantalla táctil las cambian):
 
 | Pestaña | Qué muestra |
 | --- | --- |
 | `PLAY` | El juego, tu entrenador y un botón `PLAY` que lo inicia en TWiLight Menu++ |
 | `PARTY` | Tu equipo: iconos, niveles, salud, objetos equipados. **A** abre los movimientos de un Pokémon |
+| `BAG` | Lo que llevas en la bolsa. **L** y **R** cambian de bolsillo |
+| `DEX` | Tu Pokédex, tal como estaba al guardar por última vez |
 | `TRAINER` | Tu nombre, tu ID, tu dinero, tu tiempo de juego y tus medallas |
 | `BOXES` | Todas las cajas del PC. **L** y **R** cambian de caja, **A** abre un Pokémon |
 
@@ -140,7 +143,11 @@ Si aún no hay partida, la página lo dice, y `PLAY` inicia el juego igualmente.
 
 ## Actualizar
 
-Descarga el `pokedaisy.3dsx` nuevo y cópialo encima del antiguo en `sdmc:/3ds/`. Tus juegos, partidas, estados y ajustes están todos en `sdmc:/pokedaisy/` y se quedan como están.
+Con el wifi activado, PokeDaisy busca una versión más nueva al abrirse y lo dice en la lista de juegos. Elige `UPDATE`: descarga la versión nueva, comprueba que de verdad es nuestra y la instala, tanto para el `.3dsx` como para la aplicación instalada. Después cierra PokeDaisy y vuelve a abrirlo. `LATER` pregunta otra vez la próxima vez que lo abras.
+
+También puedes mirarlo tú: en los `SETTINGS` de la biblioteca, elige `VERSION`. Activa ahí `BETA UPDATES` para que te ofrezca también las [versiones beta](https://pokedaisy.com/docs/install/#beta-versions).
+
+Si la ventana no tiene el botón `UPDATE`, hazlo a mano: descarga el `pokedaisy.3dsx` nuevo y cópialo encima del antiguo en `sdmc:/3ds/`. Tus juegos, partidas, estados y ajustes están todos en `sdmc:/pokedaisy/` y se quedan como están.
 
 ## Si algo falla
 
@@ -148,7 +155,7 @@ Descarga el `pokedaisy.3dsx` nuevo y cópialo encima del antiguo en `sdmc:/3ds/`
 - **PokeDaisy no aparece en el Homebrew Launcher:** el archivo tiene que estar en `sdmc:/3ds/` y terminar en `.3dsx`.
 - **Un juego no aparece en la lista:** tiene que estar en `sdmc:/pokedaisy/roms/` o en una carpeta dentro, y sin comprimir. Dos archivos con el mismo nombre en carpetas distintas salen una sola vez.
 - **Mi partida no se cargó:** necesita exactamente el nombre del juego con `.sav` al final. Cada inicio copia antes la partida a `sdmc:/pokedaisy/roms/pokedaisy-backups/`, así que ahí tienes una copia anterior si la necesitas.
-- **Va lento:** una 3DS o 2DS original es más lenta que los modelos New. En los `SETTINGS` de la biblioteca, deja `VIEW` en `SHARP 1.5x`, la vista más ligera: las vistas `EXPAND` dibujan más mapa y piden más a la consola. En un juego de GBA, `GBA CORE` en `AUTO` ya usa `GPSP` en estos modelos, uno experimental y más rápido.
+- **Va lento:** una 3DS o 2DS original es más lenta que los modelos New. En los `SETTINGS` de la biblioteca, deja `VIEW` en `SHARP 1.5x`, la vista más ligera: las vistas `EXPAND` dibujan más mapa y piden más a la consola. En la aplicación instalada (`pokedaisy.cia`), `GBA CORE` en `AUTO` ya usa `GPSP` para los juegos de GBA en estos modelos, un núcleo experimental y más rápido. El `.3dsx` tiene menos memoria, así que sigue con `ARMGBA` y no puede abrir juegos de más de 16 MB: para esos, instala el `.cia`.
 - **Un juego dice que solo funciona con gpSP:** una 3DS o 2DS original no tiene sitio para un juego grande entero, así que PokeDaisy lo lee de la tarjeta SD mientras juegas. Solo `GPSP` puede hacerlo. Los demás núcleos abren ahí juegos de hasta 16 MB. Pulsa `X` sobre el juego en la biblioteca y pon `GBA CORE` en `AUTO`. Tu partida guardada en el juego se mantiene. Los estados guardados con otro núcleo siguen en la tarjeta SD, pero `GPSP` no puede cargarlos.
 - **El juego no arranca:** la pantalla de arriba dice por qué, seguido de la memoria de tu 3DS. Cuando nos escribas, haz una foto de todo el mensaje o adjunta `sdmc:/pokedaisy/log.txt`.
 

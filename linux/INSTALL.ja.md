@@ -11,13 +11,13 @@
 PokeDaisyはLinuxでも動きます。Steam Deck、Linuxのパソコン、TrimUIのようなLinuxの携帯機で、単独のプログラムとして、またはRetroArchや携帯機のフロントエンドで読み込むlibretroコアとして使えます。どちらでも、同じコンパニオン、HUD、クイックメニュー、`EXPAND` がついてきます。このページでは、ダウンロードから最初のゲームを始めるまでを説明します。遊び始めてからの操作、メニュー、そのほかのことは [Linux、Steam Deck、携帯機](https://pokedaisy.com/docs/linux/) にあります。
 
 > [!WARNING]
-> Linux版はベータ版です。メニューは今のところ英語だけで、このページの機器にはまだ試していないものもあります。うまくいかないときは、どのファイルとどの機器を使ったかを [お知らせください](https://pokedaisy.com/ja/feedback/#bug)。
+> Linux版はベータ版です。このページの機器にはまだ試していないものもあります。うまくいかないときは、どのファイルとどの機器を使ったかを [お知らせください](https://pokedaisy.com/ja/feedback/#bug)。
 
 ## 必要なもの
 
 - **Steam Deck、Linuxのパソコン（x86_64）、または64ビットARMのLinux携帯機。** パソコンなら、glibc 2.35以降とSDL2の入ったLinuxが必要です（SteamOS、Ubuntu 22.04以降、いま使われているデスクトップのほとんどには両方入っています）。携帯機ならglibc 2.33以降で、TrimUI Brickもこれに入ります。
 - **ファイルをコピーする方法：** 機器そのもの、またはパソコンに入れたそのSDカード。
-- **自分のゲーム。** PokeDaisyにゲームは入っていません。自分の持っているカートリッジから自分で吸い出したROMを使ってください：`.gba`、`.gb`、`.gbc`、`.nds` ファイルです（zipのままでもかまいません）。
+- **自分のゲーム。** PokeDaisyにゲームは入っていません。自分の持っているカートリッジから自分で吸い出したROMを使ってください：`.gba`、`.gb`、`.gbc`、`.nds` ファイルです（zipのままでもかまいません）。PCやSteam Deckでは、復号した `.3ds` ファイルも遊べます。[3DSのゲーム](https://pokedaisy.com/docs/linux/#3ds-games)を見てください。
 
 ## どのファイルをダウンロードするか
 
@@ -32,17 +32,21 @@ PokeDaisyはLinuxでも動きます。Steam Deck、Linuxのパソコン、TrimUI
 | パソコンのRetroArchやほかのフロントエンド | `pokedaisy-libretro-x86_64.zip` |
 | ARM携帯機のRetroArchやほかのフロントエンド | `pokedaisy-libretro-aarch64.zip` |
 
-最初の3つには、PokeDaisyのプログラム（最初の3つのダウンロード）では、ゲームのセーブデータは `roms` の隣の `saves` フォルダにあり、Androidのアプリやほかのエミュレーターと同じく、ROMの名前から拡張子を除いて `.sav` をつけた名前です：`FireRed.gba` なら `saves/FireRed.sav` です。ほかのエミュレーターのセーブデータも、その名前でそこにコピーすれば使えます。RetroArchの `.srm` も同じです。前のバージョンがROMのファイル名全体で作ったセーブデータ（`saves/FireRed.gba.sav`）もそのまま使われ、両方あるときは最後に書かれたほうが使われます。念のため、先に古いセーブデータのコピーを別の場所に残しておきましょう。
+最初の3つには、PokeDaisyのプログラムとそのコアが入っています：ゲームボーイアドバンス用、ゲームボーイとゲームボーイカラー用、そしてDS用が2つです。PC用には3DS用のコアも入っています。最後の2つはコアだけです。このあとは、このページの自分の機器の部分に進んでください。
 
 ## Steam DeckとLinuxのパソコン
 
-1. `pokedaisy-linux-x86_64.zip` をホームフォルダのどこか、たとえば `PokeDaisy` フォルダに展開します。Steam Deckではデスクトップモードでやってください。プログラムの `pokedaisy-linux` と3つのコアが入った `pokedaisy-linux-x86_64` フォルダができます。
+1. `pokedaisy-linux-x86_64.zip` をホームフォルダのどこか、たとえば `PokeDaisy` フォルダに展開します。Steam Deckではデスクトップモードでやってください。プログラムの `pokedaisy-linux` とコアが入った `pokedaisy-linux-x86_64` フォルダができます。
 2. そのフォルダの中に `roms` というフォルダを作り、ゲームをコピーします。（先に一度起動したいなら、最初の起動でPokeDaisyが作ります。）
 3. `pokedaisy-linux-x86_64` フォルダでターミナルを開き、`./pokedaisy-linux --data .` で起動します。
 
 ゲームの一覧が開きます。十字ボタン（または矢印キー）でゲームを選び、A（キーボードではZ）を押します。`--data .` は、`roms`、`saves`、`states` と設定をそのフォルダに置くようPokeDaisyに伝えます。自分でショートカットを作るときは、`--data` にフォルダのフルパスを渡してください。
 
+ファイルマネージャーからゲームのファイルをPokeDaisyで開くには、`SETTINGS` > `OPEN GAME FILES` をオンにします（[フォルダからゲームを開く](https://pokedaisy.com/docs/linux/#open-a-game-from-its-folder)を見てください）。
+
 ### ゲームモードで遊ぶ
+
+PokeDaisyは自分でSteamに追加できます。デスクトップモードでSteamを閉じ、PokeDaisyを起動して `SETTINGS` > `ADD TO STEAM` を選びます。ゲームごとのメニューにも同じ項目があり、[ゲームを1本ずつSteamのライブラリに](https://pokedaisy.com/docs/linux/#add-a-game-to-steam)カバーつきで置けます。手で追加するときは：
 
 1. デスクトップモードでSteamを開き、**ゲーム** > **Steam以外のゲームをマイライブラリに追加** を選びます。
 2. **参照** を選んで `pokedaisy-linux-x86_64` フォルダに行き、`pokedaisy-linux` を選んで追加します。
@@ -98,7 +102,7 @@ PortMasterが機器のボタンをPokeDaisyに伝えるので、設定しなく�
 
 ## セーブデータを持ってくる
 
-PokeDaisyのプログラム（最初の3つのダウンロード）では、ゲームのセーブデータは `roms` の隣の `saves` フォルダにあり、ROMのファイル名全体に `.sav` をつけた名前です：`FireRed.gba` なら `saves/FireRed.gba.sav` です。ほかのエミュレーターのセーブデータも、その名前でそこにコピーすれば使えます。RetroArchの `.srm` も同じです。念のため、先に古いセーブデータのコピーを別の場所に残しておきましょう。
+PokeDaisyのプログラム（最初の3つのダウンロード）では、ゲームのセーブデータは `roms` の隣の `saves` フォルダにあり、Androidのアプリやほかのエミュレーターと同じく、ROMの名前から拡張子を除いて `.sav` をつけた名前です：`FireRed.gba` なら `saves/FireRed.sav` です。ほかのエミュレーターのセーブデータも、その名前でそこにコピーすれば使えます。RetroArchの `.srm` も同じです。前のバージョンがROMのファイル名全体で作ったセーブデータ（`saves/FireRed.gba.sav`）もそのまま使われ、両方あるときは最後に書かれたほうが使われます。念のため、先に古いセーブデータのコピーを別の場所に残しておきましょう。
 
 ゲームを開く前に、PokeDaisyはセーブデータを `saves/pokedaisy-backups` にコピーし、新しい10個を残します。古いものが必要になったらそこにあります。ほかのエミュレーターのステートは読み込めません。
 
@@ -106,15 +110,19 @@ RetroArch、NXRedux、ほかのフロントエンドでは、セーブデータ�
 
 ## アップデート
 
-新しいzipをダウンロードし、古いフォルダに上書きして展開します（NXReduxでは、もう一度SDカードのいちばん上に）。ゲーム、セーブデータ、ステート、設定はzipに入っていないので、そのまま残ります。フロントエンドでは、新しいコアを古いコアに上書きコピーします。
+新しいバージョンが出ると、PokeDaisyがゲームの一覧で知らせます。`UPDATE` を選ぶと、新しいバージョンをダウンロードし、本当に私たちのものか確かめてから入れかえ、もう一度起動します。`LATER` は次にPokeDaisyを開いたときにまた聞き、`RELEASE PAGE` は新しくなったことのページを開きます。
+
+自分で確かめることもできます。ゲームの一覧の `SETTINGS` で `VERSION` を選びます。そこで `BETA UPDATES` をオンにすると、[ベータ版](https://pokedaisy.com/docs/install/#beta-versions)も知らせます。
+
+画面に `UPDATE` ボタンがないときは、手で入れかえます（PortMasterとAppImageではいつもこの方法です）。新しいzipをダウンロードし、古いフォルダに上書きして展開します（NXReduxでは、もう一度SDカードのいちばん上に）。ゲーム、セーブデータ、ステート、設定はzipに入っていないので、そのまま残ります。フロントエンドでは、新しいコアを古いコアに上書きコピーします。
 
 ## うまくいかないとき
 
 - **起動すると Permission denied と出る：** 展開したときに、プログラムの実行の許可が消えています。フォルダの中で `chmod +x pokedaisy-linux` を実行してください。
 - **`GLIBC_2.35` や `libSDL2` という名前の出るエラー：** LinuxがPokeDaisyに必要なものより古いか、SDL2が入っていません。ディストリビューションからSDL2を入れるか（Ubuntuなら `sudo apt install libsdl2-2.0-0`）、新しいシステムで試してください。
-- **ゲームが一覧に出ない：** `roms` か、その中のフォルダに置き、名前が `.gba`、`.gb`、`.gbc`、`.nds` で終わるか、ゲームの入った `.zip` である必要があります。`.7z` ファイルは展開してください。
+- **ゲームが一覧に出ない：** `roms` か、その中のフォルダに置き、名前が `.gba`、`.gb`、`.gbc`、`.nds`（PCでは展開した `.3ds` も）で終わるか、ゲームの入った `.zip` である必要があります。`.7z` ファイルは展開してください。
 - **AとBが逆になっている：** メニューを開き（STARTとSELECTを一緒に押すか、GuideボタンかMenuボタン）、`SETTINGS` を選んで `A/B BUTTONS` を `SWAPPED` にしてください。
-- **セーブデータが読まれない：** セーブデータは `saves` の中に、ROMのファイル名全体に `.sav` をつけた名前で置く必要があります。古いコピーは `saves/pokedaisy-backups` を見てください。
+- **セーブデータが読まれない：** セーブデータは `saves` の中に、ROMの名前から拡張子を除いて `.sav` をつけた名前で置く必要があります。古いコピーは `saves/pokedaisy-backups` を見てください。
 - **コントローラーが反応しない：** SDLがまだそのコントローラーを知りません。そのマッピングの入った `gamecontrollerdb.txt` をデータフォルダ（`roms` の隣）に置いてください。
 
 それでも困ったら、どの機器とどのファイルを使ったかを [お知らせください](https://pokedaisy.com/ja/feedback/#bug)。ターミナルから起動したときは、何が起きたかをPokeDaisyがそこに表示します。TrimUIアプリは `launch.log` に、PortMasterのportは `log.txt` に書き、どちらも自分のフォルダに置きます。

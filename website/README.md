@@ -78,7 +78,7 @@ added; anything else is a v2. The hub offers its ids when a bug is published.
 
 The What works page's ROM check (`src/components/RomCheck.astro`, `/compatibility/#rom-check`) reads a dropped ROM (or the ROM inside a `.zip`) **in the browser** —
 nothing is uploaded — and judges it with `src/lib/compat.js`, the same rules as the app's
-`CompanionSupport.isSupported`, over `src/data/compat.json`.
+`CompanionSupport.isSupported`, over `src/data/compat.json`. A 3DS cart (`check3ds`) is gigabytes, so only its header is read, by the title id.
 
 `compat.json` is generated from the app's own tables (`TelemetrySampler.SUPPORTED_HACK_SHA1S`,
 `otherRetailConfig`, `GameTitles.BY_SHA1`, ...) by `app/src/test/.../SiteDataExportTest.kt`, which fails
