@@ -1662,7 +1662,7 @@ object NdsArt {
         for ((key, cls) in map) {
             val pal = palettes(narc.member(cls * 5 + 1)).firstOrNull() ?: continue
             val chars = ncgrData(narc.member(cls * 5 + 4))?.takeIf { it.size >= 6400 } ?: continue
-            val px = unscanPokepic(chars)
+            val px = unscanPokepic(chars, back = false)
             val img = RomArt.Image(80, 80)
             for (y in 0 until 80) for (x in 0 until 80) {
                 val v = u8(px, y * 80 + x / 2).let { if (x and 1 == 1) it shr 4 else it and 15 }

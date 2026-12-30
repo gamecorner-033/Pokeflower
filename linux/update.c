@@ -299,7 +299,7 @@ void update_check(bool betas) {
   // PokeFlower distributes desktop releases via GitHub Releases, never pokedaisy.com.
   // Only allow the upstream self-updater when a local test server (POCKET_UPDATE_URL) is configured.
   if (!test_server()) {
-    SDL_AtomicSet(&state, UPDATE_NONE);
+    SDL_AtomicSet(&state, UPDATE_NEWEST);
     return;
   }
   const int s = update_state();
