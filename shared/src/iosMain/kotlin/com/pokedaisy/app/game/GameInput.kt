@@ -369,6 +369,7 @@ internal fun GCExtendedGamepad.collectCanonicalKeys(out: MutableSet<Int>) {
     if (buttonY.pressed) out.add(KeyCodes.BUTTON_Y)
     if (buttonMenu.pressed) out.add(KeyCodes.BUTTON_START)
     if (buttonOptions?.pressed == true) out.add(KeyCodes.BUTTON_SELECT)
+    if (buttonHome?.pressed == true) out.add(KeyCodes.BUTTON_MODE)
     if (leftShoulder.pressed) out.add(KeyCodes.BUTTON_L1)
     if (rightShoulder.pressed) out.add(KeyCodes.BUTTON_R1)
     if (leftTrigger.pressed) out.add(KeyCodes.BUTTON_L2)

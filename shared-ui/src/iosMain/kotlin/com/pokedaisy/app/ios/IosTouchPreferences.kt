@@ -45,8 +45,27 @@ internal object IosTouchPreferences {
     }
 
     var changed: () -> Unit = {}
-    private var controllerConnected by mutableStateOf(GCController.controllers().isNotEmpty())
-    val visible: Boolean get() = when (style.show) {
+    private fun readControllerName(): String? = GCController.controllers()
+        .mapNotNull { it as? GCController }
+        .firstOrNull { it.extendedGamepad != null }
+        ?.let { it.vendorName?.takeIf { n -> n.isNotBlank() } ?: "Bluetooth Controller" }
+        ?: GCController.controllers().mapNotNull { it as? GCController }.firstOrNull()
+            ?.let { it.vendorName?.takeIf { n -> n.isNotBlank() } ?: "Controller" }
+
+    var controllerConnected by mutableStateOf(GCController.controllers().isNotEmpty())
+        private set
+    var connectedControllerName by mutableStateOf(readControllerName())
+        private set
+    var fullscreenWithController by mutableStateOf(iosPreferences.fullscreenWithController)
+        private set
+    fun setFullscreenWithController(on: Boolean) {
+        iosPreferences.fullscreenWithController = on
+        fullscreenWithController = on
+        revision++
+        changed()
+    }
+    val controllerFullscreen: Boolean get() = fullscreenWithController && controllerConnected
+    val visible: Boolean get() = if (controllerFullscreen) false else when (style.show) {
         TouchShow.AUTO -> !controllerConnected
         TouchShow.ALWAYS -> true
         TouchShow.NEVER -> false
@@ -58,6 +77,7 @@ internal object IosTouchPreferences {
         for (name in listOf(GCControllerDidConnectNotification, GCControllerDidDisconnectNotification)) {
             observers += center.addObserverForName(name, null, NSOperationQueue.mainQueue) { _ ->
                 controllerConnected = GCController.controllers().isNotEmpty()
+                connectedControllerName = readControllerName()
                 changed()
             }
         }

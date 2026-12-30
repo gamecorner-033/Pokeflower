@@ -527,6 +527,13 @@ class Prefs(
         get() = p.getInt("touch_controls", 0)
         set(v) = p.edit().putInt("touch_controls", v).apply()
 
+    /** SETTINGS > CONTROLS > CONTROLLER > FULLSCREEN WITH CONTROLLER: hides touch controls and collapses the
+     * companion chrome whenever a physical controller is connected, so the game fills the screen until the
+     * mapped Companion button is pressed. */
+    var fullscreenWithController: Boolean
+        get() = p.getBoolean("fullscreen_with_controller", false)
+        set(v) = p.edit().putBoolean("fullscreen_with_controller", v).apply()
+
     /** Touch preferences use the same keys and migrations on every host. */
     var touchControlsStyle: com.pokedaisy.app.companion.TouchControlsStyle
         get() = com.pokedaisy.app.companion.TouchStyleCodec.read(

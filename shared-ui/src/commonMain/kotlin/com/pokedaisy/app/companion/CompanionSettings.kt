@@ -363,6 +363,9 @@ interface CompanionSettings : StoredCompanionSettings {
     /** Platform introduction badge for GAME BUTTONS and its binding rows. */
     val gameButtonsBadge: String? get() = null
 
+    /** Connected physical controller name (USB / Bluetooth Xbox, PlayStation, MFi, or built-in handheld), or null if none. */
+    val connectedControllerName: String? get() = null
+
     /** Current GBA-button bindings, by display name (e.g. "BUTTON_A", "Z"). */
     fun gbaControlBindings(): Map<GbaControls.Btn, List<String>>
 

@@ -155,15 +155,15 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 pads[id] = it.name
                 showHud(tr("Controller connected: {0}", it.name))
             }
-            syncTouchControls()
+            applyControllerFullscreen()
         }
         override fun onInputDeviceRemoved(id: Int) {
             pads.remove(id)?.let { showHud(tr("Controller disconnected: {0}", it)) }
             // A keyboard-mode controller (see physicalPadUsed) may have been the one that went.
             physicalPadUsed = false
-            syncTouchControls()
+            applyControllerFullscreen()
         }
-        override fun onInputDeviceChanged(id: Int) = syncTouchControls()
+        override fun onInputDeviceChanged(id: Int) = applyControllerFullscreen()
     }
 
     /** Connected controllers by device id, with their names (for the disconnect notice). */
@@ -418,11 +418,23 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     /** COMPANION BUTTON's DS / 3DS switch ([com.pokedaisy.app.companion.CompanionButton.switchShown]), for [DsTouchPane]. */
     private val companionSwitchShown = androidx.compose.runtime.mutableStateOf(true)
 
+    private val controllerFullscreen: Boolean
+        get() = Prefs(this).fullscreenWithController && (Controllers.anyConnected() || physicalPadUsed)
+
     private fun applyCompanionButton(value: com.pokedaisy.app.companion.CompanionButton) {
-        companionButtonShown.value = value.topShown
-        companionSwitchShown.value = value.switchShown
-        if (::sidePanel.isInitialized && sidePanel.openTabShown != value.topShown) sidePanel.openTabShown = value.topShown
+        val topShown = value.topShown && !controllerFullscreen
+        companionButtonShown.value = topShown
+        companionSwitchShown.value = value.switchShown && !controllerFullscreen
+        if (::sidePanel.isInitialized && sidePanel.openTabShown != topShown) sidePanel.openTabShown = topShown
         dsBottom?.switchShown = value.switchShown
+    }
+
+    private fun applyControllerFullscreen() {
+        val full = controllerFullscreen
+        syncTouchControls()
+        applyCompanionButton(Prefs(this).companionButton)
+        if (full && ::sidePanel.isInitialized && sidePanel.enabled && !sidePanel.closed.value) sidePanel.closePanel()
+        if (::portraitPanel.isInitialized) portraitPanel.setControllerFullscreen(full)
     }
 
     /** EXPAND's one-time offer is up on the companion ([CompanionSettings.expandOffer]). */
@@ -2714,6 +2726,12 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         override val fieldHudNotHere get() = romIsGameBoy && wideGame == WideScreen.OFF
         override val customize: (() -> Unit)? get() = { runOnUiThread { openCustomize() } }
         override val touchRevision get() = touchRev.intValue
+        override val connectedControllerName get() = Controllers.connectedName()
+        override val fullscreenWithController get() = Prefs(this@PokeDaisyActivity).fullscreenWithController
+        override fun setFullscreenWithController(on: Boolean) {
+            Prefs(this@PokeDaisyActivity).fullscreenWithController = on
+            runOnUiThread { applyControllerFullscreen() }
+        }
         override val touchControlsShown get() = ::touchControls.isInitialized && touchControls.visibility == View.VISIBLE
         override fun gbaControlBindings() = gameBindings.gameButtons()
         override val keyCapture get() = this@PokeDaisyActivity.keyCapture
@@ -3972,8 +3990,8 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         voice.tune()
         if (readAloudWorks) readAloud.back(Prefs(this).readAloud)
         if (::touchControls.isInitialized) touchControls.resumeInputWindows()
-        // COMPANION BUTTON may have changed in the top screen's Settings.
-        applyCompanionButton(Prefs(this).companionButton)
+        // COMPANION BUTTON / FULLSCREEN WITH CONTROLLER may have changed in the top screen's Settings.
+        applyControllerFullscreen()
         presentation?.let {
             SecondScreenHolder.open(this, it.display)
             it.watchBars()
@@ -6977,7 +6995,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private fun syncTouchControls() {
         if (!::touchControls.isInitialized) return
         val style = Prefs(this).touchControlsStyle
-        val show = !touchEditor.isOpen && when (style.show) {
+        val show = !touchEditor.isOpen && !controllerFullscreen && when (style.show) {
             com.pokedaisy.app.companion.TouchShow.ALWAYS -> true
             com.pokedaisy.app.companion.TouchShow.NEVER -> false
             com.pokedaisy.app.companion.TouchShow.AUTO -> !physicalPadUsed && !Controllers.anyConnected()
@@ -8100,7 +8118,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             setBottomFocus(on)
         }
         else if (::sidePanel.isInitialized && sidePanel.enabled) sidePanel.togglePanel()
-        else if (::portraitPanel.isInitialized && portraitPanel.enabled && !romIsNds) {
+        else if (::portraitPanel.isInitialized && portraitPanel.enabled && (!romIsNds || controllerFullscreen)) {
             portraitPanel.toggleHidden()
             if (portraitPanel.hidden) setBottomFocus(false)
         }

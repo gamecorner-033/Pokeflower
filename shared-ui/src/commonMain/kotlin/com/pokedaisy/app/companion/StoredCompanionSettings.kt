@@ -105,6 +105,9 @@ interface StoredCompanionSettings {
     /** Whether the hotkeys fire at all ([com.pokedaisy.app.Prefs.hotkeysEnabled]). */
     val hotkeysEnabled: Boolean
     fun setHotkeysEnabled(on: Boolean)
+    /** SETTINGS > CONTROLS > CONTROLLER > FULLSCREEN WITH CONTROLLER - see [com.pokedaisy.app.Prefs.fullscreenWithController]. */
+    val fullscreenWithController: Boolean get() = false
+    fun setFullscreenWithController(on: Boolean) {}
     /** Whether battle-only strategic hints (move effectiveness chips, foe
      * Weak-to/Resists/Immune-to) are shown — see [Prefs.showHints]. */
     val showHints: Boolean

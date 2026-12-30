@@ -367,6 +367,12 @@ internal class IosCompanionSettings(
     override val gameOptionsBadge get() = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.IOS_GAME_OPTIONS)
 
     override val touchRevision get() = IosTouchPreferences.revision
+    override val connectedControllerName get() = IosTouchPreferences.connectedControllerName
+    override val fullscreenWithController get() = IosTouchPreferences.fullscreenWithController
+    override fun setFullscreenWithController(on: Boolean) {
+        IosTouchPreferences.setFullscreenWithController(on)
+        gameScreen()?.refreshControllerFullscreen()
+    }
     override val touchStyle get() = IosTouchPreferences.style
     override fun setTouchStyle(style: TouchControlsStyle) { IosTouchPreferences.style = style }
     override val touchButtons get() = IosTouchPreferences.buttons

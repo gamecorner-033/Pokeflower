@@ -580,6 +580,15 @@ internal class IosGameScreen(
     private var lastTouchUpright = false
     private var lastGameTopAligned = false
     fun refreshFold() { foldRevision++ }
+    fun refreshControllerFullscreen() {
+        val full = IosTouchPreferences.controllerFullscreen
+        state.openTabShown = !full
+        if (full) {
+            if (!portrait && state.side.shown) state.hide()
+            if (portrait && !state.portrait.hidden) state.setPortrait(state.portrait.copy(canHide = true, hidden = true))
+        }
+        foldRevision++
+    }
     var window: Boolean
         get() = state.side.window
         set(on) { prefs.companionWindow = on; state.setSide(state.side.copy(window = on)) }
@@ -686,6 +695,14 @@ internal class IosGameScreen(
             val gameScreenChrome = Modifier.graphicsLayer { renderEffect = gameEffect; clip = gameEffect != null }
             val compactText = minOf(maxWidth, maxHeight) >= 600.dp
             val visible = IosTouchPreferences.visible
+            val controllerFullscreen = IosTouchPreferences.controllerFullscreen
+            LaunchedEffect(controllerFullscreen) {
+                state.openTabShown = !controllerFullscreen
+                if (controllerFullscreen) {
+                    if (!portrait && state.side.shown) state.hide()
+                    if (portrait && !state.portrait.hidden) state.setPortrait(state.portrait.copy(canHide = true, hidden = true))
+                }
+            }
             val barHeight = if (statusBar == null) 0 else with(LocalDensity.current) { statusBarHeight().roundToPx() }
             val pipFramePx = with(LocalDensity.current) { if (dsBorder) 2.dp.roundToPx() else 0 }
             val foldLayout = computeIosFoldLayout(
@@ -750,8 +767,9 @@ internal class IosGameScreen(
                     expand = expanded,
                     hinge = hingeRange,
                     controlsBelowHinge = prefs.tabletopControlsBottom,
-                    canHide = !nds && !foldLayout.tabletop,
+                    canHide = (!nds || controllerFullscreen) && !foldLayout.tabletop,
                 )
+                state.openTabShown = !controllerFullscreen
                 if (under) {
                     state.setSide(nextSide)
                     state.setPortrait(nextPortrait)

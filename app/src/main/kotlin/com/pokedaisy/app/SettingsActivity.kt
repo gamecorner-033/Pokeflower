@@ -138,7 +138,7 @@ import okio.source
  */
 class SettingsActivity : ComponentActivity() {
 
-    private enum class Screen { HOME, GROUP, SPEED, DISPLAY, ACCESS, VOICE, TEXT_COLORS, AUTO_ZOOM, MY_LOOK, THEME_EDIT, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, STATES_GAME, BACKUPS, N3DS_FOLDER, SETTINGS_FILE, COVER_ART, SCREENSCRAPER, HIDDEN, GAME_KITS, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, CLOUD, BUG_REPORT }
+    private enum class Screen { HOME, GROUP, SPEED, DISPLAY, ACCESS, VOICE, TEXT_COLORS, AUTO_ZOOM, MY_LOOK, THEME_EDIT, CONTROLLER, HOTKEYS, CONTROLS, SHADERS, FIELD_HUD, QUICK_MENU, TOUCH, OVERLAYS, FOLDERS, ROMS_FOLDERS, SAVES_FOLDER, SAVE_SEARCH, STATES_FOLDER, STATES_GAME, BACKUPS, N3DS_FOLDER, SETTINGS_FILE, COVER_ART, SCREENSCRAPER, HIDDEN, GAME_KITS, ACHIEVEMENTS, CHEATS, CHEAT_ADD, LICENSES, HELP, COOP_PAIR, COOP_JOIN, COOP_PARTNERS, COOP_RELAY, CLOUD, BUG_REPORT }
 
     private lateinit var prefs: Prefs
     private var shownScreen by mutableStateOf(Screen.HOME)
@@ -461,6 +461,7 @@ class SettingsActivity : ComponentActivity() {
                         Screen.AUTO_ZOOM -> tk("AUTO ZOOM")
                         Screen.MY_LOOK -> tk("MY LOOK")
                         Screen.THEME_EDIT -> tk("EDIT THEME")
+                        Screen.CONTROLLER -> tk("CONTROLLER")
                         Screen.HOTKEYS -> tk("HOTKEYS")
                         Screen.CONTROLS -> tk("GAME BUTTONS")
                         Screen.SHADERS -> tk("SHADERS")
@@ -520,6 +521,7 @@ class SettingsActivity : ComponentActivity() {
                     Screen.AUTO_ZOOM -> SubRowsScreen(m) { autoZoomRows() }
                     Screen.MY_LOOK -> SubRowsScreen(m) { myLookRows() }
                     Screen.THEME_EDIT -> SubRowsScreen(m) { themeEditRows() }
+                    Screen.CONTROLLER -> ControllerScreen(m, small)
                     Screen.HOTKEYS -> HotkeysScreen(m, small)
                     Screen.CONTROLS -> ControlsScreen(m, small)
                     Screen.SHADERS -> ShadersScreen(m)
@@ -1584,6 +1586,15 @@ class SettingsActivity : ComponentActivity() {
             // A GUIDE entry's hint before its answer, or the answer on the first tap (regrouped under COMPANION).
             com.pokedaisy.app.companion.ui.guideHintsRow { revision++ },
             groupTitle(tk("CONTROLS")),
+            run {
+                val pad = Controllers.connectedName()
+                SettingRow(
+                    tk("CONTROLLER"),
+                    if (pad != null) tk("CONNECTED") else tk("SETUP"),
+                    opensPage = true,
+                    subtitle = pad ?: "Xbox, Bluetooth & USB mapping, fullscreen & Companion button",
+                ) { screen = Screen.CONTROLLER }
+            },
             SettingRow(tk("GAME BUTTONS"), null, subtitle = "Key bindings: which button presses A, B, START...", opensPage = true) { screen = Screen.CONTROLS },
             SettingRow(tk("HOTKEYS"), onOff(prefs.hotkeysEnabled), opensPage = true, subtitle = "Button combos for states, FF and more") { screen = Screen.HOTKEYS },
             SettingRow(tk("QUICK MENU"), null, subtitle = "Actions on a held button", labelBadge = com.pokedaisy.app.companion.ui.quickMenuBadge(), opensPage = true) { screen = Screen.QUICK_MENU },
@@ -2379,6 +2390,76 @@ class SettingsActivity : ComponentActivity() {
         if (taken.isEmpty()) Hotkeys.setBinding(controlsDir, action, keys)
         else hotkeyClash = HotkeyClash(action, keys, taken)
         revision++
+    }
+
+    @Composable
+    private fun ControllerScreen(m: GbaTextMetrics, small: GbaTextMetrics) {
+        val hotkeys = remember(revision) { Hotkeys.load(controlsDir) }
+        val padName = remember(revision) { Controllers.connectedName() }
+        val fullCtrl = prefs.fullscreenWithController
+        val compAction = Hotkeys.Action.COMPANION
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Hint(
+                tr("Connect a USB or Bluetooth controller (Xbox, PlayStation, Switch, or built-in handheld). Map the Companion button below to open/close Companion while playing fullscreen."),
+                m, small,
+            )
+            OptionListWindow(m, Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    OptionLine(
+                        tk("CONNECTED"),
+                        padName?.uppercase() ?: tk("NONE DETECTED"),
+                        selected = false, m, height = null,
+                        labelWeight = 0.42f, divider = true, enabled = false,
+                        subtitle = "USB, Bluetooth, or built-in gamepad (Xbox, PS, MFi, Switch)",
+                    ) {}
+                    OptionLine(
+                        tk("FULLSCREEN WITH CONTROLLER"),
+                        if (fullCtrl) tk("ON") else tk("OFF"),
+                        selected = false, m, height = null,
+                        labelWeight = 0.65f, divider = true,
+                        subtitle = "Full screen game when a controller is connected",
+                    ) {
+                        capture.cancel()
+                        prefs.fullscreenWithController = !fullCtrl
+                        revision++
+                    }
+                    KeyBindRow(
+                        tk("COMPANION BUTTON"),
+                        hotkeys.rawBindings[compAction],
+                        capture, m, small,
+                        divider = true,
+                        subtitle = "Press on your controller to toggle Companion over the game",
+                        stripe = true,
+                    ) {
+                        com.pokedaisy.app.companion.KeyCapture.Request(
+                            tk("COMPANION BUTTON"), chord = true,
+                            onDone = { keys ->
+                                if (!prefs.hotkeysEnabled) prefs.hotkeysEnabled = true
+                                bindHotkey(compAction, keys)
+                            },
+                            onClear = { Hotkeys.clearBinding(controlsDir, compAction); revision++ },
+                        )
+                    }
+                    OptionLine(
+                        tk("GAME BUTTONS"), null, selected = false, m, height = null,
+                        labelWeight = 0.65f, divider = true, chevron = true,
+                        subtitle = "Remap A, B, X, Y, L, R, Start, Select & D-Pad",
+                    ) { capture.cancel(); screen = Screen.CONTROLS }
+                    OptionLine(
+                        tk("HOTKEYS"), if (prefs.hotkeysEnabled) tk("ON") else tk("OFF"),
+                        selected = false, m, height = null,
+                        labelWeight = 0.65f, divider = true, chevron = true,
+                        subtitle = "Fast-forward, save states, Companion & more",
+                    ) { capture.cancel(); screen = Screen.HOTKEYS }
+                    OptionLine(
+                        tk("TOUCH CONTROLS"), prefs.touchControlsStyle.show.label,
+                        selected = false, m, height = null,
+                        labelWeight = 0.65f, divider = false, chevron = true,
+                        subtitle = "On-screen controls layout and visibility",
+                    ) { capture.cancel(); screen = Screen.TOUCH }
+                }
+            }
+        }
     }
 
     @Composable

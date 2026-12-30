@@ -33,6 +33,7 @@ enum class SharedSetting {
     AUTO_RUN,
     RUN_INDOORS,
     WILD_ENCOUNTERS,
+    CONTROLLER,
     GAME_BUTTONS,
     HOTKEYS,
     QUICK_MENU,

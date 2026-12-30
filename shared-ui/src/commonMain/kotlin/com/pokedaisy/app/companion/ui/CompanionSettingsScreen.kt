@@ -83,7 +83,7 @@ private fun dpTabsBadge() = NewFeatures.badge(NewFeatures.DP_TABS).takeIf {
     com.pokedaisy.app.companion.data.diamondPearl && com.pokedaisy.app.companion.data.activeGame == com.pokedaisy.app.companion.data.GameKind.PLATINUM
 }
 
-internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), HOME_TAB(tk("HOME TAB")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), ACCESS(tk("ACCESSIBILITY")), VOICE(tk("VOICE")), TEXT_COLORS(tk("TEXT COLORS")), AUTO_ZOOM(tk("AUTO ZOOM")), BATTLE(tk("BATTLE")), QOL(tk("QUALITY OF LIFE")), EXPAND_OPTIONS(tk("EXPAND OPTIONS")), FOLD(tk("ROTATION AND FOLD")), DS_PERFORMANCE(tk("DS PERFORMANCE")), TEXT_OPTIONS(tk("TEXT OPTIONS")), LOOK_OPTIONS(tk("LOOK OPTIONS")), MAP_GUIDE(tk("MAP AND GUIDE")), GAME_LIST(tk("GAME LIST")), APP_OPTIONS(tk("APP OPTIONS")), OVERLAYS(tk("OVERLAY")), CHEATS(tk("CHEATS")), CHEAT_ADD(tk("ADD CODE")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), BUG_REPORT(tk("SEND A BUG REPORT")) }
+internal enum class Page(val title: String) { HOME(tk("SETTINGS")), TABS(tk("TAB BAR")), HOME_TAB(tk("HOME TAB")), CONTROLLER(tk("CONTROLLER")), BUTTONS(tk("GAME BUTTONS")), HOTKEYS(tk("HOTKEYS")), SHADERS(tk("SHADERS")), FIELD_HUD(tk("HUD")), QUICK_MENU(tk("QUICK MENU")), TOUCH(tk("TOUCH CONTROLS")), SPEED(tk("SPEED OPTIONS")), DISPLAY(tk("DISPLAY OPTIONS")), ACCESS(tk("ACCESSIBILITY")), VOICE(tk("VOICE")), TEXT_COLORS(tk("TEXT COLORS")), AUTO_ZOOM(tk("AUTO ZOOM")), BATTLE(tk("BATTLE")), QOL(tk("QUALITY OF LIFE")), EXPAND_OPTIONS(tk("EXPAND OPTIONS")), FOLD(tk("ROTATION AND FOLD")), DS_PERFORMANCE(tk("DS PERFORMANCE")), TEXT_OPTIONS(tk("TEXT OPTIONS")), LOOK_OPTIONS(tk("LOOK OPTIONS")), MAP_GUIDE(tk("MAP AND GUIDE")), GAME_LIST(tk("GAME LIST")), APP_OPTIONS(tk("APP OPTIONS")), OVERLAYS(tk("OVERLAY")), CHEATS(tk("CHEATS")), CHEAT_ADD(tk("ADD CODE")), TWEAKS(tk("TWEAKS")), COOP_PARTNERS(tk("PARTNERS")), HELP(tk("HELP")), BUG_REPORT(tk("SEND A BUG REPORT")) }
 
 /** The pages that are HOME's own rows ([SETTINGS_PAGES]), by their titles. */
 private val GROUP_PAGES: Set<Page> = Page.entries.filter { it.title in SETTINGS_PAGES }.toSet()
@@ -230,7 +230,7 @@ fun CompanionSettingsScreen(
                 Spacer(Modifier.height(m.u * 4))
             }
             // While a row waits for keys: what to press (the game's screen asks for them too), CLEAR / CANCEL for a touch.
-            if (capture != null && capturing != null && (page == Page.BUTTONS || page == Page.HOTKEYS)) {
+            if (capture != null && capturing != null && (page == Page.BUTTONS || page == Page.HOTKEYS || page == Page.CONTROLLER)) {
                 OptionListWindow(m, Modifier.fillMaxWidth()) {
                     KeyCaptureBar(capture, capturing, m, rememberGbaTextMetrics(1f), Modifier.padding(horizontal = m.u * 4, vertical = m.u * 2))
                 }
@@ -257,9 +257,10 @@ fun CompanionSettingsScreen(
             // WEB COMPANION turns on a moment after its tap (it finds the network first), with its address.
             val webAddress = com.pokedaisy.app.companion.WebCompanionControl.address
             val compactCompanion = LocalShortCompanion.current
+            val controllerName = settings?.connectedControllerName
             val pageRows = remember(settings, page, tick, availableTabs, playsAs, kit, capturing, capturedKeys, touchRevision, extraValues, webAddress,
                 overlayRevision, removingCheats, removingOverlays, lookOptions, selectedLook, textOptions, refillSupported, shinyAlertSupported, shinyHuntCount, quietOptions, nuzlockeSupported,
-                gen13Engine, recompRuntimeInstalled, onGen13Engine, onOpenRecompMods, application, compactCompanion) {
+                gen13Engine, recompRuntimeInstalled, onGen13Engine, onOpenRecompMods, application, compactCompanion, controllerName) {
                 if (settings == null) return@remember listOf(SettingRow(tk("NO GAME RUNNING"), null) {})
                 val recompRows = buildList {
                     if (onGen13Engine != null) {
@@ -419,6 +420,69 @@ fun CompanionSettingsScreen(
                         }
                     } + SettingRow(tk("CANCEL"), null) { page = Page.HOME }
                     Page.HOME_TAB -> homeTabRows(settings, availableTabs, { tick++ }, { confirm = it }) { selector = it } + SettingRow(if (ui.homeEdit) tk("DONE") else tk("CANCEL"), null) { up() }
+                    Page.CONTROLLER -> {
+                        val compAction = Hotkeys.Action.COMPANION
+                        val compBindings = settings.hotkeyBindings()
+                        val compTitle = tk("COMPANION BUTTON")
+                        listOf(
+                            SettingRow(
+                                tk("CONNECTED"),
+                                settings.connectedControllerName?.uppercase() ?: tk("NONE DETECTED"),
+                                enabled = false,
+                                subtitle = "USB, Bluetooth, or built-in gamepad (Xbox, PS, MFi, Switch)",
+                            ) {},
+                            SettingRow(
+                                tk("FULLSCREEN WITH CONTROLLER"),
+                                if (settings.fullscreenWithController) tk("ON") else tk("OFF"),
+                                subtitle = "Full screen when a controller is connected; press Companion button for Companion",
+                            ) {
+                                settings.setFullscreenWithController(!settings.fullscreenWithController)
+                                tick++
+                            },
+                            SettingRow(
+                                compTitle,
+                                bindingValue(capture, compTitle, compBindings[compAction]),
+                                subtitle = "Controller button to open/close Companion over the game",
+                            ) {
+                                capture?.toggle(compTitle) {
+                                    KeyCapture.Request(
+                                        compTitle, chord = true,
+                                        onDone = { keys ->
+                                            val names = keys.map(KeyCapture::keyName)
+                                            if (!settings.hotkeysEnabled) settings.setHotkeysEnabled(true)
+                                            val taken = Hotkeys.clashes(settings.hotkeyBindings(), compAction, names)
+                                            if (taken.isEmpty()) { settings.setHotkeyBinding(compAction, names); tick++ }
+                                            else confirm = Confirm(
+                                                tk("KEY IN USE"),
+                                                tr("{0} is already {1}. Move it to {2}?", KeyCapture.chordLabel(keys), taken.joinToString(", ") { tr(it.title) }, tr(compTitle)),
+                                                tk("MOVE"),
+                                            ) { settings.setHotkeyBinding(compAction, names, taken); tick++ }
+                                        },
+                                        onClear = { settings.setHotkeyBinding(compAction, null); tick++ },
+                                    )
+                                }
+                            },
+                            SettingRow(
+                                tk("GAME BUTTONS"),
+                                null,
+                                opensPage = true,
+                                subtitle = "Remap A, B, X, Y, L, R, Start, Select & D-Pad",
+                            ) { page = Page.BUTTONS },
+                            SettingRow(
+                                tk("HOTKEYS"),
+                                if (settings.hotkeysEnabled) tk("ON") else tk("OFF"),
+                                opensPage = true,
+                                subtitle = "Fast-forward, save states, Companion & more",
+                            ) { page = Page.HOTKEYS },
+                            SettingRow(
+                                tk("TOUCH CONTROLS"),
+                                settings.touchStyle.show.label,
+                                opensPage = true,
+                                subtitle = "On-screen controls layout and visibility",
+                            ) { page = Page.TOUCH },
+                            SettingRow(tk("CANCEL"), null) { page = Page.HOME },
+                        )
+                    }
                     // Every game's buttons, then the game running's own group (TO COMPANION only with two screens).
                     Page.BUTTONS -> GbaControls.Group.entries.filter { it == GbaControls.Group.ALL || settings.buttonGroup.let { g -> g == null || g == it } }.flatMap { group ->
                         val btns = GbaControls.Btn.entries.filter {
@@ -2011,6 +2075,13 @@ private fun homeRows(
         SettingRow(tk("TWEAKS"), null, setting = SharedSetting.TWEAKS, opensPage = true, subtitle = "Small animations and the battle jump") { navigate(Page.TWEAKS) },
     ) + coopRows(s, changed, navigate, pick = { title, choices, current, onPick -> select(Selector(title, choices, current) { onPick(it); changed() }) }, askLock = askLock) + listOfNotNull(
         groupTitle(tk("CONTROLS")),
+        SettingRow(
+            tk("CONTROLLER"),
+            s.connectedControllerName?.let { tk("CONNECTED") } ?: tk("SETUP"),
+            setting = SharedSetting.CONTROLLER,
+            opensPage = true,
+            subtitle = s.connectedControllerName ?: "Xbox, Bluetooth & USB mapping, fullscreen & Companion button",
+        ) { navigate(Page.CONTROLLER) },
         SettingRow(tk("GAME BUTTONS"), null, setting = SharedSetting.GAME_BUTTONS, labelBadge = s.gameButtonsBadge, subtitle = "Key bindings: which button presses A, B, START...", opensPage = true) { navigate(Page.BUTTONS) },
         SettingRow(tk("HOTKEYS"), onOff(s.hotkeysEnabled), setting = SharedSetting.HOTKEYS, labelBadge = s.hotkeysBadge ?: s.hotkeyActions.firstNotNullOfOrNull { s.hotkeyBadge(it) }, opensPage = true, subtitle = "Button combos for states, FF and more") { navigate(Page.HOTKEYS) },
         // PC, FLY, a Repel, the bike, a rod, states, FF... on a held button (L3 by default): its own page.

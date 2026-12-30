@@ -14,4 +14,15 @@ object Controllers {
 
     /** Whether any controller is attached now. */
     fun anyConnected(): Boolean = InputDevice.getDeviceIds().any { id -> InputDevice.getDevice(id)?.let(::isGamepad) == true }
+
+    /** Display name of the active controller (prefers external USB/Bluetooth pads such as Xbox over built-in ones). */
+    fun connectedName(): String? {
+        val pads = InputDevice.getDeviceIds().mapNotNull { id -> InputDevice.getDevice(id)?.takeIf(::isGamepad) }
+        if (pads.isEmpty()) return null
+        val external = pads.firstOrNull { d ->
+            val n = d.name.orEmpty().lowercase()
+            "xbox" in n || "wireless" in n || "dualsense" in n || "dualshock" in n || "pro controller" in n || "8bitdo" in n || "gamesir" in n
+        }
+        return (external ?: pads.first()).name?.takeIf { it.isNotBlank() } ?: "Controller"
+    }
 }

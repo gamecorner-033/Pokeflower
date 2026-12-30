@@ -587,6 +587,7 @@ static void stick_dir(int stickKey, int dir, bool on) {
  * ones it has a mapping for as game controllers (its own database, DATA/gamecontrollerdb.txt, or
  * SDL_GAMECONTROLLERCONFIG, which PortMaster sets). The first one is used; an unmapped device is named in the log
  * so a mapping can be added. */
+static void controller_sync_fullscreen(void);
 static void controller_added(int index) {
   if (!SDL_IsGameController(index)) {
     char guid[64];
@@ -600,8 +601,10 @@ static void controller_added(int index) {
   if (controller)
     return;
   controller = SDL_GameControllerOpen(index);
-  if (controller)
+  if (controller) {
     fprintf(stderr, "Controller: %s\n", SDL_GameControllerName(controller));
+    controller_sync_fullscreen();
+  }
 }
 static void controller_removed(SDL_JoystickID id) {
   if (!controller || SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(controller)) != id)
@@ -613,6 +616,7 @@ static void controller_removed(SDL_JoystickID id) {
   for (int i = 0; i < SDL_NumJoysticks() && !controller; i++)
     if (SDL_IsGameController(i))
       controller_added(i);
+  controller_sync_fullscreen();
 }
 /* The pointer (a touch screen, or the mouse): where on the core's frame, for RETRO_DEVICE_POINTER. */
 static SDL_Rect frameRect;
@@ -1595,6 +1599,7 @@ static struct {
   int modifier;
   bool fullscreen; // the FULLSCREEN setting (F11 / Alt+Enter on a desktop)
   bool fullPicked; // the player has set it: else a device with two screens of its own fills both (dual_starts_full)
+  bool fullWithController; // FULLSCREEN WITH CONTROLLER: auto-fullscreen whenever a USB/BT controller is attached
   int panel;       // the PANEL setting: 0 = the window's size, else a preset the core lays out for
   bool sharedSaves;
   // The desktop window as it was left (windowedHost only): its size, its place (winPlaced), and whether it was maximized.
@@ -1812,6 +1817,8 @@ static void host_load(void) {
       hostSet.fullscreen = v != 0;
     if (sscanf(line, "fullscreen_picked=%d", &v) == 1)
       hostSet.fullPicked = v != 0;
+    if (sscanf(line, "full_with_controller=%d", &v) == 1)
+      hostSet.fullWithController = v != 0;
     if (sscanf(line, "shared_saves=%d", &v) == 1)
       hostSet.sharedSaves = v != 0;
     if (sscanf(line, "panel=%d", &v) == 1 && v >= 0 && v < PD_PANEL_PRESETS)
@@ -1947,6 +1954,7 @@ static void host_save(void) {
   fprintf(f, "resume=%d\ntips=%d\ntip_next=%d\ngame_speed=%d\n", hostSet.resume ? 1 : 0, hostSet.tips ? 1 : 0, hostSet.tipNext, hostSet.gameSpeed);
   if (hostSet.fullPicked)
     fprintf(f, "fullscreen_picked=1\n");
+  fprintf(f, "full_with_controller=%d\n", hostSet.fullWithController ? 1 : 0);
   if (hostSet.singlePicked)
     fprintf(f, "single_screen=%d\n", hostSet.singleScreen ? 1 : 0);
   fprintf(f, "swap_screens=%d\n", hostSet.swapScreens ? 1 : 0);
@@ -2033,20 +2041,32 @@ static bool window_is_fullscreen(void) {
   return w && (SDL_GetWindowFlags(w) & SDL_WINDOW_FULLSCREEN) != 0;
 }
 static void dual_reopen_second(void);
-static void window_set_fullscreen(bool on) {
+static void window_apply_fullscreen(bool on, bool persist) {
   if (!windowedHost || !physWin[0] || on == window_is_fullscreen())
     return;
   // The desktop's own mode: no mode switch, Alt+Tab stays quick, the picture is laid out again for the new size.
   SDL_SetWindowFullscreen(physWin[0], on ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
-  hostSet.fullscreen = on;
-  hostSet.fullPicked = true;
+  if (persist) {
+    hostSet.fullscreen = on;
+    hostSet.fullPicked = true;
+  }
   dualStartFull = on;
   if (physWin[1] && on)
     dual_reopen_second(); // made again on its own screen: where it was, it would fill the game's if the desktop put both there
   else if (physWin[1])
     SDL_SetWindowFullscreen(physWin[1], 0);
   outputChanged = true;
-  host_save();
+  if (persist)
+    host_save();
+}
+static void window_set_fullscreen(bool on) {
+  window_apply_fullscreen(on, true);
+}
+static void controller_sync_fullscreen(void) {
+  if (!windowedHost || !physWin[0] || !hostSet.fullWithController)
+    return;
+  const bool want = controller != NULL || hostSet.fullscreen;
+  window_apply_fullscreen(want, false);
 }
 /* F11, or Alt+Enter: fullscreen on / off. True when the key was this (its release too, so the game never sees half of
  * it: Enter is START). */
@@ -6319,7 +6339,7 @@ static bool cheats_loaded_now(bool gcCode) {
 }
 #endif
 // The host menu's rows, top to bottom (fast-forward is the FAST FORWARD hotkey's, held).
-enum { M_RESUME, M_SAVE, M_LOAD, M_ONLINE, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, M_DOLPHIN, M_DSCORE, M_REWIND, M_FFSPEED,
+enum { M_RESUME, M_SAVE, M_LOAD, M_ONLINE, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, M_FULL_CONTROLLER, M_DOLPHIN, M_DSCORE, M_REWIND, M_FFSPEED,
        M_VOLUME, M_MUTE, M_LCD, M_FULLSCREEN, M_SINGLE_SCREEN, M_SWAP_SCREENS, M_UPRIGHT, M_SWAP, M_RETROACHIEVEMENTS, M_WEB, M_QUIT,
        M_UNDO_SAVE, M_UNDO_LOAD, // there once there is something to undo
        M_SETTINGS, // a core with the host's rows in its SETTINGS: the short menu's way there
@@ -6327,12 +6347,12 @@ enum { M_RESUME, M_SAVE, M_LOAD, M_ONLINE, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, 
 /* The menu's rows by place: every row, or, for a core that shows the host's rows in its own SETTINGS
  * (PD_ENV_FRONT_ROWS), RESUME / SAVE / LOAD / SETTINGS / QUIT and the pages its SETTINGS has no row for (CONTROLLER,
  * RETROACHIEVEMENTS). DOLPHIN CORE only shows for a GameCube game, DS CORE for a DS game with both DS cores beside it. */
-static const int MENU_FULL[] = {M_RESUME, M_SAVE, M_LOAD, M_ONLINE, M_UNDO_SAVE, M_UNDO_LOAD, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER,
+static const int MENU_FULL[] = {M_RESUME, M_SAVE, M_LOAD, M_ONLINE, M_UNDO_SAVE, M_UNDO_LOAD, M_HOTKEYS, M_KEYBOARD, M_CONTROLLER, M_FULL_CONTROLLER,
                                 M_DOLPHIN, M_DSCORE, M_REWIND, M_FFSPEED, M_VOLUME, M_MUTE, M_LCD, M_FULLSCREEN, M_UPRIGHT, M_SINGLE_SCREEN,
                                 M_SWAP_SCREENS, M_SWAP, M_RETROACHIEVEMENTS,
                                 M_WEB, M_QUIT};
 static const int MENU_SHORT[] = {M_RESUME, M_SAVE, M_LOAD, M_ONLINE, M_UNDO_SAVE, M_UNDO_LOAD, M_SETTINGS, M_UPRIGHT, M_SINGLE_SCREEN,
-                                 M_SWAP_SCREENS, M_CONTROLLER, M_DSCORE,
+                                 M_SWAP_SCREENS, M_CONTROLLER, M_FULL_CONTROLLER, M_DSCORE,
                                  M_RETROACHIEVEMENTS,
                                  M_QUIT};
 // TIPS: one short tip a few seconds into a game, then the next one next time (host.ini's tip_next). Only the host's
@@ -7134,7 +7154,8 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
     snprintf(rows[M_DSCORE], 40, "%s\t%s", pd_tr("DS CORE"), hostSet.dsMelon ? "MELONDS" : "DSPERATE");
     snprintf(rows[M_HOTKEYS], 40, "HOTKEYS");
     snprintf(rows[M_KEYBOARD], 40, "KEYBOARD");
-    snprintf(rows[M_CONTROLLER], 40, "CONTROLLER");
+    snprintf(rows[M_CONTROLLER], 40, "CONTROLLER\t%s", controller ? "CONNECTED" : "SETUP");
+    snprintf(rows[M_FULL_CONTROLLER], 40, "FULLSCREEN W/ PAD\t%s", pd_tr(hostSet.fullWithController ? "ON" : "OFF"));
     snprintf(rows[M_DOLPHIN], 40, "DOLPHIN CORE  %s %dx", hostSet.gcAspect ? "16:9" : "4:3", hostSet.gcScale);
     snprintf(rows[M_RETROACHIEVEMENTS], 40, "RETROACHIEVEMENTS");
     snprintf(rows[M_ONLINE], 40, "POKEFLOWER ONLINE HUB");
@@ -7151,6 +7172,7 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
       if ((menuBase[i] != M_DOLPHIN || coreIsDolphin) && (menuBase[i] != M_DSCORE || dsChoice)
           && (menuBase[i] != M_UNDO_SAVE || undoSave) && (menuBase[i] != M_UNDO_LOAD || undoLoad)
           && (menuBase[i] != M_UPRIGHT || upright_offered()) && (menuBase[i] != M_SINGLE_SCREEN || hasDualScreen) && (menuBase[i] != M_SWAP_SCREENS || (hasDualScreen && !hostSet.singleScreen))
+          && (menuBase[i] != M_FULL_CONTROLLER || (windowedHost && !handheldFullscreen))
 #ifdef PD_SWITCH // offline, and always the whole screen (docs/plans/switch-port.md)
           && menuBase[i] != M_WEB && menuBase[i] != M_FULLSCREEN
 #endif
@@ -7721,6 +7743,11 @@ static void run_game(const char *path, int maxFrames, const char *shot, bool fro
           ctlCapture = -1;
           ctl_menu_open();
           break;
+        case M_FULL_CONTROLLER:
+          hostSet.fullWithController = !hostSet.fullWithController;
+          host_save();
+          controller_sync_fullscreen();
+          break;
         case M_DSCORE:
           dsPage = true, hkPage = false, kbPage = false, ctPage = false, gcPage = false;
           pd_menu_init(&dsMenu, "DS CORE", dsPtrs, 2);
@@ -8208,7 +8235,7 @@ static bool libraryCloud; // the CLOUD SYNC row was picked: the same
 /* The host's own SETTINGS rows: the ones every host has, SHARED SAVES only with folders to share with (sharedFound),
  * FULLSCREEN on a desktop (windowedHost), then the two folder rows. libRows maps the library's row number to the row it
  * is. */
-enum { HR_LCD, HR_FF, HR_REWIND, HR_SHARED, HR_AB, HR_VOLUME, HR_MUTE, HR_KEYBOARD, HR_CONTROLLER, HR_FULLSCREEN, HR_UI_SIZE, HR_UPRIGHT, HR_SINGLE_SCREEN, HR_SWAP_SCREENS, HR_ROMS_FOLDER, HR_SAVES_FOLDER, HR_ALSO_FOLDERS, HR_STATES_FOLDER,
+enum { HR_LCD, HR_FF, HR_REWIND, HR_SHARED, HR_AB, HR_VOLUME, HR_MUTE, HR_KEYBOARD, HR_CONTROLLER, HR_FULL_CONTROLLER, HR_FULLSCREEN, HR_UI_SIZE, HR_UPRIGHT, HR_SINGLE_SCREEN, HR_SWAP_SCREENS, HR_ROMS_FOLDER, HR_SAVES_FOLDER, HR_ALSO_FOLDERS, HR_STATES_FOLDER,
 #ifdef POCKET_RECOMP
        HR_GEN13_ENGINE,
 #endif
@@ -8221,7 +8248,7 @@ static int lib_rows_build(void) {
     if (r != HR_SHARED || sharedFound)
       libRows[libRowCount++] = r;
   if (windowedHost && !handheldFullscreen)
-    libRows[libRowCount++] = HR_FULLSCREEN, libRows[libRowCount++] = HR_UI_SIZE;
+    libRows[libRowCount++] = HR_FULL_CONTROLLER, libRows[libRowCount++] = HR_FULLSCREEN, libRows[libRowCount++] = HR_UI_SIZE;
   if (upright_offered())
     libRows[libRowCount++] = HR_UPRIGHT;
   if (hasDualScreen) {
@@ -8662,6 +8689,7 @@ static const char *lib_label(int row) {
                                        [HR_WEB_OPEN] = "OPEN IN A BROWSER", [HR_WEB_COPY] = "COPY ITS ADDRESS",
                                        [HR_UI_SIZE] = "INTERFACE SIZE",
                                        [HR_KEYBOARD] = "KEYBOARD",    [HR_CONTROLLER] = "CONTROLLER",
+                                       [HR_FULL_CONTROLLER] = "FULLSCREEN WITH CONTROLLER",
                                        [HR_FULLSCREEN] = "FULLSCREEN",
                                        [HR_UPRIGHT] = "UPRIGHT SCREEN",
                                        [HR_SINGLE_SCREEN] = "SINGLE SCREEN",
@@ -8716,6 +8744,11 @@ static void lib_value(int row, char *out, int len) {
     snprintf(out, (size_t)len, "%s", hostSet.sharedSaves ? "ON" : "OFF");
   else if (row == HR_AB)
     snprintf(out, (size_t)len, "%s", hostSet.swapAB ? "SWAPPED" : "NORMAL");
+  else if (row == HR_CONTROLLER) {
+    const char *cname = controller ? SDL_GameControllerName(controller) : NULL;
+    snprintf(out, (size_t)len, "%s", (cname && cname[0]) ? cname : "NONE");
+  } else if (row == HR_FULL_CONTROLLER)
+    snprintf(out, (size_t)len, "%s", hostSet.fullWithController ? "ON" : "OFF");
   else if (row == HR_FULLSCREEN)
     snprintf(out, (size_t)len, "%s", window_is_fullscreen() ? "ON" : "OFF");
   else if (row == HR_UPRIGHT)
@@ -8849,6 +8882,11 @@ static void lib_step(int row, int dir) {
 #endif
   } else if (row == HR_CONTROLLER) {
     libraryController = true; // the loop opens the page over the list
+    return;
+  } else if (row == HR_FULL_CONTROLLER) {
+    hostSet.fullWithController = !hostSet.fullWithController;
+    controller_sync_fullscreen();
+    host_save();
     return;
 #ifdef POCKET_CLOUD
   } else if (row == HR_CLOUD) {

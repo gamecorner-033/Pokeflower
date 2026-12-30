@@ -67,6 +67,8 @@ class PrefsCompanionSettings(
     override fun setRewind(on: Boolean) { prefs.rewind = on }
     override val hotkeysEnabled get() = prefs.hotkeysEnabled
     override fun setHotkeysEnabled(on: Boolean) { prefs.hotkeysEnabled = on }
+    override val fullscreenWithController get() = prefs.fullscreenWithController
+    override fun setFullscreenWithController(on: Boolean) { prefs.fullscreenWithController = on; changed(Change.PICTURE) }
     override val clickSound get() = prefs.clickSound
     override fun setClickSound(on: Boolean) { prefs.clickSound = on }
     private var statusBarRevision by mutableIntStateOf(0)

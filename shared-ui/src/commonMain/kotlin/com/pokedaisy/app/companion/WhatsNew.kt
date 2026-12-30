@@ -40,7 +40,7 @@ object WhatsNew {
 
     /** Standalone PokeFlower releases (separate from upstream PokeDaisy versioning), newest first. */
     private val POKEFLOWER_RELEASES: List<Notes> by lazy {
-        listOf(NOTES_1_1_0, NOTES_1_0_1, NOTES_1_0_0)
+        listOf(NOTES_1_1_1, NOTES_1_1_0, NOTES_1_0_1, NOTES_1_0_0)
     }
 
     /** True for PokeFlower releases (standalone 1.0.0+ or legacy *-pokeflower.<N> tags). */
@@ -65,6 +65,21 @@ object WhatsNew {
             hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game."),
         ) + OLDER
     }
+
+    private val NOTES_1_1_1 = Notes(
+        "1.1.1",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "CONTROLLER SETTINGS TAB: Dedicated CONTROLLER page nested under SETTINGS > CONTROLS showing your connected USB, Bluetooth, or handheld gamepad.",
+                    "XBOX & BLUETOOTH MAPPING: Plug-and-play USB Xbox controller support on Windows/Android and Bluetooth Xbox/PS/MFi support on iPhone & iPad with interactive button mapping.",
+                    "FULLSCREEN WITH CONTROLLER: Automatically runs games full screen (hiding touch controls and companion chrome) whenever a controller is connected.",
+                    "MAPPABLE COMPANION BUTTON: Bind any controller button right inside CONTROLLER settings to toggle the Companion overlay over your fullscreen game.",
+                ),
+            ),
+        ),
+    )
 
     private val NOTES_1_1_0 = Notes(
         "1.1.0",

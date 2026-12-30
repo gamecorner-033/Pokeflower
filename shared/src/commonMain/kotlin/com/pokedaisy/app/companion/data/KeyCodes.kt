@@ -31,6 +31,7 @@ object KeyCodes {
     const val BUTTON_R1 = 103
     const val BUTTON_START = 108
     const val BUTTON_SELECT = 109
+    const val BUTTON_MODE = 110
     const val VOLUME_UP = 24
     const val VOLUME_DOWN = 25
     const val POWER = 26

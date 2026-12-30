@@ -33,9 +33,23 @@ class PortraitPanel(
     }
     val enabled get() = portrait.enabled
     val hidden get() = portrait.hidden
+    private var dsMode = false
+    private var controllerFull = false
     var ds: Boolean
-        get() = !portrait.canHide
-        set(v) { state.setPortrait(portrait.copy(canHide = !v, ratio = if (v) prefs.portraitDsRatio else prefs.portraitCompanionRatio)) }
+        get() = dsMode
+        set(v) {
+            dsMode = v
+            state.setPortrait(portrait.copy(canHide = !dsMode || controllerFull, ratio = if (v) prefs.portraitDsRatio else prefs.portraitCompanionRatio))
+        }
+    fun setControllerFullscreen(on: Boolean) {
+        controllerFull = on
+        val canHide = !dsMode || controllerFull
+        if (on && enabled) {
+            state.setPortrait(portrait.copy(canHide = canHide, hidden = true))
+        } else if (portrait.canHide != canHide) {
+            state.setPortrait(portrait.copy(canHide = canHide))
+        }
+    }
     var expand: Boolean
         get() = portrait.expand
         set(v) { root.viewport.expand = v; state.setPortrait(portrait.copy(expand = v)) }
