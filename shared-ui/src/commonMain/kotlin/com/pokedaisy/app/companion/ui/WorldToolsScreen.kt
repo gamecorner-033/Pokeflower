@@ -166,11 +166,13 @@ fun WorldToolsScreen(
         OverworldCoopController.selectedSpriteTag = selectedSpriteTag
     }
 
-    // Always poll PFD1 DexNav mailbox locally (works 100% OFFLINE — pure emulator RAM bridge!)
+    // Always poll PFD1 DexNav mailbox + PFO1 Outfit Case sprite locally (works 100% OFFLINE — pure emulator RAM bridge!)
+    val latestSpriteTag by androidx.compose.runtime.rememberUpdatedState(selectedSpriteTag)
     LaunchedEffect(itemUse, canBridge) {
         val use = itemUse ?: return@LaunchedEffect
         if (!canBridge) return@LaunchedEffect
         OnlineDexNavBridge.ensureHeader(use)
+        var lastRomSprite = -1
         while (true) {
             val st = OnlineDexNavBridge.readStatus(use)
             if (st != null) {
@@ -182,6 +184,13 @@ fun WorldToolsScreen(
                     } else {
                         st.routeSpecies.first()
                     }
+                }
+            }
+            val romSprite = OnlineOverworldBridge.readLocalSprite(use)
+            if (romSprite != null && romSprite != lastRomSprite) {
+                lastRomSprite = romSprite
+                if (romSprite != latestSpriteTag) {
+                    onSpriteSelected(romSprite)
                 }
             }
             delay(800)

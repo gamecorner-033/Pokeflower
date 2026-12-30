@@ -150,6 +150,7 @@ internal object OverworldCoopController {
                 trainerName = trainerName,
                 gameId = gameId,
                 localSpriteOverride = { selectedSpriteTag },
+                onLocalSpriteChanged = { selectedSpriteTag = it },
                 isEnabled = { joined },
                 onStatus = { nearbyCount = it },
                 onDisconnected = { reason ->

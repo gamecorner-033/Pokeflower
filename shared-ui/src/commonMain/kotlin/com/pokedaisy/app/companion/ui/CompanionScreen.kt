@@ -223,6 +223,15 @@ private fun CompanionScreenBody(
     val owPlayerId = remember(snapshot.game, snapshot.trainerId, snapshot.trainerName) { OnlineHubClient.playerIdFor(snapshot) }
     val owGameId = remember(snapshot.game) { OnlineHubClient.gameIdFor(snapshot) }
     val owTrainerName = remember(snapshot.trainerName) { OnlineHubClient.trainerNameFor(snapshot) }
+    LaunchedEffect(itemUse, snapshot.game, owPlayerId) {
+        val use = itemUse ?: return@LaunchedEffect
+        if (!use.canOnlineBattle()) return@LaunchedEffect
+        kotlinx.coroutines.delay(1_200)
+        val romSprite = OnlineOverworldBridge.readLocalSprite(use)
+        if (romSprite != null && romSprite != selectedSpriteTag) {
+            selectedSpriteTag = romSprite
+        }
+    }
     LaunchedEffect(owJoined, itemUse, owPlayerId, owTrainerName, owGameId) {
         val use = itemUse ?: return@LaunchedEffect
         if (!owJoined || !use.canOnlineBattle()) {
@@ -236,6 +245,7 @@ private fun CompanionScreenBody(
             trainerName = owTrainerName,
             gameId = owGameId,
             localSpriteOverride = { selectedSpriteTag },
+            onLocalSpriteChanged = { selectedSpriteTag = it },
             isEnabled = { owJoined },
             onStatus = { owNearbyCount = it },
             onDisconnected = { reason ->

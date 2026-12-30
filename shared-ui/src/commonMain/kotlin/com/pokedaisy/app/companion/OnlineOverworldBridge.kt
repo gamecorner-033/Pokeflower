@@ -153,6 +153,13 @@ object OnlineOverworldBridge {
         return out
     }
 
+    suspend fun readLocalSprite(itemUse: ItemUse): Int? {
+        if (!itemUse.canOnlineBattle()) return null
+        val hdr = itemUse.readOwRam(PFO_MAILBOX_ADDR, 0x16) ?: return null
+        if (hdr.size < 0x16 || getLe32(hdr, 0x00) != PFO_MAGIC) return null
+        return getLe16(hdr, 0x14).coerceIn(0, 4095)
+    }
+
     suspend fun applyLocalSprite(itemUse: ItemUse, spriteTag: Int): Boolean {
         if (!itemUse.canOnlineBattle()) return false
         val magicAndVer = ByteArray(6)
@@ -219,6 +226,7 @@ object OnlineOverworldBridge {
         trainerName: String,
         gameId: String = HubGameId.HGRELOADED,
         localSpriteOverride: () -> Int = { 0 },
+        onLocalSpriteChanged: (Int) -> Unit = {},
         isEnabled: () -> Boolean,
         onStatus: (sameMapCount: Int) -> Unit = {},
         onDisconnected: (reason: String) -> Unit = {},
@@ -226,15 +234,28 @@ object OnlineOverworldBridge {
         if (!itemUse.canOnlineBattle()) return
         var disconnectedReason: String? = null
         try {
-            // Initialize header so the ROM starts publishing local pose.
-            val initHeader = ByteArray(PFO_HEADER_SIZE)
-            putLe32(initHeader, 0x00, PFO_MAGIC)
-            initHeader[0x04] = PFO_VERSION.toByte()
-            initHeader[0x05] = 1
-            putLe16(initHeader, 0x14, localSpriteOverride().coerceIn(0, 4095))
-            if (!itemUse.writeOwRam(PFO_MAILBOX_ADDR, initHeader)) {
+            // Preserve any outfit already loaded from save var 0x4029 in the ROM mailbox.
+            val existingRomTag = readLocalSprite(itemUse) ?: 0
+            var lastWantedTag = localSpriteOverride().coerceIn(0, 4095)
+            var lastRomTag = existingRomTag
+            if (lastWantedTag == 0 && existingRomTag != 0) {
+                lastWantedTag = existingRomTag
+                onLocalSpriteChanged(existingRomTag)
+            }
+            // Write only bytes 0x00..0x05 (magic/version/enabled) + 0x14 (spriteTag) so reserved0 (Outfit Case trigger) is never clobbered.
+            val wakeInit = ByteArray(6)
+            putLe32(wakeInit, 0x00, PFO_MAGIC)
+            wakeInit[0x04] = PFO_VERSION.toByte()
+            wakeInit[0x05] = 1
+            if (!itemUse.writeOwRam(PFO_MAILBOX_ADDR, wakeInit)) {
                 disconnectedReason = "Game bridge unavailable"
                 return
+            }
+            if (lastWantedTag != existingRomTag) {
+                val tagBuf = ByteArray(2)
+                putLe16(tagBuf, 0, lastWantedTag)
+                itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x14L, tagBuf)
+                lastRomTag = lastWantedTag
             }
 
             // Initialize PFI1 interaction mailbox cleanly so ROM can publish A-button ghost interactions.
@@ -305,6 +326,7 @@ object OnlineOverworldBridge {
                 }
 
                 val wantedTag = localSpriteOverride().coerceIn(0, 4095)
+                val romTag = getLe16(hdr, 0x14).coerceIn(0, 4095)
                 if (!magicOk || (hdr[0x05].toInt() and 0xFF) == 0) {
                     val wake = ByteArray(6)
                     putLe32(wake, 0x00, PFO_MAGIC)
@@ -314,12 +336,19 @@ object OnlineOverworldBridge {
                         consecutiveSyncErrors++
                     }
                 }
-                if (getLe16(hdr, 0x14) != wantedTag) {
+                if (wantedTag != lastWantedTag) {
                     val tagBuf = ByteArray(2)
                     putLe16(tagBuf, 0, wantedTag)
                     if (!itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x14L, tagBuf)) {
                         consecutiveSyncErrors++
+                    } else {
+                        lastWantedTag = wantedTag
+                        lastRomTag = wantedTag
                     }
+                } else if (romTag != lastRomTag) {
+                    lastRomTag = romTag
+                    lastWantedTag = romTag
+                    onLocalSpriteChanged(romTag)
                 }
 
                 val gender = hdr[0x07].toInt() and 1
