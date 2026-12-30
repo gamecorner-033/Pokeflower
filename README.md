@@ -2,9 +2,15 @@
   <img src="docs/screenshots/pokeflower-logo.png" alt="PokeFlower Logo" width="140" />
 </p>
 
-<h1 align="center">🌸 PokeFlower v1.1.0</h1>
+<h1 align="center">🌸 PokeFlower v1.1.1</h1>
 
 <h3 align="center">The Ultimate Pokémon Companion &amp; Online Experience</h3>
+
+<p align="center">
+  <a href="https://github.com/gamecorner-033/Pokeflower/releases/latest"><strong>⬇️ Download Latest Release</strong></a> &nbsp;&bull;&nbsp;
+  <a href="http://150.136.49.161/bug-report"><strong>🐛 Report a Bug (No GitHub Account Needed)</strong></a> &nbsp;&bull;&nbsp;
+  <a href="https://github.com/gamecorner-033/Pokeflower/issues"><strong>📋 Open Issues</strong></a>
+</p>
 
 PokeFlower is a standalone Pokémon emulator and companion platform (versioned independently from upstream PokeDaisy, now incorporating the **PokeDaisy v1.7.3** core upgrades). Originally forked from [PokeDaisy](https://gitlab.com/pokedaisy/pokedaisy), PokeFlower brings together enhanced emulation, vanilla Pokémon fonts & battle UI, DS Area Maps & Modern Exp. Share, live game data, online multiplayer, cross-game trading, competitive leaderboards, and trainer customization.
 
