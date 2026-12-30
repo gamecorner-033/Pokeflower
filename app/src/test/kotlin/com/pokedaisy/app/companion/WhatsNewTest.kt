@@ -50,10 +50,12 @@ class WhatsNewTest {
         assertEquals("1.5.0", WhatsNew.releaseOf("1.5.0.1-beta.1"))
         // PokeFlower standalone 1.0.0+ releases: shown once per release (including upgrades from legacy tags and sideloads).
         assertEquals("1.0.0", WhatsNew.releaseOf("1.0.0"))
+        assertEquals("1.0.1", WhatsNew.releaseOf("1.0.1"))
         assertTrue(WhatsNew.isPokeFlowerRelease("1.0.0"))
+        assertTrue(WhatsNew.isPokeFlowerRelease("1.0.1"))
         assertNotNull(WhatsNew.due("1.0.0", lastSeen = "1.7.3-pokeflower.14", updated = true))
-        assertNotNull(WhatsNew.due("1.0.0", lastSeen = "1.7.3", updated = true))
-        assertNotNull(WhatsNew.due("1.0.0", lastSeen = null, updated = false))
-        assertNull(WhatsNew.due("1.0.0", lastSeen = "1.0.0", updated = true))
+        assertNotNull(WhatsNew.due("1.0.1", lastSeen = "1.0.0", updated = true))
+        assertNotNull(WhatsNew.due("1.0.1", lastSeen = null, updated = false))
+        assertNull(WhatsNew.due("1.0.1", lastSeen = "1.0.1", updated = true))
     }
 }

@@ -40,7 +40,7 @@ object WhatsNew {
 
     /** Standalone PokeFlower releases (separate from upstream PokeDaisy versioning), newest first. */
     private val POKEFLOWER_RELEASES: List<Notes> by lazy {
-        listOf(NOTES_1_0_0)
+        listOf(NOTES_1_0_1, NOTES_1_0_0)
     }
 
     /** True for PokeFlower releases (standalone 1.0.0+ or legacy *-pokeflower.<N> tags). */
@@ -65,6 +65,25 @@ object WhatsNew {
             hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game."),
         ) + OLDER
     }
+
+    private val NOTES_1_0_1 = Notes(
+        "1.0.1",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "OUTFIT CASE SYNC: Two-way live sync between HeartGold Reloaded's new in-game Outfit Case Key Item (54 sprites, saved in .sav) and PokeFlower's WORLD → SPRITES.",
+                    "CO-OP OUTFIT PRESERVE: Joining Online Overworld Co-op MP now preserves outfits chosen in-game instead of resetting to default.",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "OFFLINE SPRITE SYNC: Switching characters in-game updates PokeFlower's selected sprite automatically even when completely offline.",
+                ),
+            ),
+        ),
+    )
 
     private val NOTES_1_0_0 = Notes(
         "1.0.0",
