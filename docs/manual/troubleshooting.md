@@ -3,7 +3,7 @@ title: Troubleshooting and FAQ
 summary: Answers to the questions people ask most, from missing games and lost saves to silent music, achievements and what the app sends online.
 section: help
 order: 3
-keywords: [help, faq, white screen, encrypted, decrypted, decrypt, problem, issue, bug, broken, fix, not working, missing, privacy, data, network, internet, offline, contact, report, discord, community, chat, support, log, logs, logcat, diagnostics, bug report, report code]
+keywords: [help, faq, dns, wi-fi, wifi, online play, multiplayer, wireless, gts, white screen, encrypted, decrypted, decrypt, problem, issue, bug, broken, fix, not working, missing, privacy, data, network, internet, offline, contact, report, discord, community, chat, support, log, logs, logcat, diagnostics, bug report, report code]
 ---
 
 Something not working the way you expect? Start here. If your question isn't answered, see [the last section](#how-do-i-report-a-bug-or-ask-for-a-game) for how to reach us.
@@ -15,8 +15,8 @@ Work through these in order:
 - **Is the folder linked?** Tap `+` > `MANAGE ROMS FOLDERS` in the library (or open Settings > `FOLDERS` > `ROMS FOLDERS`) and check the game's folder is in the list, or one it sits in. If not, tap `ADD FOLDER`. Picking a folder needs Android's "All files access" for PokeDaisy; if Android asks, allow it and tap the button again. Only folders on the device's own storage or SD card work, not cloud folders.
 - **Did it rescan?** The library looks for new games every time you open it. Tap the Refresh button (the circular arrow at the top of the library) to scan now; it tells you what it found.
 - **Is it deep in subfolders?** The scan looks a few folders down, not forever. Move very deeply nested games up a level or two.
-- **Is it a file PokeDaisy reads?** `.gba`, `.gb`, `.gbc` and `.nds` files, or one of those inside a `.zip` or `.7z`. Other archives and disc images aren't games it can play.
-- **Is it a game the companion supports?** The linked folders only list Pokémon games: supported ones, plus unknown ones built on FireRed, LeafGreen, Emerald, Ruby or Sapphire (tagged `NOT SUPPORTED`, so you can still try them). Any other GBA or Game Boy game can be added with the **+** button in the library; PokeDaisy asks before adding a game the companion can't read.
+- **Is it a file PokeDaisy reads?** `.gba`, `.gb`, `.gbc` and `.nds` files, or one of those inside a `.zip` or `.7z`. On Android also decrypted 3DS games, not zipped: `.3ds`, `.cci`, `.cxi` and `.zcci`. Other archives and disc images aren't games it can play.
+- **Is it a game the companion supports?** The linked folders only list Pokémon games: supported ones, and every other Pokémon game it finds, tagged `NOT SUPPORTED`. Any other game can be added with the **+** button in the library; PokeDaisy asks before adding a game the companion can't read.
 - **Did you hide it?** Games you hid with `HIDE` stay out of the library. Open Settings > `GAME LIST` > `HIDDEN GAMES` and tap `SHOW` next to it.
 
 See [Library](library.md) for more on folders and importing.
@@ -48,6 +48,14 @@ On a Chromebook with an Intel or AMD processor, every DS game stayed on a white 
 ## A DS game stays on a black screen
 
 If PokeDaisy says `INCOMPLETE DS ROM` when you start it, the file is smaller than the game it holds: part of the game was cut off when it was copied or patched, and the game stops on a black screen once it needs that part. Get a complete copy of your game. A trimmed copy, cut to the end of the game's own data, plays fine and doesn't get this warning.
+
+## START doesn't open the menu in a DS game
+
+The DS games open their menu with `X`. `START` only does it in the games whose own options have a button setting for that. If `X` does nothing on a computer, a Linux handheld or the Switch, look at `HOTKEYS` in PokeDaisy's own menu: a button used there never reaches the game.
+
+## Can I play a DS or 3DS game online?
+
+No. PokeDaisy doesn't connect DS and 3DS games to the internet, or to another device nearby. Fan servers don't work either, so changing the DNS in the game's Wi-Fi settings won't help. Everything a game does offline works as usual, and [save trade](save-trade.md) moves Pokémon between your own save files.
 
 ## A 3DS game stops and says the graphics driver stopped it
 
@@ -98,7 +106,7 @@ Play for a while and it fills in. If you'd rather always hear something, set `FF
 
 The game is running faster than normal. Above `1×`, `FF MUSIC` on `STEADY` (the default) plays the song alone, without the game's own sounds. `GAME SPEED` is kept for each game, and the `SPEED CYCLE` hotkey changes it, so one press by mistake is enough to leave a game at `1.5×`.
 
-Set `GAME SPEED` back to `1×` in the companion's `SETTINGS`, and turn fast-forward off if it's on. To hear every sound at a higher speed, set `FF MUSIC` to `SPED-UP`.
+Set `GAME SPEED` back to `1×` in the companion's `SETTINGS`, and turn fast-forward off if it's on. To hear every sound at a higher speed, set `FF MUSIC` to `SPED-UP`. In a Game Boy game on Android you can also keep `STEADY` and turn on `FF SOUNDS`, in `SPEED OPTIONS`.
 
 ## The game feels choppy or the device runs hot
 
@@ -150,8 +158,10 @@ If the companion has disappeared from its screen entirely, you may have tapped `
 
 PokeDaisy has no ads and no tracking. Your games and saves never leave your device. It only goes online for these:
 
-- **Update check.** It asks PokeDaisy's website for the newest release when you open the library (and when you tap `VERSION`), and downloads it only if you say so.
+- **Update check.** It asks PokeDaisy's website for the newest release when you open the library (and when you tap `VERSION`), and downloads it only if you say so. The Switch and PS Vita versions don't: they never go online.
 - **The manual.** `HELP` loads this manual from the PokeDaisy website and keeps a copy for reading offline.
+- **Official game kits.** With `OFFICIAL KITS` on `AUTO`, the default, the app gets our [game kits](game-kits.md) from the PokeDaisy website. It asks for all of them, so nothing about your games is sent.
+- **The part that plays 3DS games** on Android: downloaded from the PokeDaisy website once you say yes, the first time you start one.
 - **Cover art**, only if you add your own key under Settings > `COVER ART`: from SteamGridDB and RetroAchievements. To find a game's art, RetroAchievements is asked by the ROM's fingerprint (its MD5, or for a DS game the fingerprint RetroAchievements uses for DS carts), never the file.
 - **ScreenScraper**, only if you sign in: each game's name, size and fingerprints (CRC, MD5, SHA-1; on a computer the SHA-1 alone), to find its media, sent with your screenscraper.fr username and password.
 - **RetroAchievements**, only if you sign in. Opening a game's `INFO` in the library also asks RetroAchievements whether there's an achievement set for that ROM, by its fingerprint.
@@ -160,7 +170,7 @@ PokeDaisy has no ads and no tracking. Your games and saves never leave your devi
 - **Discord status**, only on a computer and only if you turn `DISCORD STATUS` on: the game's name and the time you started go to the Discord program on that computer, which shows them on your profile. See [Discord status](discord-status.md).
 - **Sharing a best effort match**, only if you tap `SHARE` when asked. The window lists every value sent: the ROM's SHA-1, size, game code and revision, the game it was read as and how well, and the app version. No file name, account or device details.
 
-The play time the library uses to ask for support once ([Supporting PokeDaisy](library.md#supporting-pokedaisy)) never leaves your device either.
+The play time the library uses to ask for support now and then ([Supporting PokeDaisy](library.md#supporting-pokedaisy)) never leaves your device either.
 
 On the PokeDaisy website: the ROM check reads your file in your browser and never uploads it. The site counts visits and downloads anonymously, with no cookies, accounts or ads. The feedback form stores what you write, and a way to reach you only if you give one, so the developer can read it and answer. Nobody else can read it back, and your contact is never posted anywhere.
 
@@ -193,13 +203,13 @@ If the picture stops following the game (the game keeps running behind a frozen 
 
 ### The detailed log
 
-`DETAILED LOG`, right under `SEND A BUG REPORT`, makes the log say more about what led up to a bug: the tabs, pages and menus you opened, the shortcuts and quick menu actions you used, the messages the app showed, the app going to the background and coming back, what the companion could read from the game, and errors the app got over without telling you.
+`DETAILED LOG`, in Settings > `APP` > `APP OPTIONS`, makes the log say more about what led up to a bug: the tabs, pages and menus you opened, the shortcuts and quick menu actions you used, the messages the app showed, the app going to the background and coming back, what the companion could read from the game, and errors the app got over without telling you.
 
 It's on by itself in a [beta](install.md#beta-versions) and off in a full version, until you pick. If we ask for it, turn it on, make the bug happen again, then send a report.
 
 It follows the same rules as the rest of the log: it stays on your device until you send a report, and it never holds your saves, your sign-ins or the games themselves. It can name a game file the app had trouble with.
 
-### On Steam Deck, Linux and Windows
+### On Steam Deck, Linux, Windows and Mac
 
 The desktop version keeps a log of your last few sessions too, in the `logs` folder inside its data folder. If PokeDaisy closes unexpectedly, it notes where it stopped, and the next time it starts the game list asks `POKEDAISY CLOSED UNEXPECTEDLY` with `SEND A BUG REPORT`, `ALWAYS SEND THEM` and `NOT NOW`. `SETTINGS` > `CRASH REPORTS` holds the answer for every crash: `ASK`, `ALWAYS` or `OFF`. You can also send one any time from the game list's `SETTINGS` > `SEND A BUG REPORT`. When you say yes, it asks `WHAT WENT WRONG?`: type a few words about it (the game, what you pressed, what you saw) and press Enter to send, or Esc to send nothing. Enter on an empty line sends the report without words.
 

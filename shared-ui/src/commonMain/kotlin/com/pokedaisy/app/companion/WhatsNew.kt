@@ -40,7 +40,7 @@ object WhatsNew {
 
     /** Standalone PokeFlower releases (separate from upstream PokeDaisy versioning), newest first. */
     private val POKEFLOWER_RELEASES: List<Notes> by lazy {
-        listOf(NOTES_1_0_1, NOTES_1_0_0)
+        listOf(NOTES_1_1_0, NOTES_1_0_1, NOTES_1_0_0)
     }
 
     /** True for PokeFlower releases (standalone 1.0.0+ or legacy *-pokeflower.<N> tags). */
@@ -65,6 +65,31 @@ object WhatsNew {
             hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game."),
         ) + OLDER
     }
+
+    private val NOTES_1_1_0 = Notes(
+        "1.1.0",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "UPSTREAM 1.7.3 CORE: Merged PokeDaisy 1.7.3 engine, DS/GBA/3DS upgrades, and all PokeFlower Online, Quetzal, Recomp, and Vanilla UI features.",
+                    "DS AREA MAPS & ITEMS: Live cave, building, and town maps with marked item balls, corrected HG/SS hidden items, and One-Screen Dowsing Machine.",
+                    "EXP SHARE MODERN: Active battlers gain 100% EXP and the rest of the party gains 50% in Gen 3 GBA and Gen 4 DS games.",
+                    "DS GBA SLOT & TUTORS: Mount a GBA game in Slot-2 for Pal Park migration, plus egg moves and move tutors right in the DS Pokédex.",
+                    "SAVE GAME & JOURNEY: Native SAVE GAME shortcut for GB/GBA, plus Save Editor JOURNEY (items/legendaries), Wonder Cards, Memory Link, and 3DS saves.",
+                    "IOS & SOUND POLISH: Edge-to-edge iPhone landscape layout, Text Click mute toggle, GB Clock/FF Sounds, and PokeFlower iOS update alerts.",
+                ),
+            ),
+            Section(
+                FIXES,
+                listOf(
+                    "DS BAD EGG & EVO FIXES: Fixed DS HEAL/SWITCH/TM Bad Egg corruption, post-evolution single-color top screen, stuck Level Cap, and Shiny Alert.",
+                    "DS TWO-SCREEN UX: Companion now auto-yields for HeartGold's X menu and touch prompts, plus partner switching in HG/SS double battles.",
+                    "120 HZ & SLOW PHONES: Fixed 120 Hz screen speed-up/audio issues, DS frame-copy freezes on slow phones, and Desktop DS box-move data loss.",
+                ),
+            ),
+        ),
+    )
 
     private val NOTES_1_0_1 = Notes(
         "1.0.1",
@@ -120,23 +145,23 @@ object WhatsNew {
                     "VAULT: Pokémon in boxes of your own, outside every game, to put in another one later. It's in TOOLS.",
                     "SAVE EDITOR: Game Boy and 3DS saves too, Wonder Cards, sets as text, JOURNEY, MEMORY LINK and backups you can name.",
                     "New games: Pokémon Conquest, Fire of Sky, FireRed Reignited, Light and Shadow, Phoenix Red 2.0, RiverTeal, Wild Indigo, the original Light Platinum and the German Unbound.",
-                    "TYPES: a tab with a type chart for one type or two, by your game's own matchups.",
-                    "Double battles: buttons for both of your Pokémon in GBA games, and BACK for the second one.",
+                    "SAVE GAME: the game's own save, from the QUICK MENU or HOME. CLOCK is there too, for the day and time in Gold, Silver and Crystal.",
+                    "Diamond and Pearl: battles, MAP, DEX and GUIDE in every language. Platinum has its Italian version.",
+                    "DS games: GBA SLOT puts a GBA game in the second slot, MAP has AREA maps, and DEX lists egg moves and tutors.",
+                    "TYPES and double battles: a tab with your game's type chart, and buttons for both of your Pokémon in GBA games.",
                     "3DS games: CHEATS with GameShark, Action Replay and CodeBreaker codes, and a border round the touch screen you can switch off.",
                     "DSPERATE: EXPAND, ZOOM, BATTLE ZOOM, DS 60 FPS, OTHER VERSION and the field helpers work on this DS core too.",
-                    "QUALITY OF LIFE: MIRAGE ISLAND and SKIP NICKNAMES, a WILD PIN that stays until you take it off, and the other helpers in many more hacks.",
-                    "HUD: FADE WHILE WALKING, and EDIT LAYOUT puts any part in the black bars.",
+                    "QUALITY OF LIFE: EXP SHARE's MODERN in GBA and DS games, MIRAGE ISLAND, SKIP NICKNAMES, a WILD PIN that stays, and the helpers in many more hacks.",
                     "WEB COMPANION: the companion in a browser on your phone or computer, on the same network.",
-                    "DEX and battles: ALL MY GAMES shows which of your games has a Pokémon, and THROW BALL is a hotkey.",
+                    "HUD, DEX and SOUND: FADE WHILE WALKING, HUD parts in the black bars, ALL MY GAMES shows which game has a Pokémon, and TEXT CLICK can be off.",
                 ),
             ),
             Section(
                 FIXES,
                 listOf(
-                    "DS games: a form has its own picture, types and stats, and BananaDS no longer closes the app as a game starts.",
-                    "3DS games: a state that loads as you turn the screen no longer closes the app, nor does a graphics driver out of memory.",
+                    "DS games: a form has its own picture, types and stats, SHINY ALERT notices a shiny again, and BananaDS no longer closes the app as a game starts.",
+                    "3DS games: they open where you left them, a long session no longer closes the app, nor does turning the screen as a state loads.",
                     "Freezes: opening the QUICK MENU in fast forward, leaving while a game opens and the first look at MODERN no longer lock up.",
-                    "Library: files Android won't let the app read, and archives too big to open, now say so.",
                 ),
             ),
         ),

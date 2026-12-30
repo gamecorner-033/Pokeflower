@@ -11,7 +11,7 @@ It plays Game Boy, Game Boy Color, Game Boy Advance and DS games with the compan
 [Linux version](linux-install.md).
 
 > [!WARNING]
-> The Switch version is an early preview, in the betas for now. How well DS games run depends on the game and on your
+> The Switch version is an early preview. How well DS games run depends on the game and on your
 > console. If something goes wrong, [tell us](https://pokedaisy.com/feedback/#bug) which game you played and how you
 > opened PokeDaisy.
 
@@ -59,7 +59,7 @@ whenever you'd rather not reach for the screen, push the right stick while the t
 doesn't): a cursor comes up over it, and `ZL` is the stylus (hold it to drag). The cursor goes after three seconds of not moving it, and
 `ZL` opens the companion again. PokeDaisy
 doesn't need the DS's own system files: if you have dumps of your own console's, put them (`bios7.bin`, `bios9.bin`,
-`firmware.bin`) in `switch/pokedaisy/DATA/` and it uses them.
+`firmware.bin`) in `switch/pokedaisy/DATA/`, and the `DSPERATE` core (below) uses them. `MELONDS` doesn't read them.
 
 DS games start the fast way. If one didn't get going the last time, the next start takes a slower, safer way by
 itself, and if that one didn't either, the slowest way once. Hold `L` while a DS game starts to choose the slowest way
@@ -98,8 +98,9 @@ keyboard (`SEARCH`) and its messages stay sideways.
 ## Controls
 
 The Joy-Con and the Pro Controller work as the game's buttons, with the companion and the menus on the same keys as the
-Linux version (see [Linux: controls](linux-install.md)). Press `+` and `-` together for PokeDaisy's own menu. The
-HOME button leaves to the console's menu as in every program. The game list's SEARCH opens the console's own keyboard.
+Linux version (see [Linux: controls](linux-install.md)). Press `+` and `-` together for PokeDaisy's own menu. A
+DS game opens its own menu with `X`; `+` is its START, which doesn't open it. The HOME button leaves to the console's
+menu as in every program. The game list's SEARCH opens the console's own keyboard.
 
 ## Helping us test
 
@@ -113,6 +114,9 @@ anywhere by itself. The tests use the games in your own `roms` folder; if one is
 
 ## What it doesn't do yet
 
-- The other systems the Android app plays (3DS, GameCube and Wii, PC fan games).
+- 3DS games.
 - Game media and covers from the internet: it doesn't go online.
 - The web companion on a phone.
+- [RetroAchievements](achievements.md) and [link play](link-play.md).
+- Copying or pasting a Pokémon as text in the save editor. `CHECK` works.
+- `STEADY` music while you fast-forward: `FF MUSIC` has `SPED-UP` and `OFF`.

@@ -33,6 +33,9 @@ from the Kotlin (Gen4Reader / Gen4TablesPlatinum / Gen4TownMapPlatinum / NdsArt 
 changing those, run it (`--check` fails in `.github/workflows/linux-ds-experiment.yml`). DSperate states carry the save;
 loading one keeps the battery save in memory (`load_state_keeping_save`), like the GBA host.
 
+**The left stick** is the D-pad too in the menus and in every game but a 3DS one, where it's the Circle Pad alone (`pd_stick.h`, `game_held`): Ultra Sun
+calls a ride with the D-pad, so walking called one at every step (Discord, a Steam Deck). The arrow keys still do both there: a keyboard has no stick.
+
 **FF's frames a picture** (`pd_ff.h`, `test_ff.c`): the FF SPEED asked for, whether or not it fits one refresh, by the last
 frame's cost (`emuMs`); MAX is what fits. Only a frame that fills a refresh alone (a DS game on the Switch) gets no second one.
 Don't cap FF SPEED at what fits: with vsync (every Linux build at 60 Hz) two 9 ms frames take two refreshes, so 1x again
@@ -46,6 +49,14 @@ LARGE + SMALL, the game's two-screen pages such as the bag): there the ring cove
 code ends with IMPORT FILE, which reads a usrcheat.dat
 through `usrcheat.h` (header only, the app's `UsrCheat.kt` in C; `linux-usrcheat-test`) and adds the codes OFF. A save
 writes back only the entries it read, so `CHEAT_MAX` (256) must stay above what the app's own files hold.
+
+**A tap in a DS layout, without a window** (the desktop melonDS core, `windows/ds-core`, builds on a Mac too): `POCKET_MOUSE="900:1104:445:c" PD_DS_TOUCH=1
+POCKET_WINDOW=1280x720 POCKET_DS_CORE=melon POCKET_NO_VSYNC=1` with SDL's dummy drivers prints where the game's touch screen got the click, in seconds. A layout that
+puts the touch screen over EXPAND's wide picture goes in `wide_touch_rect`: the stylus, the pointer and the HUD's own clicks all ask it.
+
+**`ds-settings` (`linux/libretro-ds/test/settings.cpp`) only runs here**: CI has no RAM fixtures and skips it, so it went stale from
+2026-11-29 to 2026-12-27 without anyone noticing. Run it after a change to the DS companion's settings, their pages or `pd_style.c`'s RETRO
+colours. A row on the QUALITY OF LIFE or BATTLE page isn't in `order`: the test reaches it with `open_row` / `go_to_row`, never `ui.setting=`.
 
 ## The game list's folders, waits and pickers
 
@@ -98,3 +109,23 @@ Discord, so a refused connect is normal.
 - An entry is ours by PokeDaisy's own file name, the data folder and the game in its launch options, so a newer version's file updates it
   in place. Two games with one title need two numbers (`appid`): the artwork in `config/grid` goes by it.
 - Not on a Mac (never tried with Steam there). `POKEDAISY_STEAM_DIR` names a Steam folder: tests always set it, this Mac has a real one.
+
+## A game file opened from a file manager (`open_file.c`, `open_ask` in `main.c`)
+
+- `--open FILE` (what OPEN GAME FILES registers) and SDL's drop event (Finder's double click, a file dropped on the window) both end in
+  `openAsked`; only the game list starts it. A bare path stays what frontends and Steam use: that game alone, then the program ends.
+- **One PokeDaisy a data folder**: two could play one game, and the last closed would write its save over the other's. `DATA/pokedaisy.lock`
+  is held for the whole run, and a second `--open` leaves its path in `DATA/open-game.txt` and ends. Only `--open` starts hand over.
+- The question over a running game opens the host menu's page by itself: `menu` was never set up then, so the frame that answers must put
+  `menuOpen` back (it crashed or hung). `test_open_file.py` answers it every way.
+- OPEN GAME FILES never takes a file type from another program: Windows gets a default only where there's none, Linux only a desktop entry.
+
+**LINK PLAY on the computers** (a `.gba2` pair file, armGBA's own linked consoles; Android's is `helpers`): only the games, `linkOnly` in
+`libretro/pd_libretro.c`. The companion, HUD and EXPAND know one console, so `haveGame` stays false, armGBA's picture goes to the frontend
+as it is and each port reads its own buttons. Until 2026-12-27 the picture was blank (the capture holds 256x160) and ports 1 to 3 read 0. What a later
+change would trip on: each game runs and draws on a thread of its own, so nothing global in the draw hook (`pd_agba_view.c` `line()`) before
+the "not the view's machine" check, and armGBA's interpreter tables are filled with one do-nothing instruction before the threads run
+(about 1 start in 30 crashed without it). The core hides armGBA's link options, so the host answers the layout by name in `GET_VARIABLE`:
+two games side by side in a window wider than 3:2, else stacked (`linkSide`, `panel_follow`), told again only when that changes, so a layout picked with
+R2 stays (armGBA's own button for it, reached only once FAST FORWARD isn't on R2, its default).
+`libretro/test/link_play_test.c`, in `scripts/ci/libretro.sh`.

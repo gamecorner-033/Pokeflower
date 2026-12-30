@@ -38,8 +38,8 @@ frontend that loads libretro cores.
 
 `pokedaisy-linux-x86_64.zip` runs on SteamOS and on Linux PCs with glibc 2.35 or newer and SDL2 (SteamOS and most
 desktops have both). Inside its `pokedaisy-linux-x86_64` folder are the program (`pokedaisy-linux`), the GBA core
-(`pokedaisy_gba_libretro.so`), the Game Boy core (`pokedaisy_gbc_libretro.so`), the DS core (`pokedaisy_ds_libretro.so`)
-and their licenses. GameCube games need one more core that you add yourself: see [GameCube games](#gamecube-games).
+(`pokedaisy_gba_libretro.so`), the Game Boy core (`pokedaisy_gbc_libretro.so`), two DS cores (`pokedaisy_ds_libretro.so` and
+`pokedaisy_ds_melonds_libretro.so`), the 3DS core (`pokedaisy_3ds_libretro.so`) and their licenses. GameCube games need one more core that you add yourself: see [GameCube games](#gamecube-games).
 
 1. Extract the zip somewhere in your home folder. On a Steam Deck, do this in Desktop Mode, for example into a
    `PokeDaisy` folder in your home folder.
@@ -71,8 +71,10 @@ the firmware runs), `config.json` and `icon.png` (the menu entry's name and icon
 into the SD card's `Apps` folder. Its folder carries two DS cores. DS games open on DSperate to start with, the fast
 one, which can't draw past the DS's screens: there `EXPAND` fills the screen with the game, a soft glow of its own
 edge colours either side rather than more of the map. The other is melonDS, which draws the map past the screen's
-edges, and on a handheld it runs much slower: `DS CORE` in the menu (below) picks it. The x86_64 build's DS core is
-melonDS.
+edges, and on a handheld it runs much slower: `DS CORE` in the menu (below) picks it. The x86_64 build
+has both too, and a new setup opens DS games on melonDS. If you had PokeDaisy on your PC before 1.7.3, your DS games stay
+on DSperate until you set `DS CORE` to `MELONDS` in a DS game's menu. Your saves work on both, but a save state only
+loads on the DS core that made it.
 
 On [plorpOS](https://github.com/thwonp/plorpos) and on [spruceOS](https://github.com/spruceUI/spruceOS) nightly,
 the Game Boy Advance, Game Boy and Game Boy Color cores come installed already, so there you don't need these files:
@@ -113,16 +115,20 @@ In Platinum, L2 opens the companion, L3 opens the quick menu, and holding L2 ope
 wants them. R2 switches to the bottom or top screen by hand. Hold SELECT and press Y to show or hide a floating
 touch screen in `ONE SCREEN` or `PICTURE IN PICTURE`. SELECT + D-pad moves the stylus and SELECT + A taps.
 
-The DS companion reads Platinum (the US carts, both revisions, and Europe's), the US HeartGold, SoulSilver, Black, White, Black 2 and White 2,
-and the German HeartGold, SoulSilver, Black, White, Black 2 and White 2. In a German game its own names stay English. Of the DS ROM hacks it reads
+The DS companion reads Platinum (the US carts, both revisions, and Europe's), HeartGold, SoulSilver, Black, White, Black 2 and White 2
+in every language (Europe's HeartGold and SoulSilver too), and the French, Spanish and Italian Platinum. In those its own names stay English, and the `DEX` descriptions are your game's. Of the DS ROM hacks it reads
 Boundless Black 2, in every version the Android app knows by name: the `HUD`, your party, bag and battles, with the names,
 types and pictures from your cart, a regional form with its own, and its `DEX` and `MAP`. The TMs and HMs it adds show in the bag in versions 1.0.9 and 1.1.0 and both Definitive Editions.
 The `DEX` starts on the Unova list and goes to all 1,025 once you've seen a Pokémon from outside it. The `MAP` shows one region at a time:
 tap the button beside `ME` for the other one, or press B, pick it with Left and Right and press A. A wide companion shows both at once.
 `FLY` in the quick menu reaches the towns of both regions you've been to. Its `BOXES` and guide aren't here yet, and on Linux handhelds
 its `PC` and `FLY` aren't either.
-The other DS hacks (Origin HeartGold and the rest the Android app reads) play without the companion here for now, and so do
-Diamond and Pearl.
+The other DS hacks (Origin HeartGold and the rest the Android app reads) play without the companion here for now.
+
+Diamond and Pearl have `HOME`, `PARTY`, `DEX`, `MAP`, `GUIDE`, `BAG`, `BOXES`, `BATTLE`, `HUNT`, `NUZLOCKE`, the `HUD` and `FLY` in the quick menu here,
+in every language and revision on the list of [supported games](supported-games.md). The names of Pokémon, moves, items and places
+are your game's own, in its language, and so are the `DEX` descriptions. The guide's written pages, the types and the menus don't follow the game.
+The Japanese games have no AREA map. The battle buttons work as in Platinum: the moves' names are your game's, `FIGHT`, `BAG` and the rest stay in English.
 Most of these hacks do get the battle buttons below and the menus over the game on one screen, with their own move names.
 Origin HeartGold has no battle buttons: its touch screen comes up over the game instead.
 
@@ -140,8 +146,8 @@ On a handheld with two screens, like the Anbernic RG DS and RG DS Plus or an AYN
 upper screen and the companion on the lower one, and the lower screen takes your taps. PokeDaisy does this by itself
 when it finds two screens built into the device, so there's nothing to set up.
 
-- **Game Boy and Game Boy Advance games:** the companion stays open on the lower screen. In a battle its `FIGHT`, `BAG`
-  and `RUN` buttons are down there too. Press X to hand your buttons to the companion, and X again to give them back to
+- **Game Boy and Game Boy Advance games:** the companion stays open on the lower screen. In a Game Boy Advance game's
+  battle its `FIGHT`, `BAG` and `RUN` buttons are down there too. Press X to hand your buttons to the companion, and X again to give them back to
   the game. A `COMPANION CONTROLS` strip along the bottom of the game shows while the companion has them.
 - **DS games:** the lower screen is the DS's touch screen. Tap `COMPANION` in the bar under it, or press L2, for the
   companion, and `GAME SCREEN` to go back. Pull a list up or down with your finger to scroll it, in `SETTINGS`, the
@@ -190,12 +196,11 @@ What to know for each firmware:
 | --- | --- | --- |
 | `pokedaisy_gba_libretro.so` | Game Boy Advance | armGBA |
 | `pokedaisy_gbc_libretro.so` | Game Boy, Game Boy Color and Game Boy Advance | mGBA |
-| `pokedaisy_ds_libretro.so` | Nintendo DS | melonDS on x86_64 (the app's engine); DSperate on aarch64 |
-| `dolphin_libretro.so` | GameCube and Wii | Dolphin, with its `dolphin-emu` folder (x86_64 program package) |
+| `pokedaisy_ds_libretro.so` | Nintendo DS | DSperate |
+| `pokedaisy_ds_melonds_libretro.so` | Nintendo DS, the second DS core | melonDS (the app's engine), in the program and PortMaster packages |
+| `dolphin_libretro.so` | GameCube and Wii | Dolphin, with its `dolphin-emu` folder (you add it yourself) |
 
-The x86_64 program package also holds `dolphin_libretro.so` and its `dolphin-emu` folder; the cores-only zip and the
-aarch64 package do not. The aarch64 program and PortMaster packages carry `pokedaisy_ds_melonds_libretro.so` too, the
-second DS core (`DS CORE` in a DS game's menu picks it); the cores-only zips keep one DS core each. The ARM cores load on glibc 2.33 and newer, which takes in the TrimUI Brick; the PC cores need glibc 2.35. In
+`dolphin_libretro.so` isn't in any download: see [GameCube games](#gamecube-games). `DS CORE` in a DS game's menu picks between the two DS cores; the cores-only zips keep one DS core each. The ARM cores load on glibc 2.33 and newer, which takes in the TrimUI Brick; the PC cores need glibc 2.35. In
 RetroArch, copy a core into RetroArch's cores folder, and its file from the zip's `info` folder into RetroArch's core info
 folder, then load it with your game: it shows up as PokeDaisy (the DS
 core as PokeDaisy DS). Keep the licenses with the cores if you pass them on.
@@ -296,7 +301,7 @@ picture. That's why `KEEP ZOOM` is only offered once a `ZOOM` step above `1x` is
 `NO EXPAND`. Some games draw their START menu over the field, which makes it count as `TEXT / SIGNS`; a full-screen
 party or bag screen counts as `FULL MENUS`, and so does a Game Boy game's title screen.
 
-DS games get the same where the DS core is the app's own melonDS engine (Windows, x86_64 Linux, or a handheld set to
+DS games get the same where the DS core is the app's own melonDS engine (Windows, Mac, or Linux with `DS CORE` on
 `MELONDS`): the screen sits in the middle of the window and the overworld is drawn out to the edges. Battles stay wide too. `ZOOM` steps the whole wide picture out by
 `1.25x`, `1.5x` and `2x` there, so both screens, the HUD and the touch window keep their places. The HUD is drawn after
 the picture is scaled to the window, so it stays as sharp at `1.25x` and `1.5x` as it is at `2x`. A text box or a sign
@@ -320,7 +325,7 @@ through its looks, and `ON COMPANION` says whether the companion's own picture i
 the desktop: its shaders are the phone's. `DS RESOLUTION` puts the DS's 3D on the graphics card at `2x` to `8x` the
 DS's resolution, so the game is drawn sharper at the size it is shown; `ORIGINAL` puts it back. It works on Windows
 and Mac; on Linux, or where the graphics card cannot run it, the row says `N/A`. `DS 60 FPS` and `BATTLE ZOOM` are under
-`SCREENS`, for DS games on melonDS: in a Black, White or sequel battle, R3 steps `BATTLE ZOOM`. `LOOK AROUND`, with `EXPAND`, moves the view: the right stick pans the wide
+`SCREENS`, for DS games on melonDS: in a Black, White or sequel battle, R3 steps `BATTLE ZOOM` once `FAST FORWARD` has another button in `HOTKEYS` (R3 is its own to start with). `LOOK AROUND`, with `EXPAND`, moves the view: the right stick pans the wide
 picture within the map drawn past the screen's edge, and a drag with the right mouse button does the same with a
 keyboard and mouse. It works the same way in Game Boy and Game Boy Advance games. `COMPANION VIEW` picks `WINDOW`, the companion filling the window as the GB / GBA
 companion does, or `SIDE PANEL`, the game on the left and the companion docked on the right. `ACHIEVEMENT POPUPS` and
@@ -343,7 +348,7 @@ recordings sit in the `pokedaisy/ffmusic` folder beside your saves (a few MB a s
 The Nintendo Switch version has `SPED-UP` and `OFF` only. `AUDIO EFFECTS` turns the companion's own sounds on or
 off, and `CLICK SOUND` adds a short click to its buttons. `LOW HP BEEP` beeps while a battle runs and a party member is
 in the red. `BOSS RETRY` keeps the state a trainer battle starts from and loads it back if your party is wiped out.
-On the desktop builds, `LAST BALL` warns when a battle starts with one ball left, and `ITEM POPUPS` says what the bag
+`LAST BALL` puts a button in a wild battle that throws the ball you threw last, and `ITEM POPUPS` says what the bag
 just gained.
 
 `DISPLAY OPTIONS` opens a page with `STATUS BAR`, `SHADERS`, `OVERLAY`, `LIGHT COMPANION` and `DS RESOLUTION`.
@@ -354,10 +359,10 @@ touch screens, `SINGLE SCREEN` shows one screen only, and `DS TOUCH SCREEN` stre
 picture while it is peeked. `SPEED ON SCREEN`, in any game, puts the speed in the game's top-left corner while it isn't `1x`. `FOE IVS` adds the foe's IVs to its `FOE DETAILS` page, `BATTLE FOCUS` opens battle info when a battle
 starts, and `JUMP TO BATTLE` takes the companion to `BATTLE` when a battle starts. The `TWEAKS` page on the desktop
 DS core holds `JUMP TO BATTLE`; its `TAB ANIMATIONS` stays `N/A`. `GAME BUTTONS` and `HOTKEYS` show `IN MENU`; they
-change in the host's own menu. `ONE-TAP MOVES`, `COMPANION LOOK`, `CHALLENGE ICONS` and
-`TOUCH CONTROLS` stay `N/A` on the desktop cores, and `STYLUS SPEED` is `N/A` where the host has no pen cursor (Windows).
+change in the host's own menu. `CHALLENGE ICONS` and `TOUCH CONTROLS`
+stay `N/A` on the desktop cores, and `STYLUS SPEED` is `N/A` where the host has no pen cursor (Windows and Mac).
 
-On the aarch64 builds the DS core is DSperate unless you set `DS CORE` to `MELONDS`, and DSperate has no wide
+On the aarch64 builds the DS core is DSperate unless you set `DS CORE` to `MELONDS` (x86_64 has the same row), and DSperate has no wide
 renderer: it draws only what the DS's own registers ask for, so there is no map to carry past the screens. `EXPAND`
 still shapes the picture for the screen you have, and the game fills it. At the DS's own 4:3 that is the DS's own
 picture, as `ORIGINAL` shows it; on a wide screen it takes the screen's shape, the game in the middle at its own
@@ -381,18 +386,19 @@ was. In Game Mode and on handhelds the program always fills the screen, so the r
 
 ### SIDE BARS
 
-When the game doesn't fill the screen (`ASPECT` on `ORIGINAL`, a Game Boy game, or a DS game's two screens), the
+When the game doesn't fill the screen (`ASPECT` on `ORIGINAL`, or a Game Boy game), the
 companion's `SIDE BARS` row picks what's beside it, as in the app (see [Side bars](screen.md#side-bars)):
 
-- `DEFAULT`: black beside a Game Boy Advance or Game Boy game, and the game's picture blurred behind a DS game's screens.
+- `DEFAULT`: black beside the game.
 - `BLACK`: plain black, for every game.
 - `MY PICTURES`: two pictures of your own. Put PNG files named `bar-left.png` and `bar-right.png` in the `look` folder
   inside the `pokedaisy` folder of your saves (`DATA/saves/pokedaisy/look`). With only one there, both sides show it.
   Each is cropped to fill its side, and when the room is above and below the game, `bar-left.png` goes on top. They're
   read when a game starts and when you pick `MY PICTURES`.
 
-In another frontend, `MY PICTURES` fills only the room inside the core's own picture, such as around a Game Boy game or
-between a DS game's screens; what's past the core's picture is the frontend's.
+In a DS or 3DS game the row isn't there: the game's own picture, blurred, fills the space beside its screens.
+
+In another frontend, `MY PICTURES` fills only the room inside the core's own picture, such as around a Game Boy game; what's past the core's picture is the frontend's.
 
 ### STATUS BAR
 
@@ -454,14 +460,29 @@ The `+` at the top of the game list opens `ADD GAMES`:
 - `PATCH A ROM` makes a patched copy of a game (the same tool as in `TOOLS`).
 - `ADD A GAME KIT` takes a `.pdkit` file and shows whose it is before you add it. See [Game kits](game-kits.md).
 
+### Open a game from its folder
+
+A `.gba`, `.gb`, `.gbc`, `.nds` or `.3ds` file can open in PokeDaisy straight from your computer's file manager. On a Mac
+that works from the start. On Windows and on a Linux desktop, turn on `SETTINGS` > `OPEN GAME FILES` first: PokeDaisy is
+then one of the programs your file manager offers for those files. It doesn't take the place of a program you already
+open them with, so pick PokeDaisy under **Open with** if another one starts. Turning the row off takes PokeDaisy out
+again. If you move PokeDaisy to another folder, start it once from there.
+
+You can also drop a game file on PokeDaisy's window. Either way the file stays where it is, and the game is in the list
+from then on. If a game is already running, PokeDaisy asks before it leaves it: `CANCEL` keeps playing, and
+`OPEN THE OTHER GAME` saves your place as `QUIT TO GAME LIST` does, then starts the new one. The row isn't there on
+handhelds or in the Steam Deck's Game Mode.
+
+### Find games again
+
 The round arrow beside it looks for games again, after you copied some in while PokeDaisy was open.
 
 The program's game list shows the `.gb`, `.gbc`, `.gba` and `.nds` files in the `roms` folder of its data folder (and, on
-PortMaster, the firmware's folders above). On the x86_64 build it also shows GameCube discs (`.iso`, `.gcm`, `.ciso`,
+PortMaster, the firmware's folders above). On the x86_64 build it also shows decrypted `.3ds` games and GameCube discs (`.iso`, `.gcm`, `.ciso`,
 `.rvz`, `.gcz` and `.wbfs`). A `.zip` with a game inside is listed too and stays zipped: PokeDaisy unpacks a
 copy into the data folder's `unzipped` folder when you play it and keeps only the last one (the first time, a big game
 takes a moment, and the list says so). Its save goes by the name of the game inside, as in RetroArch and the Android app:
-`My Pack.zip` holding `My Game.gba` saves as `My Game.gba.sav`, and reads a `My Game.sav` you already have. A save under
+`My Pack.zip` holding `My Game.gba` saves as `My Game.sav`, and still reads a `My Game.gba.sav` an older version made. A save under
 the zip's own name (`My Pack.sav`) is used when there's none under the game's. A game that's there both loose and zipped
 is listed once. `.7z` files have to be unpacked first.
 
@@ -499,7 +520,7 @@ pick it. The D-pad moves between the buttons, `A` presses one, `B` or L goes bac
 | --- | --- |
 | D-pad | Moves through the games. Up from the top row reaches the views and the header's buttons, left reaches the rail. |
 | A | Plays the game. |
-| B | The game's menu: `PLAY`, `FAVORITE` or `UNFAVORITE`, `CHEATS`, `IMPORT SAVE`, `RESTORE BACKUP`, `SAVE FOLDER`, `TEXTURE PACK` (3DS games only: see [Texture packs](3ds-games.md#texture-packs)), `RENAME`, `REPLACE COVER`, `INFO` (the file, its folder and size, the console, its SHA-1 and where its save is, and the game's facts and story once you've signed in to [ScreenScraper](#covers-and-facts-from-screenscraper)) and `HIDE`, which takes it off the list until `SETTINGS` > `HIDDEN GAMES` puts every hidden game back. On a Linux desktop it also has `ADD TO DESKTOP`, which puts the game in your desktop's app menu, with its cover as the icon: picking it there starts PokeDaisy straight into the game. Where Steam is installed there's also `ADD TO STEAM`: see [Add a game to Steam](#add-a-game-to-steam). |
+| B | The game's menu: `PLAY`, `FAVORITE` or `UNFAVORITE`, `CHEATS`, `IMPORT SAVE`, `RESTORE BACKUP`, `SAVE FOLDER`, `GBA SLOT` (Diamond, Pearl, Platinum, HeartGold and SoulSilver: see [A GBA game in the DS's second slot](save-trade.md#a-gba-game-in-the-dss-second-slot)), `TEXTURE PACK` (3DS games only: see [Texture packs](3ds-games.md#texture-packs)), `RENAME`, `REPLACE COVER`, `INFO` (the file, its folder and size, the console, its SHA-1 (not for DS and 3DS games) and where its save is, and the game's facts and story once you've signed in to [ScreenScraper](#covers-and-facts-from-screenscraper)) and `HIDE`, which takes it off the list until `SETTINGS` > `HIDDEN GAMES` puts every hidden game back. On a Linux desktop it also has `ADD TO DESKTOP`, which puts the game in your desktop's app menu, with its cover as the icon: picking it there starts PokeDaisy straight into the game. Where Steam is installed there's also `ADD TO STEAM`: see [Add a game to Steam](#add-a-game-to-steam). |
 | Y | `SETTINGS`. |
 | X | Switches between covers and a list. |
 | L, R | The previous or next view. |
@@ -517,7 +538,7 @@ The header's first button opens `SORT BY`: `NAME`, `LAST PLAYED` or `DATE ADDED`
 that turned up in the last day carries a green `NEW` tag (the games already there the first time aren't tagged). The
 third one switches between covers and a list.
 
-`IMPORT SAVE` puts another emulator's save into the game: pick a `.sav`, `.dsv` or `.srm` file. If the game already has a save, it asks first and keeps the old one in `saves/pokedaisy-backups`; the imported file becomes the game's own save, ready the next time you play it.
+`IMPORT SAVE` puts another emulator's save into the game: pick a `.sav`, `.dsv` or `.srm` file. A GBA save from VisualBoyAdvance or My Boy! goes in as it is, `.sps`, `.xps` and `.gsv` exports too: PokeDaisy takes off what the emulator put around it, and turns away a file that isn't a save of that game. If half of the file is missing, it says so: check in the game that it's your latest save. A 3DS game's save is a file named `main`, so add `.sav` to a copy of it to pick it, and it has to be a save of that game. If the game already has a save, it asks first and keeps the old one in `saves/pokedaisy-backups`; the imported file becomes the game's own save, ready the next time you play it.
 
 `SAVE FOLDER` gives the game its own saves folder, such as another emulator's: `CHANGE FOLDER` picks it, `USE DEFAULT` goes back to the saves folder. The game's save is copied there if that folder has none yet; the old one stays where it was. If the folder isn't there when you start the game (a drive that's unplugged), PokeDaisy says so and doesn't open the game, rather than starting it without its save. Backups stay in `saves/pokedaisy-backups`.
 
@@ -540,13 +561,14 @@ and menus `SMALL`, `NORMAL` or `LARGE`. They keep that size however big the wind
 In `CONTROLS`, `BUTTON COLORS` paints the button
 legend: `RED A` (red A, green B, blue X, yellow Y) or `GREEN A` (green A, red B, blue X, yellow Y). At the bottom,
 `DISCORD STATUS` in `ONLINE` shows the game you're playing on your Discord profile (see [Discord status](discord-status.md)),
-`VERSION` says which version you have and `LICENSES` shows the open source licences of PokeDaisy and everything it's
+`VERSION` says which version you have and looks for a newer one when you pick it, `BETA UPDATES` offers [beta versions](install.md#beta-versions) too, and `LICENSES` shows the open source licences of PokeDaisy and everything it's
 built from (L and R jump from one licence to the next; on Linux and Windows they're also in the `licenses`
 folder beside the program). `TOOLS` opens the
-save editor (GBA and Game Boy saves, and a DS game's party, boxes, bag and money) and the save trader; `PATCH A ROM` asks first for a `.bps` file, then for the ROM it goes on,
+save editor (Game Boy, GBA, DS and 3DS saves) and the save trader; `PATCH A ROM` asks first for a `.bps` file, then for the ROM it goes on,
 then for the folder to put the patched copy in (it is named after the patch, and an existing file gets a number);
-`COLLECTION` lists every Pokémon in your Game Boy, GBA, Gen 4 and Gen 5 saves; and `LINK PLAY` picks two to four GBA games,
-writes a link file and starts them together. Player 2 has `WASD`, `K` / `L`, `U` / `I` and `O` / `P`; player 3 the
+`COLLECTION` lists every Pokémon in your Game Boy, GBA, DS and 3DS saves; and `LINK PLAY` picks two to four GBA games,
+writes a link file and starts them together. Every game is on the screen at once, two of them side by side
+(one above the other in a narrow or square window) and three or four in a grid, with no companion or HUD while they're linked. Player 1 has your usual buttons. Player 2 has `WASD`, `K` / `L`, `U` / `I` and `O` / `P`; player 3 the
 numpad (`8`, `5`, `4`, `6`, `0` for A, `.` for B, Enter and `+`); player 4 `T`, `G`, `H` and `J`,
 `B` for A, `N` for B, `,` and `.`, and `[` and `]`.
 
@@ -575,7 +597,7 @@ and this program each read their own.
 
 `SEND A BUG REPORT` sends us the log of your last sessions, with a few words you type about what went wrong. `CRASH REPORTS` says what happens after a crash: on `ASK`
 (how it starts) the game list asks once when you open PokeDaisy again, and `ALWAYS SEND THEM` there turns it to `ALWAYS`,
-which sends the report by itself. `OFF` never asks or sends. What's in a report: see [Bug reports](troubleshooting.md#on-steam-deck-linux-and-windows).
+which sends the report by itself. `OFF` never asks or sends. What's in a report: see [Bug reports](troubleshooting.md#on-steam-deck-linux-windows-and-mac).
 
 **Covers.** A game shows the box art your firmware's scraper saved for it (EmulationStation's `images` folder beside the
 games), and your favorites and last played games from that list come along too. A game without one gets its console's
@@ -618,8 +640,9 @@ ScreenScraper first and SteamGridDB only for the games it doesn't know. A game i
 a week. If the day's requests run out, the rest come the next time you start PokeDaisy.
 
 Pick the row again for `FETCH AGAIN`, which looks every game up once more, or `SIGN OUT`. Covers and facts you already have
-stay. Your username and password are kept in `screenscraper.txt` in the data folder, which only your user account can
-read, and never go into a settings file or a bug report. The row is only in official builds, and the program
+stay. Your username and password are kept in `screenscraper.txt` in the data folder. The password can't be read there, so
+the folder is safe to copy or share: on another computer you sign in again. A few handhelds have nowhere to keep the key to
+it, and there the file holds the password as you typed it. Neither goes into a settings file or a bug report. The row is only in official builds, and the program
 needs `curl`, as the other covers do.
 
 **Filling the screen.** Games start on `EXPAND`, the picture rebuilt out to the screen's edges. `ASPECT` in `SETTINGS`
@@ -663,7 +686,7 @@ once and save, close it, then put your `main` file over the new one in the game'
 
 ## RetroAchievements
 
-The x86_64 and aarch64 programs have RetroAchievements, as the app and the Windows build do. The game list's `RETRO`
+The x86_64 and aarch64 programs have RetroAchievements, as the app and the Windows and Mac versions do. The game list's `RETRO`
 page signs in, shows the current game's set and its progress, and turns `ACHIEVEMENT POPUPS` and `PROGRESS POPUPS` on
 and off. The DS companion's `SETTINGS` has the same two rows, and the host keeps both in `ra.ini`. They are
 softcore: save states and rewind are allowed. The password is not stored; the login token is kept in `ra.ini` in the
@@ -672,8 +695,8 @@ install `curl` if your distribution does not have it. `POCKET_RA_LOG=1` writes t
 
 ## Use the companion in a browser
 
-You can show the companion in a browser on a phone or tablet, and tap it there. Turn on `WEB COMPANION` in `SETTINGS` >
-`ONLINE` (or in the game menu). Two rows appear under it: `OPEN IN A BROWSER` opens the page on this computer, and
+You can show the companion in a browser on a phone or tablet, and tap it there. Turn on `WEB COMPANION` in the game list's
+`SETTINGS`, under `ONLINE`. Two rows appear under it: `OPEN IN A BROWSER` opens the page on this computer, and
 `COPY ITS ADDRESS` shows the address, such as `http://192.168.1.20:8422/k7mq3xpd/`, and copies it when you pick it. Open
 that address on a device on the same network. Type all of it: the letters at the end are a code that's new each time you turn `WEB COMPANION` on, and
 the page doesn't open without it. The page shows the companion in the middle while a game runs, whether or not it is
@@ -682,8 +705,8 @@ list up or down scrolls it. `L` and `R` sit at the top corners, `FF`, `MENU` and
 the left and `X`, `Y`, `A` and `B` on the right. `SELECT` and `START` sit below the companion. `FF` turns fast-forward
 on and off, `MENU` opens the quick menu, and `ZOOM` moves to the next `EXPAND` step and back. Press and hold a button to
 hold it in the game. While `FF` is on, the page keeps the last companion picture until you turn it off; the controls
-still work. DS games show the companion too, for the games the DS core reads (Platinum, HeartGold and SoulSilver, Black
-and White and their sequels). Anyone you give the whole address to can use it, so turn `WEB COMPANION` off when you are
+still work. DS games show the companion too, for the games the DS core reads (Diamond, Pearl, Platinum, HeartGold and
+SoulSilver, Black and White and their sequels), and so do 3DS games while the companion is closed on the computer. Anyone you give the whole address to can use it, so turn `WEB COMPANION` off when you are
 done. On a distribution with a firewall, allow the program on the local network. On a phone or tablet you can add the
 page to its home screen and open it from there. If the page is blank, start a game.
 
@@ -745,7 +768,7 @@ get A on the button marked A, set it back to `NORMAL`. Controllers can be plugge
 
 On a keyboard: arrows move, Z is A, X is B, Enter is START, Backspace is SELECT, Q and E are L and R, 1 and 2 are L2 and
 R2, 3 is L3, Tab is X and F is Y. Hold Space to fast forward and R to rewind, F2 saves a state, F4 loads it, and Escape opens the menu. Every one
-of those keys can be changed in the menu's `KEYBOARD` page, or in the game list's `SETTINGS` > `KEYBOARD` before you start a game. For a handheld with only buttons, `CONTROLLER` gives each action a controller button instead; it sits under `KEYBOARD` in both places. A mouse or a touch screen reaches the companion and the HUD:
+of those keys can be changed in the companion's `SETTINGS` > `CONTROLS` > `KEYBOARD`, or in the game list's `SETTINGS` > `KEYBOARD` before you start a game. For a handheld with only buttons, `CONTROLLER` gives each action a controller button instead; it sits under `KEYBOARD` in both places. A mouse or a touch screen reaches the companion and the HUD:
 clicking a tab, the gear, a row or a button presses it, as `ENTER` on it would, and the wheel scrolls the list under the pointer in `BAG`, `DEX`, `GUIDE`, `SETTINGS` and the companion's other lists. You can also pull a list up or down, or drag its scroll bar, in the main window with the companion open and on the web companion.
 
 On the game itself, a right click opens the menu, as Escape does, and another one closes it. Click a part of the HUD to
@@ -782,7 +805,7 @@ wider list. As in the app, some rows sit on pages of their own, each opened by o
 you back. `FF` turns the program's fast-forward on or off (as
 the quick menu's tile does), `FF SPEED` sets its rate, `GAME VOLUME` and `MUTE GAME` its sound, and `REWIND` its rewind
 buffer, so they do the same as the menu's rows and keep their values in `host.ini`. The `BATTLE` page has `BATTLE INFO`,
-`BATTLE HINTS`, `BATTLE VIEW` (`BUTTONS`, `INFO` or `SUGGESTIONS`), `ONE-TAP MOVES`, `LAST BALL`, `BATTLE STYLE` and
+`BATTLE HINTS`, `BATTLE VIEW` (`BUTTONS`, `INFO` or `SUGGESTIONS`; a DS game has the first two), `ONE-TAP MOVES`, `LAST BALL`, `BATTLE STYLE` and
 `FOE IVS`; `COMPANION` has `TAB BAR`, `ACHIEVEMENT POPUPS` and `PROGRESS POPUPS`; `CONTROLS` has the quick menu's style, the buttons that
 open the quick menu, the companion and the HUD's cursor; `APP` has `RESUME GAMES` and, in a core, `RESET SETTINGS` at the
 top, then `VERSION` (this build's own), `TIPS`, `LANGUAGE`, `DISCORD`, `SEND A BUG REPORT` and `HELP`. `RESET SETTINGS` puts every companion setting
@@ -791,7 +814,7 @@ again.
 `TIPS` shows one short tip a few seconds after a game starts, a different one each time. `DISCORD`, `SEND A BUG REPORT`
 and `HELP` open the server, the feedback page and this manual in your browser. A core that runs inside a launcher which
 owns fast-forward, rewind and sound shows the same groups. The rows the desktop DS core cannot carry out stay `N/A`
-instead of disappearing: `CHALLENGE ICONS`, `COMPANION LOOK`, `TOUCH CONTROLS`, `HIDE BATTLE MENU`, `TAB ANIMATIONS`,
+instead of disappearing: `CHALLENGE ICONS`, `TOUCH CONTROLS`, `HIDE BATTLE MENU`, `TAB ANIMATIONS`,
 and the ROM patches `FIELD POISON`, `FLY STYLE` and `RUN INDOORS`.
 [`NO HMS NEEDED`](controls.md#no-hms-needed), [`LEVEL CAP`](controls.md#level-cap),
 [`TRADE EVOS`](party.md#trade-evolutions), [`SHINY ODDS`](controls.md#shiny-odds), [`GAME CLOCK`](controls.md#game-clock)
@@ -809,17 +832,17 @@ It takes one of the bar's five places; `BACK` from a page opened from `HOME` ret
 DS core, `SETTINGS`' groups are the same nine tabs down the left of the page; click one to jump to that group. The
 DS rows sit in `SCREENS` and `COMPANION`, and the other groups keep the app's rows too: `GAME` shows the game, place
 and money, `FF / SPEED` and `SOUND` set the host's fast-forward and volume (the same values as the menu's rows), and
-rows the desktop core can't carry out say `N/A` instead of disappearing. On the Windows melonDS core, `STATUS BAR`
+rows the desktop core can't carry out say `N/A` instead of disappearing. On the Windows and Mac melonDS core, `STATUS BAR`
 switches the strip over the game, `FPS / CPU` puts the frame rate and this app's CPU share in the game's top-right
 corner, and `FF MUSIC` says what you hear in fast-forward: `STEADY` (the default) keeps the song playing at its own
 speed, as on a GBA game, `SPED-UP` is the game's own sound run fast, and `OFF` is silence. Where the DS core is DSperate
 the row is `FF AUDIO`, the game's own sound `ON` or `OFF`.
 
 In a DS game the DS has every face and shoulder button, so L2 opens the companion and R2 switches the screens, and the
-game starts on one screen. Where the DS core is melonDS (Windows, x86_64 Linux, or a handheld set to `MELONDS`):
+game starts on one screen. Where the DS core is melonDS (Windows, Mac, x86_64 Linux, or a handheld set to `MELONDS`):
 [EXPAND](screen.md#expand-more-of-the-map) fills a wide window with the map past the screen's edges, as it does on
 Android, and the companion opens over the running game: a tap of L2 opens it and closes it, and holding L2 for a
-moment opens the quick menu (PC, FLY, the keep-away spray, WILD ENCOUNTERS, SAVE STATE, LOAD STATE, FF and the companion),
+moment opens the quick menu (PC, FLY, the keep-away spray, WILD ENCOUNTERS, SAVE STATE, LOAD STATE, FF, HUD and the companion; DSperate leaves out the states and FF),
 each through the game's
 own menus. The companion keeps the game running, sound and all,
 and reads the save live: `PARTY`, `BOXES` (with `WITHDRAW`, the full party's swap and `DEPOSIT`), the `POKéDEX`, the region map in the cartridge's own art, the bag, the guide, and its
@@ -838,7 +861,7 @@ this save) and `SHINY ALERT` (counts wild battles, says so and stops fast-forwar
 `BATTLE` tab's `BATTLE INFO`, `BATTLE HINTS`, `BATTLE VIEW`, `ONE-TAP MOVES`
 and `BATTLE STYLE`. Where the DS core is melonDS, `DS CPU BOOST` and `EXP SHARE` join them; DSperate keeps
 `AUTO BATTLES`. `BATTLE STRIP` and `BATTLE BUTTONS` work on both cores in the games the strip has a look for. On
-Windows the mouse is the stylus, so `STYLUS SPEED` says `N/A`.
+Windows and Mac the mouse is the stylus, so `STYLUS SPEED` says `N/A`.
 The `BATTLE` tab picks for you as it does over a GBA game: your move, `BAG`, `RUN`, and which Pokémon to send out, each
 through the game's own menus. `INFO` shows how much of the foe's HP each move takes and marks the best one,
 in double battles too. With `LAST BALL` on, a wild battle has the ball button that throws the ball
@@ -860,9 +883,9 @@ the menu's pages too.
 | `HOTKEYS` | Buttons for fast-forward, rewind and states (below). |
 | `KEYBOARD` | Which key does what (below). |
 | `CONTROLLER` | Which controller button does what (below). |
-| `DS CORE` | In a DS game, where both are there (the aarch64 packages and the [Switch](switch.md#ds-games)): `DSPERATE` or `MELONDS`, the core the next DS game opens with. Each core keeps its own save states. |
-| `REWIND` | `ON` keeps the last 20 seconds or so to rewind through. |
-| `FF SPEED` | How fast fast-forward goes: `MAX`, or 2x to 8x. |
+| `DS CORE` | In a DS game, where both are there (Linux PCs, the Steam Deck, Linux handhelds and the [Switch](switch.md#ds-games)): `DSPERATE` or `MELONDS`, the core the next DS game opens with. Each core keeps its own save states. |
+| `RETROACHIEVEMENTS` | Sign in, and the game's achievements. |
+| `FF SPEED` | How fast fast-forward goes: `MAX`, or 2x to 8x (up to 10x in a DS or 3DS game's companion). |
 | `REWIND` | `ON` keeps the last 20 seconds or so to rewind through. |
 | `LCD FILTER` | A screen texture like a handheld's. |
 | `GAME VOLUME` | 20% to 100%, in steps of 20. |
@@ -874,9 +897,14 @@ the menu's pages too.
 | `WEB COMPANION` | `ON` or `OFF`: the companion in a browser on your network ([below](#use-the-companion-in-a-browser)). |
 | `QUIT` | Leave the game (`QUIT TO GAME LIST` when you picked it from the list). It asks first. |
 
+While the companion works, the menu is short: resuming, the states, `SETTINGS`, the screen rows, `CONTROLLER`,
+`DS CORE`, `RETROACHIEVEMENTS` and `QUIT`. The other rows are then in the companion's `SETTINGS`. In a GameCube game,
+which has no companion, they're all in this menu.
+
 Every setting is also in the companion's `SETTINGS`, in the same groups and order as on Android. The program's own
 rows sit in those groups too: `FF SPEED` and `REWIND` under `FF / SPEED`, `LCD FILTER` under `SCREEN`, `GAME VOLUME` and
-`MUTE GAME` under `SOUND`, `A/B BUTTONS`, `KEYBOARD` and `HOTKEYS` under `CONTROLS`, and `WEB COMPANION` under `APP`.
+`MUTE GAME` under `SOUND`, and `A/B BUTTONS`, `KEYBOARD` and `HOTKEYS` under `CONTROLS`. `WEB COMPANION` is in the game list's `SETTINGS`, under
+`ONLINE`.
 
 The companion's `STATES` tab shows all ten slots. It isn't in the tab bar at first: find it under `MORE`, left of
 the gear, or put it on the bar with `TAB BAR` in the companion's SETTINGS. Each slot shows when it was saved, with a
@@ -899,8 +927,8 @@ Pick a row, then press the button you want. B cancels and SELECT turns the hotke
 stick's click and back buttons can be hotkeys; A, B, START, SELECT and the D-pad stay the game's. A button that
 another hotkey had moves over to the new one, and the `MODIFIER` can't be a hotkey's button too.
 
-DS games keep hotkeys of their own, also SELECT + R2 and SELECT + L2 to start with. With the `MODIFIER` off they move
-to R3 and L3, since R2 and L2 alone are the DS's screen and companion buttons. On a Steam Deck, the back buttons reach
+DS and 3DS games keep hotkeys of their own: R3 for `FAST FORWARD` and L3 for `REWIND` to start with, since R2 and L2
+are the screen and companion buttons there. With a `MODIFIER` picked they move to R2 and L2. On a Steam Deck, the back buttons reach
 PokeDaisy only when Steam passes them on.
 
 ### Keyboard

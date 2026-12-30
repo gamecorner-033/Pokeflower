@@ -2,11 +2,11 @@
   <img src="docs/screenshots/pokeflower-logo.png" alt="PokeFlower Logo" width="140" />
 </p>
 
-<h1 align="center">🌸 PokeFlower v1.0.0</h1>
+<h1 align="center">🌸 PokeFlower v1.1.0</h1>
 
 <h3 align="center">The Ultimate Pokémon Companion &amp; Online Experience</h3>
 
-PokeFlower is a standalone Pokémon emulator and companion platform (now versioned independently starting with **v1.0.0**). Originally forked from [PokeDaisy](https://gitlab.com/pokedaisy/pokedaisy), PokeFlower brings together enhanced emulation, vanilla Pokémon fonts & battle UI, live game data, online multiplayer, cross-game trading, competitive leaderboards, and trainer customization.
+PokeFlower is a standalone Pokémon emulator and companion platform (versioned independently from upstream PokeDaisy, now incorporating the **PokeDaisy v1.7.3** core upgrades). Originally forked from [PokeDaisy](https://gitlab.com/pokedaisy/pokedaisy), PokeFlower brings together enhanced emulation, vanilla Pokémon fonts & battle UI, DS Area Maps & Modern Exp. Share, live game data, online multiplayer, cross-game trading, competitive leaderboards, and trainer customization.
 
 Designed around **Pokémon HeartGold Reloaded v9.8**, **Pokémon Boundless Black 2**, **Pokémon Quetzal (Alpha 9 v1)**, and vanilla Gen 1–3 games with **Gen1Recomp** mod support, PokeFlower connects multiple Pokémon adventures through one shared online ecosystem.
 

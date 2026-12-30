@@ -221,6 +221,44 @@ export function tableHackOf(data, header, bytes) {
   });
 }
 
+const N3DS_CARTS = ['.3ds', '.cci', '.cxi'];
+/** A 3DS file's kind by its name: a cart image, a compressed one, an installer; null for anything else. */
+export function n3dsKind(name) {
+  const lower = name.toLowerCase();
+  if (N3DS_CARTS.some((ext) => lower.endsWith(ext))) return 'cart';
+  if (lower.endsWith('.zcci')) return 'packed';
+  return lower.endsWith('.cia') ? 'cia' : null;
+}
+
+/**
+ * A 3DS cart image by its header alone, as the app takes one (N3dsCart.headerOf): gigabytes, so never read whole or
+ * hashed. [file] is a File or Blob. `{ titleId, decrypted }`, or null when it isn't one.
+ */
+export async function n3dsHeader(file) {
+  const read = async (at) => new Uint8Array(await file.slice(at, at + 0x200).arrayBuffer());
+  const magic = (b) => (b.length < 0x200 ? '' : String.fromCharCode(...b.subarray(0x100, 0x104)));
+  const id = (b, at) => [...b.subarray(at, at + 8)].reverse().map((x) => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const head = await read(0);
+  if (magic(head) === 'NCCH') return { titleId: id(head, 0x118), decrypted: (head[0x18f] & 4) !== 0 };
+  if (magic(head) !== 'NCSD') return null;
+  const ncch = await read(new DataView(head.buffer).getUint32(0x120, true) * 0x200);
+  if (magic(ncch) !== 'NCCH') return null;
+  return { titleId: id(head, 0x108), decrypted: (ncch[0x18f] & 4) !== 0 };
+}
+
+/** [checkFile] for a 3DS file ([n3dsKind]). */
+export async function check3ds(data, file) {
+  const info = { name: file.name, platform: 'n3ds', size: file.size };
+  const kind = n3dsKind(file.name);
+  if (kind !== 'cart') return { ...info, verdict: { status: 'unsupported', reason: `n3ds-${kind}` } };
+  const header = await n3dsHeader(file);
+  if (!header) return { ...info, verdict: { status: 'unsupported', reason: 'not-a-rom' } };
+  const hit = (data.n3ds ?? []).find((g) => g.titleId === header.titleId);
+  if (!hit) return { ...info, titleId: header.titleId, verdict: { status: 'unsupported', reason: 'n3ds' } };
+  if (!header.decrypted) return { ...info, titleId: header.titleId, verdict: { status: 'unsupported', reason: 'n3ds-encrypted', base: hit.title } };
+  return { ...info, titleId: header.titleId, verdict: { status: 'supported', title: hit.title, family: 'Nintendo 3DS', ...inBeta(hit) } };
+}
+
 /** Everything the page shows for one dropped file: header, hash, size and the verdict. */
 export async function checkFile(data, name, bytes) {
   const lower = name.toLowerCase();

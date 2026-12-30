@@ -32,7 +32,7 @@ val previewScreenSources by extra(listOf(
 ))
 val appIncludes = listOf(
     "SettingsActivity.kt", "KeyEvents.kt", "AndroidCoopSettings.kt", "LibraryActivity.kt", "SavesLocation.kt",
-    "CoverArtSync.kt", "CoverSync.kt", "DocsStore.kt", "RomFolder.kt", "StorageAccess.kt", "SetupScreen.kt", "AppUpdater.kt", "AppUpdate.kt", "GameSavesAndroid.kt", "GameBackups.kt", "RzipSave.kt", "SaveBackups.kt", "AndroidGameInfo.kt", "LibraryOrder.kt", "RomSupportRequest.kt", "RomIntake.kt", "BestEffortShare.kt", "SaveStates.kt", "RomIdentity.kt", "RomArchive.kt", "CompanionSupport.kt", "CoverPicker.kt", "SteamGridDbGames.kt", "SteamGridDbClient.kt", "GameTitles.kt", "SaveEditorActivity.kt", "ClosedSaves.kt", "VaultActivity.kt", "VaultStore.kt", "SaveFileEdits.kt", "SaveGlances.kt", "UiWork.kt",
+    "CoverArtSync.kt", "CoverSync.kt", "DocsStore.kt", "RomFolder.kt", "StorageAccess.kt", "SetupScreen.kt", "AppUpdater.kt", "AppUpdate.kt", "GameSavesAndroid.kt", "GbaSlotGame.kt", "GameBackups.kt", "RzipSave.kt", "SaveBackups.kt", "AndroidGameInfo.kt", "LibraryOrder.kt", "RomSupportRequest.kt", "RomIntake.kt", "BestEffortShare.kt", "SaveStates.kt", "RomIdentity.kt", "RomArchive.kt", "CompanionSupport.kt", "CoverPicker.kt", "SteamGridDbGames.kt", "SteamGridDbClient.kt", "GameTitles.kt", "SaveEditorActivity.kt", "ClosedSaves.kt", "VaultActivity.kt", "VaultStore.kt", "SaveFileEdits.kt", "SaveGlances.kt", "UiWork.kt",
     "RomPatcher.kt", "AndroidRomPatches.kt", "AndroidRomRandomize.kt", "XdeltaLzma.kt", "RomCrcs.kt", "n3ds/N3dsCart.kt", "n3ds/Z3dsFile.kt", "n3ds/N3dsSaves.kt", "n3ds/N3dsImage.kt", "n3ds/N3dsImageWriter.kt", "n3ds/XyLegacyPatch.kt", "n3ds/N3dsTexturePack.kt", "wii/WiiDisc.kt",
     // The 3DS saves in the save tools, with what they read from the cart.
     "n3ds/N3dsSaveTables.kt", "n3ds/N3dsLayout.kt", "n3ds/Gen6MonIcons.kt", "n3ds/Gen6Icons.kt", "n3ds/Gen6Text.kt", "n3ds/Gen6Code.kt",
@@ -208,6 +208,8 @@ tasks.register<JavaExec>("docsShots") {
     workingDir = rootDir.resolve("../app/src/main/assets")
     systemProperty("java.awt.headless", "true")
     systemProperty("docs", "true")
+    // The version the shots show is the app's own.
+    systemProperty("appVersion", Regex("versionName = \"([^\"]+)\"").find(rootDir.resolve("../app/build.gradle.kts").readText())!!.groupValues[1])
     systemProperty("game", "FIRERED")
     systemProperty("lang", "")
     // -Ppad=true: a device with buttons, the L / R marks on (PadHints).

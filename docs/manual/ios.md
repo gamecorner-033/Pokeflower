@@ -10,8 +10,12 @@ PokeDaisy on iPhone and iPad is the same app as on Android: the same library, se
 touch controls, reading the same games. This page covers what's particular to it. To install it, see
 [Install on iPhone and iPad](ios-install.md).
 
+The companion's `SETTINGS` is one list there. Where this manual names a page, like `QUALITY OF LIFE` or `BATTLE`, its rows
+are in the list itself: the helpers under `GAMEPLAY`, the battle ones under `COMPANION`, and the picture, DS and look ones
+under `SCREEN`.
+
 > [!WARNING]
-> The iPhone and iPad version is new and in the betas for now. If something goes wrong,
+> Some of Android's features aren't on iPhone and iPad yet: see the list at the end of this page. If something goes wrong,
 > [tell us](https://pokedaisy.com/feedback/#bug) which device and which game you used.
 
 ## What works the same
@@ -21,18 +25,18 @@ Everything below works as the rest of this manual describes, in the same games:
 - **The companion's tabs**: `PARTY`, `BAG`, `BOXES`, `MAP`, `DEX`, `GUIDE`, `BATTLE`, `NUZLOCKE`, `ACHIEVEMENTS` and the
   rest, with the battle buttons, `ONE-TAP MOVES`, `BATTLE COACH`, `HINTS ON GAME`, `BATTLE STYLE` and
   `LAST BALL`.
-- **The game's own services from the companion**: the bag's `USE`, `GIVE` and `TAKE`, the `PC` anywhere, `FLY` from
-  the map with the game's own cut-in, `FREE FLIGHT` and the scenic `FLY STYLE`, the box moves (`SWAP`, `DEPOSIT`,
+- **The game's own services from the companion**: the bag's `USE`, `GIVE` and `TAKE` (GBA and DS games), the `PC` anywhere, `FLY` from
+  the map with the game's own cut-in, `FREE FLIGHT` and the scenic `FLY STYLE`, and in GBA games the box moves (`SWAP`, `DEPOSIT`,
   `WITHDRAW`) and the Pokémon Center's `HEAL THE PARTY`, `NICKNAME`, `FORGET A MOVE` and `RELEARN A MOVE`.
 - **The game screen**: `ASPECT` with `EXPAND` and `ZOOM`, `SHADERS` (`FILTER`, `GRID`, `GBA COLORS`, `UNLIT SCREEN`,
   `SMOOTHING`), `OVERLAY` with your own borders, `SIDE BARS`, the HUD and `BATTLE BUTTONS`.
-- **The quick menu**: `PC`, `HEAL`, `FLY`, `TAKE OFF`, `FLASH`, the keep-away spray, `BIKE`, `ROD`, `WILD`, the current
-  state's save and load, `FF` and `TURBO A` where the game supports them, and `SOFT RESET` in GBA and Game Boy games
-  (it asks first). In a DS game whose touch screen floats over the game, `TOUCH SCREEN` brings it up or closes it.
+- **The quick menu**: `PC`, `HEAL`, `FLY`, `TAKE OFF`, `FLASH`, the keep-away spray, `BIKE`, `ROD`, `WILD`, `SAVE GAME`, the current
+  state's save and load, `FF` and `TURBO A` where the game supports them, and `SOFT RESET` (it asks first). In a DS game whose touch screen floats over the game, `TOUCH SCREEN` brings it up or closes it.
 - **Speed and sound**: `FF`, `FF MODE`, `SCENE SPEEDS`, `GAME SPEED`, `REWIND` and `FF MUSIC`. On iPhone and iPad
   `FF MUSIC` starts on `SPED-UP`; pick `STEADY` to keep the music at its own tempo.
 - **Quality of life**: `WILD ENCOUNTERS`, `INSTANT TEXT`, `AUTO-RUN`, `RUN INDOORS`, `AUTO REFILL`, `NO HMS NEEDED`,
-  `EXP SHARE`, `LEVEL CAP`, `TRADE EVOS`, `SHINY ODDS`, `SHINY ALERT`, `BOSS RETRY`, `LOW HP BEEP` and `FIELD POISON`.
+  `EXP SHARE`, `LEVEL CAP`, `TRADE EVOS`, `SHINY ODDS`, `SHINY ALERT`, `BOSS RETRY`, `LOW HP BEEP` and `FIELD POISON`. `LEVEL CAP`, `ALWAYS CATCH`, `EASY FISHING`, `LOW HP BEEP` and
+  `FIELD POISON` work in GBA and Game Boy games, not in DS games yet.
 - **Makeover**: `PLAYER LOOK`, `RIVAL LOOK`, `TEXT LOOK`, `FOLLOWER`, `RIDE ON` and `DAY AND NIGHT`. Their pictures come
   from the games in your library, as on Android, so add the game a look comes from first.
 - **The library's tools**: `PATCH A ROM`, `CHEATS` for GBA and DS games (typed in, or a RetroArch `.cht` or mGBA `.cheats` file
@@ -84,7 +88,7 @@ connected. On a keyboard, `X` is A, `Z` is B, `A` and `S` are L and R, `Return` 
 `Escape` leaves it as it was). The D-pad and the left stick always move.
 
 `HOTKEYS` starts off on iPhone and iPad, so your triggers keep pressing L and R. Turn it on for the speed, save state,
-slot, `EXIT GAME`, `RESTART GAME`, `COMPANION`, `QUICK MENU`, `ZOOM`, `SOFT RESET`, `CLOSE APP`, `FREE FLIGHT`, `MUTE`
+slot, `EXIT GAME`, `RESTART GAME`, `COMPANION`, `QUICK MENU`, `THROW BALL`, `ZOOM`, `SOFT RESET`, `CLOSE APP`, `FREE FLIGHT`, `MUTE`
 and `REWIND HOLD` shortcuts, and in a DS game `TOUCH SCREEN` and `DS LAYOUT` (the defaults are in
 [Controls](controls.md#hotkeys)). While you type in a text box, its keys go to the text box, not the game.
 
@@ -111,11 +115,16 @@ own menu too.
 
 Some of Android's features haven't come over yet:
 
-- 3DS games, GameCube and Wii games, and PC fan games.
-- Linking ROMs folders (games are copied in from Files instead) and cover art downloads.
+- 3DS games.
+- Linking ROMs folders (games are copied in from Files instead) and ScreenScraper's game media. Covers from
+  RetroAchievements and SteamGridDB do download.
 - `GAME CLOCK`, `OTHER VERSION`, `HIDE BATTLE MENU`, `DS 60 FPS`, `DS CORE`, `EXPAND MENUS`, `SPEED ON SCREEN`, the
-  built-in cheats and `RANDOMIZE`.
-- `SWAP SCREENS` and the dual-screen launcher, which need a second screen. (iPhone Duo does have `FOLD LAYOUT`
-  and `TABLETOP CONTROLS`: see [Folding phones](devices.md#folding-phones).)
+  built-in cheats, `RANDOMIZE`, `VAULT`, `WEB COMPANION`, `RAOfflineProxy`, `FF SOUNDS`, `SET CLOCK` and `AUTO STATE`.
+- `MAP OPENS ON`, `MAP ITEMS`, `GUIDE HINTS`, `LIGHT COMPANION`, `COMPANION BUTTON`, `ROTATION`, `DESCRIPTIONS` and
+  `GROUP TABS`. The map picks its own start and doesn't mark items, and the guide always gives its hint first.
+- `QUICK HATCH`, `WILD PIN`, `BOSS RETRY`, `LAST BALL`, `FOLLOWER` and teaching a TM from the bag, outside GBA games.
+- The HUD's `WINGS`: they show as `RAILS`.
+- `SWAP SCREENS` and the dual-screen launcher, which need a second screen. `FOLD LAYOUT` and
+  `TABLETOP CONTROLS` aren't there on iPhone Duo yet either.
 - The library's `INFO` doesn't offer `PICK A GAME`. A game PokeDaisy doesn't know still asks `WHICH GAME IS THIS?` in the
   companion, and `PLAYS AS` in the companion's `SETTINGS` changes your answer (see [Supported games](supported-games.md)).

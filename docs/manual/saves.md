@@ -68,7 +68,7 @@ Sometimes only one game should use another folder, such as a hack you play in an
 
 If that folder has no save for the game yet, your current save is copied there (copied, not moved: the old file stays where it was). From then on, the game reads and writes its save in that folder. `DEFAULT SAVE FOLDER` in the same menu sends it back to the usual folders.
 
-A 3DS game is different: its save stays in PokeDaisy's own folder, and the folder you pick gets a copy of it you can edit (see [3DS games](3ds-games.md#a-copy-you-can-edit)).
+A 3DS game has no `SAVE FOLDER`: its save stays in PokeDaisy's own folder. If you picked a `GAME SAVES` folder in Settings, a copy you can edit is kept there (see [3DS games](3ds-games.md#a-copy-you-can-edit)).
 
 ## Backups and RESTORE BACKUP
 
@@ -123,7 +123,11 @@ A DS save from DeSmuME or DraStic (`.dsv`) or from an Action Replay (`.duc`) loa
 
 Another emulator's save state (a DraStic `.dss`, for example) can't be loaded. Save inside the game in that emulator, then pick the save file it writes.
 
-If the file doesn't look like a GBA save, the confirmation says so.
+A GBA save from VisualBoyAdvance or My Boy! loads as it is too, and so do VisualBoyAdvance's GameShark exports (`.sps`, `.xps`, `.gsv`). PokeDaisy finds the save inside the file, whatever the emulator put before or after it. If the file isn't a save of the game you picked, it isn't loaded and your save stays as it was.
+
+Some emulators write only half of a save when they're set to the wrong save type. PokeDaisy loads that half if it holds a whole save, and the confirmation says so: check in the game that it's your latest one.
+
+For a game whose saves PokeDaisy can't check, the confirmation says when the file doesn't look like a GBA save.
 
 An unreadable or oversized file is rejected before confirmation. Wait for the import result before starting a game or loading another save.
 
@@ -175,6 +179,8 @@ resume point. An interrupted first launch cannot bring back an older slot automa
 > [!NOTE]
 > A save state holds the game's save file as it was at that moment, too. Loading an old state brings that older in-game save back with it. If that wasn't what you wanted, `UNDO LOAD` returns you to where you were, and your save was backed up when the game started.
 
+In DS games a state only loads on the `DS CORE` it was saved with. If you changed the core, `LOAD` tells you which one to pick to get that slot back.
+
 ### Hotkeys for states
 
 You can save and load without opening the tab:
@@ -186,7 +192,7 @@ You can save and load without opening the tab:
 | `UNDO SAVE` | F3 |
 | `UNDO LOAD` | F4 |
 | `SLOT NEXT` | ] on a keyboard |
-| `SLOT PREV` | L3 ([ on a keyboard) |
+| `SLOT PREV` | [ on a keyboard |
 
 Change them under `HOTKEYS` in Settings. See [Controls](controls.md).
 

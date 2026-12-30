@@ -8,9 +8,9 @@ keywords: [instant text, text speed, dialogue, ff, turbo, speed up, skip, grind,
 
 Pokémon games have a lot of walking, text and grinding. Fast-forward runs the game several times faster so you get through it quicker, and PokeDaisy tries to get out of your way when speed would be a problem: in menus, on the map, and with the music.
 
-You'll find all the speed settings under `FF / SPEED` at the top of the companion's `SETTINGS`. The ones you set once and leave, `SCENE SPEEDS`, `FF MODE` and `FF MUSIC`, are a tap further in, on its `SPEED OPTIONS` page. Most of them are on the top screen's Settings too.
+You'll find all the speed settings under `FF / SPEED` at the top of the companion's `SETTINGS`. The ones you set once and leave, `SCENE SPEEDS`, `FF MODE`, `FF MUSIC` and `FF SOUNDS`, are a tap further in, on its `SPEED OPTIONS` page. Most of them are on the top screen's Settings too.
 
-![The companion's SETTINGS tab, with the FF / SPEED group at the top: FF, FF SPEED, GAME SPEED, REWIND and SPEED OPTIONS](shots/companion-settings.png "The FF / SPEED group in the companion's SETTINGS")
+![The companion's SETTINGS tab, scrolled to the FF / SPEED group: FF, FF SPEED, GAME SPEED, REWIND and SPEED OPTIONS](shots/companion-settings.png "The FF / SPEED group in the companion's SETTINGS")
 
 ## Turning fast-forward on
 
@@ -56,7 +56,7 @@ The `SPEED CYCLE` hotkey (L2 on a controller, or the = key) steps through `1×`,
 
 ## Battles, text and menus at their own speed: SCENE SPEEDS
 
-`SCENE SPEEDS` (companion `SETTINGS` only, on the `SPEED OPTIONS` page; on the Linux, Steam Deck, Windows and Switch versions right under `GAME SPEED` in `FF / SPEED` for the Game Boy and Game Boy Advance games, on the DS games' `SPEED OPTIONS` page with the melonDS core, and in the 3DS games `BATTLE SPEED` and `MENU SPEED` alone) gives parts of the game a speed of their own. You can keep walking around at normal speed and still have battles go by at 2x, for example:
+`SCENE SPEEDS` (companion `SETTINGS` only, on the `SPEED OPTIONS` page; on the Linux, Steam Deck, Windows, Mac and Switch versions right under `GAME SPEED` in `FF / SPEED` for the Game Boy and Game Boy Advance games, on the DS games' `SPEED OPTIONS` page with the melonDS core, and in the 3DS games `BATTLE SPEED` and `MENU SPEED` alone) gives parts of the game a speed of their own. You can keep walking around at normal speed and still have battles go by at 2x, for example:
 
 - **`BATTLE SPEED`** covers the whole battle, from the first message to the last. Its bag and party screens follow `MENU SPEED` instead.
 - **`TEXT SPEED`** applies whenever a text box is open on the field: someone talking, a sign, a message after you pick something up. The words come out that much faster, close to instant text. The START menu counts too.
@@ -65,7 +65,7 @@ The `SPEED CYCLE` hotkey (L2 on a controller, or the = key) steps through `1×`,
 
 Each one is `SAME` (the default: it follows `GAME SPEED`, like walking around does) or `1×` up to `4×`. These apply while fast-forward is off; turn fast-forward on and it wins everywhere. A sped-up scene's music follows `FF MUSIC`, the same as fast-forward's.
 
-`TEXT SPEED` shows `N/A` on a game PokeDaisy can't read text boxes in yet. `BIKE SPEED` and `SURF SPEED` show `N/A` until you've walked around for a moment in a game, and stay that way on hacks where PokeDaisy can't tell yet whether you're riding or surfing: Heart and Soul, SoulGold, Too Many Types 2, Emerald Rogue and Quetzal.
+`TEXT SPEED` shows `N/A` on a game PokeDaisy can't read text boxes in yet. `BIKE SPEED` and `SURF SPEED` show `N/A` until you've walked around for a moment in a game, and stay that way on hacks where PokeDaisy can't tell yet whether you're riding or surfing. That's most hacks made with the newer tools, such as Heart and Soul, SoulGold, Too Many Types 2, Emerald Rogue, Quetzal, Generation 3 Evolved and Wishes of Tomorrow.
 
 ## Instant text
 
@@ -86,9 +86,11 @@ For a slow pace that lasts, use `GAME SPEED` at `0.5×` or `0.25×` instead.
 
 Sped-up game music turns into chipmunk noise. `FF MUSIC` picks what you hear while fast-forwarding:
 
-- **`STEADY`** (the default) keeps the song playing at its normal speed and pitch while the game races. You hear the music alone: the game's own sounds, like attacks and cries, come back at normal speed. The song loops where the game loops it, and it carries on through menus when `SMART` slows the game down, instead of starting over.
+- **`STEADY`** (the default) keeps the song playing at its normal speed and pitch while the game races. You hear the music alone: the game's own sounds, like attacks and cries, come back at normal speed (or see `FF SOUNDS` below). The song loops where the game loops it, and it carries on through menus when `SMART` slows the game down, instead of starting over.
 - **`SPED-UP`** plays the game's own sound at the game's speed.
 - **`OFF`** is silence while fast-forwarding.
+
+Turn on **`FF SOUNDS`**, right below it, to hear a Game Boy or Game Boy Color game's own sounds over `STEADY`'s music: attacks, cries, jingles, menu clicks and the low HP alarm. They play at the game's speed, so they're a little higher at `1.5×` and very short at `4×`. It's off by default. It works on Android, in every Game Boy game that has `STEADY` music. GBA and DS games mix their music and sounds together, so it isn't in the companion's `SETTINGS` there; pick `SPED-UP` to hear everything in those.
 
 `FF MUSIC` counts for a `GAME SPEED` above `1×` too. `GAME SPEED` is kept for each game, so when a game starts at another speed than `1×`, or with fast-forward still on, a message says so and what you'll hear.
 
@@ -109,6 +111,7 @@ The `SOUND` group, right under `FF / SPEED` in the companion's `SETTINGS` (and i
 
 - **`GAME VOLUME`** is a slider from `100%` (the default) down to `0%`: drag it, tap along it, or press left and right on the D-pad while the row is picked. `100%` is the game as loud as your device's own volume plays it; anything lower is quieter than that, and the device's volume buttons still work on top. It covers everything the game sounds like: its music and sounds, `FF MUSIC`'s songs and the click of the companion's buttons.
 - **`MUTE GAME`** turns the game's sound off completely. Your `GAME VOLUME` is kept, so turning it back on brings the same level back.
+- **`TEXT CLICK`** `OFF`: no more click each time you press a button to go on to the next page of a dialogue. Menus and every other sound stay as they are, at any speed. It's `ON`, the game's own way, until you turn it off, and it changes at once. It's in the companion's `SETTINGS` only, and works in Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Emerald, Ruby and Sapphire and in many hacks built on their code. Where it can't work the row shows `N/A`, and DS and 3DS games on Android don't have it.
 - **`AUDIO EFFECTS`** lets equalizer apps like JamesDSP change the game's sound. It's off by default because the game's sound normally takes a faster way out that skips them. Turned on, the sound can lag a little behind the picture, so leave it off unless you use one of these apps. It starts working the next time you start a game.
 
 To mute and unmute without opening `SETTINGS`, give the `MUTE` hotkey a button under `HOTKEYS` (see [Controls](controls.md#hotkeys)). A short message on the game says which way it went.

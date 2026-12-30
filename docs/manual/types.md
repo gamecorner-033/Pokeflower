@@ -27,4 +27,4 @@ It's the chart of the game you're playing, and `THIS GAME'S` at the top says so.
 
 In a game PokeDaisy can't read ([NOT SUPPORTED](supported-games.md#not-supported-and-ask-for-support)), `TYPES` still opens. A button at the top picks one of the three official charts: `GEN 6+` (with Fairy), `GEN 2-5` or `GEN 1`. If the hack changed its own matchups, they won't be in there.
 
-Mystery Dungeon games don't have the tab.
+Mystery Dungeon games don't have the tab. It's in the Android, iPhone and iPad app for now.

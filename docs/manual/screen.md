@@ -26,7 +26,7 @@ On the top screen, `ASPECT` opens a preview: each choice is drawn as a little to
 
 ## EXPAND: more of the map
 
-On iPhone and iPad, use `SETTINGS` > `ASPECT` to pick `ORIGINAL`, `STRETCH` or `EXPAND`. Supported GB, GBC, GBA and DS games use the same expanded picture and camera as Android. Pick `ZOOM` in Settings or tap its touch button to see more of the map, turn `AUTO ZOOM IN` on or off, and use a controller’s right stick to look around when `LOOK AROUND` is on. Your zoom choice is kept for each game.
+On iPhone and iPad, use `SETTINGS` > `ASPECT` to pick `ORIGINAL`, `STRETCH` or `EXPAND`. Supported GB, GBC, GBA and DS games use the same expanded picture and camera as Android. Pick `ZOOM` in Settings or tap its touch button to see more of the map, choose what each kind of screen does with your zoom under `AUTO ZOOM`, and use a controller's right stick to look around when `LOOK AROUND` is on. Your zoom choice is kept for each game.
 
 With `EXPAND` you see more of the route around you instead of black bars. The strips beside the game aren't stretched or made up: they're rebuilt every frame from the game's own map, tiles and characters, so people walk in from the edges, water moves and the lighting matches. On a phone held upright the extra map goes above and below the game instead.
 
@@ -36,13 +36,14 @@ In a 3DS game `EXPAND` works its own way: the game's 3D world is drawn wider to 
 A few things worth knowing:
 
 - **Battles are wide too.** The battle scenery carries on past the edges, and Pokémon, trainers and health boxes slide in from off screen. Some hacks only draw their battle scenes as wide as the screen; there the scene is mirrored out from its edges so it still flows on. The dark band behind the text and the battle menu runs right across.
+- **People and Pokémon in SoulGold.** The Pokémon that roam its towns and routes stay in view past the edges (from version 1.2 on), and anyone who has wandered off walks back to their spot instead of jumping there.
 - **Weather and caves work.** Fog, ash and rain reach the screen's edges, and a dark cave stays dark around your light.
-- **Menus** like the bag, the Pokédex and the trainer card get plain black bars beside them, and the map comes back when you return to the field. Like them wide instead? Turn on `EXPAND MENUS`, under `EXPAND OPTIONS` in the `GAME SCREEN` group: the menu's own background carries on past the screen, which looks right in some menus and repeats oddly in others. On the Linux, Steam Deck, Windows and Switch versions the row is in the companion's `SETTINGS` under `ASPECT` while EXPAND is on, for the Game Boy and Game Boy Advance games. The title screen and the moments between screens glow softly with the colours at the game's edges.
-- **Supported games:** FireRed, LeafGreen, Emerald, Ruby and Sapphire (every language and revision), plus Unbound, Radical Red, Lazarus, SoulGold, Heart and Soul, Gaia, Odyssey, Amethyst 1.3.0, Glazed, Seaglass, Emerald Imperium, Emerald Legacy, Emerald Rogue, Too Many Types 2, Super Mariomon, Ultra Violet, FireRed Rocket Edition, Ash Gray, Let's Go, Elite Redux, Monomyth, Dreamstone Mysteries, Epsilon Emerald, Sword and Shield Ultimate Plus, GS Chronicles, Light and Shadow, Fire of Sky, Wild Indigo and Celia's hack.
-- **DS games:** Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2, Origin HeartGold, Heartfelt Gold and HG Reloaded. Their 3D world goes on past the screen, and so do their battles: the whole battle scene of Black, White and their sequels, sky, ground and all, and the others' battle backgrounds with the health boxes carried to the edges. Rain and snow on the field carry on to the edges too.
-- **On the Game Boy:** Red and Blue (the English, German, French, Italian and Spanish carts), Yellow (in every language), Yellow Legacy, Green (Translated), Gold, Silver, Crystal, Crystal Legacy, Ambrosia, Crystal Clear and Polished Crystal (version 3.2.3, the normal build) have it too. The town or route goes on past the small screen, with the people standing in it, and zoom and looking around work the same way. People in the next town or route show up in the strips before you cross over. Text boxes, the start menu and the save prompt keep the map around them, and so does the options screen in Gold, Silver and Crystal. So does the train ride in Gold, Silver and Crystal: the bushes, the rails and the train go on past the screen. The opening films of Red, Blue, Yellow, Gold, Silver and Crystal fill the whole width as well, and so do Gold's and Silver's title screens. Crystal's logo and the version's name on Red's and Blue's title come in from the edges of your screen. The flashes and the sweep to black that start a battle run across the whole width too, in Red, Blue, Yellow, Green, Gold, Silver and Crystal. Once the battle opens, the wild Pokémon and your trainer slide in from the edges of your screen, not from the edges of the small one, and arrive at the same moment as in the game. When your trainer steps aside for your Pokémon, they leave past the edge of your screen too, and so does the other trainer in a trainer battle. In Gold, Silver and Crystal that trainer also comes back in from the edge of your screen once you have won. Battles and the other menu screens aren't widened: the strips there are plain, in the colours along the screen's sides (white in most of them, Yellow's trainer card too; black beside a screen whose top part is black). With `EXPAND MENUS` on, the Pokédex in Gold, Silver and Crystal is wider instead: its case runs to the edges of your screen in its own colour, and its panels reach further out, with the picture in the middle of its wider panel. Crystal's trainer card is wider the same way, with its border moved out, and so is the bag: its pocket strip sits further left, in line with the text box, and its top band runs to both edges. A line or band that crosses the whole small screen, like the one under a Pokémon's name on its stats page, goes on to the edges of yours. In Red, Blue and Yellow, `EXPAND MENUS` spreads the Pokédex list out: the list moves left, the menu beside it moves right, and the lines under the names reach across the gap. The Pokédex entry, the trainer card and the options screen get wider too, with their borders moved out toward the edges of your screen.
+- **Menus** like the bag, the Pokédex and the trainer card get plain black bars beside them, and the map comes back when you return to the field. Like them wide instead? Turn on `EXPAND MENUS`, under `EXPAND OPTIONS` in the `GAME SCREEN` group: the menu's own background carries on past the screen, which looks right in some menus and repeats oddly in others. On the Linux, Steam Deck, Windows, Mac and Switch versions the row is in the companion's `SETTINGS` under `ASPECT` while EXPAND is on, for the Game Boy and Game Boy Advance games. The title screen and the moments between screens glow softly with the colours at the game's edges.
+- **Supported games:** FireRed, LeafGreen, Emerald, Ruby and Sapphire (every language and revision), plus Unbound, Radical Red, Lazarus, SoulGold, Heart and Soul, Gaia, Odyssey, Amethyst 1.3.0, Glazed, Seaglass, Emerald Imperium, Emerald Legacy, Emerald Rogue, Too Many Types 2, Super Mariomon, Ultra Violet, FireRed Rocket Edition, Ash Gray, Let's Go, Elite Redux, Monomyth, Dreamstone Mysteries, Epsilon Emerald, Sword and Shield Ultimate Plus, GS Chronicles, Light and Shadow, Fire of Sky, Wild Indigo and Celia's hack, and most of the other hacks PokeDaisy knows, such as Light Platinum, Clover, Emerald Kaizo, Modern Emerald and R.O.W.E.
+- **DS games:** Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2, Origin HeartGold, Heartfelt Gold, HG Reloaded and the other hacks built on them, such as Sacred Gold, Storm Silver, Renegade Platinum, Blaze Black and Volt White. Their 3D world goes on past the screen, and so do their battles: the whole battle scene of Black, White and their sequels, sky, ground and all, and the others' battle backgrounds with the health boxes carried to the edges. Rain and snow on the field carry on to the edges too.
+- **On the Game Boy:** Red and Blue (the English, German, French, Italian and Spanish carts), Yellow (in every language), Yellow Legacy, Green (Translated), Brown, Shin Pokémon Red and Blue, the Gen II Graphics hacks of Red and Yellow, Gold, Silver, Crystal, Crystal Legacy, Ambrosia, Crystal Clear and Polished Crystal (version 3.2.3, the normal build) have it too. The town or route goes on past the small screen, with the people standing in it, and zoom and looking around work the same way. People in the next town or route show up in the strips before you cross over. Text boxes, the start menu and the save prompt keep the map around them, and so does the options screen in Gold, Silver and Crystal. So does the train ride in Gold, Silver and Crystal: the bushes, the rails and the train go on past the screen. The opening films of Red, Blue, Yellow, Gold, Silver and Crystal fill the whole width as well, and so do Gold's and Silver's title screens. Crystal's logo and the version's name on Red's and Blue's title come in from the edges of your screen. When you beat the League in Gold, Silver and Crystal, the pictures in the Hall of Fame cross your whole screen, and the credits' dancing Pokémon and wavy borders run from edge to edge. The flashes and the sweep to black that start a battle run across the whole width too, in Red, Blue, Yellow, Green, Gold, Silver and Crystal. Once the battle opens, the wild Pokémon and your trainer slide in from the edges of your screen, not from the edges of the small one, and arrive at the same moment as in the game. When your trainer steps aside for your Pokémon, they leave past the edge of your screen too, and so does the other trainer in a trainer battle. In Gold, Silver and Crystal that trainer also comes back in from the edge of your screen once you have won. Battles and the other menu screens aren't widened: the strips there are plain, in the colours along the screen's sides (white in most of them, Yellow's trainer card too; black beside a screen whose top part is black). With `EXPAND MENUS` on, the Pokédex in Gold, Silver and Crystal is wider instead: its case runs to the edges of your screen in its own colour, and its panels reach further out, with the picture in the middle of its wider panel. Crystal's trainer card is wider the same way, with its border moved out, and so is the bag: its pocket strip sits further left, in line with the text box, and its top band runs to both edges. A line or band that crosses the whole small screen, like the one under a Pokémon's name on its stats page, goes on to the edges of yours. In Red, Blue and Yellow, `EXPAND MENUS` spreads the Pokédex list out: the list moves left, the menu beside it moves right, and the lines under the names reach across the gap. The Pokédex entry, the trainer card and the options screen get wider too, with their borders moved out toward the edges of your screen.
 
-`EXPAND` is tagged `BETA` in Settings: it works in every game listed above, but it isn't perfect yet, and now and then you may spot something at the edges that the game itself doesn't show. If you do, [tell us](https://pokedaisy.com/feedback/) where it happened.
+`EXPAND` is tagged `BETA` in Settings: it works in the games above, but it isn't perfect yet, and now and then you may spot something at the edges that the game itself doesn't show. If you do, [tell us](https://pokedaisy.com/feedback/) where it happened.
 
 In a game that doesn't support it yet, `EXPAND` shows as `ORIGINAL` and the companion's pick-list tags it `NOT YET`. You can leave it on: it kicks in for every game that has it.
 
@@ -86,7 +87,7 @@ A few things worth knowing:
 
 ## DS resolution: sharper 3D
 
-The DS games (Platinum, HeartGold and SoulSilver) draw their world in 3D, and the DS drew it small: 256 by 192 pixels, so on a big screen the edges look jagged. `DS RESOLUTION` draws that 3D at more pixels instead.
+The DS games draw their world in 3D, and the DS drew it small: 256 by 192 pixels, so on a big screen the edges look jagged. `DS RESOLUTION` draws that 3D at more pixels instead.
 
 | Choice | What you get |
 | --- | --- |
@@ -100,6 +101,7 @@ With `2x` or more and `ASPECT` on `EXPAND`, the world past the screen's edges is
 A few things worth knowing:
 
 - **It works the graphics chip harder.** If a game slows down or your device runs warm, pick a lower choice.
+- **It's for the game's main picture.** The touch screen keeps the DS's own pixels, so 3D that a game shows down there looks the same at every choice.
 - **Some scenes run the graphics chip at full speed.** When a game shows 3D on both screens at once (a title screen, some menus and cutscenes), the app has to wait for the graphics chip every frame, and the chip would stay at its slowest speed. On a device with a Snapdragon chip, PokeDaisy runs it at full speed during those scenes and lets it slow down again after. They play at full speed and fast-forward works there, at the cost of a little more battery while they last.
 - **Not every device can do it.** It needs OpenGL ES 3.2 on Android, or Metal (through ANGLE) on iPhone and iPad. On a device without one the row shows `N/A` and the game uses `ORIGINAL`.
 - **Some shaders step aside.** `SMOOTHING` and `UNLIT SCREEN` work on the DS's own pixels, so they're off at `2x` and up. `FILTER` and `GBA COLORS` still apply.
@@ -119,8 +121,8 @@ On a device that can't run a DS game at full speed, PokeDaisy keeps the game at 
 
 ## DS 60 FPS: smoother 3D
 
-The DS games draw their 3D world 30 times a second, every other frame: walking around a town looks a little choppy next
-to a battle, which runs at 60. `DS 60 FPS` fills the gaps. On every frame the game skipped, PokeDaisy draws the game's
+The DS games draw their 3D world 30 times a second, every other frame, so walking around a town looks a little choppy.
+(Battles in Black, White, Black 2 and White 2 already run at 60.) `DS 60 FPS` fills the gaps. On every frame the game skipped, PokeDaisy draws the game's
 world once more from a camera halfway between the two pictures the game drew, so the town, the people walking and the
 camera move every frame.
 
@@ -128,8 +130,8 @@ A few things worth knowing:
 
 - **Only the 3D world changes.** Menus, text boxes and the touch screen stay as the game draws them. The 3D is shown one
   frame later than before, which you won't notice.
-- **It steps aside by itself** when there's nothing to fill: in battles (already 60), when the camera cuts to another
-  place, when nothing moves, and for a moment after the game uses certain screen effects.
+- **It steps aside by itself** when there's nothing to fill: in the battles of Black, White, Black 2 and White 2 (already 60), when the
+  camera cuts to another place, when nothing moves, and for a moment after the game uses certain screen effects.
 - **`EXPAND` moves with it.** The extra space at the sides gets its in-between pictures too, so the whole wide view
   moves every frame.
 - **Your saves and save states never hold the in-between pictures.** A state you make with it on loads the same with it
@@ -150,7 +152,7 @@ and place. It eases in as a battle starts and back out when it ends.
   older DS games draw their battle backgrounds flat, so the row reads `N/A` there. It runs on melonDS and DSperate, and
   reads `N/A` on BananaDS. It works with `EXPAND` and `DS 60 FPS`, and on melonDS with `DS RESOLUTION` too.
 - **3DS games:** every 3DS game PokeDaisy plays, with or without [EXPAND](3ds-games.md#expand-the-whole-screen), on
-  both 3DS cores (`AZAHAR RF` from version 1.7.2).
+  both 3DS cores.
 - Some of a move's effects are drawn flat on top of the 3D (weather, a few flashes): those keep the game's own size.
 - **The `ZOOM` hotkey changes it in a battle** (R3 to start with): `OFF`, `1.25x`, `1.5x` and round again, saved as
   `BATTLE ZOOM`. On the field the hotkey is the map's own zoom, as before, and keeps its own step.
@@ -226,7 +228,7 @@ The first GBA had no light behind its screen. Light from the room went in throug
 
 They're drawn at the game's own pixel size and the game is shown at a whole-number scale inside them, so everything stays crisp (the game is a little smaller than without a frame).
 
-A frame needs room beside the game, so it isn't drawn while `ASPECT` is `EXPAND`, while the device is held upright, or in a DS game, whose screens fill the space themselves (`SIDE BARS` picks what's beside them). The companion's `OVERLAY` row is greyed out then and says why.
+A frame needs room beside the game, so it isn't drawn while `ASPECT` is `EXPAND`, while the device is held upright, while the HUD's `LAYOUT` is `WINGS`, or in a DS game on one screen, whose two screens fill the space themselves (`SIDE BARS` picks what's beside them). The companion's `OVERLAY` row is greyed out then and says why.
 
 ![The game inside the DAISY frame: a blue border with a dot pattern and the PokeDaisy flower beside the screen](shots/overlay-daisy.png)
 
@@ -453,7 +455,7 @@ On the 3DS and the PS Vita it's in the companion's `SETTINGS` next to `FPS / CPU
 
 ## In game: the game's colors
 
-`IN GAME`, right under `THEME`, picks the colors while you play. On `GAME COLORS` (the default), the companion keeps your `VIEW` and font but wears the game's colors in place of your theme, the same colors as the game's own menus and the HUD over the game, and the HUD takes on the game's own windows:
+`IN GAME`, on the `LOOK OPTIONS` page of the `LOOK` group, picks the colors while you play. On `GAME COLORS` (the default), the companion keeps your `VIEW` and font but wears the game's colors in place of your theme, the same colors as the game's own menus and the HUD over the game, and the HUD takes on the game's own windows:
 
 | Game | Companion | HUD |
 | --- | --- | --- |
@@ -461,11 +463,13 @@ On the 3DS and the PS Vita it's in the companion's `SETTINGS` next to `FPS / CPU
 | Emerald | The yellow of its bag's band | The bag's window |
 | Ruby, Sapphire | Orange | The bag's window |
 | HeartGold, SoulSilver | Green | The green menu window, with a red cursor |
-| Platinum | Blue | Dark slate panels with a silver line |
+| Diamond, Pearl, Platinum | Blue | Dark slate panels with a silver line |
 | Black, White | Teal | Navy panels with a cyan rim and a magenta cursor |
 | Black 2, White 2 | Violet | Violet panels with a pink cursor |
 | Unbound | Its own purple and gold | The app's own |
 | X, Y | Their own smooth green windows and rounded font | Their own buttons and panels |
+| Omega Ruby, Alpha Sapphire | Their own smooth light grey windows with orange | Their own buttons and panels |
+| Sun, Moon, Ultra Sun, Ultra Moon | Their own smooth pale blue windows | Their own buttons and panels |
 
 Hacks that run on one of these games wear its colors. Other games get the app's own blue, never your theme: on `GAME COLORS` the theme stays out of every game's screens, so `THEME` is greyed out in the companion while you play. Your theme is still there for the library and the top screen's Settings. `DARK MODE` still turns the windows dark.
 
@@ -474,6 +478,8 @@ Pick `MY THEME` to keep your theme while you play too, in every game, X and Y in
 ## Camera notch
 
 On a phone whose front camera sits in the screen, the game runs right up to the edge, so the camera can hide part of it, or the HUD's party when it's on that side. Set `CAMERA NOTCH` (on the `DISPLAY OPTIONS` page) to `AVOID` and the game, its HUD and the touch controls keep clear of the camera, with black where it is. The row only shows on a screen with a camera in it.
+
+On an iPhone held sideways the game's picture runs out to the screen's edges too, but the HUD, the touch controls and the companion always keep clear of the notch and the home bar, whatever `CAMERA NOTCH` says. `AVOID` keeps the picture clear of the notch as well.
 
 ## Light companion for slow devices
 

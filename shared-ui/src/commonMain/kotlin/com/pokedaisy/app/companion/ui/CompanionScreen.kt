@@ -622,7 +622,7 @@ private fun CompanionScreenBody(
         val xyDexUi = remember { XyDexUiState() }
         // Pokemon Conquest's tabs: the Warrior, kingdom and links picked in them.
         val conquestUi = remember { ConquestUiState() }
-        // The move advice (PARTY > LEARN, a TM's party row on ITEMS): the original games for now.
+        // The move advice (PARTY > LEARN, a TM's party row on ITEMS), where MoveLearning.available.
         val learnContext = snapshot.pokedex?.tables
             ?.takeIf { com.pokedaisy.app.companion.data.MoveLearning.available(it, snapshot.guideTables) }
             ?.let { LearnContext(it, snapshot.guideTables, snapshot.items, hintsOn && com.pokedaisy.app.companion.data.MoveLearning.advises) }
@@ -1228,7 +1228,7 @@ private fun CompanionScreenBody(
                         } else if (tab == "HUNT") {
                             HuntScreen(snapshot, slots, restart = settings?.let { s -> { s.restartGame() } })
                         } else if (tab == "NUZLOCKE") {
-                            NuzlockeScreen(snapshot.regionMapSectionId, snapshot.location.mapSecName)
+                            NuzlockeScreen(snapshot.regionMapSectionId, snapshot.location.mapSecName, settings?.gameName.orEmpty())
                         } else if (tab == "ACHIEVEMENTS") {
                             AchievementsScreen(achievements, focus = achievementFocus, onFocused = { achievementFocus = null })
                         } else if (tab == "WORLD" || tab == "ONLINE") {

@@ -11,7 +11,7 @@ Also on the website: https://pokedaisy.com/docs/3ds/
 PokeDaisy also runs on the Nintendo 3DS as a homebrew app: your game plays on the top screen and the companion lives on the touch screen, with its own game library, a save editor and trading between saves. This page takes you from a console with custom firmware to your first game.
 
 > [!NOTE]
-> The 3DS version is an early preview. It's made for the **New Nintendo 3DS, New 3DS XL and New 2DS XL**. An original 3DS, 3DS XL or 2DS may start it but can run slowly. Its menus are in English for now.
+> The 3DS version is an early preview. It's made for the **New Nintendo 3DS, New 3DS XL and New 2DS XL**. An original 3DS, 3DS XL or 2DS may start it but can run slowly.
 
 ![The PokeDaisy library on a 3DS: the selected game on the top screen, the list of games on the touch screen](../docs/manual/shots/3ds-library.png "The library: the game under the cursor on top, your games below")
 
@@ -83,6 +83,7 @@ In a game, the GBA's buttons are the 3DS's own (the circle pad works as the D-pa
 | **X** | On the field, hand the buttons to the companion (**X** again gives them back to the game) |
 | **ZR** | Fast-forward while held (New 3DS) |
 | **ZL** | The companion's previous tab (New 3DS) |
+| **C-stick** | With `EXPAND` on, look around the map (New 3DS) |
 
 While you fast-forward, you still hear the game, sped up to match: the music plays faster and higher. To fast-forward in silence, set `FF MUSIC` in the companion's `SETTINGS` to `OFF`.
 
@@ -110,12 +111,14 @@ Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White
 
 1. Install TWiLight Menu++ if you haven't. [Its guide](https://wiki.ds-homebrew.com/twilightmenu/) covers every console.
 2. Copy the game's `.nds` file into `sdmc:/roms/nds/`, the folder TWiLight Menu++ looks in. It shows up in PokeDaisy's library the next time it opens.
-3. Select it and press **A**. The page opens with four tabs (**SELECT** or the touch screen's tabs switch them):
+3. Select it and press **A**. The page opens with six tabs (**SELECT** or the touch screen's tabs switch them):
 
 | Tab | What it shows |
 | --- | --- |
 | `PLAY` | The game, your trainer and a `PLAY` button that starts it in TWiLight Menu++ |
 | `PARTY` | Your party: icons, levels, health, held items. **A** opens a Pokémon's moves |
+| `BAG` | What's in your bag. **L** and **R** change the pocket |
+| `DEX` | Your Pokédex, as of your last save |
 | `TRAINER` | Your name, ID, money, play time and badges |
 | `BOXES` | Every PC box. **L** and **R** change the box, **A** opens a Pokémon |
 
@@ -142,7 +145,11 @@ With no save yet, the page says so, and `PLAY` still starts the game. To make th
 
 ## Updating
 
-Download the newer `pokedaisy.3dsx` and copy it over the old one in `sdmc:/3ds/`. Your games, saves, states and settings all live in `sdmc:/pokedaisy/` and stay as they are.
+With Wi-Fi on, PokeDaisy looks for a newer version when you open it and says so on the game list. Pick `UPDATE` and it downloads the new version, checks that it really comes from us and puts it in place, both for the `.3dsx` and the installed app. Then close PokeDaisy and open it again. `LATER` asks again the next time you open it.
+
+You can also look yourself: in the library's `SETTINGS`, pick `VERSION`. Turn `BETA UPDATES` on there to be offered [beta versions](https://pokedaisy.com/docs/install/#beta-versions) too.
+
+If the window has no `UPDATE` button, do it by hand: download the newer `pokedaisy.3dsx` and copy it over the old one in `sdmc:/3ds/`. Your games, saves, states and settings all live in `sdmc:/pokedaisy/` and stay as they are.
 
 ## If something's wrong
 
@@ -150,7 +157,7 @@ Download the newer `pokedaisy.3dsx` and copy it over the old one in `sdmc:/3ds/`
 - **PokeDaisy isn't in the Homebrew Launcher:** the file must be in `sdmc:/3ds/` and end in `.3dsx`.
 - **A game isn't listed:** it has to be in `sdmc:/pokedaisy/roms/` or a folder inside it, and not zipped. Two files with the same name in different folders show once.
 - **My save didn't load:** the save needs the game's exact name with `.sav` at the end. Every start copies the save to `sdmc:/pokedaisy/roms/pokedaisy-backups/` first, so an older copy is there if you need it.
-- **It runs slowly:** an original 3DS or 2DS is slower than the New models. In the library's `SETTINGS`, keep `VIEW` on `SHARP 1.5x`, the lightest view: the `EXPAND` views draw more of the map and ask more of the console. On a GBA game, `GBA CORE` `AUTO` already plays it on `GPSP` there, an experimental core that runs faster on these models.
+- **It runs slowly:** an original 3DS or 2DS is slower than the New models. In the library's `SETTINGS`, keep `VIEW` on `SHARP 1.5x`, the lightest view: the `EXPAND` views draw more of the map and ask more of the console. In the installed app (`pokedaisy.cia`), `GBA CORE` `AUTO` already plays GBA games on `GPSP` there, an experimental core that runs faster on these models. The `.3dsx` gets less memory, so it stays on `ARMGBA` and can't start games bigger than 16 MB: install the `.cia` for those.
 - **A game says only gpSP plays it:** an original 3DS or 2DS doesn't have room for a whole big game, so PokeDaisy reads it from the SD card as you play. Only `GPSP` can do that. The other cores play games up to 16 MB there. Press `X` on the game in the library and set `GBA CORE` to `AUTO`. Your save in the game carries over. Save states made on another core stay on the SD card, but `GPSP` can't load them.
 - **The game didn't start:** the top screen says why, followed by your 3DS's memory. When you tell us, take a photo of the whole message or attach `sdmc:/pokedaisy/log.txt`.
 

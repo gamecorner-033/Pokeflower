@@ -24,11 +24,15 @@ const strings = {
   'retail-hack': tr('A ROM hack built on {base}. Only the original game is supported so far.'),
   revision: tr('{base} revision {rev} isn\'t supported yet.'),
   'other-game': tr('Not a game the companion reads (game code {code}). PokeDaisy still plays it, without the companion.'),
-  gb: tr('A Game Boy game the companion doesn\'t read yet. It reads Pokémon Red, Blue, Yellow, Gold, Silver, Crystal, Crystal Clear, Prism and Polished Crystal so far.'),
-  ds: tr('A DS game the companion doesn\'t read yet. It reads Pokémon Platinum, HeartGold and SoulSilver so far.'),
+  gb: tr('A Game Boy game the companion doesn\'t read yet.'),
+  ds: tr('A DS game the companion doesn\'t read yet.'),
+  n3ds: tr('A 3DS cart PokeDaisy doesn\'t play yet (another game, or another region\'s cart).'),
+  'n3ds-encrypted': tr('This {base} dump is encrypted, and PokeDaisy plays decrypted ones only. Dump your cart again decrypted.'),
+  'n3ds-packed': tr('A compressed 3DS cart. This page can\'t look inside one, but the app can: add it to your ROM folder, or check the .cci it was made from.'),
+  'n3ds-cia': tr('A .cia installs a game on a console. PokeDaisy plays cart images: a decrypted .3ds, .cci or .cxi.'),
   '7z': tr('Unpack the .7z first, then drop the ROM (or a .zip of it).'),
   'empty-zip': tr('There\'s no .gba, .gb, .gbc or .nds file in that zip.'),
-  'not-a-rom': tr('This doesn\'t look like a Game Boy, GBA or DS ROM.'),
+  'not-a-rom': tr('This doesn\'t look like a Game Boy, GBA, DS or 3DS ROM.'),
   error: tr('Couldn\'t read that file: {error}'),
   kit: tr('The companion reads {title} {version} with its official game kit. The app fetches it by itself (OFFICIAL KITS on AUTO), or download it here and open it with PokeDaisy.'),
   'WITH A KIT': tr('WITH A KIT'),
@@ -53,10 +57,10 @@ const strings = {
 ---
 <div class="romcheck" data-t={JSON.stringify(strings)} data-feedback={tr.path('/feedback/')} data-kits-page={tr.path('/kits/')} data-beta={JSON.stringify(beta?.add ?? null)}>
   <label class="drop f-card" data-drop>
-    <input type="file" accept=".gba,.gb,.gbc,.nds,.zip,.7z" hidden data-file />
+    <input type="file" accept=".gba,.gb,.gbc,.nds,.3ds,.cci,.cxi,.zcci,.cia,.zip,.7z" hidden data-file />
     <span class="drop-art"><Pixel name="logo" scale={2} /></span>
     <span class="drop-title" data-drop-text>{tr('DROP A ROM HERE')}</span>
-    <span class="drop-sub small muted">{tr('or tap to pick one: .gba, .gb, .gbc, .nds or a .zip of one')}</span>
+    <span class="drop-sub small muted">{tr('or tap to pick one: .gba, .gb, .gbc, .nds, .3ds or a .zip of one')}</span>
     <span class="drop-lock small"><Pixel name="states" scale={0.667} /> {tr('Checked right here in your browser. Never uploaded.')}</span>
   </label>
 
@@ -112,7 +116,7 @@ const strings = {
 
 <script>
   import release from '../data/compat.json';
-  import { checkFile, crc32 } from '../lib/compat.js';
+  import { check3ds, checkFile, crc32, n3dsKind } from '../lib/compat.js';
   import kitsFallback from '../data/kits.json';
   import { loadKits, kitFor, kitHref } from '../lib/kits.js';
   import { withBeta } from '../lib/beta.js';
@@ -177,8 +181,10 @@ const strings = {
       actions.replaceChildren();
       verdictEl.replaceChildren();
       try {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const r: any = await checkFile(data, file.name, bytes);
+        // A 3DS cart is gigabytes: its header alone is read.
+        const n3ds = n3dsKind(file.name);
+        const bytes = n3ds ? new Uint8Array() : new Uint8Array(await file.arrayBuffer());
+        const r: any = n3ds ? await check3ds(data, file) : await checkFile(data, file.name, bytes);
         let v = r.verdict;
         // Not read by the app itself, but an official kit fits it: the kit's verdict, with its DOWNLOAD.
         const fit = v.status === 'unsupported' && r.sha1 && kitFor(await kits, { sha1: r.sha1, crc32: crc32(bytes).toString(16).padStart(8, '0') });

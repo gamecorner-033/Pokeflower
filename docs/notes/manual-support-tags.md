@@ -19,7 +19,7 @@ link or image, a dash, or a `SETTING_KEYWORDS` label no page names in backticks 
 its keywords *and* its docs). Search is one engine in two languages, `website/src/lib/docsearch.js` and
 `DocsSearch.kt`, kept in step by `website/test/docsearch-cases.json` (`docsearch.test.js`, `DocsSearchTest`,
 ui-preview's `docsSearchCheck`); words people search for go in `docs/manual/synonyms.yml` or a page's
-`keywords`. A block type the Markdown gains must be drawn by `DocBlocks.astro` *and* `DocsScreen.kt`.
+`keywords`. A block type the Markdown gains must be drawn by `DocBlocks.astro` *and* `DocsScreen.kt`. Run it before every release: in 1.7.3 most top-screen pictures were months old. The version on them is the app's own (`app/build.gradle.kts`). `customize-one-screen`, `setup-look`, `companion-settings-home` and `companion-settings-ffspeed` never finish rendering (the main thread loops on `delay`, seen 2026-12-30) and everything after them is skipped: leave them out with `-Ponly=` until that's fixed, and put a time limit on the run, or it holds a shared build lock for good.
 
 ## What works where (`support/`): keep it current
 

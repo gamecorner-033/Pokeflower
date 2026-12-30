@@ -78,9 +78,9 @@ android {
         targetSdk = 34
         // Standalone PokeFlower versioning (starts at 1.0.0, separate from upstream PokeDaisy).
         // versionCode uses major*10000 + minor*100 + patch (1.0.0 -> 10000, strictly above legacy 1.7.3-pokeflower.14's 74)
-        // so Android installs v1.0.0 cleanly as an upgrade over earlier PokeFlower builds.
+        // so Android installs v1.0.0+ cleanly as an upgrade over earlier PokeFlower builds.
         val ciTag = System.getenv("GITHUB_REF_NAME")?.takeIf { it.startsWith("v") }?.removePrefix("v")
-        val resolvedVersion = ciTag ?: "1.0.1"
+        val resolvedVersion = ciTag ?: "1.1.0"
         val legacyPfNum = resolvedVersion.substringAfterLast("pokeflower.", "").toIntOrNull()
         val semverParts = resolvedVersion.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
         versionCode = if (legacyPfNum != null) {

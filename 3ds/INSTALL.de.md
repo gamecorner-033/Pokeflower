@@ -11,7 +11,7 @@ Auch auf der Website: https://pokedaisy.com/de/docs/3ds/
 PokeDaisy läuft auch auf dem Nintendo 3DS, als Homebrew-App: Dein Spiel läuft auf dem oberen Bildschirm, und der Assistent wohnt auf dem Touchscreen, mit eigener Spielebibliothek, einem Spielstand-Editor und Tausch zwischen Speicherdateien. Diese Seite bringt dich von einer Konsole mit Custom Firmware bis zu deinem ersten Spiel.
 
 > [!NOTE]
-> Die 3DS-Version ist eine frühe Vorschau. Sie ist für den **New Nintendo 3DS, New Nintendo 3DS XL und New Nintendo 2DS XL** gemacht. Ein älterer 3DS, 3DS XL oder 2DS startet sie vielleicht, kann aber langsam laufen. Ihre Menüs sind vorerst auf Englisch.
+> Die 3DS-Version ist eine frühe Vorschau. Sie ist für den **New Nintendo 3DS, New Nintendo 3DS XL und New Nintendo 2DS XL** gemacht. Ein älterer 3DS, 3DS XL oder 2DS startet sie vielleicht, kann aber langsam laufen.
 
 ![Die PokeDaisy-Bibliothek auf einem 3DS: das gewählte Spiel auf dem oberen Bildschirm, die Spieleliste auf dem Touchscreen](../docs/manual/shots/3ds-library.png "Die Bibliothek: oben das Spiel unter dem Cursor, unten deine Spiele")
 
@@ -83,6 +83,7 @@ Im Spiel sind die Tasten des GBA die gleichen Tasten des 3DS (das Schiebepad fun
 | **X** | Auf dem Feld die Tasten an den Assistenten geben (**X** noch einmal gibt sie dem Spiel zurück) |
 | **ZR** | Vorspulen, solange du sie hältst (New 3DS) |
 | **ZL** | Der vorige Tab des Assistenten (New 3DS) |
+| **C-Stick** | Mit eingeschaltetem `EXPAND` auf der Karte umsehen (New 3DS) |
 
 Während du vorspulst, hörst du das Spiel weiterhin, schneller abgespielt: Die Musik wird schneller und höher. Um in Stille vorzuspulen, stelle `FF MUSIC` in den `SETTINGS` des Assistenten auf `OFF`.
 
@@ -108,12 +109,14 @@ Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 und White
 
 1. Installiere TWiLight Menu++, falls noch nicht geschehen. [Die Anleitung dazu](https://wiki.ds-homebrew.com/twilightmenu/) deckt jede Konsole ab.
 2. Kopiere die `.nds`-Datei des Spiels nach `sdmc:/roms/nds/`, den Ordner, in dem TWiLight Menu++ sucht. Sie erscheint beim nächsten Öffnen in der Bibliothek von PokeDaisy.
-3. Wähle das Spiel aus und drücke **A**. Die Seite öffnet sich mit vier Tabs (**SELECT** oder die Tabs des Touchscreens wechseln sie):
+3. Wähle das Spiel aus und drücke **A**. Die Seite öffnet sich mit sechs Tabs (**SELECT** oder die Tabs des Touchscreens wechseln sie):
 
 | Tab | Was er zeigt |
 | --- | --- |
 | `PLAY` | Das Spiel, dein Trainer und ein `PLAY`-Knopf, der es in TWiLight Menu++ startet |
 | `PARTY` | Dein Team: Symbole, Level, Gesundheit, getragene Items. **A** öffnet die Attacken eines Pokémon |
+| `BAG` | Was in deinem Beutel ist. **L** und **R** wechseln die Tasche |
+| `DEX` | Dein Pokédex, Stand letztes Speichern |
 | `TRAINER` | Dein Name, deine ID, dein Geld, deine Spielzeit und deine Orden |
 | `BOXES` | Alle PC-Boxen. **L** und **R** wechseln die Box, **A** öffnet ein Pokémon |
 
@@ -140,7 +143,11 @@ Gibt es noch keinen Spielstand, sagt die Seite das, und `PLAY` startet das Spiel
 
 ## Aktualisieren
 
-Lade die neuere `pokedaisy.3dsx` herunter und kopiere sie über die alte in `sdmc:/3ds/`. Deine Spiele, Speicherdateien, Spielstände und Einstellungen liegen alle in `sdmc:/pokedaisy/` und bleiben, wie sie sind.
+Ist das WLAN an, sucht PokeDaisy beim Öffnen nach einer neueren Version und sagt es in der Spieleliste. Wähle `UPDATE`: PokeDaisy lädt die neue Version herunter, prüft, dass sie wirklich von uns kommt, und richtet sie ein, für die `.3dsx` und für die installierte App. Schließe PokeDaisy danach und öffne es wieder. `LATER` fragt beim nächsten Öffnen wieder.
+
+Du kannst auch selbst nachsehen: Wähle in den `SETTINGS` der Bibliothek `VERSION`. Schalte dort `BETA UPDATES` ein, um auch [Betaversionen](https://pokedaisy.com/docs/install/#beta-versions) angeboten zu bekommen.
+
+Hat das Fenster keinen `UPDATE`-Knopf, mach es von Hand: Lade die neuere `pokedaisy.3dsx` herunter und kopiere sie über die alte in `sdmc:/3ds/`. Deine Spiele, Speicherdateien, Spielstände und Einstellungen liegen alle in `sdmc:/pokedaisy/` und bleiben, wie sie sind.
 
 ## Wenn etwas nicht klappt
 
@@ -148,7 +155,7 @@ Lade die neuere `pokedaisy.3dsx` herunter und kopiere sie über die alte in `sdm
 - **PokeDaisy fehlt im Homebrew Launcher:** Die Datei muss in `sdmc:/3ds/` liegen und auf `.3dsx` enden.
 - **Ein Spiel fehlt in der Liste:** Es muss in `sdmc:/pokedaisy/roms/` oder einem Ordner darin liegen und darf nicht gepackt sein. Zwei gleichnamige Dateien in verschiedenen Ordnern erscheinen einmal.
 - **Meine Speicherdatei wurde nicht geladen:** Sie braucht genau den Namen des Spiels mit `.sav` am Ende. Jeder Start kopiert die Speicherdatei zuerst nach `sdmc:/pokedaisy/roms/pokedaisy-backups/`, also liegt dort eine ältere Kopie, falls du sie brauchst.
-- **Es läuft langsam:** Ein älterer 3DS oder 2DS ist langsamer als die New-Modelle. Lass in den `SETTINGS` der Bibliothek `VIEW` auf `SHARP 1.5x`, der leichtesten Ansicht: Die `EXPAND`-Ansichten zeichnen mehr von der Karte und fordern die Konsole stärker. Bei einem GBA-Spiel nutzt `GBA CORE` auf `AUTO` dort schon `GPSP`, einen experimentellen Kern, der auf diesen Modellen schneller ist.
+- **Es läuft langsam:** Ein älterer 3DS oder 2DS ist langsamer als die New-Modelle. Lass in den `SETTINGS` der Bibliothek `VIEW` auf `SHARP 1.5x`, der leichtesten Ansicht: Die `EXPAND`-Ansichten zeichnen mehr von der Karte und fordern die Konsole stärker. In der installierten App (`pokedaisy.cia`) spielt `GBA CORE` auf `AUTO` GBA-Spiele dort schon mit `GPSP`, einem experimentellen Kern, der auf diesen Modellen schneller ist. Die `.3dsx` bekommt weniger Speicher, bleibt deshalb bei `ARMGBA` und kann keine Spiele über 16 MB starten: Installiere dafür die `.cia`.
 - **Ein Spiel sagt, dass es nur mit gpSP läuft:** Ein älterer 3DS oder 2DS hat keinen Platz für ein ganzes großes Spiel, deshalb liest PokeDaisy es beim Spielen von der SD-Karte. Das kann nur `GPSP`. Die anderen Kerne starten dort Spiele bis 16 MB. Drück in der Bibliothek `X` auf dem Spiel und stell `GBA CORE` auf `AUTO`. Dein Spielstand im Spiel bleibt erhalten. Speicherstände, die du mit einem anderen Kern angelegt hast, bleiben auf der SD-Karte, aber `GPSP` kann sie nicht laden.
 - **Das Spiel startet nicht:** Der obere Bildschirm zeigt den Grund und danach den Speicher deines 3DS. Wenn du uns schreibst, mach ein Foto der ganzen Meldung oder hänge `sdmc:/pokedaisy/log.txt` an.
 

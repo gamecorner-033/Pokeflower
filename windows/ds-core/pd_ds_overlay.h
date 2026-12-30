@@ -22,6 +22,7 @@ void overlay_tick(int fieldBits);
 // The companion has the picture (the quick menu keeps the game's). The core skips the touch screen and R2 then.
 bool overlay_open();
 bool overlay_two_screen_app();
+bool overlay_touch_beside();
 // The companion or the quick menu has the picture: the host's native touch panel must not be drawn over either.
 bool overlay_menu_open();
 // A tap a menu or the HUD took is still down: the game's touch screen may be under it now, and never gets it.
@@ -54,6 +55,7 @@ int overlay_side_bars(); // SIDE BARS: the companion's row (0 DEFAULT, 1 BLACK, 
 bool overlay_hunt_load_held();
 void overlay_hunt_loaded();
 void overlay_hunt_close();
+void overlay_areas_close(); // the cart's file, held for its AREA maps
 // The companion's ASPECT / ZOOM (its SETTINGS, the app's SCREEN group): the core lays the wide picture out for them.
 // ZOOM is the app's list step, 0 = 1x (EXPAND as it was).
 bool overlay_wide();

@@ -7,13 +7,13 @@ section: start
 PokeDaisy fonctionne aussi sur Linux : sur un Steam Deck, un PC Linux et des consoles portables sous Linux comme celles de TrimUI, soit comme programme à part entière, soit comme cœurs libretro que vous chargez dans RetroArch ou dans le frontend de votre console. Dans les deux cas, vous avez le même compagnon, le même HUD, le même menu rapide et `EXPAND`. Cette page vous guide du téléchargement jusqu'à votre premier jeu ; [Linux, Steam Deck et consoles portables](linux.md) explique les commandes, le menu et tout le reste une fois que vous jouez.
 
 > [!WARNING]
-> La version Linux est une bêta. Ses menus sont en anglais pour l'instant, et certains appareils de cette page n'ont pas encore été essayés. En cas de problème, [dites-nous](https://pokedaisy.com/fr/feedback/#bug) quel fichier et quel appareil vous avez utilisés.
+> La version Linux est une bêta. Certains appareils de cette page n'ont pas encore été essayés. En cas de problème, [dites-nous](https://pokedaisy.com/fr/feedback/#bug) quel fichier et quel appareil vous avez utilisés.
 
 ## Ce qu'il vous faut
 
 - **Un Steam Deck, un PC Linux (x86_64) ou une console portable Linux ARM 64 bits.** Sur un PC : un Linux avec glibc 2.35 ou plus récent et SDL2 (SteamOS, Ubuntu 22.04 et plus récent et la plupart des bureaux actuels ont les deux). Sur une console portable : glibc 2.33 ou plus récent, ce qui inclut la TrimUI Brick.
 - **Un moyen d'y copier des fichiers :** l'appareil lui-même, ou sa carte SD dans un ordinateur.
-- **Vos propres jeux.** PokeDaisy ne contient aucun jeu. Utilisez des ROM que vous avez copiées vous-même depuis des cartouches que vous possédez : des fichiers `.gba`, `.gb`, `.gbc` ou `.nds`, tels quels ou dans un `.zip`.
+- **Vos propres jeux.** PokeDaisy ne contient aucun jeu. Utilisez des ROM que vous avez copiées vous-même depuis des cartouches que vous possédez : des fichiers `.gba`, `.gb`, `.gbc` ou `.nds`, tels quels ou dans un `.zip`. Sur un PC ou un Steam Deck, les fichiers `.3ds` déchiffrés fonctionnent aussi : voir [Jeux 3DS](linux.md#3ds-games).
 
 ## Quel fichier télécharger
 
@@ -28,17 +28,21 @@ Ouvrez la [page des versions de PokeDaisy](https://pokedaisy.com/#download-linux
 | RetroArch ou un autre frontend, sur un PC | `pokedaisy-libretro-x86_64.zip` |
 | RetroArch ou un autre frontend, sur une console portable ARM | `pokedaisy-libretro-aarch64.zip` |
 
-Les trois premiers contiennent le programme PokeDaisy avec ses trois cœurs à côté : un pour la Game Boy Advance, un pour la Game Boy et la Game Boy Color, un pour la DS. Les deux derniers ne contiennent que les cœurs. Suivez ensuite la partie de cette page qui correspond à votre appareil.
+Les trois premiers contiennent le programme PokeDaisy avec ses cœurs à côté : Game Boy Advance, Game Boy et Game Boy Color, et deux pour la DS. Celui pour PC contient aussi un cœur 3DS. Les deux derniers ne contiennent que les cœurs. Suivez ensuite la partie de cette page qui correspond à votre appareil.
 
 ## Steam Deck et PC Linux
 
-1. Extrayez `pokedaisy-linux-x86_64.zip` quelque part dans votre dossier personnel, par exemple dans un dossier `PokeDaisy`. Sur un Steam Deck, faites-le en mode Bureau. Vous obtenez un dossier `pokedaisy-linux-x86_64` avec le programme, `pokedaisy-linux`, et les trois cœurs.
+1. Extrayez `pokedaisy-linux-x86_64.zip` quelque part dans votre dossier personnel, par exemple dans un dossier `PokeDaisy`. Sur un Steam Deck, faites-le en mode Bureau. Vous obtenez un dossier `pokedaisy-linux-x86_64` avec le programme, `pokedaisy-linux`, et les cœurs.
 2. Dans ce dossier, créez un dossier nommé `roms` et copiez-y vos jeux. (PokeDaisy le crée la première fois qu'il démarre, si vous préférez le lancer une fois d'abord.)
 3. Ouvrez un terminal dans le dossier `pokedaisy-linux-x86_64` et lancez-le avec `./pokedaisy-linux --data .`
 
 La liste des jeux s'ouvre : choisissez un jeu avec la croix directionnelle (ou les flèches) et appuyez sur A (Z sur un clavier). `--data .` indique à PokeDaisy de garder `roms`, `saves`, `states` et ses réglages dans ce dossier ; un raccourci que vous créez vous-même doit passer `--data` avec le chemin complet du dossier.
 
+Pour ouvrir des fichiers de jeu avec PokeDaisy depuis votre gestionnaire de fichiers, activez `SETTINGS` > `OPEN GAME FILES` (voir [Ouvrir un jeu depuis son dossier](linux.md#open-a-game-from-its-folder)).
+
 ### Jouer en mode Jeu
+
+PokeDaisy peut s'ajouter tout seul : en mode Bureau, fermez Steam, lancez PokeDaisy et choisissez `SETTINGS` > `ADD TO STEAM`. Le menu d'un jeu a aussi cette ligne, vous pouvez donc avoir [des jeux précis dans votre bibliothèque Steam](linux.md#add-a-game-to-steam) avec leur jaquette. Pour le faire à la main :
 
 1. En mode Bureau, ouvrez Steam et choisissez **Jeux** > **Ajouter un jeu non-Steam à ma bibliothèque**.
 2. Choisissez **Parcourir**, allez dans le dossier `pokedaisy-linux-x86_64`, sélectionnez `pokedaisy-linux` et ajoutez-le.
@@ -102,15 +106,19 @@ Dans RetroArch, NXRedux et les autres frontends, la sauvegarde est le fichier du
 
 ## Mettre à jour
 
-Téléchargez le nouveau zip et extrayez-le par-dessus l'ancien dossier (sur NXRedux, de nouveau à la racine de la carte SD). Vos jeux, sauvegardes, états et réglages ne sont pas dans le zip, donc ils restent tels quels. Dans un frontend, copiez les nouveaux cœurs par-dessus les anciens.
+Quand une version plus récente est sortie, PokeDaisy le dit dans la liste des jeux. Choisissez `UPDATE` : il télécharge la nouvelle version, vérifie qu'elle vient bien de nous, la met en place et redémarre. `LATER` redemande à la prochaine ouverture de PokeDaisy, et `RELEASE PAGE` ouvre la page des nouveautés.
+
+Vous pouvez aussi vérifier vous-même : dans les `SETTINGS` de la liste des jeux, choisissez `VERSION`. Activez-y `BETA UPDATES` pour qu'on vous propose aussi les [versions bêta](install.md#beta-versions).
+
+Si la fenêtre n'a pas de bouton `UPDATE`, faites-le à la main (c'est toujours le cas avec PortMaster et avec une AppImage) : téléchargez le nouveau zip et extrayez-le par-dessus l'ancien dossier (sur NXRedux, de nouveau à la racine de la carte SD). Vos jeux, sauvegardes, états et réglages ne sont pas dans le zip, donc ils restent tels quels. Dans un frontend, copiez les nouveaux cœurs par-dessus les anciens.
 
 ## En cas de problème
 
 - **Permission refusée (permission denied) au lancement :** l'outil d'extraction a perdu le droit d'exécution du programme. Dans le dossier, lancez `chmod +x pokedaisy-linux`.
 - **Une erreur qui mentionne `GLIBC_2.35` ou `libSDL2` :** votre Linux est plus ancien que ce dont PokeDaisy a besoin, ou SDL2 n'est pas installé. Installez SDL2 depuis votre distribution (sur Ubuntu, `sudo apt install libsdl2-2.0-0`), ou essayez un système plus récent.
-- **Un jeu n'est pas dans la liste :** il doit être dans `roms` ou dans un dossier à l'intérieur et se terminer par `.gba`, `.gb`, `.gbc` ou `.nds`, ou être un `.zip` qui contient un jeu. Les fichiers `.7z` doivent être décompressés.
+- **Un jeu n'est pas dans la liste :** il doit être dans `roms` ou dans un dossier à l'intérieur et se terminer par `.gba`, `.gb`, `.gbc` ou `.nds` (sur un PC aussi `.3ds`, décompressé), ou être un `.zip` qui contient un jeu. Les fichiers `.7z` doivent être décompressés.
 - **A et B sont inversés :** ouvrez le menu (START et SELECT ensemble, ou le bouton Guide ou Menu), choisissez `SETTINGS` et mettez `A/B BUTTONS` sur `SWAPPED`.
-- **Ma sauvegarde n'a pas été chargée :** la sauvegarde doit porter le nom complet du fichier de la ROM avec `.sav` ajouté, dans `saves`. Cherchez une copie plus ancienne dans `saves/pokedaisy-backups`.
+- **Ma sauvegarde n'a pas été chargée :** la sauvegarde doit porter le nom de la ROM sans son extension, suivi de `.sav`, dans `saves`. Cherchez une copie plus ancienne dans `saves/pokedaisy-backups`.
 - **La manette ne fait rien :** SDL ne la connaît pas encore. Mettez un `gamecontrollerdb.txt` avec sa configuration dans le dossier de données (à côté de `roms`).
 
 Toujours bloqué ? [Dites-nous](https://pokedaisy.com/fr/feedback/#bug) quel appareil et quel fichier vous avez utilisés. Lancé depuis un terminal, PokeDaisy y affiche ce qui s'est passé ; l'application TrimUI l'écrit dans `launch.log` et le port PortMaster dans `log.txt`, tous deux dans leur dossier.

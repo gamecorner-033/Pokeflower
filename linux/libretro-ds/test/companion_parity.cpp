@@ -125,7 +125,7 @@ int main(int argc,char**argv) {
   assert(ds_companion_game(ds_canonical_sha1("d94d02ec44c8e2dfc9b744bb888cb64c49678dc2"))==G::Black2);
   assert(ds_companion_game(ds_canonical_sha1("4fcded0e2713dc03929845de631d0932ea2b5a37"))==G::Johto);
   assert(ds_companion_game(ds_canonical_sha1("9d13e2623003b63e61a60d92360ccb5b84c03f39"))==G::Unsupported);
-  // The German carts read as their US game, but only through ds_open_cart, which also picks their globals.
+  // A language cart reads as its US game, but only through ds_open_cart, which also picks their globals.
   assert(ds_companion_game(ds_open_cart("13b6853aa93121069df1d17446d3ecb36872aecf"))==G::Johto);
   assert(ds_companion_game(ds_open_cart("277a11721d79f85d97abbf16683cf9fafef528db"))==G::Johto);   // SoulSilver, decrypted
   assert(!std::strcmp(ds_open_cart("277a11721d79f85d97abbf16683cf9fafef528db"),pd_ds_data::soulSilverSha1));
@@ -275,6 +275,22 @@ int main(int argc,char**argv) {
     int freeSlot=-1;for(int i=0;i<PD_BOX_SLOTS;i++)if(!boxed.boxes[0].has[size_t(i)]){freeSlot=i;break;}
     if(freeSlot>=0 && !boxed.party.empty()){
       auto work=ram;std::string why;const size_t party=boxed.party.size();
+      if(!ds_party_settled(work.data(),work.size(),expect.game)){
+        // The HeartGold capture is one of the frames that end inside the game's own decrypting (its second record lies
+        // open): nothing moves then. The hosts run on to a settled frame; here the open record is closed by hand.
+        assert(expect.game==G::Johto);
+        assert(!ds_box_move(work.data(),work.size(),expect.game,0,0,0,-1,why) && work==ram);
+        uint32_t save=0;std::memcpy(&save,work.data()+(pd_ds_data::johto_saveDataPtr-0x02000000u),4);
+        uint8_t* mons=work.data()+(save-0x02000000u)+pd_ds_data::johto_bodyOff+pd_ds_data::johto_partyOff+8;
+        for(size_t m=0;m<party;m++){
+          uint8_t* raw=mons+m*pd_ds_data::monSize;uint16_t want,sum=0,v;std::memcpy(&want,raw+6,2);
+          for(int k=8;k<136;k+=2){std::memcpy(&v,raw+k,2);sum=uint16_t(sum+v);}
+          if(sum!=want)continue;
+          uint32_t seed=want;
+          for(int k=8;k<136;k+=2){seed=seed*0x41c64e6du+0x6073u;std::memcpy(&v,raw+k,2);v=uint16_t(v^(seed>>16));std::memcpy(raw+k,&v,2);}
+        }
+        assert(ds_party_settled(work.data(),work.size(),expect.game));
+      }
       assert(ds_box_move(work.data(),work.size(),expect.game,0,0,0,-1,why));
       DsCompanion moved=ds_read_companion(work.data(),work.size(),expect.game);assert(moved.party.size()==party-1);
       assert(ds_read_boxes(work.data(),work.size(),expect.game,moved));assert(moved.boxes[0].has[size_t(freeSlot)]);
@@ -285,17 +301,25 @@ int main(int argc,char**argv) {
       assert(ds_read_boxes(work.data(),work.size(),expect.game,back));assert(!back.boxes[0].has[size_t(freeSlot)]);
     }
     if(argc==7){
-      // The same game's German cart: the save is found through that cart's own global once the US one is gone.
+      // The same game's other language carts: the save is found through each one's own global once the US one is gone.
       const uint32_t us[]={pd_ds_data::johto_saveDataPtr,pd_ds_data::johto_saveDataPtr,pd_ds_data::unova_saveControlPtr,
                            0x020a72b8,0x0209a338,0x0209a378};
-      const auto& german=pd_ds_data::ports[i];
-      auto moved=ram;
-      std::memcpy(moved.data()+german.saveData-0x02000000,ram.data()+us[i]-0x02000000,4);
-      std::memset(moved.data()+us[i]-0x02000000,0,4);
-      assert(!ds_read_companion(moved.data(),moved.size(),expect.game).valid);
-      assert(ds_companion_game(ds_open_cart(german.sha1))==expect.game);
-      const auto de=ds_read_companion(moved.data(),moved.size(),expect.game);
-      assert(de.valid && de.party.size()==s.party.size() && de.money==s.money && de.bag.size()==s.bag.size());
+      const char* const base[]={pd_ds_data::heartGoldSha1,pd_ds_data::soulSilverSha1,pd_ds_data::blackSha1,
+                                pd_ds_data::whiteSha1,pd_ds_data::black2Sha1,pd_ds_data::white2Sha1};
+      int carts=0;
+      for(const auto& cart:pd_ds_data::ports){
+        if(std::strcmp(cart.base,base[i]))continue;
+        ds_open_cart(base[i]);
+        auto moved=ram;
+        std::memset(moved.data()+us[i]-0x02000000,0,4);
+        assert(!ds_read_companion(moved.data(),moved.size(),expect.game).valid);
+        std::memcpy(moved.data()+cart.saveData-0x02000000,ram.data()+us[i]-0x02000000,4);
+        assert(ds_companion_game(ds_open_cart(cart.sha1))==expect.game);
+        const auto other=ds_read_companion(moved.data(),moved.size(),expect.game);
+        assert(other.valid && other.party.size()==s.party.size() && other.money==s.money && other.bag.size()==s.bag.size());
+        ++carts;
+      }
+      assert(carts>=6);
       ds_open_cart(pd_ds_data::heartGoldSha1);   // the US carts' globals for the rest
     }
     for(size_t n=0;n<s.party.size();n++) assert(s.party[n].species==expect.species[n] && s.party[n].maxHp>0);

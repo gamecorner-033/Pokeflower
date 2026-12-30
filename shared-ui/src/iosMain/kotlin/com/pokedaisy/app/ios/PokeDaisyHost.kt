@@ -53,6 +53,7 @@ import com.pokedaisy.app.companion.data.Gen2Art
 import com.pokedaisy.app.companion.data.NdsArt
 import com.pokedaisy.app.companion.data.RomArt
 import com.pokedaisy.app.companion.data.RomIdentityReader
+import com.pokedaisy.app.companion.data.readBytes
 import com.pokedaisy.app.companion.i18n.L10n
 import com.pokedaisy.app.companion.ui.CompanionScreen
 import com.pokedaisy.app.companion.ui.theme.AppTheme
@@ -343,6 +344,7 @@ object PokeDaisyHost {
                                         gameFills = panels.dsFill,
                                         hints = currentSettings?.showHints == true,
                                         onTapArea = touch::coverInWindow,
+                                        notch = panels.bleed.left to panels.bleed.right,
                                     )
                                 }
                             }
@@ -624,6 +626,10 @@ object PokeDaisyHost {
         val openedCrc = kotlinx.atomicfu.atomic<Long?>(null)
         val openedKit = kotlinx.atomicfu.atomic<com.pokedaisy.app.companion.kits.GameKit?>(null)
         val dsCart = kotlinx.atomicfu.atomic(com.pokedaisy.app.companion.data.DsCartFeatures())
+        if (nds) {
+            g.gbaSlot = IosGbaSlotGame.of(romPath)
+            g.onGbaSlotStored = { onMain { if (game === g) IosGbaSlotGame.takeNotice()?.let(currentCoop.overlay::showNotice) } }
+        }
         g.beforeCoreStart = {
             val rom = romPath.toPath()
             val crc = runCatching { com.pokedaisy.app.companion.data.romCrc32(rom) }.getOrNull()
@@ -749,7 +755,10 @@ object PokeDaisyHost {
             caller = { fn, a0, a1, a2, a3 ->
                 if (PkApiCore.callSafe()) PkApiCore.call(fn, a0, a1, a2, a3) else com.pokedaisy.app.BattleInputController.CALL_NOT_NOW
             }, ballWriter = PkApiCore::write).also { b ->
-            if (nds) b.stateObserved = g.ndsTaps::onState
+            if (nds) {
+                b.stateObserved = g.ndsTaps::onState
+                g.ndsTaps.takesTaps = telemetry::dsPanelTakesTaps
+            }
             // UNDO TURN from the BATTLE page (the main thread): its load parks the loop like BOSS RETRY's.
             b.onUndoTurn = { if (game === g) currentRuntime?.undoTurn() }
             g.frameKeys = if (nds) ({ it }) else b::keys
@@ -842,12 +851,12 @@ object PokeDaisyHost {
                     val pollBattle = cadence.shouldPollBattle(cadenceClock.elapsedNow().inWholeMilliseconds, currentBattleInput.holdPicture)
                     if (nds) {
                         if (pollBattle) currentBattleInput.poll()
-                        val builtIn = com.pokedaisy.app.companion.data.activeGame in com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN
+                        val builtIn = com.pokedaisy.app.companion.data.gameRunsByItself
                         val fieldScreen = g.ndsFieldState and GameField.SCREEN != 0
                         p.tipMoments.movement(held, g.ndsFieldState, fieldScreen, builtIn)
                         o.keys(held, g.ndsFieldState, fieldScreen, builtIn)
                     } else {
-                        val builtIn = com.pokedaisy.app.companion.data.activeGame in com.pokedaisy.app.companion.data.GAMES_WITH_OWN_AUTO_RUN
+                        val builtIn = com.pokedaisy.app.companion.data.gameRunsByItself
                         p.tipMoments.movement(held, p.fieldState, p.onField, o.autoRun || builtIn)
                         currentBattleInput.keys(o.keys(held, p.fieldState, p.onField, builtIn), pollNow = pollBattle)
                     }
@@ -906,6 +915,12 @@ object PokeDaisyHost {
                         cadenceClock.elapsedNow().inWholeMilliseconds, com.pokedaisy.app.companion.data.InProcessReader,
                     )
                 }
+                // AUTO REFILL's count between samples.
+                if (g.playingForward) runCatching {
+                    p.autoRefill.poll(
+                        cadenceClock.elapsedNow().inWholeMilliseconds, com.pokedaisy.app.companion.data.InProcessReader,
+                    )
+                }
             }
         }
         val p = playback!!
@@ -932,6 +947,20 @@ object PokeDaisyHost {
                     com.pokedaisy.app.companion.data.ItemUseOutcome(com.pokedaisy.app.companion.data.ItemUseResult.NOT_NOW)))
             }
         }
+        // SAVE GAME: the save file backed up before the first one since the game opened, then its bytes for the trainer check.
+        val gameSaveFile = savePath.toPath()
+        var gameSaveBackedUp = false
+        val gameSave = if (nds) null else p.bindGameSave(readSupport, { code }, PkApiCore::read, PkApiCore::rom,
+            object : com.pokedaisy.app.companion.GameSaveAction.Host {
+                override fun backUp(done: (ByteArray?) -> Unit) = platform.darwin.dispatch_async(
+                    platform.darwin.dispatch_get_global_queue(platform.darwin.DISPATCH_QUEUE_PRIORITY_DEFAULT.toLong(), 0u)) {
+                    if (!gameSaveBackedUp) gameSaveBackedUp = runCatching { StateFiles.backupBattery(gameSaveFile) != null }.getOrDefault(false)
+                    done(if (!gameSaveBackedUp) null else runCatching { gameSaveFile.readBytes() }.getOrNull())
+                }
+                override fun press(keys: Int) = g.setPress(keys)
+                override fun handedOver() { if (screen?.state?.side?.windowOpen == true) screen?.state?.hide() }
+                override fun deliver(result: () -> Unit) = onMain { result(); if (companionLive()) sample() }
+            })
         val verifiedTms = com.pokedaisy.app.companion.FieldTmSupport(PkApiCore::read)
         val sharedItems = com.pokedaisy.app.companion.FieldItemUse(
             support = readSupport, session = currentSession,
@@ -1117,6 +1146,9 @@ object PokeDaisyHost {
                 if (dsFields.canTradeEvo()) dsFields.tradeEvolveTargets(done) else quickHatchUse.tradeEvolveTargets(done)
             override fun tradeEvolve(slot: Int, personality: Long, done: (com.pokedaisy.app.companion.data.TradeEvoResult) -> Unit) =
                 if (dsFields.canTradeEvo()) dsFields.tradeEvolve(slot, personality, done) else quickHatchUse.tradeEvolve(slot, personality, done)
+            override fun canSaveGame() = companionLive() && gameSave?.available() == true
+            override fun saveGame(done: (com.pokedaisy.app.companion.data.GameSaveResult) -> Unit) =
+                gameSave?.save(done) ?: done(com.pokedaisy.app.companion.data.GameSaveResult.FAILED)
             override fun canPc() = dsFields.canPc() || sharedPc.available()
             override fun canOnlinePc() = dsFields.canOnlinePc()
             override fun readOnlinePc(done: (List<com.pokedaisy.app.companion.data.Gen4PcSlot>) -> Unit) = dsFields.readOnlinePc(done)
@@ -1369,7 +1401,7 @@ object PokeDaisyHost {
                             ?: readSupport()?.takeIf { fields -> fields.canUse(item) }?.let { fields ->
                                 { calls, busy -> com.pokedaisy.app.companion.data.refillRepel(fields.fns, item, busy, calls) }
                             }
-                    }) { item ->
+                    }, read = com.pokedaisy.app.companion.liveRepelSteps(sharedItems)) { item ->
                         onMain {
                             if (companionLive()) {
                                 screen?.showItemNotice(item, tr("Another {0} went on", com.pokedaisy.app.companion.data.itemName(item)))
@@ -1411,6 +1443,17 @@ object PokeDaisyHost {
     private fun finishClose() {
         if (prepareClose()) onCloseRequested()
     }
+
+    /** A game file opened from Files (RootView's onOpenURL), copied into the library: its path, null if it isn't one. */
+    fun keepOpenedGame(url: platform.Foundation.NSURL): String? = RomPicker.keepOpened(url)
+
+    /** It's about to play: RECENT has it, as a game picked in the list. */
+    fun recordOpenedGame(romPath: String) = iosPreferences.recordRomPlayed(romPath.substringAfterLast('/'))
+
+    /** Leaves the running game for one opened from Files, as CLOSE GAME does. False when it has to stay. */
+    fun closeForOpenedGame(): Boolean = prepareClose().also { if (it) onCloseRequested() }
+
+    val cantOpenText: String get() = tr("PokeDaisy can't open this kind of file")
 
     private fun prepareClose(): Boolean {
         if (game?.pause() != false) return true

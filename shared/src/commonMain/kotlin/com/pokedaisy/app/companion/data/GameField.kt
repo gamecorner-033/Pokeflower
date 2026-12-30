@@ -33,6 +33,10 @@ object GameField {
     const val WINDOW = 262144
     /** A game that is no field (Pokemon Conquest): EXPAND has its map to widen; nothing that waits for a field runs. */
     const val STAGE = 524288
+    /** DS only: HeartGold / SoulSilver's X menu or a script's question holds the touch screen (not set while a menu's screen is up). */
+    const val OVERWORLD_TOUCH = 1048576
+    /** DS only: the touch screen has something to look at while the player walks (the Dowsing Machine). */
+    const val TOUCH_BESIDE = 2097152
 
     /** Ruby/Sapphire's map type controls weather and lighting too, so it must not be changed for indoor running. */
     fun supportsRunIndoors(code: String) = !code.startsWith("AXV") && !code.startsWith("AXP")

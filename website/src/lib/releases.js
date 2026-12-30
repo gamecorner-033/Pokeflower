@@ -49,6 +49,10 @@ const typeOf = (name) => TYPES[name.split('.').pop().toLowerCase()] ?? 'applicat
 /** A stable number for an id field (GitHub clients expect one): from the text, never changing. */
 const idOf = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
+/** Notes as the apps read them: a contributor's name without the link to their GitLab profile, which 1.7.2 and older
+ *  show as raw markdown in the update window. The site's own pages keep the links. */
+export const plainCredits = (body) => body.replace(/\[([^\]]+)\]\(https:\/\/gitlab\.com\/[\w.-]+\)/g, '$1');
+
 /** Every release in GitHub's release JSON shape (pre-releases too; drafts never get here), newest first, with [origin]
  *  in front of its links: the app's updater and other apps read it as they read GitHub's (/api/releases/v1/, the
  *  manual's "Release API"). Each file's link is the download counter. */
@@ -65,7 +69,7 @@ export function rawReleases(origin = SITE) {
       published_at: r.date,
       draft: false,
       prerelease: !!r.prerelease,
-      body: r.body ?? '',
+      body: plainCredits(r.body ?? ''),
       html_url: `${origin}${releasePath(r.tag)}`,
       tarball_url: source ? `${origin}${source.url}` : null,
       assets: files.map((a) => ({
@@ -139,9 +143,9 @@ export async function getReleasePages() {
   return pages;
 }
 
-// Files no person picks: the CIA's QR code (shown as a picture), the data files (source.json, a beta's compat.json and
+// Files no person picks: the CIA's QR code (shown as a picture), the updater's signed list, the data files (source.json, a beta's compat.json and
 // ROM_FEATURES.md) and the 3DS cores the Android app downloads by itself.
-export const unlisted = (name) => name === 'pokedaisy-cia-qr.png' || /\.(json|md)$/.test(name) || /^libpk_\w+-.*\.so\.gz$/.test(name);
+export const unlisted = (name) => name === 'pokedaisy-cia-qr.png' || /\.(json|md)$/.test(name) || /^pokedaisy-update\.(txt|sig)$/.test(name) || /^libpk_\w+-.*\.so\.gz$/.test(name);
 
 /** A release's [assets] as its pages list them: { groups: [platforms] (downloads.js's PLATFORMS) with the files each has,
  *  source, count }. A file for people that no platform names would be missing: test/releases.test.js fails on one. */

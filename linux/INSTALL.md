@@ -11,13 +11,13 @@ Also on the website: https://pokedaisy.com/docs/linux-install/
 PokeDaisy also runs on Linux: on a Steam Deck, a Linux PC and Linux handhelds such as TrimUI's, either as its own program or as libretro cores you load in RetroArch or your handheld's frontend. Either way you get the same companion, HUD, quick menu and `EXPAND`. This page takes you from the download to your first game; [Linux, Steam Deck and handhelds](https://pokedaisy.com/docs/linux/) covers the controls, the menu and everything else once you're playing.
 
 > [!WARNING]
-> The Linux version is a beta. Its menus are in English for now, and some devices on this page haven't been tried yet. If something goes wrong, [tell us](https://pokedaisy.com/feedback/#bug) which file and which device you used.
+> The Linux version is a beta. Some devices on this page haven't been tried yet. If something goes wrong, [tell us](https://pokedaisy.com/feedback/#bug) which file and which device you used.
 
 ## What you need
 
 - **A Steam Deck, a Linux PC (x86_64) or a 64-bit ARM Linux handheld.** On a PC: a Linux with glibc 2.35 or newer and SDL2 (SteamOS, Ubuntu 22.04 and newer and most current desktops have both). On a handheld: glibc 2.33 or newer, which takes in the TrimUI Brick.
 - **A way to copy files to it:** the device itself, or its SD card in a computer.
-- **Your own games.** PokeDaisy comes with no games. Use ROMs you dumped yourself from cartridges you own: `.gba`, `.gb`, `.gbc` or `.nds` files, loose or zipped.
+- **Your own games.** PokeDaisy comes with no games. Use ROMs you dumped yourself from cartridges you own: `.gba`, `.gb`, `.gbc` or `.nds` files, loose or zipped. On a PC or Steam Deck, decrypted `.3ds` files play too: see [3DS games](https://pokedaisy.com/docs/linux/#3ds-games).
 
 ## Which file to download
 
@@ -32,15 +32,17 @@ Open the [Linux downloads on PokeDaisy's site](https://pokedaisy.com/#download-l
 | RetroArch or another frontend, on a PC | `pokedaisy-libretro-x86_64.zip` |
 | RetroArch or another frontend, on an ARM handheld | `pokedaisy-libretro-aarch64.zip` |
 
-The first three hold the PokeDaisy program with its three cores beside it: one for Game Boy Advance, one for Game Boy and Game Boy Color, one for DS. The last two are the cores alone. Then follow the part of this page for your device.
+The first three hold the PokeDaisy program with its cores beside it: Game Boy Advance, Game Boy and Game Boy Color, and two for DS. The PC one has a 3DS core too. The last two are the cores alone. Then follow the part of this page for your device.
 
 ## Steam Deck and Linux PCs
 
-1. Extract `pokedaisy-linux-x86_64.zip` somewhere in your home folder, for example into a `PokeDaisy` folder. On a Steam Deck, do this in Desktop Mode. You get a `pokedaisy-linux-x86_64` folder with the program, `pokedaisy-linux`, and the three cores.
+1. Extract `pokedaisy-linux-x86_64.zip` somewhere in your home folder, for example into a `PokeDaisy` folder. On a Steam Deck, do this in Desktop Mode. You get a `pokedaisy-linux-x86_64` folder with the program, `pokedaisy-linux`, and the cores.
 2. In that folder, make a folder called `roms` and copy your games into it. (PokeDaisy makes it the first time it starts, if you'd rather start it once first.)
 3. Open a terminal in the `pokedaisy-linux-x86_64` folder and start it with `./pokedaisy-linux --data .`
 
 The game list opens: pick a game with the D-pad (or the arrow keys) and press A (Z on a keyboard). `--data .` tells PokeDaisy to keep `roms`, `saves`, `states` and its settings in that folder; a shortcut you make yourself should pass `--data` with the folder's full path.
+
+To open game files from your file manager with PokeDaisy, turn on `SETTINGS` > `OPEN GAME FILES` (see [Open a game from its folder](https://pokedaisy.com/docs/linux/#open-a-game-from-its-folder)).
 
 ### Play in Game Mode
 
@@ -108,15 +110,19 @@ In RetroArch, NXRedux and the other frontends, the save is the frontend's own fi
 
 ## Updating
 
-Download the newer zip and extract it over the old folder (on NXRedux, at the top of the SD card again). Your games, saves, states and settings aren't in the zip, so they stay as they are. In a frontend, copy the new cores over the old ones.
+When a newer version is out, PokeDaisy says so on the game list. Pick `UPDATE` and it downloads the new version, checks that it really comes from us, puts it in place and starts again. `LATER` asks again the next time you open PokeDaisy, and `RELEASE PAGE` opens the page with what's new.
+
+You can also look yourself: in the game list's `SETTINGS`, pick `VERSION`. Turn `BETA UPDATES` on there to be offered [beta versions](https://pokedaisy.com/docs/install/#beta-versions) too.
+
+If the window has no `UPDATE` button, do it by hand (a PortMaster port and an AppImage always work this way): download the newer zip and extract it over the old folder (on NXRedux, at the top of the SD card again). Your games, saves, states and settings aren't in the zip, so they stay as they are. In a frontend, copy the new cores over the old ones.
 
 ## If something's wrong
 
 - **Permission denied when you start it:** the extractor lost the program's run permission. In the folder, run `chmod +x pokedaisy-linux`.
 - **An error naming `GLIBC_2.35` or `libSDL2`:** your Linux is older than PokeDaisy needs, or SDL2 isn't installed. Install SDL2 from your distribution (on Ubuntu, `sudo apt install libsdl2-2.0-0`), or try a newer system.
-- **A game isn't listed:** it has to be in `roms` or a folder inside it and end in `.gba`, `.gb`, `.gbc` or `.nds`, or be a `.zip` with one inside. `.7z` files have to be unpacked.
+- **A game isn't listed:** it has to be in `roms` or a folder inside it and end in `.gba`, `.gb`, `.gbc` or `.nds` (on a PC also `.3ds`, unzipped), or be a `.zip` with one inside. `.7z` files have to be unpacked.
 - **A and B are the wrong way round:** open the menu (START and SELECT together, or the Guide or Menu button), pick `SETTINGS` and set `A/B BUTTONS` to `SWAPPED`.
-- **My save didn't load:** the save needs the ROM's whole file name with `.sav` added, or the ROM's name without its extension (the way other emulators name them), in `saves`. Check `saves/pokedaisy-backups` for an older copy.
+- **My save didn't load:** the save needs the ROM's name without its extension plus `.sav`, in `saves`. Check `saves/pokedaisy-backups` for an older copy.
 - **The controller does nothing:** SDL doesn't know it yet. Put a `gamecontrollerdb.txt` with its mapping in the data folder (next to `roms`).
 
 Still stuck? [Tell us](https://pokedaisy.com/feedback/#bug) which device and file you used. Started from a terminal, PokeDaisy prints what happened there; the TrimUI app writes it to `launch.log` and the PortMaster port to `log.txt`, both in its folder.

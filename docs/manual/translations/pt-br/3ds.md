@@ -7,7 +7,7 @@ section: start
 O PokeDaisy também roda no Nintendo 3DS, como app homebrew: seu jogo roda na tela de cima e o companheiro fica na tela de toque, com sua própria biblioteca de jogos, um editor de saves e trocas entre saves. Esta página leva você de um console com firmware personalizado até o seu primeiro jogo.
 
 > [!NOTE]
-> A versão para 3DS é uma prévia inicial. Ela foi feita para o **New Nintendo 3DS, New Nintendo 3DS XL e New Nintendo 2DS XL**. Um Nintendo 3DS, 3DS XL ou 2DS original pode abrir, mas pode ficar lento. Os menus estão em inglês por enquanto.
+> A versão para 3DS é uma prévia inicial. Ela foi feita para o **New Nintendo 3DS, New Nintendo 3DS XL e New Nintendo 2DS XL**. Um Nintendo 3DS, 3DS XL ou 2DS original pode abrir, mas pode ficar lento.
 
 ![A biblioteca do PokeDaisy em um 3DS: o jogo escolhido na tela de cima, a lista de jogos na tela de toque](shots/3ds-library.png "A biblioteca: em cima o jogo sob o cursor, embaixo os seus jogos")
 
@@ -79,6 +79,7 @@ No jogo, os botões do GBA são os mesmos do 3DS (o botão deslizante funciona c
 | **X** | No mapa, passa os botões para o companheiro (**X** de novo devolve ao jogo) |
 | **ZR** | Avanço rápido enquanto segura (New 3DS) |
 | **ZL** | A aba anterior do companheiro (New 3DS) |
+| **C-stick** | Com o `EXPAND` ligado, olhar em volta no mapa (New 3DS) |
 
 Enquanto você avança rápido, ainda ouve o jogo, acelerado: a música toca mais rápida e mais aguda. Para avançar rápido em silêncio, coloque `FF MUSIC` nas `SETTINGS` do companheiro em `OFF`.
 
@@ -104,12 +105,14 @@ Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 e White 2
 
 1. Instale o TWiLight Menu++, se ainda não tiver. [O guia dele](https://wiki.ds-homebrew.com/twilightmenu/) cobre todos os consoles.
 2. Copie o arquivo `.nds` do jogo para `sdmc:/roms/nds/`, a pasta onde o TWiLight Menu++ procura. Ele aparece na biblioteca do PokeDaisy na próxima vez que ela abrir.
-3. Selecione o jogo e aperte **A**. A página abre com quatro abas (**SELECT** ou as abas da tela de toque trocam de uma para outra):
+3. Selecione o jogo e aperte **A**. A página abre com seis abas (**SELECT** ou as abas da tela de toque trocam de uma para outra):
 
 | Aba | O que mostra |
 | --- | --- |
 | `PLAY` | O jogo, seu treinador e um botão `PLAY` que abre o jogo no TWiLight Menu++ |
 | `PARTY` | Sua equipe: ícones, níveis, saúde, itens segurados. **A** abre os golpes de um Pokémon |
+| `BAG` | O que tem na sua mochila. **L** e **R** trocam de bolso |
+| `DEX` | Sua Pokédex, como estava na última vez que você salvou |
 | `TRAINER` | Seu nome, seu ID, seu dinheiro, seu tempo de jogo e suas insígnias |
 | `BOXES` | Todas as caixas do PC. **L** e **R** trocam de caixa, **A** abre um Pokémon |
 
@@ -136,7 +139,11 @@ Sem save, a página avisa, e `PLAY` ainda abre o jogo. Para abrir o jogo, o Poke
 
 ## Atualizar
 
-Baixe o `pokedaisy.3dsx` novo e copie por cima do antigo em `sdmc:/3ds/`. Seus jogos, saves, estados e configurações ficam todos em `sdmc:/pokedaisy/` e continuam como estão.
+Com o Wi-Fi ligado, o PokeDaisy procura uma versão mais nova ao abrir e avisa na lista de jogos. Escolha `UPDATE`: ele baixa a nova versão, confere se é nossa mesmo e instala, tanto no `.3dsx` quanto no app instalado. Depois feche o PokeDaisy e abra de novo. `LATER` pergunta de novo na próxima vez que você abrir.
+
+Você também pode olhar por conta própria: nas `SETTINGS` da biblioteca, escolha `VERSION`. Ligue ali `BETA UPDATES` para receber também as [versões beta](install.md#beta-versions).
+
+Se a janela não tiver o botão `UPDATE`, faça à mão: baixe o `pokedaisy.3dsx` novo e copie por cima do antigo em `sdmc:/3ds/`. Seus jogos, saves, estados e configurações ficam todos em `sdmc:/pokedaisy/` e continuam como estão.
 
 ## Se algo der errado
 
@@ -144,7 +151,7 @@ Baixe o `pokedaisy.3dsx` novo e copie por cima do antigo em `sdmc:/3ds/`. Seus j
 - **O PokeDaisy não aparece no Homebrew Launcher:** o arquivo precisa estar em `sdmc:/3ds/` e terminar em `.3dsx`.
 - **Um jogo não aparece na lista:** ele precisa estar em `sdmc:/pokedaisy/roms/` ou em uma pasta dentro dela, e não compactado. Dois arquivos com o mesmo nome em pastas diferentes aparecem só uma vez.
 - **Meu save não carregou:** ele precisa ter exatamente o nome do jogo com `.sav` no final. Todo início copia o save primeiro para `sdmc:/pokedaisy/roms/pokedaisy-backups/`, então uma cópia mais antiga está lá se você precisar.
-- **Está lento:** um 3DS ou 2DS original é mais lento que os modelos New. Nas `SETTINGS` da biblioteca, deixe `VIEW` em `SHARP 1.5x`, a visualização mais leve: as visualizações `EXPAND` desenham mais do mapa e exigem mais do console. Em um jogo de GBA, o `GBA CORE` em `AUTO` já usa o `GPSP` nesses modelos, um experimental e mais rápido.
+- **Está lento:** um 3DS ou 2DS original é mais lento que os modelos New. Nas `SETTINGS` da biblioteca, deixe `VIEW` em `SHARP 1.5x`, a visualização mais leve: as visualizações `EXPAND` desenham mais do mapa e exigem mais do console. No app instalado (`pokedaisy.cia`), o `GBA CORE` em `AUTO` já usa o `GPSP` nos jogos de GBA nesses modelos, um núcleo experimental e mais rápido. O `.3dsx` tem menos memória, então fica no `ARMGBA` e não consegue abrir jogos com mais de 16 MB: para esses, instale o `.cia`.
 - **Um jogo diz que só funciona com o gpSP:** um 3DS ou 2DS original não tem espaço para um jogo grande inteiro, então o PokeDaisy lê o jogo do cartão SD enquanto você joga. Só o `GPSP` consegue fazer isso. Os outros núcleos abrem ali jogos de até 16 MB. Aperte `X` no jogo na biblioteca e coloque o `GBA CORE` em `AUTO`. O save feito no jogo continua valendo. Os estados salvos com outro núcleo ficam no cartão SD, mas o `GPSP` não consegue carregá-los.
 - **O jogo não abriu:** a tela de cima diz o motivo, seguido da memória do seu 3DS. Quando falar com a gente, tire uma foto da mensagem inteira ou anexe o `sdmc:/pokedaisy/log.txt`.
 

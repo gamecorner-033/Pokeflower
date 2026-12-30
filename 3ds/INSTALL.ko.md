@@ -11,7 +11,7 @@
 PokeDaisy는 닌텐도 3DS에서도 홈브루 앱으로 실행돼요. 위 화면에서 게임이 돌아가고, 아래 화면(터치스크린)에 컴패니언이 나와요. 게임 라이브러리, 세이브 에디터, 세이브 데이터끼리 교환하는 기능도 있어요. 이 페이지는 커스텀 펌웨어가 설치된 3DS에서 첫 게임을 시작할 때까지 안내해요.
 
 > [!NOTE]
-> 3DS 버전은 아직 초기 프리뷰예요. **New 닌텐도 3DS, New 닌텐도 3DS XL, New 닌텐도 2DS XL**에 맞춰 만들었어요. 닌텐도 3DS, 3DS XL, 2DS에서도 실행은 되지만 느릴 수 있어요. 메뉴는 지금은 영어로만 나와요.
+> 3DS 버전은 아직 초기 프리뷰예요. **New 닌텐도 3DS, New 닌텐도 3DS XL, New 닌텐도 2DS XL**에 맞춰 만들었어요. 닌텐도 3DS, 3DS XL, 2DS에서도 실행은 되지만 느릴 수 있어요.
 
 ![3DS의 PokeDaisy 라이브러리: 위 화면에 커서가 있는 게임, 터치스크린에 게임 목록](../docs/manual/shots/3ds-library.png "라이브러리: 위에는 커서가 있는 게임, 아래에는 내 게임들")
 
@@ -83,6 +83,7 @@ PokeDaisy는 닌텐도 3DS에서도 홈브루 앱으로 실행돼요. 위 화면
 | **X** | 필드에서 버튼을 컴패니언에 넘기기(**X**를 한 번 더 누르면 게임으로 돌아가요) |
 | **ZR** | 누르는 동안 빨리 감기(New 3DS) |
 | **ZL** | 컴패니언의 이전 탭(New 3DS) |
+| **C-stick** | `EXPAND`가 켜져 있을 때 지도를 둘러봐요(New 3DS) |
 
 빨리 감기 중에도 게임 소리는 빠르게 재생되어 들려요. 음악이 더 빠르고 높게 나와요. 소리 없이 빨리 감으려면 컴패니언의 `SETTINGS`에서 `FF MUSIC`을 `OFF`로 하세요.
 
@@ -108,12 +109,14 @@ Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2�
 
 1. TWiLight Menu++가 없다면 설치하세요. [공식 안내](https://wiki.ds-homebrew.com/twilightmenu/)에 모든 본체용 방법이 있어요.
 2. 게임의 `.nds` 파일을 `sdmc:/roms/nds/`에 복사해요. TWiLight Menu++가 찾는 폴더예요. 다음에 PokeDaisy를 열면 라이브러리에 나타나요.
-3. 게임을 고르고 **A**를 눌러요. 페이지가 탭 네 개로 열려요(**SELECT**나 터치스크린의 탭으로 바꿔요):
+3. 게임을 고르고 **A**를 눌러요. 페이지가 탭 여섯 개로 열려요(**SELECT**나 터치스크린의 탭으로 바꿔요):
 
 | 탭 | 보여 주는 것 |
 | --- | --- |
 | `PLAY` | 게임, 내 트레이너, 그리고 TWiLight Menu++에서 게임을 시작하는 `PLAY` 버튼 |
 | `PARTY` | 내 파티: 아이콘, 레벨, 체력, 들고 있는 도구. **A**를 누르면 포켓몬의 기술이 열려요 |
+| `BAG` | 가방에 든 것. **L**과 **R**로 주머니를 바꿔요 |
+| `DEX` | 마지막으로 저장했을 때의 포켓몬 도감 |
 | `TRAINER` | 이름, ID, 돈, 플레이 시간, 배지 |
 | `BOXES` | PC의 모든 박스. **L**과 **R**로 박스를 바꾸고, **A**로 포켓몬을 열어요 |
 
@@ -140,7 +143,11 @@ Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2�
 
 ## 업데이트하기
 
-새 `pokedaisy.3dsx`를 내려받아 `sdmc:/3ds/`의 예전 파일 위에 덮어써요. 게임, 세이브 데이터, 세이브 스테이트, 설정은 모두 `sdmc:/pokedaisy/`에 있어서 그대로 남아요.
+Wi-Fi가 켜져 있으면 PokeDaisy가 열릴 때 새 버전을 찾아 게임 목록에서 알려 줘요. `UPDATE`를 고르면 새 버전을 내려받고, 정말 저희가 만든 것인지 확인한 뒤 설치해요. `.3dsx`와 설치한 앱 모두 마찬가지예요. 그다음 PokeDaisy를 닫았다가 다시 여세요. `LATER`는 다음에 열 때 다시 물어봐요.
+
+직접 확인할 수도 있어요. 라이브러리의 `SETTINGS`에서 `VERSION`을 고르세요. 거기서 `BETA UPDATES`를 켜면 [베타 버전](https://pokedaisy.com/docs/install/#beta-versions)도 알려 줘요.
+
+창에 `UPDATE` 버튼이 없으면 직접 하세요. 새 `pokedaisy.3dsx`를 내려받아 `sdmc:/3ds/`의 예전 파일 위에 덮어써요. 게임, 세이브 데이터, 세이브 스테이트, 설정은 모두 `sdmc:/pokedaisy/`에 있어서 그대로 남아요.
 
 ## 문제가 생기면
 
@@ -148,7 +155,7 @@ Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2�
 - **Homebrew Launcher에 PokeDaisy가 없어요:** 파일이 `sdmc:/3ds/`에 있고 이름이 `.3dsx`로 끝나야 해요.
 - **게임이 목록에 없어요:** `sdmc:/pokedaisy/roms/`나 그 안의 폴더에 있어야 하고, 압축한 채로 두면 안 돼요. 서로 다른 폴더에 이름이 같은 파일이 있으면 하나만 나와요.
 - **세이브 데이터를 안 읽어요:** 세이브는 게임과 정확히 같은 이름에 끝이 `.sav`여야 해요. 실행할 때마다 세이브가 먼저 `sdmc:/pokedaisy/roms/pokedaisy-backups/`에 복사되니까, 예전 사본이 필요하면 거기 있어요.
-- **느려요:** 닌텐도 3DS와 2DS는 New 모델보다 느려요. 라이브러리의 `SETTINGS`에서 `VIEW`를 가장 가벼운 화면인 `SHARP 1.5x`로 두세요. `EXPAND` 화면은 지도를 더 넓게 그려서 기기에 부담이 더 커요. GBA 게임은 `GBA CORE`의 `AUTO`가 이 모델에서 더 빠른 실험적인 코어 `GPSP`를 써요.
+- **느려요:** 닌텐도 3DS와 2DS는 New 모델보다 느려요. 라이브러리의 `SETTINGS`에서 `VIEW`를 가장 가벼운 화면인 `SHARP 1.5x`로 두세요. `EXPAND` 화면은 지도를 더 넓게 그려서 기기에 부담이 더 커요. 설치한 앱(`pokedaisy.cia`)에서는 `GBA CORE`의 `AUTO`가 이 모델에서 GBA 게임에 더 빠른 실험적인 코어 `GPSP`를 써요. `.3dsx`는 쓸 수 있는 메모리가 적어서 `ARMGBA`를 그대로 쓰고, 16 MB보다 큰 게임은 시작하지 못해요. 그런 게임은 `.cia`를 설치하세요.
 - **gpSP로만 할 수 있다고 나와요:** 닌텐도 3DS와 2DS에는 큰 게임이 통째로 들어가지 않아서, PokeDaisy가 플레이하는 동안 SD 카드에서 읽어요. 이건 `GPSP`만 할 수 있어요. 다른 코어는 이 모델에서 16MB까지의 게임만 실행해요. 라이브러리에서 게임을 고르고 `X`를 눌러 `GBA CORE`를 `AUTO`로 바꾸세요. 게임 안에서 한 저장은 그대로 이어져요. 다른 코어로 만든 상태 저장은 SD 카드에 남지만 `GPSP`에서는 불러올 수 없어요.
 - **게임이 시작되지 않아요:** 위 화면에 이유와 3DS의 메모리 정보가 나와요. 알려 주실 때 메시지 전체를 찍은 사진이나 `sdmc:/pokedaisy/log.txt`를 함께 보내 주세요.
 

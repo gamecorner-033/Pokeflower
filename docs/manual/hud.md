@@ -75,6 +75,8 @@ The wings stay up in a battle and in the game's menus too. In a battle the right
 
 `WINGS` takes the place of `EXPAND` while it's on: the game shows in its own shape, and `ASPECT` and `OVERLAY` wait until you pick another layout. The status bar steps aside too, since the bar above the game says the same. It works held sideways on a GBA or Game Boy game. On a screen without room for the wings beside the game, or held upright, the HUD lays out as `RAILS` instead, and DS and 3DS games keep their own [DS layouts](devices.md#ds-layout-two-screens-on-one).
 
+On iPhone and iPad the game isn't made smaller for the wings yet, so `WINGS` shows as `RAILS` there.
+
 With the touch controls on screen, each wing sits between their rows, so none of the HUD's buttons is under one of theirs. A short wing shows each party card's name and HP bar alone, and a smaller minimap. Where the controls leave a wing too little room (`A` and `B` halfway up the side, as on most phones), the game keeps its full size and the HUD lays out as `CORNERS` until the controls go away, for example when you pick up a controller. Smaller buttons, or ones nearer the corners, can give the wings their room back. The `LAYOUT` row says when `WINGS` shows as another layout, and why.
 
 ## Your own layout
@@ -119,7 +121,7 @@ catches here, your badges and your money, or in a battle your best move and a hi
 the left for its summary, the left side for `PARTY`, and the right side for `MAP` (`BATTLE` in a battle). `EXPAND`
 waits while `WINGS` shows. The wings take clicks and taps; a controller's cursor doesn't reach them yet.
 
-On a 3DS, `WINGS` is in `SETTINGS` > `HUD` > `LAYOUT` too. The game shows on the top screen at its own size, pixel for
+On a 3DS and a PS Vita, `WINGS` is in `SETTINGS` > `HUD` > `LAYOUT` too. The game shows on the top screen at its own size, pixel for
 pixel, with your party on the left and the area on the right: the minimap, your catches, the wild Pokémon here (the ones
 you haven't caught are faded) and your balls. In a battle the right side shows the foe, what it's weak to, and how each
 of your moves does against it. Beside a GBA game there's less room, so your party shows levels and HP without names.

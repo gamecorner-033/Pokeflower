@@ -57,12 +57,12 @@ With one screen, the `HUD` shows the hunt's count beside the balls, with the tar
 
 Your hunts go with your other settings when you save a [settings file](install.md#move-your-settings-to-another-device).
 
-## On Linux, the Steam Deck, Windows and the Switch
+## On computers, the Switch, the 3DS and the PS Vita
 
-The `HUNT` tab is there in the Game Boy Advance, Game Boy Color and DS games, under `MORE` (in the GBA and Game Boy Color games also on the tab bar while a hunt is going, if there's room). It works as above, with a few differences:
+The `HUNT` tab is there in the Game Boy Color, Game Boy Advance and DS games, and in 3DS games on computers (on the 3DS and the PS Vita only in the first two), under `MORE` (in the GBA and Game Boy Color games also on the tab bar while a hunt is going, if there's room). It works as above, with a few differences:
 
-- A shiny is spotted by itself in the Game Boy Advance games where `SHINY ALERT` works and in the DS games the companion reads. In the Game Boy Color games a hunt keeps its count and time, and you count with `+1`.
-- A `RESETS` hunt counts each state you load, each reset from the menu of the app you play in, and the game's own soft reset. `LOAD SLOT` is there in PokeDaisy's own app; `RESTART GAME` isn't, so reset from the menu.
+- A shiny is spotted by itself where `SHINY ALERT` works: in Gold, Silver and Crystal, the Game Boy Advance games and the DS games the companion reads. In other games a hunt keeps its count and time, and you count with `+1`.
+- A `RESETS` hunt counts each state you load, each reset from the menu of the app you play in, and the game's own soft reset. `LOAD SLOT` is there in PokeDaisy's own app. The `HUNT` tab has no `RESTART GAME` there: in the GBA and Game Boy Color games use the one at the bottom of the companion's `SETTINGS`, or in RetroArch its own menu's reset.
 - While a shiny is out, loading a state or resetting from the menu waits, as above.
 - The `HUD` shows the count as above, in each of its layouts (`WINGS` lists it under the bag). Without a touch screen, reach it with the `HUD` cursor's button and press A.
 - There's no level-up tune.

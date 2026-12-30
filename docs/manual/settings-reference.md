@@ -25,9 +25,9 @@ Each group holds the settings you're most likely to change. The rest of a group 
 
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
-| `FF SPEED` | `INFINITE`, 1.5x, **2x**, 3x, 4x, 5x, 6x, 8x, 10x | How fast fast-forward runs. `INFINITE` means as fast as the device can go. | [Fast-forward](fast-forward.md) |
+| `FF SPEED` | `INFINITE`, 1.25x, 1.5x, **2x**, 3x, 4x, 5x, 6x, 8x, 10x | How fast fast-forward runs. `INFINITE` means as fast as the device can go. | [Fast-forward](fast-forward.md) |
 | `REWIND` | `ON`, **`OFF`** | Keeps the last 20 seconds or so, so the `REWIND HOLD` hotkey can play them backwards. Never touches your save file. | [Fast-forward](fast-forward.md) |
-| `SPEED OPTIONS` | a page | `FF MODE` and `FF MUSIC`; see the next table. | [Fast-forward](fast-forward.md) |
+| `SPEED OPTIONS` | a page | `FF MODE`, `FF MUSIC` and `FF SOUNDS`; see the next table. | [Fast-forward](fast-forward.md) |
 
 The `SPEED OPTIONS` page:
 
@@ -35,6 +35,7 @@ The `SPEED OPTIONS` page:
 | --- | --- | --- | --- |
 | `FF MODE` | **`SMART`**, `NORMAL` | `SMART` drops to normal speed in menus, on the region map and while a battle waits for your command, and keeps the rest of a battle fast. `NORMAL` is fast everywhere. | [Fast-forward](fast-forward.md) |
 | `FF MUSIC` | **`STEADY`**, `SPED-UP`, `OFF` | What you hear while fast-forwarding: the song at its normal tempo, the game's audio sped up, or silence. On iPhone and iPad, `SPED-UP` is the default; the 3DS and the Switch have `SPED-UP` and `OFF` only. | [Fast-forward](fast-forward.md) |
+| `FF SOUNDS` | `ON`, **`OFF`** | With `FF MUSIC` on `STEADY`, plays a Game Boy game's own sounds (attacks, cries, jingles) over the music. Android only. | [Fast-forward](fast-forward.md#music-while-fast-forwarding-ff-music) |
 
 ### Sound
 
@@ -90,6 +91,7 @@ The `EXPAND OPTIONS` page:
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
 | `AUTO ZOOM` | opens a page: `TEXT / SIGNS`, `FULL MENUS`, `BATTLES`, `TITLE / OTHER`, each **`1x`**, `KEEP ZOOM` or `NO EXPAND` | Only with `ASPECT` on `EXPAND`: what each kind of screen does with your `ZOOM` step. `1x` pulls in, `KEEP ZOOM` stays out, `NO EXPAND` shows the game's own picture. At `ZOOM` `1x`, `KEEP ZOOM` does what `1x` does. | [Screen](screen.md) |
+| `EXPAND MENUS` | `ON`, **`OFF`** | Only with `ASPECT` on `EXPAND`: the bag, the Pokédex and other menus carry their own background past the screen. Off, they get plain bars beside them. | [Screen](screen.md#expand-more-of-the-map) |
 | `LOOK AROUND` | **`ON`**, `OFF` | Only with `ASPECT` on `EXPAND`: the right stick moves the view. | [Screen](screen.md) |
 
 ### On the game
@@ -144,9 +146,9 @@ The `DS PERFORMANCE` page:
 
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
-| `CUSTOMIZE` | a page | The look's settings one step at a time (`VIEW`, `THEME` and `DARK MODE`, `IN GAME`, `FONT TYPE` and `FONT SIZE`, the companion's tab bar), with a companion that shows each pick. Top screen only. | [Screen](screen.md#customize-the-look-step-by-step) |
+| `CUSTOMIZE` | a page | The look's settings one step at a time (`VIEW`, `THEME` and `DARK MODE`, `IN GAME`, `FONT TYPE` and `FONT SIZE`, the companion's tab bar), with a companion that shows each pick. Also in the companion's `SETTINGS` while you play. | [Screen](screen.md#customize-the-look-step-by-step) |
 | `VIEW` | `RETRO`, `MODERN` (**`MODERN`** on a new install, **`RETRO`** if you had the app before) | The whole app's look on both screens: pixel art, or smooth and round like the newer games. `MODERN` puts on its own font. | [Screen](screen.md#view-retro-or-modern) |
-| `THEME` | **`POKEDAISY`**, `CHERRY`, `RAINBOW`, `OCEAN`, `MINT`, `LAVENDER`, `SUNSET`, `FOREST`, `LEMON`, a holiday theme around its dates, and the themes you added | Colours of the app and the companion, on both screens. | [Screen](screen.md#theme) |
+| `THEME` | **`POKEDAISY`**, `CHERRY`, `RAINBOW`, `OCEAN`, `MINT`, `LAVENDER`, `SUNSET`, `FOREST`, `LEMON`, `NAVIGATOR`, a holiday theme around its dates, and the themes you added | Colours of the app and the companion, on both screens. | [Screen](screen.md#theme) |
 | `DARK MODE` | `OFF`, `ON`, **`AUTO`** | Dark windows on both screens. `AUTO` follows the device. | [Screen](screen.md) |
 | `TEXT OPTIONS` | a page | The app's letters; see the table below. | [Screen](screen.md) |
 | `LOOK OPTIONS` | a page | The rest of how the app looks, this list included; see the table below. | [Screen](screen.md) |
@@ -187,6 +189,7 @@ The `LOOK OPTIONS` page:
 | `COVER ART` | `ON` once a key is saved, else **`OFF`** (a page) | Your own free keys for RetroAchievements box art and SteamGridDB icons (`GET KEY` opens the page to make one). `REPLACE ALL` fetches every cover again. | [Library](library.md) |
 | `ScreenScraper` | your username once signed in, else **`OFF`** (a page) | Your free screenscraper.fr account: box art, screenshots, logos, videos and stories for your games. | [Library](library.md#game-media-from-screenscraper) |
 | `DUAL-SCREEN LAUNCHER` | **`ON`**, `OFF` | With two screens, the library shows the game list on one and the selected game's media on the other. Off, the plain library. | [Library](library.md#the-dual-screen-launcher) |
+| `GAME KITS` | a page | Adds support for a game from a file, and lists the kits you have. | [Game kits](game-kits.md) |
 
 The `GAME LIST` page:
 
@@ -204,7 +207,7 @@ The `GAME LIST` page:
 | `GAME BUTTONS` | a page | Which button presses A, B, L, R, `START`, `SELECT`, `TURBO A` and `TURBO B` in every game, the DS games' `X` and `Y`, and the GBA and Game Boy games' `START 2`, `SELECT 2` and `TO COMPANION`. Press the button you want on each row. | [Controls](controls.md) |
 | `HOTKEYS` | **`ON`**, `OFF` (a page) | Shortcuts for save states, fast-forward, slow motion, rewind, `ZOOM`, muting the game, opening the companion and leaving the game. Each can be a combination of buttons, or cleared with `CLEAR`. Off, every button goes to the game. | [Controls](controls.md) |
 | `QUICK MENU` | a page | Its `STYLE` (**`RING`**, `GRID`), `LABELS` (**`ON`**, `OFF`) and which actions it shows (all of them to start with). Its button is the `QUICK MENU` hotkey. | [Controls](controls.md) |
-| `TOUCH CONTROLS` | a page | The on-screen buttons: `SHOW` (**`AUTO`**, `ALWAYS`, `NEVER`), `LAYOUT` (**`SIDES`**, `CLASSIC`, `COMPACT`, `MIRRORED`, `RAISED`, then your own: `MY LAYOUT 1` and on), `EDIT LAYOUT`, `NEW LAYOUT`, `DELETE LAYOUT`, `POSITION` (`TOP`, **`MIDDLE`**, `BOTTOM`), `COMPANION` (upright, one-screen devices), `SIZE`, `LOOK` (**`GLASS`**, `SOLID`, `OUTLINE`, `CONSOLE`), `COLORS` (**`DARK`** and eight more), `OPACITY`, `D-PAD`, `3DS GAMES` (**`STICK`**, `D-PAD`, `BOTH`), `FADE WHEN IDLE`, `VIBRATION` (and its `STRENGTH` while it's on), the skins (`GBA SKIN`, `GAME BOY SKIN`, `IMPORT SKIN`, `DELETE SKIN`) and the extra buttons (`FF`, `QUICK MENU`, turbo, save and load state, `ZOOM`, `REWIND`, `X AND Y`). A preview shows the result. | [Controls](controls.md#touch-controls) |
+| `TOUCH CONTROLS` | a page | The on-screen buttons: `SHOW` (**`AUTO`**, `ALWAYS`, `NEVER`), `LAYOUT` (**`SIDES`**, `CLASSIC`, `COMPACT`, `MIRRORED`, `RAISED`, then your own: `MY LAYOUT 1` and on), `EDIT LAYOUT`, `NEW LAYOUT`, `DELETE LAYOUT`, `POSITION` (`TOP`, **`MIDDLE`**, `BOTTOM`), `COMPANION` (upright, one-screen devices), `SIZE`, `LOOK` (**`GLASS`**, `SOLID`, `OUTLINE`, `CONSOLE`, `MODERN`), `COLORS` (**`DARK`** and nine more), `OPACITY`, `D-PAD`, `3DS GAMES` (**`STICK`**, `D-PAD`, `BOTH`), `FADE WHEN IDLE`, `VIBRATION` (and its `STRENGTH` while it's on), the skins (`GBA SKIN`, `GAME BOY SKIN`, `IMPORT SKIN`, `DELETE SKIN`) and the extra buttons (`FF`, `QUICK MENU`, turbo, save and load state, `ZOOM`, `REWIND`, `X AND Y`). A preview shows the result. | [Controls](controls.md#touch-controls) |
 
 ### App
 
@@ -225,7 +228,7 @@ The `APP OPTIONS` page:
 | --- | --- | --- | --- |
 | `SETTINGS FILE` | a page | `EXPORT` saves every setting to a file; `IMPORT` puts them back from one (on this device or another) and starts the app again. Sign-ins and keys stay out. | [Install](install.md#move-your-settings-to-another-device) |
 | `RUN SETUP` | | Back to the library with the first-time setup open again (settings file, ROMs folder, saves folder, game buttons, cover art). | [Install](install.md) |
-| `TIPS` | **`ON`**, `OFF` | Now and then, a card about a feature you haven't tried yet, shown in a game while you walk around. On Linux and Windows it shows a short tip a few seconds after a game starts. | [The companion](companion.md#tips) |
+| `TIPS` | **`ON`**, `OFF` | Now and then, a card about a feature you haven't tried yet, shown in a game while you walk around. On computers and the Switch it shows a short tip a few seconds after a game starts. | [The companion](companion.md#tips) |
 | `CRASH REPORTS` | `ON`, **`OFF`** | Sends a short report when the app crashes, only if you turn it on. Only in official builds. | [Troubleshooting](troubleshooting.md#what-does-pokedaisy-send-over-the-internet) |
 | `DETAILED LOG` | `ON`, `OFF` (**`ON`** in a beta, **`OFF`** in a full version) | Adds more to the log a bug report sends: the pages and menus you open, the buttons you use and errors the app got over by itself. Turn it on when we ask for it, or before you try to make a bug happen again. | [Troubleshooting](troubleshooting.md#the-detailed-log) |
 | `LICENSES` | a page | The licenses of PokeDaisy and everything it includes. | |
@@ -252,7 +255,7 @@ A greyed out row with `N/A` can't work right now, and its grey line says why: no
 
 ### Makeover
 
-At the top of SETTINGS, in a blue frame, in the games where any of it works.
+At the top of SETTINGS, in the games where any of it works.
 
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
@@ -272,7 +275,7 @@ At the top of SETTINGS, in a blue frame, in the games where any of it works.
 | `FF SPEED` | as on the top screen | How fast fast-forward runs. | [Fast-forward](fast-forward.md) |
 | `GAME SPEED` | 0.25x, 0.5x, **1x**, 1.5x, 2x, 3x, 4x | A pace that stays, saved for each game. Below 1x the sound is muted. Fast-forward, when on, wins. | [Fast-forward](fast-forward.md) |
 | `REWIND` | as on the top screen | Keep the last seconds to rewind. | [Fast-forward](fast-forward.md) |
-| `SPEED OPTIONS` | a page | `SCENE SPEEDS`, then `FF MODE` and `FF MUSIC`; see the next table. | [Fast-forward](fast-forward.md) |
+| `SPEED OPTIONS` | a page | `SCENE SPEEDS`, then `FF MODE`, `FF MUSIC` and `FF SOUNDS`; see the next table. | [Fast-forward](fast-forward.md) |
 
 The `SPEED OPTIONS` page:
 
@@ -281,6 +284,7 @@ The `SPEED OPTIONS` page:
 | `SCENE SPEEDS` | each **`SAME`** | `BATTLE SPEED`, `TEXT SPEED`, `MENU SPEED`, `BIKE SPEED` and `SURF SPEED`: a speed of their own while fast-forward is off. | [Fast-forward](fast-forward.md) |
 | `FF MODE` | as on the top screen | Where fast-forward slows down. | [Fast-forward](fast-forward.md) |
 | `FF MUSIC` | as on the top screen | What fast-forward sounds like. | [Fast-forward](fast-forward.md) |
+| `FF SOUNDS` | as on the top screen | A Game Boy game's own sounds over `STEADY`'s music. Shown in Game Boy games only. | [Fast-forward](fast-forward.md#music-while-fast-forwarding-ff-music) |
 
 ### Sound
 
@@ -289,6 +293,7 @@ The `SPEED OPTIONS` page:
 | `GAME VOLUME` | as on the top screen | How loud the game is, from your device's volume (`100%`) down. You hear it change right away. | [Fast-forward](fast-forward.md#game-volume-and-mute-sound) |
 | `MUTE GAME` | as on the top screen | The game's sound off, or back on. | [Fast-forward](fast-forward.md#game-volume-and-mute-sound) |
 | `CLICK SOUND` | **`ON`**, `OFF` | The game's own menu click on every companion button. | [The companion](companion.md) |
+| `TEXT CLICK` | **`ON`**, `OFF` | `OFF` stops the click when you go on to the next page of a dialogue. Game Boy and GBA games; `N/A` where it can't work. | [Fast-forward](fast-forward.md#game-volume-and-mute-sound) |
 | `AUDIO EFFECTS` | as on the top screen | Equalizer apps on the game's sound, from the next game start. | [Fast-forward](fast-forward.md#game-volume-and-mute-sound) |
 
 ### Gameplay
@@ -299,6 +304,7 @@ The `SPEED OPTIONS` page:
 | `FLY STYLE` | `CLASSIC`, **`SCENIC`** | How flying to a town looks: the game's own animation, or flying there over the map. `N/A` where it can't work. | [Map](map.md#the-scenic-way) |
 | `FLIGHT AREA` | **`VISITED`**, `ANYWHERE` | Where `TAKE OFF` and the scenic way may fly: only over places you've already been, or anywhere the game's world goes (achievements pause once you take off). `N/A` where it can't work. | [Map](map.md#where-you-can-fly) |
 | `NUZLOCKE` | `ON`, **`OFF`** | Keeps score of a Nuzlocke run in this game: one catch per area, a faint is final. Adds the `NUZLOCKE` tab. `N/A` in Emerald Rogue, and in a game whose battles the companion doesn't read. | [Nuzlocke](nuzlocke.md) |
+| `RESUME GAMES` | as on the top screen | On iPhone and iPad only. | [Saves](saves.md) |
 | `CHEATS` | **`OFF`**, or how many are on (a page) | The master switch, then this game's cheats, each flipped live. Codes are added on the top screen. | [Cheats](cheats.md) |
 
 ### Gameplay: the QUALITY OF LIFE page
@@ -315,7 +321,7 @@ The `SPEED OPTIONS` page:
 | `AUTO REFILL` | `ON`, **`OFF`** | Another item that keeps wild Pokémon away goes on from your bag before the one working runs out. `N/A` where it can't work. | [Bag](bag.md#auto-refill) |
 | `REUSABLE TMS` | `ON`, **`OFF`** | A TM stays in your bag after it teaches a move, like an HM. `ON` and greyed out where the game already keeps its TMs, `N/A` where it can't work. | [Bag](bag.md) |
 | `NO HMS NEEDED` | `ON`, **`OFF`** | The moves you use on the field work with the badge alone: the first Pokémon that isn't an egg does them when nobody in your party knows the move. The companion's `FLY`, `TAKE OFF` and `FLASH` too. `N/A` where it can't work. | [Controls](controls.md#no-hms-needed) |
-| `EXP SHARE` | **`OFF`**, `SPLIT`, `FULL EXP`, `MODERN` | The whole party gains EXP from a win: `SPLIT` shares it out, `FULL EXP` gives each Pokémon what one alone would have, `MODERN` (Red, Blue, Yellow, Gold, Silver and Crystal) gives the ones that fought all of it and the rest half, in one message. Achievements pause while it's on. `N/A` where it can't work. | [Controls](controls.md#exp-share) |
+| `EXP SHARE` | **`OFF`**, `SPLIT`, `FULL EXP`, `MODERN` | The whole party gains EXP from a win: `SPLIT` shares it out, `FULL EXP` gives each Pokémon what one alone would have, `MODERN` (most Game Boy, GBA and DS games up to HeartGold and SoulSilver) gives the ones that fought all of it and the rest half. Achievements pause while it's on. `N/A` where it can't work. | [Controls](controls.md#exp-share) |
 | `LEVEL CAP` | `ON`, **`OFF`** | No Pokémon goes past the highest level on the next boss's team; the row shows the cap now. `N/A` where it can't work. | [Controls](controls.md#level-cap) |
 | `LEVEL UP ALL` | **`PARTY AND PC`**, `PARTY ONLY`, `PC ONLY`, then **`HIGHEST`**, `NEXT BOSS`, `PICK A LEVEL`, then **`SKIP THEM ALL`**, `ASK FOR EACH` | Brings your party and PC up to one level, in the games it works in. Achievements pause for the rest of the game once you use it. | [Controls](controls.md#level-up-all) |
 | `TRADE EVOS` | `ON`, **`OFF`** | A Pokémon that evolves by trading can evolve from its summary's `EVOLVE` button, through the game's own evolution. `N/A` where it can't work. | [Party](party.md#trade-evolutions) |
@@ -331,6 +337,7 @@ The `SPEED OPTIONS` page:
 | `LOW HP BEEP` | **`ON`**, `OFF` | `OFF` stops the beeping while your Pokémon's health is in the red. `N/A` where it can't work. | [Controls](controls.md#low-hp-beep-and-field-poison) |
 | `FIELD POISON` | **`ON`**, `OFF` | `OFF` stops poison hurting your Pokémon while you walk. `N/A` where it can't work. | [Controls](controls.md#low-hp-beep-and-field-poison) |
 | `GAME CLOCK` | **`REAL`**, `MORNING`, `DAY`, `NIGHT` | The time of day this game starts at, its clock running on from there. Kept per game. | [Controls](controls.md#game-clock) |
+| `SET CLOCK` | | Gold, Silver and Crystal: sets the game's weekday and time to your device's, after backing up your save. | [Controls](controls.md#set-clock) |
 | `SEASON` | **`REAL`**, `SPRING`, `SUMMER`, `AUTUMN`, `WINTER` | Black, White, Black 2 and White 2: the season this game is in. Kept per game. | [Controls](controls.md#game-clock) |
 | `EASY FISHING` | `ON`, **`OFF`** | `ON` makes a rod always bite, reeled in with one press. `N/A` where it can't work. | [Controls](controls.md#easy-fishing) |
 | `MIRAGE ISLAND` | `ON`, **`OFF`** | Ruby, Sapphire and Emerald: the island off Route 130 is there every day. Pauses achievements while on. `N/A` where it can't work. | [Controls](controls.md#mirage-island) |
@@ -353,9 +360,11 @@ The `DISPLAY OPTIONS` page:
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
 | `STATUS BAR` | as on the top screen | The strip with game, location, money, clock and battery. | [Screen](screen.md) |
-| `SHADERS` | a page | The same five rows as on the top screen; the game changes as you tap. | [Screen](screen.md) |
+| `SHADERS` | a page | The same six rows as on the top screen; the game changes as you tap. | [Screen](screen.md) |
 | `OVERLAY` | as on the top screen | Pick a frame. Importing happens on the top screen. | [Screen](screen.md) |
 | `COMPANION` | as on the top screen | Only on a phone held upright. | [Devices](devices.md) |
+| `CAMERA NOTCH` | as on the top screen | Only on a screen with a front camera in it. | [Screen](screen.md#camera-notch) |
+| `LIGHT COMPANION` | as on the top screen | For slow devices. | [Screen](screen.md#light-companion-for-slow-devices) |
 
 The `EXPAND OPTIONS` page:
 
@@ -363,6 +372,7 @@ The `EXPAND OPTIONS` page:
 | --- | --- | --- | --- |
 | `AUTO ZOOM IN` | **`ON`**, `OFF` | A DS game's one row in their place: off, conversations and signs keep your zoom. | [Screen](screen.md) |
 | `AUTO ZOOM` | opens a page, as on the top screen | Only with `ASPECT` on `EXPAND`. `KEEP ZOOM` shows once a `ZOOM` step above `1x` is picked. This game's own values with `SETTINGS FOR` on `THIS GAME`. | [Screen](screen.md) |
+| `EXPAND MENUS` | as on the top screen | Only with `ASPECT` on `EXPAND`. | [Screen](screen.md#expand-more-of-the-map) |
 | `LOOK AROUND` | as on the top screen | Only with `ASPECT` on `EXPAND`. | [Screen](screen.md) |
 
 ### On the game
@@ -417,6 +427,7 @@ The `DS PERFORMANCE` page:
 
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
+| `CUSTOMIZE` | a page | As on the top screen, over the paused game, with your own companion as the preview. | [Screen](screen.md#customize-the-look-step-by-step) |
 | `VIEW` | as on the top screen | The whole app's look on both screens. | [Screen](screen.md#view-retro-or-modern) |
 | `THEME` | as on the top screen | Colours of the app and the companion, on both screens. | [Screen](screen.md#theme) |
 | `DARK MODE` | as on the top screen | Dark windows on both screens. | [Screen](screen.md) |
@@ -447,7 +458,7 @@ The `LOOK OPTIONS` page:
 | `BATTLE` | a page | How the `BATTLE` tab helps you; see [its page](#companion-the-battle-page). | [Battle](battle.md) |
 | `SPOILERS` | **`SHOW`**, `HIDE` | `HIDE` keeps this game's companion to what the game has shown you: unseen Pokémon, moves still to come and the bosses after the next one are "???". Asked on a new save. | [Playing without spoilers](spoilers.md) |
 | `TAB BAR` | **5 tabs** (a page) | `POSITION` (**`BOTTOM`**, `TOP`, `LEFT`, `RIGHT`), `SIZE` (**`NORMAL`**, `COMPACT`), `SHOW AS` (**`NAMES`**, `ICONS`: each tab its picture, `PLAIN ICONS`: the pictures in the tab's one colour, `ICONS + NAMES`: each tab's picture with its word, `PLAIN ICONS + NAMES`: the one-colour picture with its word), then which tabs sit next to the gear: up to 6, `SHOWN` or `HIDDEN`. By default `HOME`, `PARTY`, `DEX`, `MAP` and `BAG`. A tab the game doesn't have gives its place to another of the game's tabs. The rest open from `MORE`, left of the gear. | [The companion](companion.md) |
-| `HOME TAB` | a page | What the `HOME` tab shows: CARDS (`PARTY`, `MAP`, `TRAINER`, each **`SHOWN`** or `HIDDEN`, moved up or down) and eight SHORTCUTS, each one of the quick menu's actions, a tab or `EMPTY`. `EDIT` on `HOME` opens it too. | [The companion](companion.md#home) |
+| `HOME TAB` | a page | What the `HOME` tab shows: CARDS (`PARTY`, `MAP`, `TRAINER`, each **`SHOWN`** or `HIDDEN`) and eight SHORTCUTS you can put in any order, each one of the quick menu's actions, a tab or `EMPTY`. `EDIT` on `HOME` opens it too. | [The companion](companion.md#home) |
 | `MAP AND GUIDE` | a page | The map's and the guide's own settings; see the table below. | [Map](map.md) |
 | `ITEM POPUPS` | **`ON`**, `OFF` | The `OBTAINED` card over the game when your bag gains an item. | [Bag](bag.md#item-gains) |
 | `TWEAKS` | a page, each **`ON`** | `PARTY ICONS MOVE`, `MAP CURSOR BLINK`, `TAB ANIMATIONS` and `JUMP TO BATTLE` (a battle opens the battle tab by itself). | [The companion](companion.md) |
@@ -484,6 +495,7 @@ The `MAP AND GUIDE` page:
 | `CHALLENGE ICONS` | **`ON`**, `OFF` | RetroAchievements' challenge badges and leaderboard values in the corner. | [Achievements](achievements.md) |
 | `ACHIEVEMENT POPUPS` | **`ON`**, `OFF` | Every RetroAchievements popup and the unlock fanfare. Achievements still unlock with it off. | [Achievements](achievements.md) |
 | `PROGRESS POPUPS` | **`ON`**, `OFF` | Only the notices when a counting achievement gets closer. Greyed out while `ACHIEVEMENT POPUPS` is off. | [Achievements](achievements.md) |
+| `RAOfflineProxy` | `ON`, `OFF` | Android only, and only while the RAOfflineProxy app is installed: earns achievements without a connection. On the top screen it's under `OFFLINE` on the `RetroAchievements` page. | [Achievements](achievements.md#playing-offline-with-raofflineproxy) |
 
 ### Controls
 
@@ -498,7 +510,7 @@ The `MAP AND GUIDE` page:
 
 | Setting | Choices | What it does | More |
 | --- | --- | --- | --- |
-| `APP OPTIONS` | a page | Settings file, setup, reports and licenses; see the table below. | [Install](install.md) |
+| `APP OPTIONS` | a page | `TIPS` and `DETAILED LOG`; see the table below. | [The companion](companion.md#tips) |
 | `DISCORD` | | Opens PokeDaisy's Discord server on the main screen, as on the top screen. | [Troubleshooting](troubleshooting.md#how-do-i-report-a-bug-or-ask-for-a-game) |
 | `SEND A BUG REPORT` | a page | As on the top screen, while you play: what the app noted, with pictures of both screens if you turn `PICTURES OF THE GAME` on, and a code to paste. No typing here: say what happened in your message. | [Troubleshooting](troubleshooting.md#bug-reports) |
 | `LANGUAGE` | as on the top screen | The app's own text, on both screens at once. | [The companion](companion.md) |

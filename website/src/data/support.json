@@ -504,7 +504,7 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes"
+      "state": "no"
      }
     },
     "linux-handheld": {
@@ -515,7 +515,7 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes"
+      "state": "no"
      }
     },
     "windows": {
@@ -526,7 +526,7 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes"
+      "state": "no"
      }
     },
     "mac": {
@@ -537,8 +537,7 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "switch": {
@@ -549,8 +548,7 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      }
     },
     "3ds": {
@@ -713,7 +711,8 @@
    "says": "A cave's, a building's or a town's own map, with its items marked.",
    "systems": [
     "gb",
-    "gba"
+    "gba",
+    "ds"
    ],
    "manual": "map.md#caves-and-buildings-the-area-map",
    "column": "Area map",
@@ -724,16 +723,27 @@
      },
      "gba": {
       "state": "yes"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "ios": {
      "gb": {
-      "state": "yes",
+      "state": "part",
+      "note": "Items aren't marked.",
       "since": "1.7.0"
      },
      "gba": {
-      "state": "yes",
+      "state": "part",
+      "note": "Items aren't marked.",
       "since": "1.7.0"
+     },
+     "ds": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Items aren't marked."
      }
     },
     "linux-pc": {
@@ -744,6 +754,10 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-handheld": {
@@ -754,6 +768,10 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "windows": {
@@ -764,6 +782,10 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "mac": {
@@ -774,6 +796,10 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "switch": {
@@ -784,6 +810,10 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "3ds": {
@@ -1166,8 +1196,7 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -1183,8 +1212,7 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -1196,8 +1224,7 @@
     },
     "windows": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -1213,8 +1240,7 @@
     },
     "mac": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -1231,8 +1257,7 @@
     },
     "switch": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -1245,7 +1270,7 @@
     },
     "3ds": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -1253,8 +1278,7 @@
     },
     "vita": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -2772,7 +2796,7 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -2787,7 +2811,7 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -2799,7 +2823,7 @@
     },
     "windows": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -2814,8 +2838,7 @@
     },
     "mac": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -2832,8 +2855,7 @@
     },
     "switch": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -2890,13 +2912,12 @@
       "since": "1.7.0"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      }
     },
     "linux-pc": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -2904,7 +2925,7 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -2912,7 +2933,7 @@
     },
     "windows": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -2920,8 +2941,7 @@
     },
     "mac": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -2930,8 +2950,7 @@
     },
     "switch": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -3002,7 +3021,7 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -3017,7 +3036,7 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -3029,7 +3048,7 @@
     },
     "windows": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
       "state": "yes"
@@ -3044,8 +3063,7 @@
     },
     "mac": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -3062,8 +3080,7 @@
     },
     "switch": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -3140,10 +3157,10 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
-      "state": "yes"
+      "state": "no"
      },
      "ds": {
       "state": "yes"
@@ -3155,10 +3172,10 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
-      "state": "yes"
+      "state": "no"
      },
      "ds": {
       "state": "yes",
@@ -3167,10 +3184,10 @@
     },
     "windows": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
-      "state": "yes"
+      "state": "no"
      },
      "ds": {
       "state": "yes"
@@ -3182,12 +3199,10 @@
     },
     "mac": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "ds": {
       "state": "yes",
@@ -3200,12 +3215,10 @@
     },
     "switch": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "ds": {
       "state": "yes",
@@ -3535,10 +3548,8 @@
    "label": "LAST BALL",
    "says": "One button throws the ball you threw last.",
    "systems": [
-    "gb",
     "gba",
-    "ds",
-    "3ds"
+    "ds"
    ],
    "manual": "battle.md#last-ball",
    "others": "varies",
@@ -3553,58 +3564,35 @@
    ],
    "on": {
     "android": {
-     "gb": {
-      "state": "yes",
-      "since": "1.6.0"
-     },
      "gba": {
       "state": "yes",
       "since": "1.6.0"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.6.0"
-     },
-     "3ds": {
       "state": "yes",
       "since": "1.6.0"
      }
     },
     "ios": {
-     "gb": {
-      "state": "yes",
-      "since": "1.7.0"
-     },
      "gba": {
       "state": "yes",
       "since": "1.7.0"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      }
     },
     "linux-pc": {
-     "gb": {
-      "state": "no"
-     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
-     },
-     "3ds": {
       "state": "yes",
       "since": "1.7.2"
      }
     },
     "linux-handheld": {
-     "gb": {
-      "state": "no"
-     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -3615,26 +3603,16 @@
      }
     },
     "windows": {
-     "gb": {
-      "state": "no"
-     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
-     },
-     "3ds": {
       "state": "yes",
       "since": "1.7.2"
      }
     },
     "mac": {
-     "gb": {
-      "state": "no"
-     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -3642,16 +3620,9 @@
      "ds": {
       "state": "yes",
       "since": "1.7.2"
-     },
-     "3ds": {
-      "state": "yes",
-      "since": "1.7.2"
      }
     },
     "switch": {
-     "gb": {
-      "state": "no"
-     },
      "gba": {
       "state": "yes",
       "since": "1.7.2"
@@ -3662,18 +3633,12 @@
      }
     },
     "3ds": {
-     "gb": {
-      "state": "no"
-     },
      "gba": {
       "state": "yes",
       "since": "1.7.3"
      }
     },
     "vita": {
-     "gb": {
-      "state": "no"
-     },
      "gba": {
       "state": "yes",
       "since": "1.7.3"
@@ -3725,10 +3690,10 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
-      "state": "yes"
+      "state": "no"
      },
      "ds": {
       "state": "yes"
@@ -3740,10 +3705,10 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
-      "state": "yes"
+      "state": "no"
      },
      "ds": {
       "state": "yes"
@@ -3751,10 +3716,10 @@
     },
     "windows": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
-      "state": "yes"
+      "state": "no"
      },
      "ds": {
       "state": "yes"
@@ -3766,12 +3731,10 @@
     },
     "mac": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "ds": {
       "state": "yes",
@@ -3784,12 +3747,10 @@
     },
     "switch": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "ds": {
       "state": "yes",
@@ -3845,8 +3806,7 @@
     },
     "ios": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -3865,11 +3825,10 @@
       "state": "yes"
      },
      "ds": {
-      "state": "yes"
+      "state": "no"
      },
      "3ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "linux-handheld": {
@@ -3880,7 +3839,7 @@
       "state": "yes"
      },
      "ds": {
-      "state": "yes"
+      "state": "no"
      }
     },
     "windows": {
@@ -3891,11 +3850,10 @@
       "state": "yes"
      },
      "ds": {
-      "state": "yes"
+      "state": "no"
      },
      "3ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "mac": {
@@ -3907,12 +3865,10 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "3ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "switch": {
@@ -3924,8 +3880,7 @@
       "since": "1.7.1"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      }
     },
     "3ds": {
@@ -3979,8 +3934,7 @@
       "since": "1.7.0"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -4220,8 +4174,7 @@
     },
     "ios": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -4889,7 +4842,8 @@
    "says": "Run without holding B.",
    "systems": [
     "gba",
-    "ds"
+    "ds",
+    "3ds"
    ],
    "manual": "controls.md#running-auto-run-and-run-indoors",
    "column": "Field reads",
@@ -4900,6 +4854,9 @@
      },
      "ds": {
       "state": "yes"
+     },
+     "3ds": {
+      "state": "no"
      }
     },
     "ios": {
@@ -4918,6 +4875,10 @@
      },
      "ds": {
       "state": "yes"
+     },
+     "3ds": {
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "linux-handheld": {
@@ -4934,6 +4895,10 @@
      },
      "ds": {
       "state": "yes"
+     },
+     "3ds": {
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "mac": {
@@ -4942,6 +4907,10 @@
       "since": "1.7.2"
      },
      "ds": {
+      "state": "yes",
+      "since": "1.7.2"
+     },
+     "3ds": {
       "state": "yes",
       "since": "1.7.2"
      }
@@ -5624,8 +5593,7 @@
     },
     "ios": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -5975,11 +5943,19 @@
    ],
    "some": [
     "Platinum",
+    "Diamond / Pearl",
     "Black",
     "White",
     "Black 2",
     "White 2",
     "Boundless Black 2"
+   ],
+   "without": [
+    "Polished Crystal",
+    "Crystal Legacy",
+    "Prism",
+    "Shin Pokémon Red",
+    "Shin Pokémon Blue"
    ],
    "on": {
     "android": {
@@ -6134,7 +6110,8 @@
     "Black",
     "White",
     "Black 2",
-    "White 2"
+    "White 2",
+    "SoulGold"
    ],
    "on": {
     "android": {
@@ -6161,8 +6138,7 @@
       "since": "1.7.0"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -6363,8 +6339,7 @@
     },
     "ios": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -6501,7 +6476,8 @@
     "Black 2",
     "White 2",
     "Boundless Black 2",
-    "Light Platinum"
+    "Light Platinum",
+    "SoulGold"
    ],
    "without": [
     "Red / Blue",
@@ -7345,8 +7321,7 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -7515,8 +7490,7 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -7869,6 +7843,9 @@
     "Yellow",
     "Gold / Silver",
     "Crystal",
+    "Platinum",
+    "HeartGold",
+    "SoulSilver",
     "Black",
     "White",
     "Black 2",
@@ -8158,8 +8135,7 @@
       "since": "1.7.0"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -8172,8 +8148,7 @@
       "since": "1.7.1"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      }
     },
     "linux-handheld": {
@@ -8186,8 +8161,7 @@
       "since": "1.7.1"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      }
     },
     "windows": {
@@ -8200,8 +8174,7 @@
       "since": "1.7.1"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      }
     },
     "mac": {
@@ -8214,8 +8187,7 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "switch": {
@@ -8228,8 +8200,7 @@
       "since": "1.7.1"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      }
     },
     "3ds": {
@@ -8321,8 +8292,7 @@
       "since": "1.7.0"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -8564,6 +8534,73 @@
      "gba": {
       "state": "yes",
       "since": "1.7.3"
+     }
+    }
+   }
+  },
+  {
+   "id": "set-clock",
+   "group": "helpers",
+   "label": "SET CLOCK",
+   "says": "Change the weekday or time in Gold, Silver and Crystal, or set them to your device's.",
+   "systems": [
+    "gb"
+   ],
+   "manual": "controls.md#set-clock",
+   "others": "no",
+   "games": [
+    "Gold / Silver",
+    "Crystal"
+   ],
+   "without": [
+    "Red / Blue",
+    "Yellow"
+   ],
+   "on": {
+    "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "linux-pc": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "linux-handheld": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "mac": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "switch": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "3ds": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "vita": {
+     "gb": {
+      "state": "no"
      }
     }
    }
@@ -8828,8 +8865,7 @@
     },
     "ios": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      },
      "gba": {
       "state": "yes",
@@ -9352,7 +9388,7 @@
       "state": "yes"
      },
      "3ds": {
-      "state": "yes"
+      "state": "no"
      }
     },
     "ios": {
@@ -9582,7 +9618,8 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "yes"
+      "state": "part",
+      "note": "In the games that have EXPAND."
      },
      "gba": {
       "state": "yes"
@@ -9597,7 +9634,8 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes"
+      "state": "part",
+      "note": "In the games that have EXPAND."
      },
      "gba": {
       "state": "yes"
@@ -9608,7 +9646,8 @@
     },
     "windows": {
      "gb": {
-      "state": "yes"
+      "state": "part",
+      "note": "In the games that have EXPAND."
      },
      "gba": {
       "state": "yes"
@@ -9623,7 +9662,8 @@
     },
     "mac": {
      "gb": {
-      "state": "yes",
+      "state": "part",
+      "note": "In the games that have EXPAND.",
       "since": "1.7.2"
      },
      "gba": {
@@ -9641,7 +9681,8 @@
     },
     "switch": {
      "gb": {
-      "state": "yes",
+      "state": "part",
+      "note": "In the games that have EXPAND.",
       "since": "1.7.1"
      },
      "gba": {
@@ -9697,12 +9738,10 @@
     },
     "ios": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -9767,10 +9806,12 @@
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     }
    }
@@ -10305,8 +10346,7 @@
       "since": "1.7.0"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.0"
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -10317,8 +10357,9 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "part",
+      "since": "1.7.1",
+      "note": "Its own two frames, not your own pictures."
      }
     },
     "linux-handheld": {
@@ -10329,8 +10370,9 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "part",
+      "since": "1.7.1",
+      "note": "Its own two frames, not your own pictures."
      }
     },
     "windows": {
@@ -10341,8 +10383,9 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "part",
+      "since": "1.7.1",
+      "note": "Its own two frames, not your own pictures."
      }
     },
     "mac": {
@@ -10353,8 +10396,9 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Its own two frames, not your own pictures."
      }
     },
     "switch": {
@@ -10365,8 +10409,9 @@
       "state": "no"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "part",
+      "since": "1.7.1",
+      "note": "Its own two frames, not your own pictures."
      }
     },
     "3ds": {
@@ -10379,10 +10424,14 @@
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Its own two frames, not your own pictures."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Its own two frames, not your own pictures."
      }
     }
    }
@@ -10712,10 +10761,10 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
-      "state": "yes"
+      "state": "no"
      },
      "ds": {
       "state": "yes",
@@ -10728,10 +10777,10 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
-      "state": "yes"
+      "state": "no"
      },
      "ds": {
       "state": "no"
@@ -10739,10 +10788,10 @@
     },
     "windows": {
      "gb": {
-      "state": "yes"
+      "state": "no"
      },
      "gba": {
-      "state": "yes"
+      "state": "no"
      },
      "ds": {
       "state": "yes",
@@ -10755,12 +10804,10 @@
     },
     "mac": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "ds": {
       "state": "yes",
@@ -10773,12 +10820,10 @@
     },
     "switch": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      },
      "ds": {
       "state": "yes",
@@ -11337,7 +11382,8 @@
     },
     "linux-pc": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-handheld": {
@@ -11692,13 +11738,178 @@
    }
   },
   {
+   "id": "ff-sounds",
+   "group": "speed",
+   "label": "FF SOUNDS",
+   "says": "The game's own sounds play over the steady music while you fast-forward.",
+   "systems": [
+    "gb"
+   ],
+   "manual": "fast-forward.md#music-while-fast-forwarding-ff-music",
+   "needs": "nothing",
+   "on": {
+    "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "linux-pc": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "linux-handheld": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "mac": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "switch": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "3ds": {
+     "gb": {
+      "state": "no"
+     }
+    },
+    "vita": {
+     "gb": {
+      "state": "no"
+     }
+    }
+   }
+  },
+  {
+   "id": "text-click",
+   "group": "speed",
+   "label": "TEXT CLICK",
+   "says": "Turn off the click when you go on to the next page of a dialogue.",
+   "systems": [
+    "gb",
+    "gba"
+   ],
+   "manual": "fast-forward.md#game-volume-and-mute-sound",
+   "others": "varies",
+   "games": [
+    "FireRed",
+    "LeafGreen",
+    "Emerald",
+    "Ruby",
+    "Sapphire",
+    "FireRed / Emerald, randomized",
+    "Emerald, MWisBest's RTC + RNG fix",
+    "Red / Blue",
+    "Yellow",
+    "Gold / Silver",
+    "Crystal",
+    "Green (Translated)",
+    "Unbound"
+   ],
+   "on": {
+    "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "linux-pc": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "linux-handheld": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "mac": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "switch": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "3ds": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "vita": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    }
+   }
+  },
+  {
    "id": "rewind",
    "group": "speed",
    "label": "REWIND",
    "says": "Hold a button to play the last 20 seconds backwards.",
    "systems": [
     "gb",
-    "gba"
+    "gba",
+    "ds"
    ],
    "manual": "fast-forward.md#rewind",
    "needs": "nothing",
@@ -11709,6 +11920,9 @@
      },
      "gba": {
       "state": "yes"
+     },
+     "ds": {
+      "state": "no"
      }
     },
     "ios": {
@@ -11719,6 +11933,9 @@
      "gba": {
       "state": "yes",
       "since": "1.7.0"
+     },
+     "ds": {
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -11726,6 +11943,9 @@
       "state": "yes"
      },
      "gba": {
+      "state": "yes"
+     },
+     "ds": {
       "state": "yes"
      }
     },
@@ -11735,6 +11955,9 @@
      },
      "gba": {
       "state": "yes"
+     },
+     "ds": {
+      "state": "yes"
      }
     },
     "windows": {
@@ -11742,6 +11965,9 @@
       "state": "yes"
      },
      "gba": {
+      "state": "yes"
+     },
+     "ds": {
       "state": "yes"
      }
     },
@@ -11753,6 +11979,10 @@
      "gba": {
       "state": "yes",
       "since": "1.7.2"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "switch": {
@@ -11761,6 +11991,10 @@
       "since": "1.7.1"
      },
      "gba": {
+      "state": "yes",
+      "since": "1.7.1"
+     },
+     "ds": {
       "state": "yes",
       "since": "1.7.1"
      }
@@ -11808,7 +12042,8 @@
       "state": "yes"
      },
      "3ds": {
-      "state": "yes"
+      "state": "part",
+      "note": "Battles and menus only."
      }
     },
     "ios": {
@@ -11839,8 +12074,9 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Battles and menus only."
      }
     },
     "linux-handheld": {
@@ -11870,8 +12106,9 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Battles and menus only."
      }
     },
     "mac": {
@@ -11888,8 +12125,9 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "Battles and menus only."
      }
     },
     "switch": {
@@ -11936,8 +12174,7 @@
    "systems": [
     "gb",
     "gba",
-    "ds",
-    "3ds"
+    "ds"
    ],
    "manual": "fast-forward.md#battles-text-and-menus-at-their-own-speed-scene-speeds",
    "column": "Bike / surf",
@@ -11950,9 +12187,6 @@
       "state": "yes"
      },
      "ds": {
-      "state": "yes"
-     },
-     "3ds": {
       "state": "yes"
      }
     },
@@ -11982,10 +12216,6 @@
      "ds": {
       "state": "yes",
       "since": "1.7.2"
-     },
-     "3ds": {
-      "state": "yes",
-      "since": "1.7.2"
      }
     },
     "linux-handheld": {
@@ -12013,10 +12243,6 @@
      "ds": {
       "state": "yes",
       "since": "1.7.2"
-     },
-     "3ds": {
-      "state": "yes",
-      "since": "1.7.2"
      }
     },
     "mac": {
@@ -12029,10 +12255,6 @@
       "since": "1.7.2"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
-     },
-     "3ds": {
       "state": "yes",
       "since": "1.7.2"
      }
@@ -12103,15 +12325,18 @@
     },
     "ios": {
      "gb": {
-      "state": "yes",
+      "state": "part",
+      "note": "No AUTO STATE.",
       "since": "1.7.0"
      },
      "gba": {
-      "state": "yes",
+      "state": "part",
+      "note": "No AUTO STATE.",
       "since": "1.7.0"
      },
      "ds": {
-      "state": "yes",
+      "state": "part",
+      "note": "No AUTO STATE.",
       "since": "1.7.0"
      }
     },
@@ -12331,7 +12556,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at."
      }
     },
     "linux-handheld": {
@@ -12362,7 +12589,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at."
      }
     },
     "mac": {
@@ -12379,7 +12608,9 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon saves can only be looked at."
      }
     },
     "switch": {
@@ -12452,27 +12683,32 @@
     },
     "linux-pc": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-handheld": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "windows": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "mac": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "switch": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     }
    }
@@ -12481,7 +12717,7 @@
    "id": "journey",
    "group": "saves",
    "label": "JOURNEY",
-   "says": "Bosses beaten, Day Care, roaming Pokémon and Hall of Fame in a save.",
+   "says": "Bosses beaten, items picked up, Day Care, roaming Pokémon and Hall of Fame in a save.",
    "systems": [
     "gb",
     "gba",
@@ -12551,82 +12787,107 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "linux-handheld": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "windows": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "mac": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Day Care and Hall of Fame only, in X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     }
    }
@@ -12660,27 +12921,32 @@
     },
     "linux-pc": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-handheld": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "windows": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "mac": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "switch": {
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     }
    }
@@ -12798,82 +13064,114 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed."
      }
     },
     "linux-handheld": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "windows": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed."
      }
     },
     "mac": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Sun, Moon, Ultra Sun and Ultra Moon Pokémon can be copied and checked, not changed."
      }
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "CHECK only: there's no clipboard here to copy to or paste from."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "CHECK only: there's no clipboard here to copy to or paste from."
      },
      "ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "CHECK only: there's no clipboard here to copy to or paste from."
      }
     },
     "3ds": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "CHECK only: there's no clipboard here to copy to or paste from."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "CHECK only: there's no clipboard here to copy to or paste from."
      }
     },
     "vita": {
      "gb": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "CHECK only: there's no clipboard here to copy to or paste from."
      },
      "gba": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "CHECK only: there's no clipboard here to copy to or paste from."
      }
     }
    }
@@ -12926,66 +13224,84 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-handheld": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "windows": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "mac": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "switch": {
      "gb": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "gba": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      },
      "ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "3ds": {
@@ -13129,7 +13445,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "linux-handheld": {
@@ -13160,7 +13478,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "mac": {
@@ -13177,7 +13497,9 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "switch": {
@@ -13340,7 +13662,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing."
      }
     },
     "linux-handheld": {
@@ -13371,7 +13695,9 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing."
      }
     },
     "mac": {
@@ -13388,7 +13714,9 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "no"
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire. Sun, Moon and the Ultra games only show what's missing."
      }
     },
     "switch": {
@@ -13432,12 +13760,22 @@
    "label": "VAULT",
    "says": "Pokémon in boxes of your own outside every game, to take to another one later.",
    "systems": [
+    "gb",
     "gba",
-    "ds"
+    "ds",
+    "3ds"
    ],
    "manual": "vault.md",
    "others": "no",
    "games": [
+    "Red / Blue",
+    "Yellow",
+    "Gold / Silver",
+    "Crystal",
+    "X / Y",
+    "Omega Ruby / Alpha Sapphire",
+    "Sun / Moon",
+    "Ultra Sun / Ultra Moon",
     "FireRed",
     "LeafGreen",
     "Emerald",
@@ -13495,6 +13833,10 @@
    ],
    "on": {
     "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
      "gba": {
       "state": "yes",
       "since": "1.7.3"
@@ -13502,9 +13844,17 @@
      "ds": {
       "state": "yes",
       "since": "1.7.3"
+     },
+     "3ds": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "X, Y, Omega Ruby and Alpha Sapphire."
      }
     },
     "ios": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "no"
      },
@@ -13513,14 +13863,23 @@
      }
     },
     "linux-pc": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "no"
      },
      "ds": {
       "state": "no"
+     },
+     "3ds": {
+      "state": "no"
      }
     },
     "linux-handheld": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "no"
      },
@@ -13529,22 +13888,37 @@
      }
     },
     "windows": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "no"
      },
      "ds": {
+      "state": "no"
+     },
+     "3ds": {
       "state": "no"
      }
     },
     "mac": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "no"
      },
      "ds": {
       "state": "no"
+     },
+     "3ds": {
+      "state": "no"
      }
     },
     "switch": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "no"
      },
@@ -13553,11 +13927,17 @@
      }
     },
     "3ds": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "no"
      }
     },
     "vita": {
+     "gb": {
+      "state": "no"
+     },
      "gba": {
       "state": "no"
      }
@@ -13688,7 +14068,8 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "linux-handheld": {
@@ -13719,7 +14100,8 @@
       "since": "1.7.1"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "mac": {
@@ -13736,7 +14118,8 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "switch": {
@@ -13832,6 +14215,66 @@
      "ds": {
       "state": "yes",
       "since": "1.7.1"
+     }
+    }
+   }
+  },
+  {
+   "id": "gba-slot",
+   "group": "saves",
+   "label": "GBA SLOT",
+   "says": "A GBA game in the DS's second slot.",
+   "systems": [
+    "ds"
+   ],
+   "manual": "save-trade.md#a-gba-game-in-the-dss-second-slot",
+   "others": "no",
+   "games": [
+    "Diamond / Pearl",
+    "Platinum",
+    "HeartGold",
+    "SoulSilver"
+   ],
+   "on": {
+    "android": {
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "linux-pc": {
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "linux-handheld": {
+     "ds": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "mac": {
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "switch": {
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     }
    }
@@ -13949,8 +14392,7 @@
     },
     "switch": {
      "gba": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no"
      }
     },
     "3ds": {
@@ -14468,8 +14910,9 @@
     },
     "vita": {
      "gba": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "part",
+      "since": "1.7.2",
+      "note": "The file has to be named by the game's CRC32."
      }
     }
    }
@@ -14762,16 +15205,19 @@
     },
     "ios": {
      "gb": {
-      "state": "no",
-      "note": "You can set a picture of your own."
+      "state": "part",
+      "since": "1.7.0",
+      "note": "Covers, not ScreenScraper's game media."
      },
      "gba": {
-      "state": "no",
-      "note": "You can set a picture of your own."
+      "state": "part",
+      "since": "1.7.0",
+      "note": "Covers, not ScreenScraper's game media."
      },
      "ds": {
-      "state": "no",
-      "note": "You can set a picture of your own."
+      "state": "part",
+      "since": "1.7.0",
+      "note": "Covers, not ScreenScraper's game media."
      }
     },
     "linux-pc": {
@@ -14921,16 +15367,13 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.3"
+      "state": "no"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.3"
+      "state": "no"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.3"
+      "state": "no"
      }
     },
     "windows": {
@@ -14963,6 +15406,142 @@
      },
      "3ds": {
       "state": "no"
+     }
+    },
+    "switch": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     },
+     "ds": {
+      "state": "no"
+     }
+    },
+    "3ds": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    },
+    "vita": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     }
+    }
+   }
+  },
+  {
+   "id": "open-game-files",
+   "group": "saves",
+   "label": "OPEN GAME FILES",
+   "says": "A game file opens in PokeDaisy straight from your file manager.",
+   "systems": [
+    "gb",
+    "gba",
+    "ds",
+    "3ds"
+   ],
+   "manual": "linux.md#open-a-game-from-its-folder",
+   "needs": "nothing",
+   "on": {
+    "android": {
+     "gb": {
+      "state": "yes"
+     },
+     "gba": {
+      "state": "yes"
+     },
+     "ds": {
+      "state": "yes"
+     },
+     "3ds": {
+      "state": "yes"
+     }
+    },
+    "ios": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "linux-pc": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "3ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "linux-handheld": {
+     "gb": {
+      "state": "no"
+     },
+     "gba": {
+      "state": "no"
+     },
+     "ds": {
+      "state": "no"
+     }
+    },
+    "windows": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "3ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "mac": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "ds": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "3ds": {
+      "state": "yes",
+      "since": "1.7.3"
      }
     },
     "switch": {
@@ -15935,7 +16514,8 @@
       "since": "1.7.0"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "linux-handheld": {
@@ -15966,7 +16546,8 @@
       "since": "1.7.0"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "mac": {
@@ -15983,7 +16564,8 @@
       "since": "1.7.2"
      },
      "3ds": {
-      "state": "no"
+      "state": "yes",
+      "since": "1.7.2"
      }
     },
     "switch": {
@@ -16059,10 +16641,12 @@
     },
     "linux-pc": {
      "gb": {
-      "state": "yes"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "gba": {
-      "state": "yes"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "ds": {
       "state": "yes"
@@ -16074,10 +16658,12 @@
     },
     "linux-handheld": {
      "gb": {
-      "state": "yes"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "gba": {
-      "state": "yes"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "ds": {
       "state": "no"
@@ -16085,10 +16671,12 @@
     },
     "windows": {
      "gb": {
-      "state": "yes"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "gba": {
-      "state": "yes"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "ds": {
       "state": "yes"
@@ -16100,12 +16688,12 @@
     },
     "mac": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "ds": {
       "state": "yes",
@@ -16118,12 +16706,12 @@
     },
     "switch": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.1"
+      "state": "no",
+      "note": "The companion opens as a window."
      },
      "ds": {
       "state": "yes",
@@ -16180,16 +16768,13 @@
     },
     "ios": {
      "gb": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "gba": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      },
      "ds": {
-      "state": "yes",
-      "since": "1.7.2"
+      "state": "no"
      }
     },
     "linux-pc": {
@@ -16622,6 +17207,209 @@
    }
   },
   {
+   "id": "save-game",
+   "group": "field",
+   "label": "SAVE GAME",
+   "says": "The game's own save, from the quick menu or HOME.",
+   "systems": [
+    "gb",
+    "gba"
+   ],
+   "manual": "controls.md#saving-your-game-from-the-menu",
+   "others": "varies",
+   "games": [
+    "Ruby",
+    "Sapphire",
+    "Emerald",
+    "FireRed",
+    "LeafGreen",
+    "FireRed / Emerald, randomized",
+    "Red / Blue",
+    "Yellow",
+    "Gold / Silver",
+    "Crystal",
+    "Unbound",
+    "Radical Red",
+    "Odyssey",
+    "Heart and Soul",
+    "Gaia",
+    "Amethyst",
+    "Orange Islands",
+    "Ultra Violet",
+    "FireRed Rocket Edition",
+    "Ash Gray",
+    "Let's Go Pikachu / Eevee",
+    "Light Platinum",
+    "Elysium (Part A)",
+    "Sword and Shield Ultimate Plus",
+    "GS Chronicles",
+    "SoulGold",
+    "Glazed",
+    "Emerald Kaizo",
+    "Emerald Legacy",
+    "Modern Emerald",
+    "Platinum Emerald",
+    "Epsilon Emerald",
+    "Emerald Imperium",
+    "Emerald Seaglass",
+    "Lazarus",
+    "Dreamstone Mysteries",
+    "R.O.W.E.",
+    "Monomyth",
+    "Journey",
+    "Super Emerald",
+    "PureRed / PureBlue / PureGreen",
+    "Yellow Legacy",
+    "Red Gen II Graphics",
+    "Brown",
+    "Crystal Legacy",
+    "Ambrosia"
+   ],
+   "some": [
+    "Generation 3 Evolved",
+    "Quetzal",
+    "Super Mariomon"
+   ],
+   "without": [
+    "Heart and Soul Legends",
+    "Celia's Stupid Romhack",
+    "Clover",
+    "Crystal Advance Redux",
+    "Rhythm",
+    "Oops All Eevees!",
+    "Super Dark Worship",
+    "Azoth",
+    "FireRed & LeafGreen+",
+    "Pisces",
+    "Ceruleum",
+    "RecordKeepers",
+    "Too Many Types 2",
+    "Moemon Quetzal",
+    "Elite Redux",
+    "Team Rocket Dragonsden",
+    "Wishes of Tomorrow",
+    "Crestfall",
+    "Petalburg Dynasty",
+    "Mercury",
+    "Homestead",
+    "RougeRogue",
+    "Emerald Rogue",
+    "Yellow Gen II Graphics",
+    "Shin Pokémon Red",
+    "Shin Pokémon Blue",
+    "Green (Translated)",
+    "Crystal Clear",
+    "Prism",
+    "Polished Crystal"
+   ],
+   "on": {
+    "android": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "ios": {
+     "gb": {
+      "state": "yes",
+      "since": "1.7.3"
+     },
+     "gba": {
+      "state": "yes",
+      "since": "1.7.3"
+     }
+    },
+    "linux-pc": {
+     "gb": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     },
+     "gba": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     }
+    },
+    "linux-handheld": {
+     "gb": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     },
+     "gba": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     }
+    },
+    "windows": {
+     "gb": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     },
+     "gba": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     }
+    },
+    "mac": {
+     "gb": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     },
+     "gba": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     }
+    },
+    "switch": {
+     "gb": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     },
+     "gba": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     }
+    },
+    "3ds": {
+     "gb": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     },
+     "gba": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     }
+    },
+    "vita": {
+     "gb": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     },
+     "gba": {
+      "state": "part",
+      "since": "1.7.3",
+      "note": "Fewer ROM hacks than on Android."
+     }
+    }
+   }
+  },
+  {
    "id": "turbo",
    "group": "look",
    "label": "TURBO A AND B",
@@ -16879,12 +17667,45 @@
    "IRAO",
    "IREO",
    "IRDO",
+   "CPUF",
+   "CPUS",
+   "CPUI",
+   "IPKF",
+   "IPGF",
+   "IRBF",
+   "IRAF",
+   "IREF",
+   "IRDF",
    "IPKD",
    "IPGD",
    "IRBD",
    "IRAD",
    "IRED",
-   "IRDD"
+   "IRDD",
+   "IPKS",
+   "IPGS",
+   "IRBS",
+   "IRAS",
+   "IRES",
+   "IRDS",
+   "IPKI",
+   "IPGI",
+   "IRBI",
+   "IRAI",
+   "IREI",
+   "IRDI",
+   "IPKJ",
+   "IPGJ",
+   "IRBJ",
+   "IRAJ",
+   "IREJ",
+   "IRDJ",
+   "IPKK",
+   "IPGK",
+   "IRBK",
+   "IRAK",
+   "IREK",
+   "IRDK"
   ],
   "hacks": "none",
   "keeps": [
@@ -16893,11 +17714,17 @@
   ],
   "note": "Most DS hacks still get the battle buttons and the floating menus.",
   "reads": {
-   "Boundless Black 2": {
-    "since": "1.7.2",
+   "Diamond / Pearl": {
+    "since": "1.7.3",
     "has": [
      "party",
+     "dex",
+     "map",
+     "area-map",
+     "guide",
      "bag",
+     "boxes",
+     "box-moves",
      "battle-info",
      "battle-focus",
      "battle-controls",
@@ -16910,11 +17737,39 @@
      "status-bar",
      "auto-run",
      "wild-encounters",
-     "field-items",
+     "pc",
+     "fly",
+     "flight-area",
+     "shiny-alert",
+     "game-clock",
+     "exp-share",
+     "scene-speeds",
+     "expand",
+     "zoom",
+     "look-around"
+    ],
+    "later": {},
+    "without": {}
+   },
+   "Boundless Black 2": {
+    "since": "1.7.2",
+    "has": [
+     "party",
+     "bag",
+     "battle-info",
+     "battle-focus",
+     "battle-controls",
+     "battle-switch",
+     "battle-buttons",
+     "nuzlocke",
+     "hunt",
+     "hud",
+     "status-bar",
+     "auto-run",
+     "wild-encounters",
      "pc",
      "shiny-alert",
      "game-clock",
-     "low-hp-beep",
      "boss-retry",
      "auto-refill",
      "scene-speeds",

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
-import { checkFile, crc32, dsHackOf, maskRanges, randomizedRetailOf, readHeader, retailDumpOf, sha1Hex, tableHackOf, verdict } from '../src/lib/compat.js';
+import { check3ds, checkFile, crc32, dsHackOf, maskRanges, n3dsKind, randomizedRetailOf, readHeader, retailDumpOf, sha1Hex, tableHackOf, verdict } from '../src/lib/compat.js';
 
 const data = JSON.parse(readFileSync(new URL('../src/data/compat.json', import.meta.url)));
 const MB = 1024 * 1024;
@@ -235,9 +235,9 @@ test('Game Boy Color: Gold and Silver', () => {
   assert.equal(verdict(data, { platform: 'gb', sha1: '49b163f7e57702bc939d642a18f591de55d92dae' }).title, 'Pokémon Silver');
 });
 
-test('Game Boy Color: Polished Crystal, every 3.2.x release build', () => {
+test('Game Boy Color: Polished Crystal, every 3.2.x and 3.3.0 release build', () => {
   // 3.2.3, faithful 3.2.3, 3.2.0's debug build
-  for (const sha1 of ['6930b48af5844d373e3c9130f26d6dd1084cf4ed', '3ff091a8e94a0c031372b6f0275e12620fe3d766', '11d461629363402fc15b5005ef51b8f44e726140']) {
+  for (const sha1 of ['fd653cd1cef00c167c58b61b90bf8944ce02dfa1', '0c79305c4c9f2ac7c1f7cd7ecdeaad0c58402d15', '6930b48af5844d373e3c9130f26d6dd1084cf4ed', '3ff091a8e94a0c031372b6f0275e12620fe3d766', '11d461629363402fc15b5005ef51b8f44e726140']) {
     assert.equal(verdict(data, { platform: 'gb', sha1 }).title, 'Pokémon Polished Crystal');
   }
 });
@@ -362,6 +362,19 @@ test('DS: the language ports, each at its own revision', () => {
   // USA Platinum rev 0 and Europe's rev 10 share the US rev 1 cart's code.
   assert.deepEqual(ds('CPUE', 0), { status: 'supported', title: 'Pokémon Platinum', family: 'Nintendo DS' });
   assert.deepEqual(ds('CPUE', 10), { status: 'supported', title: 'Pokémon Platinum', family: 'Nintendo DS' });
+  // Europe's Diamond / Pearl: the US carts' codes at the header's revision 13.
+  assert.deepEqual(ds('ADAE', 13), { status: 'supported', title: 'Pokémon Diamond', family: 'Nintendo DS' });
+  assert.deepEqual(ds('APAE', 13), { status: 'supported', title: 'Pokémon Pearl', family: 'Nintendo DS' });
+  assert.equal(ds('ADAE', 0).reason, 'revision');
+  assert.deepEqual(ds('ADAF', 5), { status: 'supported', title: 'Pokémon Version Diamant', family: 'Nintendo DS' });
+  assert.deepEqual(ds('APAS', 5), { status: 'supported', title: 'Pokémon Edición Perla', family: 'Nintendo DS' });
+  assert.deepEqual(ds('ADAK', 0), { status: 'supported', title: '포켓몬스터DP 디아루가', family: 'Nintendo DS' });
+  assert.equal(ds('ADAK', 5).reason, 'revision');
+  // Japanese: every revision there is a ROM of here; Diamond's rev 1 and 6 aren't mapped.
+  for (const rev of [0, 5]) assert.deepEqual(ds('ADAJ', rev), { status: 'supported', title: 'ポケットモンスター ダイヤモンド', family: 'Nintendo DS' });
+  for (const rev of [0, 1, 5, 6]) assert.equal(ds('APAJ', rev).status, 'supported');
+  assert.equal(ds('ADAJ', 6).reason, 'revision');
+  assert.deepEqual(ds('ADAD', 5), { status: 'supported', title: 'Pokémon Diamant-Edition', family: 'Nintendo DS' });
   assert.deepEqual(ds('IRBI', 0), { status: 'supported', title: 'Pokémon Versione Nera', family: 'Nintendo DS' });
   assert.deepEqual(ds('IRDD', 0), { status: 'supported', title: 'Pokémon Weiße Edition 2', family: 'Nintendo DS' });
   assert.deepEqual(ds('IREF', 1), { status: 'unsupported', reason: 'revision', base: 'Pokémon Version Noire 2' });
@@ -374,4 +387,36 @@ test('DS: the Japanese and Korean carts', () => {
   // Japanese Black 2 / White 2: revision 1 only.
   assert.deepEqual(ds('IREJ', 1), { status: 'supported', title: 'ポケットモンスター ブラック2', family: 'Nintendo DS' });
   assert.equal(ds('IREJ', 0).reason, 'revision');
+});
+
+/** A 3DS cart image of [titleId], its game partition at 0x4000; `cxi`: that partition alone. */
+function cart3ds(name, titleId, { decrypted = true, cxi = false } = {}) {
+  const b = new Uint8Array(cxi ? 0x400 : 0x4400);
+  const id = [...titleId.match(/../g)].reverse().map((x) => parseInt(x, 16));
+  const put = (at, text) => b.set([...text].map((c) => c.charCodeAt(0)), at);
+  const ncch = cxi ? 0 : 0x4000;
+  if (!cxi) {
+    put(0x100, 'NCSD');
+    b.set(id, 0x108);
+    b[0x120] = 0x20;
+  }
+  put(ncch + 0x100, 'NCCH');
+  b.set(id, ncch + 0x118);
+  b[ncch + 0x18f] = decrypted ? 4 : 0;
+  return new File([b], name);
+}
+
+test('3DS carts: by the title id in their header, decrypted ones only', async () => {
+  const x = '0004000000055D00';
+  const check = async (file) => (await check3ds(data, file)).verdict;
+  for (const file of [cart3ds('x.3ds', x), cart3ds('X.CCI', x), cart3ds('x.cxi', x, { cxi: true })]) {
+    assert.deepEqual(await check(file), { status: 'supported', title: 'Pokémon X', family: 'Nintendo 3DS' });
+  }
+  assert.deepEqual(await check(cart3ds('x.3ds', x, { decrypted: false })), { status: 'unsupported', reason: 'n3ds-encrypted', base: 'Pokémon X' });
+  assert.equal((await check(cart3ds('mario.3ds', '0004000000030700'))).reason, 'n3ds');
+  assert.equal((await check(new File([new Uint8Array(0x300)], 'zero.3ds'))).reason, 'not-a-rom');
+  assert.equal((await check(new File([], 'empty.3ds'))).reason, 'not-a-rom');
+  assert.equal((await check(new File(['x'], 'x.zcci'))).reason, 'n3ds-packed');
+  assert.equal((await check(new File(['x'], 'x.cia'))).reason, 'n3ds-cia');
+  assert.equal(n3dsKind('game.nds'), null);
 });
