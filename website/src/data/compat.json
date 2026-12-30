@@ -337,6 +337,18 @@
     {"code": "VPYT", "rev": 0, "title": "Pokémon Conquest"},
     {"code": "VPYT", "rev": 1, "title": "Pokémon Conquest"}
   ],
+  "n3ds": [
+    {"titleId": "0004000000055D00", "title": "Pokémon X"},
+    {"titleId": "0004000000055E00", "title": "Pokémon Y"},
+    {"titleId": "000400000011C400", "title": "Pokémon Omega Ruby"},
+    {"titleId": "000400000011C500", "title": "Pokémon Alpha Sapphire"},
+    {"titleId": "0004000000164800", "title": "Pokémon Sun"},
+    {"titleId": "0004000000175E00", "title": "Pokémon Moon"},
+    {"titleId": "00040000001B5000", "title": "Pokémon Ultra Sun"},
+    {"titleId": "00040000001B5100", "title": "Pokémon Ultra Moon"},
+    {"titleId": "000400000E4C3100", "title": "Pokémon X Legacy"},
+    {"titleId": "000400000E4C3200", "title": "Pokémon Y Legacy"}
+  ],
   "dsHacks": [
     {"code": "IPKJ", "rev": 0, "offset": 177980, "word": 35459504, "title": "Pokémon Origin HeartGold", "version": "v4.0.3 English 1.0.0"},
     {"code": "CPUE", "rev": 1, "offset": 2232416, "word": 35561345, "title": "Pokémon Renegade Platinum", "version": "v1.3.0"},

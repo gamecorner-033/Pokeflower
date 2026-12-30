@@ -48,7 +48,9 @@ The card is drawn at the largest whole size that fits the screen, so the pixels 
 | Gold and Silver (English and German) | The game's own card, with the same two pages as Crystal's |
 | Red and Blue (English, German, French, Italian, Spanish), Yellow (English and German) | The game's own card: your name, money and play time, and the eight gym leaders with a badge for each one you've beaten |
 
-The DS games (Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2) and the 3DS games (X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon, Android only) have a plain card instead of the game's own drawing: your name, ID number, money, play time, how many Pokémon your Pokédex has caught and seen, and your badges as dots. HeartGold and SoulSilver show all 16. The Alola games have no badges, so that line is left out.
+The DS games (Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2) and the 3DS games (X, Y, Omega Ruby, Alpha Sapphire, Sun, Moon, Ultra Sun and Ultra Moon, Android only) have a plain card instead of the game's own drawing: your name, ID number, money, play time, how many Pokémon your Pokédex has caught and seen, and your badges as dots. HeartGold and SoulSilver show all 16. The Alola games have no badges, so that line is left out.
+
+On computers, the Switch, the 3DS and the PS Vita, the `CARD` tab is there in the GBA games only.
 
 Other games don't have a CARD tab yet, including Ruby and Sapphire in other languages and the Japanese versions of the original games. Many hacks draw their trainer card in a way of their own that hasn't been mapped.
 

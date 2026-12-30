@@ -207,6 +207,8 @@ tasks.register<JavaExec>("docsShots") {
     workingDir = rootDir.resolve("../app/src/main/assets")
     systemProperty("java.awt.headless", "true")
     systemProperty("docs", "true")
+    // The version the shots show is the app's own.
+    systemProperty("appVersion", Regex("versionName = \"([^\"]+)\"").find(rootDir.resolve("../app/build.gradle.kts").readText())!!.groupValues[1])
     systemProperty("game", "FIRERED")
     systemProperty("lang", "")
     // -Ppad=true: a device with buttons, the L / R marks on (PadHints).

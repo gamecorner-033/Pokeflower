@@ -71,7 +71,7 @@ const HERO_SIZES = {
   bottom: '(max-width: 960px) 30vw, (max-width: 1300px) 15.5vw, 200px',
   single: '(max-width: 960px) 50vw, (max-width: 1300px) 23vw, 320px',
 };
-const ticker = ['GB · GBC · GBA · DS', msg('TWO SCREENS OR ONE'), msg('PARTY'), msg('BAG'), msg('BATTLE'), msg('MAP'), msg('DEX'), msg('GUIDE'), msg('TRAINER CARD'), msg('SAVE STATES'), msg('HUD'), msg('QUICK MENU'), msg('EXPAND'), msg('PC ANYWHERE'), msg('FREE FLIGHT'), msg('FAST-FORWARD'), msg('SHADERS'), msg('ACHIEVEMENTS')]
+const ticker = ['GB · GBC · GBA · DS · 3DS', msg('TWO SCREENS OR ONE'), msg('PARTY'), msg('BAG'), msg('BATTLE'), msg('MAP'), msg('DEX'), msg('GUIDE'), msg('TRAINER CARD'), msg('SAVE STATES'), msg('HUD'), msg('QUICK MENU'), msg('EXPAND'), msg('PC ANYWHERE'), msg('FREE FLIGHT'), msg('FAST-FORWARD'), msg('SHADERS'), msg('ACHIEVEMENTS')]
   .map((t) => tr(t)).concat(tr('{n} GAMES', { n: gameCount }));
 const title = 'POKEDAISY'.split('');
 // The site's name in search results (Google reads it from the home page's WebSite data, else shows the domain:
@@ -80,8 +80,8 @@ const siteUrl = (Astro.site ?? new URL('https://pokedaisy.com')).href;
 const websiteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'PokeDaisy', alternateName: 'Poke Daisy', url: siteUrl };
 ---
 <Base
-  title={tr('PokeDaisy: Game Boy Pokémon with a live companion')}
-  description={tr('A free player for Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS Pokémon games on Android handhelds with two screens or one: the game, and a live companion with your party, battles, map, dex and guide on the second screen or right beside it, plus a HUD and a quick menu on the game screen.')}
+  title={tr('PokeDaisy: Pokémon from Game Boy to 3DS with a live companion')}
+  description={tr('A free player for Game Boy, Game Boy Color, Game Boy Advance, Nintendo DS and 3DS Pokémon games on Android handhelds with two screens or one: the game, and a live companion with your party, battles, map, dex and guide on the second screen or right beside it, plus a HUD and a quick menu on the game screen.')}
 >
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(websiteLd)} />
   <!-- Hero -->
@@ -242,7 +242,7 @@ const websiteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: 
       <span class="eyebrow">{tr('IN BATTLE')}</span>
       <h2 class="heading">{tr('Know every matchup at a glance')}</h2>
       <p class="lead">{tr('When a fight starts the companion jumps to BATTLE. FIGHT shows each move\'s effect on the foe, INFO both Pokémon with the foe\'s weaknesses, and SUGGESTIONS the best Pokémon and move for this fight.')}</p>
-      <p class="lead small">{tr('On FireRed and Emerald the buttons play the battle for you: fight, switch or run without reaching for the controls.')}</p>
+      <p class="lead small">{tr('In most games the buttons play the battle for you: fight, switch or run without reaching for the controls.')}</p>
     </div>
     <div class="demo-art battle-pair" data-reveal="fade" style="--i:1">
       <img class="f-card" src={media('firered-battle.webp')} alt={tr('{game} on PokeDaisy: {shot}', { game: 'FireRed', shot: tr('IN BATTLE') })} loading="lazy" decoding="async" />
@@ -289,7 +289,7 @@ const websiteLd = { '@context': 'https://schema.org', '@type': 'WebSite', name: 
     <div class="section-head">
       <span class="eyebrow">{tr('SUPPORTED GAMES')}</span>
       <h2 class="heading">{tr('{n} games and counting', { n: gameCount })}</h2>
-      <p class="lead">{tr('Red to Crystal on the Game Boy, FireRed, LeafGreen, Emerald, Ruby and Sapphire in six languages, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2 on the DS, and {n} ROM hacks, with more on the way.', { n: hackCount })}</p>
+      <p class="lead">{tr('Red to Crystal on the Game Boy, FireRed, LeafGreen, Emerald, Ruby and Sapphire in six languages, Diamond to White 2 on the DS, X to Ultra Moon on the 3DS, and {n} ROM hacks, with more on the way.', { n: hackCount })}</p>
     </div>
     <!-- The whole table is the compatibility page's: here it was most of the page's length. -->
     <div class="cta" data-reveal="fade">

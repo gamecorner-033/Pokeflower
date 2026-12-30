@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { deflateRawSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
-import { checkFile, crc32, dsHackOf, maskRanges, randomizedRetailOf, readHeader, retailDumpOf, sha1Hex, tableHackOf, verdict } from '../src/lib/compat.js';
+import { check3ds, checkFile, crc32, dsHackOf, maskRanges, n3dsKind, randomizedRetailOf, readHeader, retailDumpOf, sha1Hex, tableHackOf, verdict } from '../src/lib/compat.js';
 
 const data = JSON.parse(readFileSync(new URL('../src/data/compat.json', import.meta.url)));
 const MB = 1024 * 1024;
@@ -387,4 +387,36 @@ test('DS: the Japanese and Korean carts', () => {
   // Japanese Black 2 / White 2: revision 1 only.
   assert.deepEqual(ds('IREJ', 1), { status: 'supported', title: 'ポケットモンスター ブラック2', family: 'Nintendo DS' });
   assert.equal(ds('IREJ', 0).reason, 'revision');
+});
+
+/** A 3DS cart image of [titleId], its game partition at 0x4000; `cxi`: that partition alone. */
+function cart3ds(name, titleId, { decrypted = true, cxi = false } = {}) {
+  const b = new Uint8Array(cxi ? 0x400 : 0x4400);
+  const id = [...titleId.match(/../g)].reverse().map((x) => parseInt(x, 16));
+  const put = (at, text) => b.set([...text].map((c) => c.charCodeAt(0)), at);
+  const ncch = cxi ? 0 : 0x4000;
+  if (!cxi) {
+    put(0x100, 'NCSD');
+    b.set(id, 0x108);
+    b[0x120] = 0x20;
+  }
+  put(ncch + 0x100, 'NCCH');
+  b.set(id, ncch + 0x118);
+  b[ncch + 0x18f] = decrypted ? 4 : 0;
+  return new File([b], name);
+}
+
+test('3DS carts: by the title id in their header, decrypted ones only', async () => {
+  const x = '0004000000055D00';
+  const check = async (file) => (await check3ds(data, file)).verdict;
+  for (const file of [cart3ds('x.3ds', x), cart3ds('X.CCI', x), cart3ds('x.cxi', x, { cxi: true })]) {
+    assert.deepEqual(await check(file), { status: 'supported', title: 'Pokémon X', family: 'Nintendo 3DS' });
+  }
+  assert.deepEqual(await check(cart3ds('x.3ds', x, { decrypted: false })), { status: 'unsupported', reason: 'n3ds-encrypted', base: 'Pokémon X' });
+  assert.equal((await check(cart3ds('mario.3ds', '0004000000030700'))).reason, 'n3ds');
+  assert.equal((await check(new File([new Uint8Array(0x300)], 'zero.3ds'))).reason, 'not-a-rom');
+  assert.equal((await check(new File([], 'empty.3ds'))).reason, 'not-a-rom');
+  assert.equal((await check(new File(['x'], 'x.zcci'))).reason, 'n3ds-packed');
+  assert.equal((await check(new File(['x'], 'x.cia'))).reason, 'n3ds-cia');
+  assert.equal(n3dsKind('game.nds'), null);
 });

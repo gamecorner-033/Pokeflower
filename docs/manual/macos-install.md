@@ -12,7 +12,7 @@ window's green button). One download runs on Apple silicon and Intel Macs. It al
 [3DS games](#3ds-games).
 
 > [!WARNING]
-> The Mac version is new and in the betas only for now. If something goes wrong, [tell us](https://pokedaisy.com/feedback/#bug)
+> The Mac version is new. If something goes wrong, [tell us](https://pokedaisy.com/feedback/#bug)
 > which Mac and which macOS you used.
 
 ## What you need
@@ -40,8 +40,9 @@ type `~/Library/Application Support/PokeDaisy` and press Return. Copy your games
 makes it the first time it starts), then open the game list again.
 
 To keep your games somewhere else, such as your Documents folder or an external drive, open `SETTINGS` on the game list
-and pick `ROMS FOLDER` under `FOLDERS`: the Mac's own folder window opens, with your drives in its sidebar. `SAVES FOLDER`
-does the same for the saves. Picking either again offers `DEFAULT`, which goes back to PokeDaisy's own folder.
+and pick `ROMS FOLDERS` under `FOLDERS`, then `ADD A ROMS FOLDER`: the Mac's own folder window opens, with your drives in
+its sidebar. For the saves, pick `GAME SAVES`, then `CHANGE FOLDER`; `USE DEFAULT` there goes back to PokeDaisy's own
+folder.
 
 The game list opens when PokeDaisy starts: pick a game with the arrow keys or a controller's D-pad and press A (Z on a
 keyboard), or click it. The controls, the menu and the companion work as on Linux: see
@@ -78,9 +79,11 @@ each.
 
 ## Bring your saves
 
-A game's save is in the `saves` folder next to `roms`, or in the save folder you chose, named after the whole ROM file
-name plus `.sav`: for `FireRed.gba` that's `saves/FireRed.gba.sav`. A save from another emulator works when you copy it
-there under that name, a RetroArch `.srm` included. A save named after the ROM without its extension works too. The
+A game's save is in the `saves` folder next to `roms`, or in the save folder you chose, named after the ROM without its
+extension plus `.sav`, the way the Android app and other emulators name it: for `FireRed.gba` that's
+`saves/FireRed.sav`. A save from another emulator works when you copy it there under that name, a RetroArch `.srm`
+included. A save an older version made under the whole ROM file name (`saves/FireRed.gba.sav`) is still used, and if
+both are there, the one written last wins. The
 game list's `IMPORT SAVE` opens the Mac's own file window to pick one. Keep a copy of your old save somewhere else
 first.
 
@@ -106,8 +109,7 @@ version may ask again, as above.
   unpacked.
 - **A 3DS game says it's encrypted:** it was dumped without being decrypted. Dump it again decrypted; PokeDaisy can't
   decrypt it.
-- **My save didn't load:** the save needs the ROM's whole file name with `.sav` added, or the ROM's name without its
-  extension, in the save folder. Check `pokedaisy-backups` there for an older copy.
+- **My save didn't load:** the save needs the ROM's name without its extension plus `.sav`, in the save folder. Check `pokedaisy-backups` there for an older copy.
 - **The controller does nothing:** SDL doesn't know it yet. Put a `gamecontrollerdb.txt` with its mapping in
   `~/Library/Application Support/PokeDaisy`, next to `roms`.
 

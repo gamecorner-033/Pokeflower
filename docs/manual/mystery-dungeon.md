@@ -19,6 +19,8 @@ the floor you're on, the jobs you've taken and your items, each in the game's ow
 The European carts show the game in the language you pick (Red Rescue Team asks when it starts; the DS games follow your
 DS). The companion's names stay in English.
 
+This companion is in the Android, iPhone and iPad app. The other versions play these games without it.
+
 ## The tabs
 
 The bar holds `TEAM`, `DUNGEON`, `JOBS` and `ITEMS`. `STATES` and `CHEEVOS` wait under `MORE`; to keep one on the bar,

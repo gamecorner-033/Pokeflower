@@ -39,7 +39,7 @@ In `CARTRIDGES`, `CAROUSEL` and `SPOTLIGHT` one game is in front: swipe the row 
 
 Press R3 (click the right stick) to change the size of what the view shows. In `LIST` it makes the rows bigger, then smaller, then back. In `GRID` and `SPOTLIGHT` it shows one more game across, then two more, then one fewer, then back to the start (5 across on the AYN Thor, more or fewer on other screens to suit their size). Each view keeps the size you left it at.
 
-While a game starts (or you switch to another one), its name and a spinner cover the screen in your THEME's colours until its first picture is up. A game with a background picture from [ScreenScraper](#game-media-from-screenscraper) shows it there. 3DS and Wii games can take a few seconds there.
+While a game starts (or you switch to another one), its name and a spinner cover the screen in your THEME's colours until its first picture is up. A game with a background picture from [ScreenScraper](#game-media-from-screenscraper) shows it there. 3DS games can take a few seconds there.
 
 ## Games, tools and settings
 
@@ -52,8 +52,8 @@ Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTI
 | Tool | What it does |
 | --- | --- |
 | `PATCH A ROM` | Turns a `.bps`, `.ips`, `.ups` or `.xdelta` patch into a game (see [Patch a ROM hack](#patch-a-rom-hack)). |
-| `SAVE EDITOR` | Opens a game's save (a GBA game, Diamond / Pearl / Platinum / HeartGold / SoulSilver, or Black / White and their sequels): move Pokémon between the party and the PC, change a Pokémon's nature, IVs, EVs, level and moves, the bag, money and Pokédex, and see what the Pokédex is missing (see [Save editor and save trades](save-trade.md)). |
-| `RANDOMIZE` | Makes a new, shuffled game from your Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire, Emerald, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2 (see [Randomize a game](#randomize-a-game)). |
+| `SAVE EDITOR` | Opens a game's save (a Game Boy, GBA or DS game, and on Android and computers a 3DS game): move Pokémon between the party and the PC, change a Pokémon's nature, IVs, EVs, level and moves, the bag, money and Pokédex, and see what the Pokédex is missing (see [Save editor and save trades](save-trade.md)). |
+| `RANDOMIZE` | Makes a new, shuffled game from your Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire, Emerald, Platinum, HeartGold, SoulSilver, Black, White, Black 2 or White 2. Android only (see [Randomize a game](#randomize-a-game)). |
 | `TRADE SAVES` | Trades Pokémon between two of your games' save files, from the party or the PC, or sends one away and back to evolve it (see [Save editor and save trades](save-trade.md)). |
 | `LINK PLAY` | Runs two to four GBA games joined as if by a link cable, to trade and battle between them (see [Link play](link-play.md)). |
 | `VAULT` | Boxes of your own outside every game: put Pokémon in from one save and take them out to another whenever you like. Android only (see [The Vault](vault.md)). |
@@ -61,6 +61,7 @@ Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTI
 | `PAL PARK` | Brings six Pokémon from a GBA game's PC to Diamond, Pearl, Platinum, HeartGold or SoulSilver, the way the DS games' Pal Park does (see [Pal Park](save-trade.md#pal-park)). |
 | `POKé TRANSFER` | Sends six Pokémon from Diamond, Pearl, Platinum, HeartGold or SoulSilver to Black, White or their sequels, the way the Poké Transfer Lab does (see [Transfer to Black and White](save-trade.md#transfer-to-black-and-white)). |
 | `LOOK AT A SAVE` | Shows the party, boxes, bag and Pokédex of a Brilliant Diamond or Shining Pearl save from a file, without changing it (see [Look at a save](save-trade.md#look-at-a-save)). |
+| `GAME KITS` | Gets our official kits for games the app doesn't know yet, and lists the ones you added (see [Game kits](game-kits.md)). |
 
 A green dot on `TOOLS` means one of them is new. `BACK` on the tools takes you back to your games.
 
@@ -79,6 +80,7 @@ The row of coloured buttons under the header narrows the library down to one kin
 | `GBC` | Game Boy Color games, like Crystal, and the ones that also play on a Game Boy, like Gold and Silver. |
 | `GBA` | Game Boy Advance games. |
 | `DS` | Nintendo DS games. |
+| `3DS` | Nintendo 3DS games. |
 | `HACKS` | ROM hacks. A copy of an original game from a collection, with its saving patched for instance, is not one. |
 | `RANDOM` | Randomized copies of your games, the ones [RANDOMIZE](#randomize-a-game) makes and other randomizers' too. |
 
@@ -147,7 +149,7 @@ On the 3DS and the PS Vita, put the `.bps` file in the games folder (`sdmc:/poke
 
 ### Randomize a game
 
-A randomized run plays a game you know with everything shuffled: a different first partner, other Pokémon in the grass, new teams for every trainer. `RANDOMIZE` under `TOOLS` makes one from your own copy of an English game: Red, Blue, Yellow, Gold, Silver or Crystal (its second release, Rev 1) on the Game Boy, FireRed or LeafGreen (their second release, Rev 1), Ruby or Sapphire (their third, Rev 2), Emerald, or on the DS Platinum (its second release, Rev 1), HeartGold, SoulSilver, Black, White, Black 2 or White 2. A zipped DS game works too: it's unpacked into the new file as it's made.
+A randomized run plays a game you know with everything shuffled: a different first partner, other Pokémon in the grass, new teams for every trainer. `RANDOMIZE` under `TOOLS` (in the Android app only) makes one from your own copy of an English game: Red, Blue, Yellow, Gold, Silver or Crystal (its second release, Rev 1) on the Game Boy, FireRed or LeafGreen (their second release, Rev 1), Ruby or Sapphire (their third, Rev 2), Emerald, or on the DS Platinum (its second release, Rev 1), HeartGold, SoulSilver, Black, White, Black 2 or White 2. A zipped DS game works too: it's unpacked into the new file as it's made.
 
 RANDOMIZE asks three things, a page each. `BACK` (or the arrow at the top) goes back a page.
 
@@ -238,7 +240,7 @@ If you see `NO GAME TO RANDOMIZE`, none of your games is one it works on. A game
 ### File types
 
 - `.gba` files, Nintendo DS `.nds` files, and Game Boy / Game Boy Color `.gb` and `.gbc`.
-- Nintendo 3DS `.3ds`, `.cci` and `.cxi` files, decrypted, in the Android app (see [3DS games](3ds-games.md)). They're played where they are and never unzipped for you: keep them unzipped in a linked folder.
+- Nintendo 3DS `.3ds`, `.cci`, `.cxi` and `.zcci` files, decrypted, in the Android app (see [3DS games](3ds-games.md)). They're played where they are and never unzipped for you: keep them unzipped in a linked folder.
 - Zipped games, `.zip` or `.7z`. In your ROMs folder they stay zipped: PokeDaisy reads the game out of the archive when you play it. A `.7z` packed with a very big dictionary takes more memory than a phone has, and PokeDaisy says so: unpack that one on a computer. A zipped game's save is named after the game inside the archive, the way RetroArch does it.
 
 ## Game names
@@ -319,7 +321,7 @@ Tap `GET KEY` next to either one to open the page where your key is, copy it, pa
 
 Signed in to [ScreenScraper](#game-media-from-screenscraper), its box art comes before both.
 
-A game with no cover shows what kind of game it is instead, in pixel letters on its own colour: `GB` (grey) for a Game Boy game, `GBC` (yellow) for a Game Boy Color only one, `GBA` (purple) for a Game Boy Advance game, `NDS` (teal) for a DS game, or `HACK` (red) for a ROM hack.
+A game with no cover shows what kind of game it is instead, in pixel letters on its own colour: `GB` (grey) for a Game Boy game, `GBC` (yellow) for a Game Boy Color only one, `GBA` (purple) for a Game Boy Advance game, `NDS` (teal) for a DS game, `3DS` (green) for a 3DS game, or `HACK` (red) for a ROM hack.
 
 ### While covers are fetched
 
@@ -338,6 +340,8 @@ On iPhone or iPad, touch and hold a game and choose `SET COVER`, then pick `PHOT
 ## Game media from ScreenScraper
 
 ScreenScraper.fr is a free site with box art, screenshots, title screens, logos, background pictures, videos and each game's story for almost every game. Sign in with your free account (in first-time setup's `GAME MEDIA` step, or Settings > `ScreenScraper`) and PokeDaisy fetches them for your whole library, a game at a time, and keeps them on the device. Its box art comes first for covers (a cover you picked yourself stays), the immersive [views](#views) use its pictures and logos, and with two screens the second one shows them (see [The dual-screen launcher](#the-dual-screen-launcher)). `SIGN UP` opens its site to make an account; the page shows how many of your daily requests are used. Your password is kept on the device and only sent to ScreenScraper.
+
+On the same page, `DOWNLOAD VIDEOS` picks whether videos are fetched too (a few MB a game), `FETCH MEDIA NOW` fetches what's missing, and `REPLACE ALL` fetches everything again.
 
 ## The dual-screen launcher
 

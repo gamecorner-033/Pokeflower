@@ -75,8 +75,8 @@ tab = "Dex"
 android = "1.7.3"
 ios = { since = "1.7.3", state = "part", note = "A game is added once you open its own DEX." }
 desktop = "no"
-ds-melonds = "yes"
-ds-dsperate = "yes"
+ds-melonds = "no"
+ds-dsperate = "no"
 homebrew = "no"
 vita = "no"
 
@@ -115,8 +115,8 @@ android = [
     { since = "1.7.3", systems = ["ds"] },
 ]
 ios = [
-    { since = "yes", systems = ["gb", "gba"] },
-    { since = "1.7.3", systems = ["ds"] },
+    { since = "yes", state = "part", systems = ["gb", "gba"], note = "Items aren't marked." },
+    { since = "1.7.3", state = "part", systems = ["ds"], note = "Items aren't marked." },
 ]
 desktop = "1.7.2"
 ds-melonds = "1.7.3"
@@ -176,12 +176,12 @@ others = "no"
 [feature.on]
 android = "yes"
 ios = "yes"
-desktop = "1.7.0"
+desktop = { since = "1.7.0", systems = ["gba"] }
 ds-melonds = "yes"
 ds-dsperate = "yes"
 desktop-3ds = "1.7.2"
-homebrew = "yes"
-vita = "1.7.2"
+homebrew = { since = "yes", systems = ["gba"] }
+vita = { since = "1.7.2", systems = ["gba"] }
 
 [[feature]]
 id = "card"
@@ -420,7 +420,7 @@ flag = { ds = "hasOneTap" }
 [feature.on]
 android = "yes"
 ios = "yes"
-desktop = "yes"
+desktop = { since = "yes", systems = ["gba"] }
 ds-melonds = "yes"
 ds-dsperate = "1.7.2"
 desktop-3ds = "1.7.2"
@@ -437,8 +437,8 @@ manual = "battle.md#touch-buttons-on-your-turn"
 column = "One-press picks"
 [feature.on]
 android = "yes"
-ios = "yes"
-desktop = "yes"
+ios = { since = "yes", systems = ["gb"] }
+desktop = { since = "yes", systems = ["gba"] }
 homebrew = "yes"
 vita = "1.7.2"
 
@@ -453,7 +453,7 @@ column = "POKéMON switch"
 [feature.on]
 android = "yes"
 ios = "yes"
-desktop = "yes"
+desktop = { since = "yes", systems = ["gba"] }
 ds-melonds = "yes"
 ds-dsperate = "1.7.2"
 desktop-3ds = "1.7.2"
@@ -474,7 +474,7 @@ column = "Battle buttons"
 [feature.on]
 android = "yes"
 ios = "1.6.2"
-desktop = "yes"
+desktop = "no"
 ds-melonds = "yes"
 ds-dsperate = "1.7.2"
 desktop-3ds = "1.7.2"
@@ -546,7 +546,7 @@ id = "last-ball"
 group = "battle"
 label = "LAST BALL"
 says = "One button throws the ball you threw last."
-systems = ["gb", "gba", "ds", "3ds"]
+systems = ["gba", "ds"]
 manual = "battle.md#last-ball"
 labels = ["LAST BALL"]
 new = ["LAST_BALL", "IOS_LAST_BALL"]
@@ -555,11 +555,10 @@ games = ["gba"]
 others = "varies"
 [feature.on]
 android = "1.6.0"
-ios = "1.7.0"
+ios = { since = "1.7.0", systems = ["gba"] }
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "1.7.2"
 ds-dsperate = "1.7.2"
-desktop-3ds = "1.7.2"
 homebrew = { since = "1.7.3", systems = ["gba"] }
 vita = { since = "1.7.3", systems = ["gba"] }
 
@@ -576,7 +575,7 @@ tab = "Battle"
 [feature.on]
 android = "yes"
 ios = "yes"
-desktop = "yes"
+desktop = "no"
 ds-melonds = "yes"
 ds-dsperate = "yes"
 desktop-3ds = "1.7.2"
@@ -603,11 +602,11 @@ android = [
     { since = "yes", systems = ["gb", "gba", "ds"] },
     { since = "1.7.2", systems = ["3ds"] },
 ]
-ios = "yes"
+ios = { since = "yes", systems = ["gba", "ds"] }
 desktop = { since = "yes", systems = ["gba"] }
-ds-melonds = "yes"
-ds-dsperate = "yes"
-desktop-3ds = "1.7.2"
+ds-melonds = "no"
+ds-dsperate = "no"
+desktop-3ds = "no"
 homebrew = { since = "yes", systems = ["gba"] }
 vita = { since = "1.7.2", systems = ["gba"] }
 
@@ -625,7 +624,7 @@ android = [
     { since = "yes", systems = ["gba"] },
     { since = "1.7.2", systems = ["ds", "3ds"] },
 ]
-ios = "yes"
+ios = { since = "yes", systems = ["gba"] }
 desktop = "no"
 ds-melonds = "no"
 ds-dsperate = "no"
@@ -664,7 +663,7 @@ some = ["Yellow", "gen2"]
 others = "no"
 [feature.on]
 android = { since = "yes", systems = ["gb", "gba"] }
-ios = { since = "yes", systems = ["gb", "gba"] }
+ios = { since = "yes", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "1.7.1"
 desktop = { since = "yes", systems = ["gba"] }
@@ -776,20 +775,21 @@ id = "auto-run"
 group = "field"
 label = "AUTO-RUN"
 says = "Run without holding B."
-systems = ["gba", "ds"]
+systems = ["gba", "ds", "3ds"]
 manual = "controls.md#running-auto-run-and-run-indoors"
 column = "Field reads"
 labels = ["AUTO-RUN"]
 new = ["IOS_FIELD_OPTIONS"]
 flag = { core = "fieldSupported" }
 [feature.on]
-android = "yes"
+android = { since = "yes", systems = ["gba", "ds"] }
 ios = "yes"
 desktop = "yes"
 ds-melonds = "yes"
 ds-dsperate = "yes"
 homebrew = "yes"
 vita = "1.7.2"
+desktop-3ds = "1.7.2"
 
 [[feature]]
 id = "run-indoors"
@@ -921,7 +921,7 @@ some = ["gen1", "gen2"]
 others = "varies"
 [feature.on]
 android = "1.6.0"
-ios = "1.7.0"
+ios = { since = "1.7.0", systems = ["gba", "ds"] }
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.1"
 ds-dsperate = "no"
@@ -967,6 +967,7 @@ new = ["EXP_SHARE"]
 flag = { app = "expShareSupported", core = "expShareSupported", ds = "hasExpShare" }
 games = ["gba", "gen1", "gen2", "HeartGold", "SoulSilver", "Green (Translated)", "SoulGold", "Lazarus", "Emerald Seaglass", "Wishes of Tomorrow", "Unbound", "Radical Red", "Amethyst", "Renegade Platinum", "Platinum Kaizo", "Sacred Gold", "Storm Silver", "Blaze Black 2 Redux", "Volt White 2 Redux", "Quetzal", "Moemon Quetzal", "Monomyth", "R.O.W.E.", "Super Mariomon", "Epsilon Emerald", "Pisces", "Platinum Emerald", "Celia's Stupid Romhack", "Team Rocket Dragonsden", "Clover", "Elysium (Part A)", "Elysium (Part B)", "Crystal Advance Redux", "Odyssey", "Let's Go Pikachu / Eevee", "Light and Shadow", "Wild Indigo"]
 some = ["Platinum", "Diamond / Pearl", "gen5", "Boundless Black 2"]
+without = ["Polished Crystal", "Crystal Legacy", "Prism", "Shin Pokémon Red", "Shin Pokémon Blue"]
 others = "varies"
 [feature.on]
 android = "1.6.0"
@@ -995,7 +996,7 @@ some = ["Gold / Silver", "gen4", "gen5", "SoulGold"]
 others = "varies"
 [feature.on]
 android = "1.6.0"
-ios = "1.6.2"
+ios = { since = "1.6.2", systems = ["gb", "gba"] }
 desktop = { since = "1.7.2", systems = ["gba"] }
 ds-melonds = "1.7.2"
 ds-dsperate = "no"
@@ -1036,7 +1037,7 @@ some = ["gen1", "gen2", "gen4", "gen5", "Renegade Platinum", "Platinum Kaizo", "
 others = "varies"
 [feature.on]
 android = "yes"
-ios = "1.7.0"
+ios = { since = "1.7.0", systems = ["gba", "ds"] }
 desktop = { since = "1.7.1", systems = ["gba"] }
 ds-melonds = "1.7.2"
 ds-dsperate = "no"
@@ -1191,7 +1192,7 @@ without = ["Amethyst", "Elite Redux", "Journey"]
 others = "varies"
 [feature.on]
 android = "1.7.2"
-ios = "1.7.2"
+ios = { since = "1.7.2", systems = ["gb", "gba"] }
 desktop = [
     { since = "1.7.2", systems = ["gba"] },
     { since = "1.7.3", systems = ["gb"] },
@@ -1216,7 +1217,7 @@ some = ["gen4", "gen5"]
 others = "varies"
 [feature.on]
 android = "1.7.2"
-ios = "1.7.2"
+ios = { since = "1.7.2", systems = ["gb", "gba"] }
 desktop = [
     { since = "1.7.2", systems = ["gba"] },
     { since = "1.7.3", systems = ["gb"] },
@@ -1275,7 +1276,7 @@ manual = "controls.md#boss-retry"
 labels = ["BOSS RETRY"]
 new = ["BOSS_RETRY", "IOS_BOSS_RETRY"]
 flag = { app = "battleRetry", core = "bossRetrySupported" }
-games = ["gba", "gen1", "gen2", "gen5", "3ds"]
+games = ["gba", "gen1", "gen2", "Platinum", "HeartGold", "SoulSilver", "gen5", "3ds"]
 others = "varies"
 [feature.on]
 android = "1.6.0"
@@ -1326,16 +1327,13 @@ android = [
     { since = "1.6.0", systems = ["gb", "gba"] },
     { since = "1.7.2", systems = ["ds"] },
 ]
-ios = [
-    { since = "1.7.0", systems = ["gb", "gba"] },
-    { since = "1.7.2", systems = ["ds"] },
-]
+ios = { since = "1.7.0", systems = ["gb", "gba"] }
 desktop = [
     { since = "1.7.1", systems = ["gba"] },
     { since = "1.7.3", systems = ["gb"] },
 ]
-ds-melonds = "1.7.1"
-ds-dsperate = "1.7.1"
+ds-melonds = "no"
+ds-dsperate = "no"
 homebrew = { since = "1.7.3", systems = ["gb", "gba"] }
 vita = { since = "1.7.3", systems = ["gb", "gba"] }
 
@@ -1358,10 +1356,7 @@ android = [
     { since = "1.6.0", systems = ["gb", "gba"] },
     { since = "1.7.2", systems = ["ds"] },
 ]
-ios = [
-    { since = "1.7.0", systems = ["gb", "gba"] },
-    { since = "1.7.2", systems = ["ds"] },
-]
+ios = { since = "1.7.0", systems = ["gb", "gba"] }
 desktop = [
     { since = "1.7.1", systems = ["gba"] },
     { since = "1.7.3", systems = ["gb"] },
@@ -1496,7 +1491,7 @@ without = ["Yellow"]
 others = "varies"
 [feature.on]
 android = "yes"
-ios = "1.7.0"
+ios = { since = "1.7.0", systems = ["gba"] }
 desktop = "1.7.2"
 homebrew = "no"
 vita = "no"
@@ -1600,7 +1595,7 @@ new = ["LOOK_AROUND"]
 flag = { ds = "hasLookAround" }
 column = "EXPAND"
 [feature.on]
-android = "yes"
+android = { since = "yes", systems = ["gb", "gba", "ds"] }
 ios = "1.7.0"
 desktop = "1.7.3"
 ds-melonds = "1.7.1"
@@ -1640,7 +1635,10 @@ needs = "companion"
 [feature.on]
 android = "yes"
 ios = "1.6.2"
-desktop = "yes"
+desktop = [
+    { since = "yes", systems = ["gba"] },
+    { since = "yes", state = "part", systems = ["gb"], note = "In the games that have EXPAND." },
+]
 ds-melonds = "yes"
 ds-dsperate = "yes"
 desktop-3ds = "1.7.2"
@@ -1658,10 +1656,10 @@ new = ["HUD_WINGS"]
 needs = "companion"
 [feature.on]
 android = "1.7.1"
-ios = "1.7.1"
+ios = "no"
 desktop = "1.7.1"
 homebrew = "1.7.2"
-vita = "no"
+vita = "1.7.2"
 
 [[feature]]
 id = "hud-fade"
@@ -1750,12 +1748,12 @@ needs = "nothing"
 new = ["IOS_SCREEN_BORDERS", "IOS_OVERLAY_IMPORTS"]
 [feature.on]
 android = "yes"
-ios = "1.7.0"
+ios = { since = "1.7.0", systems = ["gb", "gba"] }
 desktop = "no"
-ds-melonds = "1.7.1"
-ds-dsperate = "1.7.1"
+ds-melonds = { since = "1.7.1", state = "part", note = "Its own two frames, not your own pictures." }
+ds-dsperate = { since = "1.7.1", state = "part", note = "Its own two frames, not your own pictures." }
 homebrew = "no"
-vita = "no"
+vita = { since = "1.7.2", state = "part", note = "Its own two frames, not your own pictures." }
 
 [[feature]]
 id = "side-bars"
@@ -1813,7 +1811,7 @@ flag = { ds = "hasPerf" }
 [feature.on]
 android = "yes"
 ios = "yes"
-desktop = "yes"
+desktop = "no"
 ds-melonds = "1.7.1"
 ds-dsperate = "no"
 desktop-3ds = "1.7.2"
@@ -1962,7 +1960,7 @@ needs = "nothing"
 labels = ["DS CORE"]
 new = ["DS_CORE", "DS_CORE_BANANADS"]
 flag = { shared = "DS_CORE" }
-device = { switch = "1.7.3" }
+device = { switch = "1.7.3", linux-pc = "1.7.3" }
 [feature.on]
 android = "1.6.0"
 ios = "no"
@@ -2083,18 +2081,20 @@ id = "rewind"
 group = "speed"
 label = "REWIND"
 says = "Hold a button to play the last 20 seconds backwards."
-systems = ["gb", "gba"]
+systems = ["gb", "gba", "ds"]
 manual = "fast-forward.md#rewind"
 needs = "nothing"
 labels = ["REWIND"]
 new = ["IOS_REWIND"]
 flag = { app = "rewindSupported" }
 [feature.on]
-android = "yes"
-ios = "1.7.0"
+android = { since = "yes", systems = ["gb", "gba"] }
+ios = { since = "1.7.0", systems = ["gb", "gba"] }
 desktop = "yes"
 homebrew = "no"
 vita = "no"
+ds-melonds = "yes"
+ds-dsperate = "yes"
 
 [[feature]]
 id = "scene-speeds"
@@ -2107,12 +2107,15 @@ needs = "companion"
 new = ["IOS_SCENE_SPEEDS"]
 flag = { ds = "hasSceneSpeeds" }
 [feature.on]
-android = "yes"
+android = [
+    { since = "yes", systems = ["gb", "gba", "ds"] },
+    { since = "yes", state = "part", systems = ["3ds"], note = "Battles and menus only." },
+]
 ios = "yes"
 desktop = "1.7.2"
 ds-melonds = "1.7.2"
 ds-dsperate = "no"
-desktop-3ds = "1.7.2"
+desktop-3ds = { since = "1.7.2", state = "part", note = "Battles and menus only." }
 homebrew = "1.6.0"
 vita = "1.7.2"
 
@@ -2121,7 +2124,7 @@ id = "bike-surf"
 group = "speed"
 label = "BIKE AND SURF SPEED"
 says = "A speed of their own for riding and surfing."
-systems = ["gb", "gba", "ds", "3ds"]
+systems = ["gb", "gba", "ds"]
 manual = "fast-forward.md#battles-text-and-menus-at-their-own-speed-scene-speeds"
 column = "Bike / surf"
 flag = { ds = "hasSceneSpeeds" }
@@ -2131,7 +2134,6 @@ ios = "yes"
 desktop = "1.7.2"
 ds-melonds = "1.7.2"
 ds-dsperate = "no"
-desktop-3ds = "1.7.2"
 homebrew = "1.6.0"
 vita = "1.7.2"
 
@@ -2153,7 +2155,7 @@ labels = ["AUTO STATE", "RESUME GAMES"]
 new = ["STATES_FOLDER", "AUTO_STATE"]
 [feature.on]
 android = "yes"
-ios = "yes"
+ios = { since = "yes", state = "part", note = "No AUTO STATE." }
 desktop = "yes"
 ds-melonds = "yes"
 ds-dsperate = "yes"
@@ -2264,6 +2266,7 @@ games = ["gen1", "gen2", "gba", "Diamond / Pearl", "gen4", "gen5", "3ds", "edito
 some = ["SoulGold", "Wishes of Tomorrow"]
 others = "no"
 new = ["SET_TEXT"]
+device = { switch = { since = "1.7.3", state = "part", note = "CHECK only: there's no clipboard here to copy to or paste from." } }
 [feature.on]
 android = [
     { since = "1.7.3", systems = ["gb", "gba", "ds"] },
@@ -2375,20 +2378,24 @@ id = "vault"
 group = "saves"
 label = "VAULT"
 says = "Pokémon in boxes of your own outside every game, to take to another one later."
-systems = ["gba", "ds"]
+systems = ["gb", "gba", "ds", "3ds"]
 manual = "vault.md"
-games = ["gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
+games = ["gen1", "gen2", "3ds", "gba", "Diamond / Pearl", "gen4", "gen5", "editor-hacks"]
 some = ["SoulGold", "Wishes of Tomorrow"]
 others = "no"
 new = ["VAULT"]
 [feature.on]
-android = "1.7.3"
+android = [
+    { since = "1.7.3", systems = ["gb", "gba", "ds"] },
+    { since = "1.7.3", state = "part", systems = ["3ds"], note = "X, Y, Omega Ruby and Alpha Sapphire." },
+]
 ios = "no"
 desktop = "no"
 ds-melonds = "no"
 ds-dsperate = "no"
 homebrew = "no"
 vita = "no"
+desktop-3ds = "no"
 
 [[feature]]
 id = "collection"
@@ -2484,6 +2491,7 @@ systems = ["gba"]
 manual = "link-play.md"
 needs = "nothing"
 new = ["LINK_PLAY"]
+device = { switch = "no" }
 [feature.on]
 android = "yes"
 ios = "1.7.0"
@@ -2573,7 +2581,7 @@ ds-melonds = "1.7.2"
 ds-dsperate = "no"
 desktop-3ds = "no"
 homebrew = "yes"
-vita = "1.7.2"
+vita = { since = "1.7.2", state = "part", note = "The file has to be named by the game's CRC32." }
 
 [[feature]]
 id = "built-in-cheats"
@@ -2626,7 +2634,7 @@ labels = ["COVER ART", "ScreenScraper"]
 device = { switch = "no" }
 [feature.on]
 android = "yes"
-ios = { since = "no", note = "You can set a picture of your own." }
+ios = { since = "1.7.0", state = "part", note = "Covers, not ScreenScraper's game media." }
 desktop = "yes"
 ds-melonds = "yes"
 ds-dsperate = "yes"
@@ -2642,7 +2650,7 @@ says = "Your games in your Steam library, with their covers."
 systems = ["gb", "gba", "ds", "3ds"]
 manual = "linux.md#add-a-game-to-steam"
 needs = "nothing"
-device = { switch = "no", mac = "no" }
+device = { switch = "no", mac = "no", linux-handheld = "no" }
 [feature.on]
 android = "no"
 ios = "no"
@@ -2661,7 +2669,7 @@ says = "A game file opens in PokeDaisy straight from your file manager."
 systems = ["gb", "gba", "ds", "3ds"]
 manual = "linux.md#open-a-game-from-its-folder"
 needs = "nothing"
-device = { switch = "no" }
+device = { switch = "no", linux-handheld = "no" }
 [feature.on]
 android = "yes"
 ios = "1.7.3"
@@ -2816,7 +2824,7 @@ ios = "no"
 desktop = "1.7.0"
 ds-melonds = "1.7.0"
 ds-dsperate = "1.7.0"
-desktop-3ds = "no"
+desktop-3ds = "1.7.2"
 homebrew = "no"
 vita = "no"
 
@@ -2834,7 +2842,7 @@ flag = { ds = "hasCompanionView" }
 [feature.on]
 android = "yes"
 ios = "yes"
-desktop = "yes"
+desktop = { since = "no", note = "The companion opens as a window." }
 ds-melonds = "yes"
 ds-dsperate = "no"
 desktop-3ds = { since = "no", note = "The companion opens as a window." }
@@ -2853,7 +2861,7 @@ labels = ["FOLD LAYOUT", "TABLETOP CONTROLS"]
 new = ["FOLD_LAYOUT", "TABLETOP_CONTROLS"]
 [feature.on]
 android = "yes"
-ios = "1.7.2"
+ios = "no"
 desktop = "no"
 ds-melonds = "no"
 ds-dsperate = "no"

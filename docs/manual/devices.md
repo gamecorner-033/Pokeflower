@@ -109,12 +109,12 @@ In Origin HeartGold, `ONE SCREEN` floats the touch screen in for its X menu and 
 
 On a handheld with one screen, like the Retroid Pocket 6, the companion shares the game's screen. The `COMPANION VIEW` setting (in the `SCREENS` group of Settings and of the companion's `SETTINGS`) picks how:
 
-- `WINDOW` (the default): the companion opens as a window in the middle of the screen, over the game.
+- `WINDOW` (the default; on iPhone and iPad it's `SIDE PANEL`): the companion opens as a window in the middle of the screen, over the game.
 - `SIDE PANEL`: the companion is a panel on the right side of the screen, which you can lock beside the game. Your buttons keep playing the game beside it: touch the panel to use it, and press the `COMPANION` hotkey again (or `BACK` with nothing left to go back from) to close it.
 
 Flipped from the companion, it switches right away.
 
-Rather not see the buttons that open it on the game screen, the small one at the bottom of the screen's right edge and the HUD's `COMPANION`? Set `COMPANION BUTTON`, right under `COMPANION VIEW`, to `OFF`, or in a DS game to `BOTTOM SCREEN ONLY` to keep the touch screen's switch. `BACK`, the `COMPANION` hotkey and the quick menu's `COMPANION` still open the companion.
+Rather not see the buttons that open it on the game screen, the small one at the bottom of the screen's right edge and the HUD's `COMPANION`? Set `COMPANION BUTTON`, right under `COMPANION VIEW`, to `OFF`, or in a DS game to `BOTTOM SCREEN ONLY` to keep the touch screen's switch. `BACK`, the `COMPANION` hotkey and the quick menu's `COMPANION` still open the companion. iPhone and iPad don't have `COMPANION BUTTON` yet.
 
 On a tall screen, about 2.5 inches high or more like the Retroid Pocket 6, the companion's text is a little smaller in the window, so more fits on each page. On a tablet the window stops at about a handheld's size, and so do the HUD's map and a Pokémon's summary, so the game still shows around them.
 
@@ -169,8 +169,8 @@ With `ASPECT` set to `EXPAND`, the game fills everything above the companion, so
 On a folding phone, PokeDaisy uses the fold the way a two-screen handheld uses its two screens. It switches as soon as you fold or unfold, mid-game.
 
 - **Half open like a laptop** (the fold across the screen, the bottom half resting on a table): the game is on the top half and the companion fills the bottom half. In a DS game the touch screen takes the bottom half, like on a DS, with its `COMPANION` switch to bring the companion up. With no controller, the touch controls sit on the top half, beside the game. To have them on the bottom half instead, either side of a narrower companion, set `TABLETOP CONTROLS` to `BOTTOM SIDES`.
-- **Half open like a book** (the fold down the middle): the game is on the left page and the companion on the right. `BACK` goes back inside the companion, and the companion stays open. (On iPhone Duo, landscape stays in standard landscape mode whether half-open or flat, instead of Book side-by-side.)
-- **Fully open or closed:** the usual layouts for one screen, sideways or upright, as above. On iPhone Duo, portrait (half-open or flat) uses the top-and-bottom split, landscape (half-open or flat) uses standard landscape mode, and the closed 5.4-inch cover screen uses single-screen window mode so the game keeps the full width and the companion (and DS touch screen) open in a floating window.
+- **Half open like a book** (the fold down the middle): the game is on the left page and the companion on the right. `BACK` goes back inside the companion, and the companion stays open.
+- **Fully open or closed:** the usual layouts for one screen, sideways or upright, as above.
 
 The `FOLD LAYOUT` setting (in the `SCREENS` group, under `ROTATION AND FOLD`, on both screens) picks when this happens:
 
@@ -178,13 +178,15 @@ The `FOLD LAYOUT` setting (in the `SCREENS` group, under `ROTATION AND FOLD`, on
 - `ALWAYS`: unfolded flat too, split at the fold the same way.
 - `OFF`: a half open phone gets the same layout as a flat one.
 
+This is in the Android app. On iPhone Duo PokeDaisy doesn't use the fold yet: you get the usual layouts for one screen.
+
 It only shows up once your phone has reported a fold. `TABLETOP CONTROLS`, right under it, picks where the touch controls go with the fold across the screen: `ON GAME` (the default) or `BOTTOM SIDES`.
 
 ## Rotating the device
 
 On a device with one screen, PokeDaisy follows the way you hold it. Turn it sideways and you get the window or the side panel; turn it upright and you get the docked companion. It switches as you rotate, mid-game.
 
-Rather keep the game one way? Set `ROTATION` in SETTINGS (`SCREENS` group, on a folding device under `ROTATION AND FOLD`, on both screens) to `SIDEWAYS` or `UPRIGHT`, and the game stays that way however you hold the device (it still flips when you turn it upside down). `AUTO` follows the device, its own rotation lock too.
+Rather keep the game one way? Set `ROTATION` in SETTINGS (`SCREENS` group, on a folding device under `ROTATION AND FOLD`, on both screens) to `SIDEWAYS` or `UPRIGHT`, and the game stays that way however you hold the device (it still flips when you turn it upside down). `AUTO` follows the device, its own rotation lock too. iPhone and iPad don't have this setting: they follow the device.
 
 With a second screen, PokeDaisy stays in landscape.
 

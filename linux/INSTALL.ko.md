@@ -11,13 +11,13 @@
 PokeDaisy는 Linux에서도 실행돼요. Steam Deck, Linux PC, TrimUI 같은 Linux 휴대용 게임기에서 따로 된 프로그램으로 쓰거나, RetroArch나 게임기의 프론트엔드에서 불러오는 libretro 코어로 쓸 수 있어요. 어느 쪽이든 같은 컴패니언, HUD, 퀵 메뉴, `EXPAND`를 쓸 수 있어요. 이 페이지는 내려받기부터 첫 게임까지 안내해요. 플레이를 시작한 뒤의 조작, 메뉴와 그 밖의 모든 것은 [Linux, Steam Deck, 휴대용 게임기](https://pokedaisy.com/docs/linux/)에 있어요.
 
 > [!WARNING]
-> Linux 버전은 베타예요. 메뉴는 지금은 영어로만 나오고, 이 페이지의 기기 중에는 아직 시험해 보지 않은 것도 있어요. 문제가 생기면 어떤 파일을 어떤 기기에서 썼는지 [알려 주세요](https://pokedaisy.com/ko/feedback/#bug).
+> Linux 버전은 베타예요. 이 페이지의 기기 중에는 아직 시험해 보지 않은 것도 있어요. 문제가 생기면 어떤 파일을 어떤 기기에서 썼는지 [알려 주세요](https://pokedaisy.com/ko/feedback/#bug).
 
 ## 필요한 것
 
 - **Steam Deck, Linux PC(x86_64), 또는 64비트 ARM Linux 휴대용 게임기.** PC라면 glibc 2.35 이상과 SDL2가 있는 Linux가 필요해요(SteamOS, Ubuntu 22.04 이상, 요즘 데스크톱 대부분에는 둘 다 있어요). 휴대용 게임기라면 glibc 2.33 이상이 필요하고, TrimUI Brick도 여기에 들어가요.
 - **파일을 복사할 방법:** 기기 자체에서 하거나, SD 카드를 컴퓨터에 넣어서 해요.
-- **내 게임.** PokeDaisy에는 게임이 들어 있지 않아요. 내가 가진 카트리지에서 직접 추출한 ROM을 사용하세요: `.gba`, `.gb`, `.gbc`, `.nds` 파일이에요. zip으로 압축된 채로도 괜찮아요.
+- **내 게임.** PokeDaisy에는 게임이 들어 있지 않아요. 내가 가진 카트리지에서 직접 추출한 ROM을 사용하세요: `.gba`, `.gb`, `.gbc`, `.nds` 파일이에요. zip으로 압축된 채로도 괜찮아요. PC나 Steam Deck에서는 복호화한 `.3ds` 파일도 실행돼요. [3DS 게임](https://pokedaisy.com/docs/linux/#3ds-games)을 보세요.
 
 ## 어떤 파일을 내려받나요
 
@@ -32,17 +32,21 @@ PokeDaisy는 Linux에서도 실행돼요. Steam Deck, Linux PC, TrimUI 같은 Li
 | PC의 RetroArch나 다른 프론트엔드 | `pokedaisy-libretro-x86_64.zip` |
 | ARM 휴대용 게임기의 RetroArch나 다른 프론트엔드 | `pokedaisy-libretro-aarch64.zip` |
 
-처음 세 개에는 PokeDaisy 프로그램과 그 옆에 코어 세 개가 들어 있어요: 게임보이 어드밴스용 하나, 게임보이와 게임보이 컬러용 하나, DS용 하나예요. 마지막 두 개에는 코어만 들어 있어요. 그다음 이 페이지에서 내 기기에 맞는 부분을 따라 하세요.
+처음 세 개에는 PokeDaisy 프로그램과 그 코어들이 들어 있어요: 게임보이 어드밴스용, 게임보이와 게임보이 컬러용, 그리고 DS용 두 개예요. PC용에는 3DS 코어도 있어요. 마지막 두 개에는 코어만 들어 있어요. 그다음 이 페이지에서 내 기기에 맞는 부분을 따라 하세요.
 
 ## Steam Deck과 Linux PC
 
-1. `pokedaisy-linux-x86_64.zip`을 홈 폴더 어딘가에, 예를 들어 `PokeDaisy` 폴더에 압축을 풀어요. Steam Deck이라면 데스크톱 모드에서 하세요. 그러면 프로그램 `pokedaisy-linux`와 코어 세 개가 든 `pokedaisy-linux-x86_64` 폴더가 생겨요.
+1. `pokedaisy-linux-x86_64.zip`을 홈 폴더 어딘가에, 예를 들어 `PokeDaisy` 폴더에 압축을 풀어요. Steam Deck이라면 데스크톱 모드에서 하세요. 그러면 프로그램 `pokedaisy-linux`와 코어가 든 `pokedaisy-linux-x86_64` 폴더가 생겨요.
 2. 그 폴더 안에 `roms` 폴더를 만들고 게임을 복사해요. (먼저 한 번 실행해 보고 싶다면, 처음 실행할 때 PokeDaisy가 만들어 줘요.)
 3. `pokedaisy-linux-x86_64` 폴더에서 터미널을 열고 `./pokedaisy-linux --data .`로 실행해요.
 
 게임 목록이 열려요. 십자 버튼(또는 방향키)으로 게임을 고르고 A(키보드에서는 Z)를 누르세요. `--data .`는 `roms`, `saves`, `states`와 설정을 그 폴더에 두라는 뜻이에요. 바로가기를 직접 만든다면 `--data` 뒤에 그 폴더의 전체 경로를 넣어 주세요.
 
+파일 관리자에서 게임 파일을 PokeDaisy로 열려면 `SETTINGS` > `OPEN GAME FILES`를 켜세요([폴더에서 게임 열기](https://pokedaisy.com/docs/linux/#open-a-game-from-its-folder)를 보세요).
+
 ### 게임 모드에서 플레이하기
+
+PokeDaisy가 스스로 추가할 수 있어요. 데스크톱 모드에서 Steam을 닫고 PokeDaisy를 실행한 뒤 `SETTINGS` > `ADD TO STEAM`을 고르세요. 게임마다 있는 메뉴에도 같은 항목이 있어서 [게임을 하나씩 Steam 라이브러리에](https://pokedaisy.com/docs/linux/#add-a-game-to-steam) 커버와 함께 넣을 수 있어요. 직접 추가하려면:
 
 1. 데스크톱 모드에서 Steam을 열고 **Games** > **Add a Non-Steam Game to My Library**를 골라요.
 2. **Browse**를 누르고 `pokedaisy-linux-x86_64` 폴더로 가서 `pokedaisy-linux`를 골라 추가해요.
@@ -106,15 +110,19 @@ RetroArch, NXRedux, 다른 프론트엔드에서는 세이브 데이터가 프�
 
 ## 업데이트하기
 
-새 zip 파일을 내려받아 예전 폴더 위에 압축을 풀어요(NXRedux라면 이번에도 SD 카드 맨 위에요). 게임, 세이브 데이터, 세이브 스테이트, 설정은 zip 파일에 들어 있지 않으니까 그대로 남아요. 프론트엔드에서는 새 코어를 예전 코어 위에 덮어써요.
+새 버전이 나오면 PokeDaisy가 게임 목록에서 알려 줘요. `UPDATE`를 고르면 새 버전을 내려받고, 정말 저희가 만든 것인지 확인한 뒤 설치하고 다시 시작해요. `LATER`는 다음에 PokeDaisy를 열 때 다시 물어보고, `RELEASE PAGE`는 새로워진 점이 있는 페이지를 열어요.
+
+직접 확인할 수도 있어요. 게임 목록의 `SETTINGS`에서 `VERSION`을 고르세요. 거기서 `BETA UPDATES`를 켜면 [베타 버전](https://pokedaisy.com/docs/install/#beta-versions)도 알려 줘요.
+
+창에 `UPDATE` 버튼이 없으면 직접 하세요(PortMaster와 AppImage는 늘 이렇게 해요). 새 zip 파일을 내려받아 예전 폴더 위에 압축을 풀어요(NXRedux라면 이번에도 SD 카드 맨 위에요). 게임, 세이브 데이터, 세이브 스테이트, 설정은 zip 파일에 들어 있지 않으니까 그대로 남아요. 프론트엔드에서는 새 코어를 예전 코어 위에 덮어써요.
 
 ## 문제가 생기면
 
 - **실행할 때 Permission denied가 나와요:** 압축을 풀면서 프로그램의 실행 권한이 사라졌어요. 그 폴더에서 `chmod +x pokedaisy-linux`를 실행하세요.
 - **`GLIBC_2.35`나 `libSDL2`가 들어간 오류가 나와요:** PokeDaisy에 필요한 것보다 Linux가 오래됐거나 SDL2가 설치되지 않았어요. 배포판에서 SDL2를 설치하거나(Ubuntu라면 `sudo apt install libsdl2-2.0-0`), 더 새로운 시스템에서 해 보세요.
-- **게임이 목록에 없어요:** `roms`나 그 안의 폴더에 있어야 하고, 이름이 `.gba`, `.gb`, `.gbc`, `.nds`로 끝나거나 게임이 든 `.zip`이어야 해요. `.7z` 파일은 압축을 풀어야 해요.
+- **게임이 목록에 없어요:** `roms`나 그 안의 폴더에 있어야 하고, 이름이 `.gba`, `.gb`, `.gbc`, `.nds`(PC에서는 압축을 푼 `.3ds`도)로 끝나거나 게임이 든 `.zip`이어야 해요. `.7z` 파일은 압축을 풀어야 해요.
 - **A와 B가 반대예요:** 메뉴를 열고(START와 SELECT를 함께, 또는 Guide나 Menu 버튼) `SETTINGS`에서 `A/B BUTTONS`를 `SWAPPED`로 바꾸세요.
-- **세이브 데이터를 안 읽어요:** 세이브 데이터는 `saves` 안에, ROM 파일 이름 전체에 `.sav`를 붙인 이름이어야 해요. 예전 사본은 `saves/pokedaisy-backups`에서 찾아보세요.
+- **세이브 데이터를 안 읽어요:** 세이브 데이터는 `saves` 안에, ROM 이름에서 확장자를 빼고 `.sav`를 붙인 이름이어야 해요. 예전 사본은 `saves/pokedaisy-backups`에서 찾아보세요.
 - **컨트롤러가 반응하지 않아요:** SDL이 아직 그 컨트롤러를 몰라요. 그 매핑이 들어 있는 `gamecontrollerdb.txt`를 데이터 폴더(`roms` 옆)에 넣어 주세요.
 
 그래도 안 되면 어떤 기기와 파일을 썼는지 [알려 주세요](https://pokedaisy.com/ko/feedback/#bug). 터미널에서 실행했다면 PokeDaisy가 무슨 일이 있었는지 그곳에 출력해요. TrimUI 앱은 `launch.log`에, PortMaster 포트는 `log.txt`에 기록하고, 둘 다 자기 폴더에 있어요.

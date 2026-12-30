@@ -77,7 +77,7 @@ Rhythm, **MISSIONS** (the game's own mission log: every mission you've taken on,
   </tr>
 </table>
 
-EXPAND works in every Gen 3 game, many hacks and the Game Boy's Red, Blue, Yellow, Gold, Silver and Crystal:
+EXPAND works in FireRed, LeafGreen, Ruby, Sapphire and Emerald, the main DS and 3DS games, many hacks and the Game Boy's Red, Blue, Yellow, Gold, Silver and Crystal:
 
 <table>
   <tr>
@@ -115,7 +115,7 @@ EXPAND works in every Gen 3 game, many hacks and the Game Boy's Red, Blue, Yello
 - **Shaders** (LCD, scanlines, CRT, GBA colours, edge smoothing), themes, dark mode, overlays.
 - **Controls**: remap everything, touch controls you lay out yourself (or a Delta skin), any controller.
 - **DS games**: the touch screen on the bottom screen, or in five layouts on one, upscaled 2x to 8x.
-- **Tools**: link play (two to four games on one cable), a save editor (with what your Pokédex is missing), save trades (and trade and back for trade evolutions), Pal Park from a GBA game to a DS one, Poké Transfer on to Black and White, one collection of every save's Pokémon, BPS patching.
+- **Tools**: link play (two to four games on one cable), a save editor (with what your Pokédex is missing), save trades (and trade and back for trade evolutions), Pal Park from a GBA game to a DS one, Poké Transfer on to Black and White, one collection of every save's Pokémon, patching a ROM (`.bps`, `.ips`, `.ups` and `.xdelta`).
 - **Your files**: standard `.sav` / `.srm` saves shared with RetroArch and mGBA, a backup every start, zipped ROMs,
   launching from ES-DE, Cocoon and iiSU ([iiSU](docs/iisu/README.md), [ES-DE](docs/es-de/README.md) setup).
 - **Ten languages**: English, Japanese, Korean, Simplified Chinese, French, German, Italian, Spanish and both Portugueses.
@@ -212,7 +212,7 @@ don't explain how to set up a console for homebrew. Guide: [Nintendo Switch (hom
 
 ### PS Vita
 
-An early preview, in the betas for now, for a PS Vita that already runs homebrew: `pokedaisy.vpk` on
+An early preview, for a PS Vita that already runs homebrew: `pokedaisy.vpk` on
 [PokeDaisy's website](https://pokedaisy.com/#download-vita). It plays Game Boy, Game Boy Color and GBA games with the
 companion over the game. It comes with no firmware or keys, and we don't explain how to set up a console for homebrew.
 Guide: [PS Vita (homebrew)](docs/manual/vita.md). Built from [`vita/`](vita/README.md).
@@ -222,8 +222,8 @@ Guide: [PS Vita (homebrew)](docs/manual/vita.md). Built from [`vita/`](vita/READ
 Any Game Boy, Game Boy Color, GBA or DS game plays, in the Android app and on Windows, Mac and x86_64 Linux the 3DS's Pokémon X, Y, Omega Ruby, Alpha
 Sapphire, Sun, Moon (US carts), Ultra Sun and Ultra Moon (US and European carts; decrypted dumps) too, and on Windows and x86_64 Linux the GameCube discs with Dolphin's
 libretro core added (the companion does not read them). The companion knows Red to Crystal, FireRed, LeafGreen, Emerald,
-Ruby and Sapphire in every language, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, and dozens of
-ROM hacks, **in the exact version listed** (another version shows a "not supported" notice). Drop your ROM into the
+Ruby and Sapphire in every language, Diamond, Pearl, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2, the
+3DS games above, and dozens of ROM hacks, **in the exact version listed** (another version shows a "not supported" notice). Drop your ROM into the
 [ROM check](https://pokedaisy.com/#check) to see what works with it: it never leaves your browser.
 
 <details>
@@ -415,8 +415,9 @@ Want another game supported? Upvote it on the [game requests](https://pokedaisy.
 ## Privacy
 
 The app has no ads or analytics, and your games and saves never leave your device. It only goes online to
-check for updates, fetch cover art or use RetroAchievements (only with your own key or sign-in), send a crash report
-(only if you turn CRASH REPORTS on) and share a BEST EFFORT match (only if you tap SHARE: the ROM's hash, size and
+check for updates, load the manual, the official game kits and the 3DS core from our website, fetch cover art or use
+RetroAchievements (only with your own key or sign-in), send a crash report (only if you turn CRASH REPORTS on) or a bug
+report (only when you tap SEND) and share a BEST EFFORT match (only if you tap SHARE: the ROM's hash, size and
 game code, never the file). The website counts visits anonymously, with no cookies.
 
 ## Community and support

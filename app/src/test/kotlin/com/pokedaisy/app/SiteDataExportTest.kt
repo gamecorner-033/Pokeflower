@@ -1,5 +1,6 @@
 package com.pokedaisy.app
 
+import com.pokedaisy.app.n3ds.N3dsCart
 import com.pokedaisy.app.companion.data.RANDOMIZED_RETAIL
 import com.pokedaisy.app.companion.data.RETAIL_DUMPS
 import com.pokedaisy.app.companion.data.RETAIL_PORT_CODE_TITLES
@@ -86,6 +87,15 @@ class SiteDataExportTest {
             )
     }
 
+    /** A 3DS cart's title: the id alone tells X Legacy from X. */
+    private val n3dsTitles = mapOf(
+        N3dsCart.POKEMON_X_USA to "Pokémon X", N3dsCart.POKEMON_Y_USA to "Pokémon Y",
+        N3dsCart.POKEMON_X_LEGACY to "Pokémon X Legacy", N3dsCart.POKEMON_Y_LEGACY to "Pokémon Y Legacy",
+        N3dsCart.POKEMON_OR_USA to "Pokémon Omega Ruby", N3dsCart.POKEMON_AS_USA to "Pokémon Alpha Sapphire",
+        N3dsCart.POKEMON_SUN_USA to "Pokémon Sun", N3dsCart.POKEMON_MOON_USA to "Pokémon Moon",
+        N3dsCart.POKEMON_ULTRA_SUN to "Pokémon Ultra Sun", N3dsCart.POKEMON_ULTRA_MOON to "Pokémon Ultra Moon",
+    )
+
     /** README's "Supported games" table (the hand-checked feature matrix): its columns, then each row's
      * game, version and cells (`yes` ✅ / `part` ◐ / `no` —). */
     private fun readmeMatrix(): Pair<List<String>, List<List<String>>> {
@@ -161,6 +171,10 @@ class SiteDataExportTest {
             append("\n  ],\n")
             append("  \"ds\": [\n")
             append(ds.joinToString(",\n") { (code, rev) -> "    {\"code\": ${q(code)}, \"rev\": $rev, \"title\": ${q(dsTitles.getValue(code))}}" })
+            append("\n  ],\n")
+            // 3DS carts go by their header's title id too (N3dsCart.KINDS), decrypted dumps only.
+            append("  \"n3ds\": [\n")
+            append(N3dsCart.KINDS.keys.sorted().joinToString(",\n") { "    {\"titleId\": ${q("%016X".format(it))}, \"title\": ${q(n3dsTitles.getValue(it))}}" })
             append("\n  ],\n")
             // DS hacks under a retail header (OriginHeartGold: a Japanese HeartGold's), told apart by a word of their code.
             append("  \"dsHacks\": [\n")

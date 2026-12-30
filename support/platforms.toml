@@ -209,7 +209,7 @@ since = "1.7.3"
 has = [
     "party", "dex", "map", "area-map", "guide", "bag", "boxes", "box-moves", "battle-info", "battle-focus", "battle-controls",
     "battle-switch", "battle-buttons", "last-ball", "nuzlocke", "hunt", "hud",
-    "status-bar", "auto-run", "wild-encounters", "pc", "fly", "flight-area", "shiny-alert", "game-clock", "low-hp-beep",
+    "status-bar", "auto-run", "wild-encounters", "pc", "fly", "flight-area", "shiny-alert", "game-clock",
     "exp-share", "scene-speeds", "expand", "zoom", "look-around",
 ]
 # The hacks they do read (linux/dsperate/boundless.cpp): [has] is every feature that asks the companion and works in one there,
@@ -217,9 +217,9 @@ has = [
 [ds-companion.reads."Boundless Black 2"]
 since = "1.7.2"
 has = [
-    "party", "bag", "battle-info", "battle-focus", "battle-controls", "battle-switch", "battle-buttons", "last-ball",
-    "nuzlocke", "hunt", "hud", "status-bar", "auto-run", "wild-encounters", "field-items", "pc", "shiny-alert", "game-clock",
-    "low-hp-beep", "boss-retry", "auto-refill", "scene-speeds", "expand", "zoom", "look-around",
+    "party", "bag", "battle-info", "battle-focus", "battle-controls", "battle-switch", "battle-buttons",
+    "nuzlocke", "hunt", "hud", "status-bar", "auto-run", "wild-encounters", "pc", "shiny-alert", "game-clock",
+    "boss-retry", "auto-refill", "scene-speeds", "expand", "zoom", "look-around",
 ]
 later = { "1.7.3" = ["dex", "map", "fly", "flight-area"] }
 without = { ds-dsperate = ["pc", "fly", "flight-area"] }

@@ -434,12 +434,13 @@ def manual_page(data):
                 continue
             cells = {s: f["on"][d["id"]][s] for s in mine}
             has = [s for s in mine if cells[s]["state"] != "no"]
+            names = [short[s] for s in has]
             # The manual's links take plain anchors only (docs.js): a heading with an accent gets its page.
             name = f"[{f['label']}]({f['manual'] if f['manual'].isascii() else f['manual'].split('#')[0]})"
             if not has:
                 lacks.setdefault(f["group"], []).append(name)
                 continue
-            notes = [f"only in {' and '.join(short[s] for s in has)} games"] if len(has) < len(mine) else []
+            notes = [f"only in {names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1]} games"] if len(has) < len(mine) else []
             notes += sorted({c["note"].rstrip(".") for c in cells.values() if c.get("note") and c["state"] == "part"})
             if notes:
                 some.append(f"- {name}: {'. '.join(n[0].lower() + n[1:] if i == 0 and n.startswith('Only') else n for i, n in enumerate(notes))}.")

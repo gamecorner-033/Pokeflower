@@ -1535,8 +1535,9 @@ fun SkikoComposeUiTest.tapTouchButton(w: Int, h: Int, density: Float, style: com
     onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(stage.area.left + item.cx, stage.area.top + item.cy)) }
 }
 
+/** The release after the one the shots show. */
 fun fakeRelease() = com.pokedaisy.app.AppUpdater.Release(
-    "1.0.5",
+    com.pokedaisy.app.BuildConfig.VERSION_NAME.let { v -> v.substringBeforeLast(".") + "." + ((v.substringAfterLast(".").toIntOrNull() ?: 0) + 1) },
     "## New\n- **LOAD SAVE**: put another save file into a game\n- INFO on every game, see [the manual](https://pokedaisy.com/docs)\n\n## Fixed\n- The ROMs folder scan",
     "", 0, "",
 )

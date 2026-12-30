@@ -266,7 +266,7 @@ fun docsShots(all: List<Shot>, bw: Int, bh: Int, bd: Float, tw: Int, th: Int, td
         "setup-roms" to "setup-roms", "setup-saves" to "setup-saves", "setup-buttons" to "setup-buttons", "setup-covers" to "setup-covers",
         "setup-buttons-capture" to "setup-buttons-capture", "game-capture-hotkey" to "game-capture",
         "settings-home" to "settings-home", "settings-search" to "settings-search", "settings-aspect" to "settings-aspect",
-        "settings-shaders" to "settings-shaders", "settings-hotkeys" to "settings-hotkeys", "settings-buttons" to "settings-buttons",
+        "settings-shaders" to "settings-shaders", "settings-buttons" to "settings-buttons",
         "settings-cheats" to "settings-cheats", "settings-cheats-add" to "settings-cheats-add",
         "settings-retroachievements" to "settings-retroachievements", "settings-coverart" to "settings-coverart",
         "settings-overlay" to "settings-overlay", "settings-theme" to "settings-theme", "overlay-daisy" to "overlay-daisy",
@@ -302,11 +302,6 @@ fun docsShots(all: List<Shot>, bw: Int, bh: Int, bd: Float, tw: Int, th: Int, td
             trainer().let { s -> s.copy(party = s.party.mapIndexed { i, m -> m.copy(personality = 0x1000L + i, hp = if (i == 1) 0 else m.hp) }) }
         }) { onNodeWithText("POKéMON").performClick() },
         Shot("companion-map", bw, bh, bd, docsCompanion("MAP")),
-        // THEME > NAVIGATOR: its tab bar of coloured keys on the dark dock, its plum bands.
-        Shot("companion-theme-navigator", bw, bh, bd, {
-            wearPreviewTheme(themeNamed("NAVIGATOR"))
-            docsCompanion("SETTINGS")()
-        }),
         Shot("companion-guide", bw, bh, bd, {
             val content: @Composable () -> Unit = {
                 AppTheme {
@@ -331,8 +326,8 @@ fun docsShots(all: List<Shot>, bw: Int, bh: Int, bd: Float, tw: Int, th: Int, td
             "PARTY", achievements = DocsAchievements(),
             popup = AchievementPopup(AchievementPopup.Kind.UNLOCKED, "Fresh Petals", "Win your first trainer battle", points = 10, achievementId = 2),
         )),
-        Shot("companion-settings", bw, bh, bd, docsCompanion("SETTINGS")),
-        Shot("companion-settings-ffspeed", bw, bh, bd, docsCompanion("SETTINGS")) { onNodeWithText("FF SPEED").performClick() },
+        Shot("companion-settings", bw, bh, bd, docsCompanion("SETTINGS")) { onNodeWithText("SPEED OPTIONS").performScrollTo() },
+        Shot("companion-settings-ffspeed", bw, bh, bd, docsCompanion("SETTINGS")) { onNodeWithText("FF SPEED").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) },
         Shot("companion-settings-companion", bw, bh, bd, docsCompanion("SETTINGS")) { onNodeWithText("BATTLE STYLE").performScrollTo() },
         Shot("companion-settings-tabs", bw, bh, bd, docsCompanion("SETTINGS")) {
             onNodeWithText("TAB BAR").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
@@ -371,8 +366,17 @@ fun docsShots(all: List<Shot>, bw: Int, bh: Int, bd: Float, tw: Int, th: Int, td
             }
         }),
     )
-    // Main.kt's FOLDERS tap misses (the row sits at the list's edge): click the row itself.
+    // THEME > NAVIGATOR: its tab bar of coloured keys on the dark dock, its plum bands. Rendered last: the theme stays on
+    // for every shot after it.
+    val themed = Shot("companion-theme-navigator", bw, bh, bd, {
+        wearPreviewTheme(themeNamed("NAVIGATOR"))
+        docsCompanion("SETTINGS")()
+    })
+    // Main.kt's FOLDERS and HOTKEYS taps miss (the rows sit at the list's edge): click the row itself.
     val fixed = listOf(
+        Shot("settings-hotkeys", tw, th, td, activity { SettingsActivity() }) {
+            onNodeWithText("HOTKEYS", ignoreCase = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        },
         Shot("settings-folders", tw, th, td, activity { SettingsActivity() }) {
             onNodeWithText("FOLDERS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
@@ -395,5 +399,5 @@ fun docsShots(all: List<Shot>, bw: Int, bh: Int, bd: Float, tw: Int, th: Int, td
             onNodeWithText("HELP").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
     )
-    return top + fixed + companion + helpShots
+    return top + fixed + companion + helpShots + themed
 }
