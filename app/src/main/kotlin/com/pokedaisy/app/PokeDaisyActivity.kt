@@ -3239,7 +3239,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
                 }
             }
         }
-        root.onCompanionHidden = { setBottomFocus(false) }
+        root.onCompanionHidden = {
+            setBottomFocus(false)
+            if (::sidePanel.isInitialized) sidePanel.clearFocus()
+        }
         // Moving either region (e.g. toggling tabletop controls above / below the hinge, or EXPAND resizing the game)
         // can change whether the touch controls overlap the HUD even when the controls keep the same size.
         var lastHudBounds = androidx.compose.ui.geometry.Rect.Zero
@@ -7638,7 +7641,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
         val code = event.keyCode
         val down = event.action == KeyEvent.ACTION_DOWN
         if (code == KeyEvent.KEYCODE_BACK) return null
-        if (!::sidePanel.isInitialized || !sidePanel.windowOpen) {
+        if (!::sidePanel.isInitialized || !sidePanel.takesKeys) {
             if (code !in menuHeld) return null
             if (!down) {
                 menuHeld.remove(code)
@@ -7650,7 +7653,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             return true
         }
         if (::hotkeys.isInitialized && hotkeysOn && (!down || event.repeatCount == 0)) {
-            for (e in hotkeys.onKey(code, down)) if (!e.pressed) handleHotkey(e)
+            for (e in hotkeys.onKey(code, down)) if (!e.pressed || e.action == Hotkeys.Action.COMPANION) handleHotkey(e)
         }
         if (code == KeyEvent.KEYCODE_BUTTON_MODE) {
             if (!down && !event.isCanceled) modeBackTap()
@@ -7973,7 +7976,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             if ((rt > 0.5f) != rtDown) { rtDown = rt > 0.5f; triggerKey(KeyEvent.KEYCODE_BUTTON_R2, rtDown) }
             if ((lt > 0.5f) != ltDown) { ltDown = lt > 0.5f; triggerKey(KeyEvent.KEYCODE_BUTTON_L2, ltDown) }
         }
-        if (::sidePanel.isInitialized && sidePanel.windowOpen && menuMotion(event)) return true
+        if (::sidePanel.isInitialized && sidePanel.takesKeys && menuMotion(event)) return true
         if ((bottomFocus.value || GbaInput.motionBits(event)?.let(::battleButtonsTake) == true) && bottomMotion(event)) return true
         if (quickMenu.open && quickMotion(event)) return true
         if (dsBattleMenu.mode != 0 && dsBattleMotion(event)) return true
@@ -8021,7 +8024,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     private fun triggerKey(keyCode: Int, down: Boolean) {
         if (!down) companionTriggers.up(keyCode, CompanionTriggers.Source.AXIS)
         // The window over the game: a trigger only lets go of a hold (FF held on it as the window opened).
-        if (::sidePanel.isInitialized && sidePanel.windowOpen) {
+        if (::sidePanel.isInitialized && sidePanel.takesKeys) {
             if (!down) hotkeyTakes(keyCode, false)
             else if (input.buttonFor(keyCode) == null && companionTriggers.down(keyCode, CompanionTriggers.Source.AXIS)) triggerMenuKey(keyCode)?.let { sidePanel.menuKey(it) }
             return
@@ -8117,10 +8120,10 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
             dsBottom?.show(on)
             setBottomFocus(on)
         }
-        else if (::sidePanel.isInitialized && sidePanel.enabled) sidePanel.togglePanel()
+        else if (::sidePanel.isInitialized && sidePanel.enabled) sidePanel.togglePanel(focus = true)
         else if (::portraitPanel.isInitialized && portraitPanel.enabled && (!romIsNds || controllerFullscreen)) {
             portraitPanel.toggleHidden()
-            if (portraitPanel.hidden) setBottomFocus(false)
+            setBottomFocus(!portraitPanel.hidden)
         }
     }
 

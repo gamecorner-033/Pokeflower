@@ -207,15 +207,21 @@ fun SidePanelHost(
     focusKeys: ((key: MenuKey, repeat: Boolean, start: () -> Unit) -> Boolean)? = null,
     /** The window fills the screen, unframed (the game's screen of a two-screen device whose companion was closed). */
     fullScreen: Boolean = false,
+    /** Controller focus is active inside the companion even when shown as a side or portrait panel. */
+    focused: Boolean = window,
     content: @Composable () -> Unit,
 ) {
+    val keyActive = window || focused
     val box = remember { IntArray(4) }   // the window's left / top / right / bottom, for the dim's taps
     val starts = remember { FocusStarts() }
     val overlays = remember { OverlayStack() }
     var hasFocus by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
+    androidx.compose.runtime.LaunchedEffect(keyActive, starts.newest) {
+        if (keyActive && !hasFocus) starts.focusNewest()
+    }
     // Registered before the companion's own handlers, so it gets only what they leave.
-    keys?.Handler(enabled = window) { key, repeat ->
+    keys?.Handler(enabled = keyActive) { key, repeat ->
         if (focusKeys != null) focusKeys(key, repeat) { if (!hasFocus) starts.focusNewest() }
         else {
             if (!hasFocus) starts.focusNewest()
@@ -256,10 +262,10 @@ fun SidePanelHost(
                 CompositionLocalProvider(
                     LocalDensity provides if (window) chrome else outer,
                     // Pop-ups keep the focus in and hand it back when they close; the D-pad's starting places.
-                    LocalOverlayStack provides overlays.takeIf { window },
-                    LocalFocusStarts provides starts.takeIf { window },
+                    LocalOverlayStack provides overlays.takeIf { keyActive },
+                    LocalFocusStarts provides starts.takeIf { keyActive },
                     // L / R at the tab bar's ends: the buttons that step it.
-                    LocalCompanionWindow provides window,
+                    LocalCompanionWindow provides keyActive,
                     // The companion's own pop-ups dim the companion alone, not past its window or panel.
                     LocalScrimBleed provides PaddingValues(),
                     LocalTopBarClose provides topClose.takeIf { window && (fullScreen || !roomBeside) },

@@ -242,7 +242,7 @@ internal class IosGameScreen(
     private var coopTouchKeys = 0
     private val capturedOverlays = mutableSetOf<Overlay>()
     private val overlayCaptured get() = capturedOverlays.isNotEmpty()
-    val tipBlocked get() = quickMenu.open || state.side.windowOpen || overlayCaptured || rewindUnavailable ||
+    val tipBlocked get() = quickMenu.open || companionActive || overlayCaptured || rewindUnavailable ||
         quickNotice != null || game?.keyCapture?.active == true || game?.keyboardInputCaptured == true || dsWindowUp
     private var closed = false
     fun captureOverlay(owner: Overlay, on: Boolean) {
@@ -514,6 +514,9 @@ internal class IosGameScreen(
     private val aspect = if (nds) DsLayouts.ASPECT else if (gameBoy) 160f / 144 else 1.5f
     private var frames by mutableStateOf<GameScreenFrames?>(null)
     private var modalInputCaptured by mutableStateOf(false)
+    private var companionFocused by mutableStateOf(false)
+    private val companionActive: Boolean
+        get() = state.side.windowOpen || (companionFocused && (if (portrait) state.portrait.shown else state.side.shown))
     internal val stylusEnabled: Boolean
         get() = !modalInputCaptured && game?.keyCapture?.active != true && game?.uiPaused != true
     private var rewindUnavailable by mutableStateOf(false)
@@ -538,7 +541,7 @@ internal class IosGameScreen(
         nextRepeat = menuTime() + .35
     }
     private fun syncInputCapture() {
-        val captured = !closed && (quickMenu.open || state.side.windowOpen || overlayCaptured || rewindUnavailable || quickNotice != null)
+        val captured = !closed && (quickMenu.open || companionActive || overlayCaptured || rewindUnavailable || quickNotice != null)
         modalInputCaptured = captured
         game?.overlayMenuInputCaptured = !closed && overlayCaptured
         game?.quickMenuInputCaptured = !closed && quickMenu.open
@@ -549,7 +552,7 @@ internal class IosGameScreen(
     }
     fun triggerQuickMenu(pressed: Boolean) {
         if (!pressed) return
-        if (!quickMenu.open && (!canOpenQuickMenu() || state.side.windowOpen || rewindUnavailable ||
+        if (!quickMenu.open && (!canOpenQuickMenu() || companionActive || rewindUnavailable ||
                 quickNotice != null || game?.keyCapture?.active == true || game?.keyboardInputCaptured == true ||
                 game?.uiPaused == true)) return
         quickMenu.trigger(true)
@@ -569,11 +572,15 @@ internal class IosGameScreen(
     }
     val state: GameScreenState = GameScreenState(prefs,
         windowChanged = { on ->
-            if (on) quickMenu.close()
+            if (on) quickMenu.close() else companionFocused = false
             captureButtons()
             syncInputCapture()
         },
-        companionHidden = { releaseFocus() },
+        companionHidden = {
+            companionFocused = false
+            syncInputCapture()
+            releaseFocus()
+        },
     )
     val portrait get() = state.portrait.enabled
     private var foldRevision by mutableIntStateOf(0)
@@ -947,8 +954,15 @@ internal class IosGameScreen(
                         // The same host/call site in either orientation keeps tab, scroll and navigation state.
                         val panelContent: @Composable () -> Unit = {
                             Box(bledChrome, propagateMinConstraints = true) {
-                                SidePanelHost(window = !under && state.side.isWindow, onClose = state::hide, keys = keys,
-                                    compactText = compactText, fullScreen = state.side.fullScreen, content = companion)
+                                SidePanelHost(
+                                    window = !under && state.side.isWindow,
+                                    focused = companionFocused && (if (under) state.portrait.shown else state.side.shown),
+                                    onClose = { companionFocused = false; state.hide(); syncInputCapture() },
+                                    keys = keys,
+                                    compactText = compactText,
+                                    fullScreen = state.side.fullScreen,
+                                    content = companion,
+                                )
                             }
                         }
                         if (nds && under && game != null) {
@@ -1088,7 +1102,7 @@ internal class IosGameScreen(
     fun hudAvoid(): List<Rect> = hudTouchInsets().avoid
 
     private fun controllerInput(buttons: Int) {
-        if (!state.side.windowOpen && !quickMenu.open && !overlayCaptured && !rewindUnavailable && quickNotice == null) return
+        if (!companionActive && !quickMenu.open && !overlayCaptured && !rewindUnavailable && quickNotice == null) return
         menuSuppressed = menuSuppressed and buttons
         val current = buttons and menuSuppressed.inv()
         val pressed = current and previousButtons.inv()
@@ -1099,7 +1113,7 @@ internal class IosGameScreen(
         val menuVisit = quickMenu.visit
         for ((bit, key) in BUTTONS) {
             if (quickMenu.visit != menuVisit) break // A selection/back cannot feed another key into its new owner.
-            if (!state.side.windowOpen && !quickMenu.open && !overlayCaptured && !rewindUnavailable && quickNotice == null) break
+            if (!companionActive && !quickMenu.open && !overlayCaptured && !rewindUnavailable && quickNotice == null) break
             when {
                 pressed and bit != 0 -> menuKey(key, false)
                 repeated and bit != 0 -> menuKey(key, true)
@@ -1107,6 +1121,17 @@ internal class IosGameScreen(
             // Dismissal must not send a simultaneous A/START into a newly revealed owner before recomposition.
             if (pressed and bit != 0 && (key == MenuKey.B || key == MenuKey.START)) break
         }
+    }
+    private fun closeFocusedCompanion() {
+        companionFocused = false
+        if (portrait) {
+            if (state.portrait.canHide && !state.portrait.hidden) {
+                state.setPortrait(state.portrait.copy(hidden = true), save = true)
+            }
+        } else if (state.side.isWindow || !state.side.isDocked) {
+            state.hide()
+        }
+        syncInputCapture()
     }
     private fun menuKey(key: MenuKey, repeat: Boolean) {
         if (rewindUnavailable || quickNotice != null) {
@@ -1130,8 +1155,8 @@ internal class IosGameScreen(
             return
         }
         when (key) {
-            MenuKey.B -> if (!repeat && !back.back()) state.hide()
-            MenuKey.START -> if (!repeat) state.hide()
+            MenuKey.B -> if (!repeat && !back.back()) closeFocusedCompanion()
+            MenuKey.START -> if (!repeat) closeFocusedCompanion()
             else -> keys.key(key, repeat)
         }
     }
@@ -1142,8 +1167,36 @@ internal class IosGameScreen(
 
     fun toggleCompanion() {
         if (state.portrait.hinge != null || state.side.book != null) return
-        if (portrait) state.togglePortrait()
-        else if (state.side.shown) state.hide() else state.show()
+        if (portrait) {
+            if (state.portrait.canHide) {
+                state.togglePortrait()
+                companionFocused = state.portrait.shown
+            } else {
+                companionFocused = !companionFocused
+            }
+            if (companionFocused) {
+                quickMenu.close()
+                captureButtons()
+            }
+            syncInputCapture()
+        } else if (state.side.shown) {
+            if (!state.side.isWindow && !companionFocused) {
+                companionFocused = true
+                quickMenu.close()
+                captureButtons()
+                syncInputCapture()
+            } else {
+                companionFocused = false
+                state.hide()
+                syncInputCapture()
+            }
+        } else {
+            companionFocused = true
+            quickMenu.close()
+            state.show()
+            captureButtons()
+            syncInputCapture()
+        }
     }
 
     fun close() {
@@ -1154,6 +1207,7 @@ internal class IosGameScreen(
         dsWindowManual = false
         dsWindowOpen = false
         dsBattleCaptured = false
+        companionFocused = false
         capturedOverlays.clear()
         canOpenQuickMenu = { false }
         quickMenu.close()

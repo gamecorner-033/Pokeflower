@@ -78,6 +78,9 @@ class GameInput internal constructor(
     private val menuShortcut = PolledGameKeys().also { keys ->
         keys.onHotkey = { if (quickMenuCaptured || overlayMenuCaptured) onHotkey(it) }
     }
+    private val companionShortcut = PolledGameKeys().also { keys ->
+        keys.onHotkey = { if (companionCaptured && !quickMenuCaptured && !overlayMenuCaptured) onHotkey(it) }
+    }
     val capture: KeyCapture get() = buttons.capture
     var onHotkey: (Hotkeys.Event) -> Unit
         get() = buttons.onHotkey
@@ -86,6 +89,7 @@ class GameInput internal constructor(
         val held = hardware().keys + touchButtonKeys
         buttons.setHotkeys(model, held)
         menuShortcut.setHotkeys(model?.forActions(listOf(Hotkeys.Action.QUICK_MENU)), held)
+        companionShortcut.setHotkeys(model?.forActions(listOf(Hotkeys.Action.COMPANION)), held)
         publishSnapshot()
     }
     private val touchGate = ManualInputGate()
@@ -130,7 +134,9 @@ class GameInput internal constructor(
             if (field == value) return
             if (!value) axesGate.quarantineUntilNeutral()
             field = value
-            menuShortcut.quarantine(hardware().keys + touchButtonKeys)
+            val held = hardware().keys + touchButtonKeys
+            menuShortcut.quarantine(held)
+            companionShortcut.quarantine(held)
             publishSnapshot()
         }
     /** HUD/battle modals allow only their Quick Menu shortcut; editor/binding/background still win. */
@@ -138,15 +144,19 @@ class GameInput internal constructor(
         set(value) {
             if (field == value) return
             field = value
-            menuShortcut.quarantine(hardware().keys + touchButtonKeys)
+            val held = hardware().keys + touchButtonKeys
+            menuShortcut.quarantine(held)
+            companionShortcut.quarantine(held)
             publishSnapshot()
         }
     var keyboardCaptured = false
         set(value) {
             if (field == value) return
             field = value
-            buttons.quarantine(hardware().keys + touchButtonKeys)
-            menuShortcut.quarantine(hardware().keys + touchButtonKeys)
+            val held = hardware().keys + touchButtonKeys
+            buttons.quarantine(held)
+            menuShortcut.quarantine(held)
+            companionShortcut.quarantine(held)
             publishSnapshot()
         }
     fun editorCaptured(on: Boolean) = ownership(ManualInputGate.Owner.EDITOR, on)
@@ -161,8 +171,10 @@ class GameInput internal constructor(
             cameraX = 0f
             cameraY = 0f
         }
-        buttons.quarantine(hardware.keys + touchButtonKeys)
-        menuShortcut.quarantine(hardware.keys + touchButtonKeys)
+        val held = hardware.keys + touchButtonKeys
+        buttons.quarantine(held)
+        menuShortcut.quarantine(held)
+        companionShortcut.quarantine(held)
         publishSnapshot()
     }
 
@@ -225,6 +237,9 @@ class GameInput internal constructor(
         val menuShortcutCaptured = quickMenuCaptured || overlayMenuCaptured
         val menuBlocked = !menuShortcutCaptured || capture.active || touchGate.blockedExcept(ManualInputGate.Owner.COMPANION)
         if (menuShortcutCaptured) menuShortcut.poll((if (keyboardCaptured) h.controllers else h.keys) + touchButtonKeys, menuBlocked)
+        val companionShortcutActive = companionCaptured && !menuShortcutCaptured
+        val companionShortcutBlocked = !companionShortcutActive || capture.active || touchGate.blockedExcept(ManualInputGate.Owner.COMPANION)
+        if (companionShortcutActive) companionShortcut.poll((if (keyboardCaptured) h.controllers else h.keys) + touchButtonKeys, companionShortcutBlocked)
         if (companionCaptured && !capture.active && !touchGate.blockedExcept(ManualInputGate.Owner.COMPANION)) {
             val aiming = quickMenuCaptured && onCompanionAim(h.stickX, h.stickY)
             val keys = if ((quickMenuCaptured || overlayMenuCaptured) && !keyboardCaptured) h.keys else h.controllers
@@ -341,7 +356,8 @@ class GameInput internal constructor(
         const val DS_BATTLE_KEYS =
             com.pokedaisy.app.companion.data.CoreKey.UP or com.pokedaisy.app.companion.data.CoreKey.DOWN or
             com.pokedaisy.app.companion.data.CoreKey.LEFT or com.pokedaisy.app.companion.data.CoreKey.RIGHT or
-            com.pokedaisy.app.companion.data.CoreKey.A or com.pokedaisy.app.companion.data.CoreKey.B
+            com.pokedaisy.app.companion.data.CoreKey.A or com.pokedaisy.app.companion.data.CoreKey.B or
+            com.pokedaisy.app.companion.data.CoreKey.R
         val KEYBOARD = listOf(
             GCKeyCodeUpArrow to "DPAD_UP", GCKeyCodeDownArrow to "DPAD_DOWN",
             GCKeyCodeLeftArrow to "DPAD_LEFT", GCKeyCodeRightArrow to "DPAD_RIGHT",
