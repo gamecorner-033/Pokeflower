@@ -40,7 +40,7 @@ object WhatsNew {
 
     /** Standalone PokeFlower releases (separate from upstream PokeDaisy versioning), newest first. */
     private val POKEFLOWER_RELEASES: List<Notes> by lazy {
-        listOf(NOTES_1_1_1, NOTES_1_1_0, NOTES_1_0_1, NOTES_1_0_0)
+        listOf(NOTES_1_1_2, NOTES_1_1_1, NOTES_1_1_0, NOTES_1_0_1, NOTES_1_0_0)
     }
 
     /** True for PokeFlower releases (standalone 1.0.0+ or legacy *-pokeflower.<N> tags). */
@@ -65,6 +65,19 @@ object WhatsNew {
             hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game."),
         ) + OLDER
     }
+
+    private val NOTES_1_1_2 = Notes(
+        "1.1.2",
+        listOf(
+            Section(
+                FIXES,
+                listOf(
+                    "COMPANION CONTROLLER FOCUS: Bringing up the Companion UI with a controller now immediately moves focus into it across iOS and Android (side panel, floating window, and portrait).",
+                    "IOS CONTROLLER R FAST-THROW: Pressing R on a Bluetooth or wired controller on iOS now throws the selected Poké Ball and R + Left/Right cycles balls in battle.",
+                ),
+            ),
+        ),
+    )
 
     private val NOTES_1_1_1 = Notes(
         "1.1.1",
