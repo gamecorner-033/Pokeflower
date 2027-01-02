@@ -285,6 +285,29 @@ s32 zoomWanted()
     return zoomed ? (0x1000 * 100 + ds->battleZoom / 2) / ds->battleZoom : 0x1000;
 }
 
+// Pre-configure WFC Access Point slot 0 with melonAP + HeartGold Reloaded's custom WFC DNS
+// (150.136.49.161) when slot 0 is empty (0xFF) or still at melonDS's default zero DNS, so
+// PokeFlower melonDS connects to Basement Wi-Fi Club & Link Radar out of the box.
+void pk_nds_firmware_wfc(melonDS::NDS& nds)
+{
+    auto& ap0 = nds.GetFirmware().GetAccessPoints()[0];
+    const bool unconfigured = ap0.Status == melonDS::Firmware::AccessPointStatus::NotConfigured;
+    const bool defaultZeroDns =
+        ap0.Status == melonDS::Firmware::AccessPointStatus::Normal &&
+        ap0.PrimaryDns == melonDS::IpAddress{0, 0, 0, 0};
+    if (!unconfigured && !defaultZeroDns) return;
+    if (unconfigured) {
+        std::memset(ap0.Bytes, 0, sizeof(ap0.Bytes));
+        std::strncpy(ap0.SSID, melonDS::DEFAULT_SSID, sizeof(ap0.SSID) - 1);
+        ap0.SSIDLength = (melonDS::u8) std::strlen(melonDS::DEFAULT_SSID);
+        ap0.Status = melonDS::Firmware::AccessPointStatus::Normal;
+        ap0.ConnectionConfigured = 0x01;
+    }
+    ap0.PrimaryDns = melonDS::IpAddress{150, 136, 49, 161};
+    ap0.SecondaryDns = melonDS::IpAddress{0, 0, 0, 0};
+    ap0.UpdateChecksum();
+}
+
 } // namespace
 
 namespace pk::nds {
@@ -486,6 +509,7 @@ bool pk_ndsm_init(const char* romPath, const char* savePath, int sampleRate)
     ds->nds->SetNDSCart(std::move(cart));
     ds->nds->Reset();
     pk_nds_firmware_language(*ds->nds, firmwareLanguage.load());
+    pk_nds_firmware_wfc(*ds->nds);
     ds->nds->SetupDirectBoot("rom.nds");
     // The 3D on melonDS's render thread, beside the emulation (HeartGold's overworld, headless: a quarter less time a
     // frame). From 2026-10-20 to 2026-11-09 it ran on the emulation thread: with fast-forward's frame skip, a frame

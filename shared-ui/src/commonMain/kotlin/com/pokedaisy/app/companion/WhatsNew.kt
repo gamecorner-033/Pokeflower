@@ -40,7 +40,7 @@ object WhatsNew {
 
     /** Standalone PokeFlower releases (separate from upstream PokeDaisy versioning), newest first. */
     private val POKEFLOWER_RELEASES: List<Notes> by lazy {
-        listOf(NOTES_1_1_3, NOTES_1_1_2, NOTES_1_1_1, NOTES_1_1_0, NOTES_1_0_1, NOTES_1_0_0)
+        listOf(NOTES_1_1_4, NOTES_1_1_3, NOTES_1_1_2, NOTES_1_1_1, NOTES_1_1_0, NOTES_1_0_1, NOTES_1_0_0)
     }
 
     /** True for PokeFlower releases (standalone 1.0.0+ or legacy *-pokeflower.<N> tags). */
@@ -65,6 +65,20 @@ object WhatsNew {
             hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game."),
         ) + OLDER
     }
+
+    private val NOTES_1_1_4 = Notes(
+        "1.1.4",
+        listOf(
+            Section(
+                NEW,
+                listOf(
+                    "DS/3DS OVERWORLD CROSS-PLAY: Share the exact same live Johto & Kanto overworld (with synced follower Pokémon!) between PokeFlower and real Nintendo DS / 2DS / 3DS hardware via Link Radar.",
+                    "LINK RADAR & PAL PAD SYNC: DS/3DS trainers appear with a [DS] badge in the Lobby & overworld; pressing A auto-registers their Friend Code in your Pal Pad and relays Basement Wi-Fi Club invites.",
+                    "ZERO-CONFIG MELONDS WFC: PokeFlower's built-in melonDS core now pre-configures WFC DNS (150.136.49.161) automatically for instant Basement Wi-Fi Club battles & trades with real DS/3DS players.",
+                ),
+            ),
+        ),
+    )
 
     private val NOTES_1_1_3 = Notes(
         "1.1.3",

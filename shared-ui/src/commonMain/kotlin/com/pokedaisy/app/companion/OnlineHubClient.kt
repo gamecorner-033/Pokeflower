@@ -161,6 +161,9 @@ data class HubPlayer(
     val gender: Int = 0,
     val party: List<HubMonSummary> = emptyList(),
     val card: HubTrainerCard = HubTrainerCard(),
+    val clientKind: String = "pokeflower",
+    val dwcPid: Long = 0L,
+    val wfcCapable: Boolean = false,
 )
 
 data class HubGymClear(
@@ -343,11 +346,20 @@ data class HubHeartbeatResult(
     val onlineCount: Int? = null,
 )
 
+data class HubOverworldInvite(
+    val fromHash: Long,
+    val fromDwcPid: Long,
+    val fromName: String,
+    val invType: Int,
+    val invSeq: Int,
+)
+
 data class HubOverworldSyncResult(
     val ok: Boolean,
     val players: List<HubOverworldPlayer>,
     val onlineCount: Int? = null,
     val error: String? = null,
+    val pendingInvite: HubOverworldInvite? = null,
 )
 
 data class HubAccountInfo(
@@ -417,6 +429,9 @@ object OnlineHubClient {
     /** Live global online count updated passively by health / heartbeat / lobby / overworld sync responses. */
     var liveOnlineCount by mutableStateOf<Int?>(null)
     var discordOAuthEnabled by mutableStateOf(false)
+    /** Local save's WFC GameSpy/DWC Principal ID & formatted 12-digit Friend Code (when available). */
+    var localDwcPid by mutableStateOf(0L)
+    var localFriendCode by mutableStateOf("")
 
     /** Reactive signed-in account state (persisted in [Prefs] when [authRememberMe] is true). */
     var authToken by mutableStateOf("")
@@ -602,7 +617,7 @@ object OnlineHubClient {
             gymClearsRecorded = serverSelf?.gymClearsRecorded ?: 0,
             e4Clears = serverSelf?.e4Clears ?: 0,
             e4BestMoves = serverSelf?.e4BestMoves ?: 0,
-            friendCode = serverSelf?.friendCode.orEmpty(),
+            friendCode = localFriendCode.ifBlank { serverSelf?.friendCode.orEmpty() },
             rank = serverSelf?.rank ?: 0,
             gender = snapshot.playerGender.takeIf { it >= 0 } ?: (serverSelf?.gender ?: 0),
             party = liveParty.ifEmpty { serverSelf?.party.orEmpty() },
@@ -698,6 +713,9 @@ object OnlineHubClient {
             gender = o.int("gender"),
             party = (o["party"] as? JsonArray)?.mapNotNull { runCatching { parseMon(it.jsonObject) }.getOrNull() }.orEmpty(),
             card = parseCard(o["card"] as? JsonObject, gId),
+            clientKind = o.str("client_kind", "pokeflower"),
+            dwcPid = o.lng("dwc_pid") and 0xFFFFFFFFL,
+            wfcCapable = o.bool("wfc_capable", false),
         )
     }
 
@@ -757,6 +775,7 @@ object OnlineHubClient {
         newGymClears: List<Pair<Int, List<HubMonSummary>>> = emptyList(),
         newElite4Clear: Pair<Int, List<HubMonSummary>>? = null,
         gymClearSubmissions: List<HubGymClearSubmission> = emptyList(),
+        friendCode: String = "",
     ): HubHeartbeatResult {
         val party = partySummaries(snapshot.party)
         val shinies = totalShiniesFor(snapshot)
@@ -784,6 +803,8 @@ object OnlineHubClient {
             put("current_location", snapshot.location.mapSecName)
             put("status", if (snapshot.inBattle) "IN_BATTLE" else status)
             put("shinies_caught", shinies)
+            val fc = friendCode.ifBlank { localFriendCode }
+            if (fc.isNotBlank()) put("friend_code", fc)
             put("party", buildJsonArray {
                 party.forEach { m ->
                     add(buildJsonObject {
@@ -1389,6 +1410,12 @@ object OnlineHubClient {
         followerX: Int = 0,
         followerZ: Int = 0,
         followerFacing: Int = 0,
+        clientKind: String = "pokeflower",
+        dwcPid: Long = 0L,
+        friendCode: String = "",
+        wfcCapable: Boolean = false,
+        inviteTargetHash: Long = 0L,
+        inviteAction: Int = 0,
     ): HubOverworldSyncResult {
         val res = postJson("/api/v1/overworld/sync", buildJsonObject {
             put("player_id", playerId)
@@ -1401,6 +1428,14 @@ object OnlineHubClient {
             put("state", state)
             put("gender", gender)
             put("sprite_tag", spriteTag)
+            put("client_kind", clientKind)
+            if (dwcPid > 0L) put("dwc_pid", dwcPid and 0xFFFFFFFFL)
+            if (friendCode.isNotBlank()) put("friend_code", friendCode)
+            put("wfc_capable", wfcCapable)
+            if (inviteAction > 0 && inviteTargetHash != 0L) {
+                put("invite_target_hash", inviteTargetHash and 0xFFFFFFFFL)
+                put("invite_action", inviteAction)
+            }
             if (followerSpecies > 0 || followerSpriteTag > 0) {
                 put("follower_species", followerSpecies)
                 put("follower_form", followerForm)
@@ -1421,7 +1456,25 @@ object OnlineHubClient {
                 error = res.str("error").ifEmpty { "Sync rejected" },
             )
         }
-        val arr = res["players"] as? JsonArray ?: return HubOverworldSyncResult(true, emptyList(), onlineOpt)
+        val pendingInvite = (res["pending_invite"] as? JsonObject)?.let { inv ->
+            val invSeq = inv.int("inv_seq")
+            val invType = inv.int("inv_type")
+            if (invSeq > 0 && invType > 0) {
+                HubOverworldInvite(
+                    fromHash = inv.lng("from_hash") and 0xFFFFFFFFL,
+                    fromDwcPid = inv.lng("from_dwc_pid") and 0xFFFFFFFFL,
+                    fromName = inv.str("from_name", "Trainer"),
+                    invType = invType,
+                    invSeq = invSeq,
+                )
+            } else null
+        }
+        val arr = res["players"] as? JsonArray ?: return HubOverworldSyncResult(
+            ok = true,
+            players = emptyList(),
+            onlineCount = onlineOpt,
+            pendingInvite = pendingInvite,
+        )
         val players = arr.mapNotNull { el ->
             val o = el as? JsonObject ?: return@mapNotNull null
             HubOverworldPlayer(
@@ -1441,9 +1494,18 @@ object OnlineHubClient {
                 followerX = o.int("follower_x"),
                 followerZ = o.int("follower_z"),
                 followerFacing = o.int("follower_facing"),
+                clientKind = o.str("client_kind", "pokeflower"),
+                dwcPid = o.lng("dwc_pid") and 0xFFFFFFFFL,
+                friendCode = o.str("friend_code"),
+                wfcCapable = o.bool("wfc_capable", false),
             )
         }
-        return HubOverworldSyncResult(ok = true, players = players, onlineCount = onlineOpt)
+        return HubOverworldSyncResult(
+            ok = true,
+            players = players,
+            onlineCount = onlineOpt,
+            pendingInvite = pendingInvite,
+        )
     }
 
     // ---- Accounts, Remember Me Sessions, Profile Tracker & Discord OAuth2 ----
@@ -1610,6 +1672,10 @@ data class HubOverworldPlayer(
     val followerX: Int = 0,
     val followerZ: Int = 0,
     val followerFacing: Int = 0,
+    val clientKind: String = "pokeflower",
+    val dwcPid: Long = 0L,
+    val friendCode: String = "",
+    val wfcCapable: Boolean = false,
 )
 
 data class HubBankMon(

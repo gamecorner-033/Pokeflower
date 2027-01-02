@@ -171,12 +171,20 @@ object OverworldCoopController {
                 onLocalSpriteChanged = { selectedSpriteTag = it },
                 isEnabled = { joined },
                 onStatus = { nearbyCount = it },
+                onWfcNotice = { msg -> lastNotice = msg },
                 onDisconnected = { reason ->
                     joined = false
                     nearbyCount = 0
-                    lastNotice = "Online Overworld disconnected ($reason). Game saved — resumed in single player."
-                    scope.launch {
-                        runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
+                    val isNativeConflict = reason.contains("Link Radar", ignoreCase = true)
+                    lastNotice = if (isNativeConflict) {
+                        reason
+                    } else {
+                        "Online Overworld disconnected ($reason). Game saved — resumed in single player."
+                    }
+                    if (!isNativeConflict) {
+                        scope.launch {
+                            runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
+                        }
                     }
                 },
             )
@@ -1261,14 +1269,24 @@ fun OnlineScreen(
                             }
                         },
                         onChallenge = { target ->
-                            scope.launch {
-                                val ok = withContext(Dispatchers.IO) {
-                                    runCatching {
-                                        OnlineHubClient.battleChallenge(playerId, target.playerId, battleFormat, battleLevelRule)
-                                    }.getOrDefault(false)
+                            if (target.clientKind.equals("ds", ignoreCase = true)) {
+                                val fc = if (target.dwcPid > 0L) {
+                                    OnlineOverworldBridge.formatGen4FriendCode(target.dwcPid)
+                                } else {
+                                    target.friendCode
                                 }
-                                showNotice(if (ok) "Challenged ${target.trainerName} ($battleFormat · $battleLevelRule)!" else "Challenge failed")
-                                refreshAll()
+                                val fcPart = if (fc.isNotBlank()) " · FC: $fc" else ""
+                                showNotice("${target.trainerName} [DS]$fcPart — meet in Pokémon Center Basement Wi-Fi Club (or press A on their ghost)!")
+                            } else {
+                                scope.launch {
+                                    val ok = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            OnlineHubClient.battleChallenge(playerId, target.playerId, battleFormat, battleLevelRule)
+                                        }.getOrDefault(false)
+                                    }
+                                    showNotice(if (ok) "Challenged ${target.trainerName} ($battleFormat · $battleLevelRule)!" else "Challenge failed")
+                                    refreshAll()
+                                }
                             }
                         },
                         onRespondChallenge = { ch, accept ->
@@ -1799,7 +1817,17 @@ private fun LobbyPane(
                                 OptionButton("SPRITES", small, sidePadding = 4, verticalPadding = 2, onClick = onOpenSprites)
                             }
                         }
-                        if (!owJoined && !owLastNotice.isNullOrBlank()) {
+                        val localFc = OnlineHubClient.localFriendCode
+                        if (localFc.isNotBlank()) {
+                            GbaText(
+                                "WFC Friend Code: $localFc · Cross-play via Basement Wi-Fi Club",
+                                OptionColors.label,
+                                OptionColors.labelShadow,
+                                small,
+                                maxLines = 1,
+                            )
+                        }
+                        if (!owLastNotice.isNullOrBlank()) {
                             GbaText(owLastNotice, OptionColors.value, OptionColors.valueShadow, small, maxLines = 2)
                         }
                     }
@@ -1958,9 +1986,22 @@ private fun LobbyPane(
                                 Spacer(Modifier.width(u * 3))
                                 Column(Modifier.weight(1f)) {
                                     val pMaxBdg = badgeDefsForGame(p.gameId).size
-                                    GbaText("${p.trainerName} [${HubGameId.shortTag(p.gameId)}] · ${p.badgeCount}/$pMaxBdg", OptionColors.label, OptionColors.labelShadow, small, maxLines = 1)
+                                    val isDsClient = p.clientKind.equals("ds", ignoreCase = true)
+                                    val dsTag = if (isDsClient) " [DS]" else ""
+                                    GbaText("${p.trainerName}$dsTag [${HubGameId.shortTag(p.gameId)}] · ${p.badgeCount}/$pMaxBdg", OptionColors.label, OptionColors.labelShadow, small, maxLines = 1)
                                     val sub = buildString {
                                         if (p.currentLocation.isNotBlank()) append(p.currentLocation)
+                                        if (isDsClient) {
+                                            val fc = if (p.dwcPid > 0L) {
+                                                OnlineOverworldBridge.formatGen4FriendCode(p.dwcPid)
+                                            } else {
+                                                p.friendCode
+                                            }
+                                            if (fc.isNotBlank()) {
+                                                if (isNotEmpty()) append(" · ")
+                                                append("FC $fc")
+                                            }
+                                        }
                                         if (p.battleWins + p.battleLosses > 0) {
                                             if (isNotEmpty()) append(" · ")
                                             append("${p.battleWins}W-${p.battleLosses}L")
@@ -1973,7 +2014,14 @@ private fun LobbyPane(
                                     if (sub.isNotEmpty()) GbaText(sub, OptionColors.muted, OptionColors.mutedShadow, small, maxLines = 1)
                                 }
                                 if (p.playerId != playerId) {
-                                    OptionButton("BATTLE", small, sidePadding = 4, verticalPadding = 2, onClick = { onChallenge(p) })
+                                    val isDsClient = p.clientKind.equals("ds", ignoreCase = true)
+                                    OptionButton(
+                                        label = if (isDsClient) "WI-FI CLUB" else "BATTLE",
+                                        m = small,
+                                        sidePadding = 4,
+                                        verticalPadding = 2,
+                                        onClick = { onChallenge(p) },
+                                    )
                                 }
                             }
                         }

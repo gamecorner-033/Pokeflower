@@ -48,6 +48,21 @@ object OnlineOverworldBridge {
     private const val PFO_SLOT_SIZE = 0x20
     private const val PFO_MAILBOX_SIZE = PFO_HEADER_SIZE + PFO_MAX_REMOTE * PFO_SLOT_SIZE // 288 B
 
+    // PFO1.reserved0 (+0x16, u16) ownership & capability bitflags (zero-collision contract with Native DS Wi-Fi)
+    internal const val PFO_OUTFIT_PENDING_BIT = 0x0001
+    internal const val PFO_OWNER_MASK = 0x0006
+    internal const val PFO_OWNER_NONE = 0x0000
+    internal const val PFO_OWNER_POKEFLOWER = 0x0002
+    internal const val PFO_OWNER_NATIVE_WIFI = 0x0004
+    internal const val PFO_FLAG_LOCAL_WFC_READY = 0x0008
+    internal const val PFO_FLAG_PF_WFC_CAPABLE = 0x0040
+
+    // PfoRemotePlayer.active (+0x00, u8) per-peer capability bitflags
+    internal const val PFO_REMOTE_ACTIVE = 0x01
+    internal const val PFO_REMOTE_CLIENT_DS = 0x02
+    internal const val PFO_REMOTE_WFC_CAPABLE = 0x04
+    internal const val PFO_REMOTE_HAS_WFC_PID = 0x08
+
     // PFI1 — Overworld Multiplayer Interaction & Vanilla DS Textbox Bridge (0x023C74E0..0x023C751F, 64 B)
     private const val PFOI_MAILBOX_ADDR = 0x023C74E0L
     private const val PFOI_MAGIC = 0x50464931L // "PFI1"
@@ -58,6 +73,7 @@ object OnlineOverworldBridge {
     private const val PFOI_OUT_BATTLE_SINGLE = 1
     private const val PFOI_OUT_BATTLE_DOUBLE = 2
     private const val PFOI_OUT_TRADE = 3
+    private const val PFOI_OUT_WFC_INVITE = 4
 
     private const val PFOI_IN_NONE = 0
     private const val PFOI_IN_BATTLE_INVITE = 1
@@ -71,6 +87,8 @@ object OnlineOverworldBridge {
     private const val PFOI_NOTICE_TRADE_READY = 5
     private const val PFOI_NOTICE_TRADE_DECLINED = 6
     private const val PFOI_NOTICE_CONNECT_FAILED = 7
+    private const val PFOI_NOTICE_WFC_CLUB_INVITE = 8
+    private const val PFOI_NOTICE_WFC_CLUB_ACCEPTED = 9
 
     private const val PFOI_RESP_NONE = 0
     private const val PFOI_RESP_ACCEPTED = 1
@@ -83,6 +101,16 @@ object OnlineOverworldBridge {
     private const val PFOF_HEADER_SIZE = 0x20
     private const val PFOF_SLOT_SIZE = 0x0C
     private const val PFOF_MAILBOX_SIZE = PFOF_HEADER_SIZE + PFO_MAX_REMOTE * PFOF_SLOT_SIZE // 128 B
+
+    // PFW1 — Overworld Multiplayer WFC / Friend Code Sidecar Mailbox (0x023C75C0..0x023C75FF, 64 B)
+    internal const val PFOW_MAILBOX_ADDR = 0x023C75C0L
+    internal const val PFOW_MAGIC = 0x50465731L // "PFW1"
+    internal const val PFOW_VERSION = 1
+    internal const val PFOW_MAILBOX_SIZE = 0x40
+
+    // Fixed ARM9 live WifiList RAM shadow (Save_WifiList_Get @ 0x0202C6F4 -> 0x021D2230; gs_profile_id at +0x1C)
+    private const val HGSS_WIFILIST_MYPID_ADDR = 0x021D224CL
+    internal const val GEN4_WFC_GAMECODE = 0x4144414AL // "ADAJ" (shared Gen 4 DP/Pt/HG/SS DWC gamecode @ WifiList+0x24)
 
     private const val POLL_INTERVAL_MS = 320L
     private const val LOBBY_POLL_INTERVAL_MS = 2_500L
@@ -131,7 +159,7 @@ object OnlineOverworldBridge {
             ((buf[off + 2].toLong() and 0xFF) shl 16) or
             ((buf[off + 3].toLong() and 0xFF) shl 24)
 
-    private fun stablePlayerHash(playerId: String): Long {
+    internal fun stablePlayerHash(playerId: String): Long {
         var h = 2166136261L
         for (c in playerId) {
             h = (h xor c.code.toLong()) * 16777619L
@@ -140,7 +168,61 @@ object OnlineOverworldBridge {
         return if (h == 0L) 1L else h
     }
 
-    private fun encodeGen4Name(name: String, maxChars: Int = 7): IntArray {
+    /**
+     * Exact Nintendo DS DWC 2.2 CRC-8 (MSB-first, poly 0x07, init 0x00) verified against
+     * HeartGold US `DWC_GsProfileIdToFriendKey` (`0x0209FCC8` -> `0x020E37D8`/`0x020E3818`).
+     */
+    internal fun calcDwcCrc8(data: ByteArray): Int {
+        var crc = 0
+        for (b in data) {
+            crc = crc xor (b.toInt() and 0xFF)
+            repeat(8) {
+                crc = if ((crc and 0x80) != 0) ((crc shl 1) xor 0x07) and 0xFF else (crc shl 1) and 0xFF
+            }
+        }
+        return crc and 0xFF
+    }
+
+    /** 7-bit DWC Friend Code checksum for a 32-bit Gen 4 GameSpy PID (`0..127`). */
+    internal fun dwcFriendCodeChecksum7(dwcPid: Long, gamecode: Long = GEN4_WFC_GAMECODE): Int {
+        val pid = dwcPid and 0xFFFFFFFFL
+        if (pid == 0L) return 0
+        val buf = ByteArray(8)
+        putLe32(buf, 0, pid)
+        putLe32(buf, 4, gamecode and 0xFFFFFFFFL)
+        return calcDwcCrc8(buf) and 0x7F
+    }
+
+    /** Format a 32-bit Gen 4 GameSpy/DWC PID as its exact 12-digit Pal Pad Friend Code (`XXXX-XXXX-XXXX`). */
+    fun formatGen4FriendCode(dwcPid: Long, gamecode: Long = GEN4_WFC_GAMECODE): String {
+        val pid = dwcPid and 0xFFFFFFFFL
+        if (pid == 0L) return ""
+        val csum7 = dwcFriendCodeChecksum7(pid, gamecode).toLong()
+        val fcNum = (csum7 shl 32) or pid
+        val digits = fcNum.toString().padStart(12, '0')
+        return "${digits.substring(0, 4)}-${digits.substring(4, 8)}-${digits.substring(8, 12)}"
+    }
+
+    /** Extract the 32-bit GameSpy/DWC PID from a 12-digit Friend Code string (returns 0 if invalid/blank). */
+    fun parseFriendCodePid(friendCode: String): Long {
+        val digits = friendCode.filter { it.isDigit() }
+        if (digits.length != 12) return 0L
+        val num = digits.toLongOrNull() ?: return 0L
+        return num and 0xFFFFFFFFL
+    }
+
+    internal fun isNativeWifiOwned(enabled: Int, reserved0: Int): Boolean =
+        enabled != 0 && (reserved0 and PFO_OWNER_MASK) == PFO_OWNER_NATIVE_WIFI
+
+    internal fun claimPokeFlowerOwner(reserved0: Int, wfcCapable: Boolean): Int {
+        val base = (reserved0 and (PFO_OWNER_MASK or PFO_FLAG_PF_WFC_CAPABLE).inv()) or PFO_OWNER_POKEFLOWER
+        return if (wfcCapable) base or PFO_FLAG_PF_WFC_CAPABLE else base
+    }
+
+    internal fun clearPokeFlowerOwner(reserved0: Int): Int =
+        reserved0 and (PFO_OWNER_MASK or PFO_FLAG_PF_WFC_CAPABLE).inv()
+
+    internal fun encodeGen4Name(name: String, maxChars: Int = 7): IntArray {
         val out = IntArray(maxChars + 1) { 0xFFFF }
         val trimmed = name.take(maxChars)
         for (i in trimmed.indices) {
@@ -151,13 +233,67 @@ object OnlineOverworldBridge {
                 in 'a'..'z' -> 0x0145 + (c - 'a')
                 ' ' -> 0x01DE
                 '-', '_' -> 0x01BE
-                '.' -> 0x01AD
+                '.' -> 0x01AE
                 '!' -> 0x01AB
                 '?' -> 0x01AC
                 else -> 0x01DE
             }
         }
         return out
+    }
+
+    internal fun packRemotePlayerSlot(dst: ByteArray, off: Int, p: HubOverworldPlayer) {
+        val effectivePid = if (p.dwcPid > 0L) p.dwcPid and 0xFFFFFFFFL else parseFriendCodePid(p.friendCode)
+        val isDs = p.clientKind.equals("ds", ignoreCase = true)
+        var activeFlags = PFO_REMOTE_ACTIVE
+        if (isDs) activeFlags = activeFlags or PFO_REMOTE_CLIENT_DS
+        if (p.wfcCapable || isDs) activeFlags = activeFlags or PFO_REMOTE_WFC_CAPABLE
+        if (effectivePid > 0L) activeFlags = activeFlags or PFO_REMOTE_HAS_WFC_PID
+
+        dst[off + 0x00] = activeFlags.toByte()
+        dst[off + 0x01] = (if (p.gender != 0) 1 else 0).toByte()
+        dst[off + 0x02] = (p.facing and 3).toByte()
+        dst[off + 0x03] = (p.state and 0xFF).toByte()
+        putLe16(dst, off + 0x04, p.mapId)
+        putLe16(dst, off + 0x06, p.x)
+        putLe16(dst, off + 0x08, p.z)
+        putLe16(dst, off + 0x0A, p.spriteTag.coerceIn(0, 4095))
+        putLe32(dst, off + 0x0C, stablePlayerHash(p.playerId))
+        val enc = encodeGen4Name(p.trainerName, maxChars = 7)
+        for (c in 0 until 8) {
+            putLe16(dst, off + 0x10 + c * 2, enc[c])
+        }
+    }
+
+    internal fun packPfw1Mailbox(
+        localDwcPid: Long,
+        wfcCapable: Boolean,
+        remote: List<HubOverworldPlayer>,
+        inFromDwcPid: Long = 0L,
+    ): ByteArray {
+        val buf = ByteArray(PFOW_MAILBOX_SIZE)
+        putLe32(buf, 0x00, PFOW_MAGIC)
+        buf[0x04] = PFOW_VERSION.toByte()
+        val locPid = localDwcPid and 0xFFFFFFFFL
+        var localFlags = 0
+        if (locPid > 0L) localFlags = localFlags or 0x02
+        if (wfcCapable) localFlags = localFlags or 0x04
+        buf[0x05] = localFlags.toByte()
+        buf[0x06] = (if (locPid > 0L) dwcFriendCodeChecksum7(locPid) else 0).toByte()
+        putLe32(buf, 0x08, locPid)
+
+        val count = minOf(remote.size, PFO_MAX_REMOTE)
+        for (i in 0 until count) {
+            val p = remote[i]
+            val rPid = if (p.dwcPid > 0L) p.dwcPid and 0xFFFFFFFFL else parseFriendCodePid(p.friendCode)
+            putLe32(buf, 0x0C + i * 4, rPid)
+            buf[0x2C + i] = (if (rPid > 0L) dwcFriendCodeChecksum7(rPid) else 0).toByte()
+        }
+
+        val invPid = inFromDwcPid and 0xFFFFFFFFL
+        putLe32(buf, 0x34, invPid)
+        buf[0x38] = (if (invPid > 0L) dwcFriendCodeChecksum7(invPid) else 0).toByte()
+        return buf
     }
 
     suspend fun readLocalSprite(itemUse: ItemUse): Int? {
@@ -183,11 +319,25 @@ object OnlineOverworldBridge {
     }
 
     suspend fun clearMailbox(itemUse: ItemUse) {
-        // Keep localSpriteOverride at 0x14 if user picked one; disable MP (byte 0x05 = 0) & wipe remote slots + PFOI + PFOF.
+        // Never touch PFO1/PFI1/PFF1/PFW1 if Native DS Wi-Fi currently owns the session!
+        val hdr = itemUse.readOwRam(PFO_MAILBOX_ADDR, PFO_HEADER_SIZE)
+        if (hdr != null && hdr.size >= PFO_HEADER_SIZE && getLe32(hdr, 0x00) == PFO_MAGIC) {
+            val reserved0 = getLe16(hdr, 0x16)
+            if ((reserved0 and PFO_OWNER_MASK) == PFO_OWNER_NATIVE_WIFI) {
+                return
+            }
+            val clearedReserved0 = clearPokeFlowerOwner(reserved0)
+            val r0Buf = ByteArray(2)
+            putLe16(r0Buf, 0, clearedReserved0)
+            itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x16L, r0Buf)
+            itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x1CL, ByteArray(2)) // pfHeartbeat = 0
+        }
+        // Keep localSpriteOverride at 0x14 if user picked one; disable MP (byte 0x05 = 0) & wipe remote slots + PFOI + PFOF + PFW1.
         itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x05L, byteArrayOf(0, 0))
         itemUse.writeOwRam(PFO_MAILBOX_ADDR + PFO_HEADER_SIZE.toLong(), ByteArray(PFO_MAX_REMOTE * PFO_SLOT_SIZE))
         itemUse.writeOwRam(PFOI_MAILBOX_ADDR, ByteArray(PFOI_MAILBOX_SIZE))
         itemUse.writeOwRam(PFOF_MAILBOX_ADDR, ByteArray(PFOF_MAILBOX_SIZE))
+        itemUse.writeOwRam(PFOW_MAILBOX_ADDR, ByteArray(PFOW_MAILBOX_SIZE))
     }
 
     private suspend fun writeInboundPrompt(
@@ -232,24 +382,46 @@ object OnlineOverworldBridge {
         playerId: String,
         trainerName: String,
         gameId: String = HubGameId.HGRELOADED,
+        wfcCapable: Boolean = true,
         localSpriteOverride: () -> Int = { 0 },
         onLocalSpriteChanged: (Int) -> Unit = {},
         isEnabled: () -> Boolean,
         onStatus: (sameMapCount: Int) -> Unit = {},
+        onWfcNotice: (String) -> Unit = {},
         onDisconnected: (reason: String) -> Unit = {},
     ) {
         if (!itemUse.canOnlineBattle()) return
         var disconnectedReason: String? = null
+        var ownsMailbox = false
         try {
+            // Zero-collision ownership check: read full 32-byte PFO1 header before claiming PFO1.
+            val initHdr = itemUse.readOwRam(PFO_MAILBOX_ADDR, PFO_HEADER_SIZE)
+            val initMagicOk = initHdr != null && initHdr.size >= PFO_HEADER_SIZE && getLe32(initHdr, 0x00) == PFO_MAGIC
+            val initEnabled = if (initMagicOk) (initHdr!![0x05].toInt() and 0xFF) else 0
+            val initReserved0 = if (initMagicOk) getLe16(initHdr!!, 0x16) else 0
+            if (initMagicOk && isNativeWifiOwned(initEnabled, initReserved0)) {
+                disconnectedReason = "In-game DS Wi-Fi MP is active — disconnect via Link Radar first."
+                return
+            }
+
             // Preserve any outfit already loaded from save var 0x4029 in the ROM mailbox.
-            val existingRomTag = readLocalSprite(itemUse) ?: 0
+            val existingRomTag = if (initMagicOk) getLe16(initHdr!!, 0x14).coerceIn(0, 4095) else (readLocalSprite(itemUse) ?: 0)
             var lastWantedTag = localSpriteOverride().coerceIn(0, 4095)
             var lastRomTag = existingRomTag
             if (lastWantedTag == 0 && existingRomTag != 0) {
                 lastWantedTag = existingRomTag
                 onLocalSpriteChanged(existingRomTag)
             }
-            // Write only bytes 0x00..0x05 (magic/version/enabled) + 0x14 (spriteTag) so reserved0 (Outfit Case trigger) is never clobbered.
+
+            // RMW reserved0 (+0x16) to claim PFO_OWNER_POKEFLOWER while preserving bit 0 (Outfit Case trigger).
+            val claimedReserved0 = claimPokeFlowerOwner(initReserved0, wfcCapable)
+            val r0Buf = ByteArray(2)
+            putLe16(r0Buf, 0, claimedReserved0)
+            if (!itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x16L, r0Buf)) {
+                disconnectedReason = "Game bridge unavailable"
+                return
+            }
+            // Write only bytes 0x00..0x05 (magic/version/enabled) + 0x14 (spriteTag) so reserved0 is never clobbered.
             val wakeInit = ByteArray(6)
             putLe32(wakeInit, 0x00, PFO_MAGIC)
             wakeInit[0x04] = PFO_VERSION.toByte()
@@ -258,6 +430,7 @@ object OnlineOverworldBridge {
                 disconnectedReason = "Game bridge unavailable"
                 return
             }
+            ownsMailbox = true
             if (lastWantedTag != existingRomTag) {
                 val tagBuf = ByteArray(2)
                 putLe16(tagBuf, 0, lastWantedTag)
@@ -277,6 +450,9 @@ object OnlineOverworldBridge {
             initPfof[0x04] = PFOF_VERSION.toByte()
             itemUse.writeOwRam(PFOF_MAILBOX_ADDR, initPfof)
 
+            // Initialize PFW1 WFC/Friend-Code sidecar mailbox cleanly.
+            itemUse.writeOwRam(PFOW_MAILBOX_ADDR, packPfw1Mailbox(0L, wfcCapable, emptyList()))
+
             // Seed peer lead Pokemon map from lobby right away so remote followers appear immediately.
             val peerLeadMon = mutableMapOf<String, HubMonSummary>()
             runCatching {
@@ -293,6 +469,18 @@ object OnlineOverworldBridge {
             var consecutiveCoordErrors = 0
             var lastNetCheckMark = TimeSource.Monotonic.markNow()
             var lastLobbyPollMark = TimeSource.Monotonic.markNow()
+            var pfHeartbeat = 1
+            var localDwcPid = if (initMagicOk) getLe32(initHdr!!, 0x18) else 0L
+            var localFriendCode = if (localDwcPid > 0L) formatGen4FriendCode(localDwcPid) else ""
+            if (localDwcPid > 0L) {
+                hub.localDwcPid = localDwcPid
+                hub.localFriendCode = localFriendCode
+            }
+            var pidFallbackTicks = 0
+            var lastHandledServerInvSeq = 0
+            var lastInFromDwcPid = 0L
+            var pendingOutWfcTargetHash = 0L
+            var pendingOutWfcAction = 0
 
             var lastRemotePlayers: List<HubOverworldPlayer> = emptyList()
             var lastOutSeq = 0
@@ -332,9 +520,39 @@ object OnlineOverworldBridge {
                     }
                 }
 
+                val curEnabled = hdr[0x05].toInt() and 0xFF
+                val curReserved0 = getLe16(hdr, 0x16)
+                if (magicOk && isNativeWifiOwned(curEnabled, curReserved0)) {
+                    ownsMailbox = false
+                    disconnectedReason = "In-game DS Wi-Fi MP is active — disconnect via Link Radar first."
+                    return
+                }
+
+                // Refresh local save's WFC PID from PFO1+0x18 (fallback: fixed ARM9 WifiList+0x1C @ 0x021D224C)
+                val mbPid = if (magicOk) getLe32(hdr, 0x18) else 0L
+                if (mbPid > 0L && mbPid != localDwcPid) {
+                    localDwcPid = mbPid
+                    localFriendCode = formatGen4FriendCode(localDwcPid)
+                    hub.localDwcPid = localDwcPid
+                    hub.localFriendCode = localFriendCode
+                } else if (localDwcPid == 0L && (pidFallbackTicks++ % 16 == 0)) {
+                    val rawPid = itemUse.readOwRam(HGSS_WIFILIST_MYPID_ADDR, 4)
+                    val fbPid = if (rawPid != null && rawPid.size >= 4) getLe32(rawPid, 0) else 0L
+                    if (fbPid in 1L..0x7FFFFFFFL) {
+                        localDwcPid = fbPid
+                        localFriendCode = formatGen4FriendCode(localDwcPid)
+                        hub.localDwcPid = localDwcPid
+                        hub.localFriendCode = localFriendCode
+                    }
+                }
+
                 val wantedTag = localSpriteOverride().coerceIn(0, 4095)
                 val romTag = getLe16(hdr, 0x14).coerceIn(0, 4095)
-                if (!magicOk || (hdr[0x05].toInt() and 0xFF) == 0) {
+                val expectedOwnerBits = claimPokeFlowerOwner(if (magicOk) curReserved0 else 0, wfcCapable)
+                if (!magicOk || curEnabled == 0 || expectedOwnerBits != curReserved0) {
+                    val r0 = ByteArray(2)
+                    putLe16(r0, 0, expectedOwnerBits)
+                    itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x16L, r0)
                     val wake = ByteArray(6)
                     putLe32(wake, 0x00, PFO_MAGIC)
                     wake[0x04] = PFO_VERSION.toByte()
@@ -343,6 +561,12 @@ object OnlineOverworldBridge {
                         consecutiveSyncErrors++
                     }
                 }
+                // Increment pfHeartbeat (+0x1C u16) each tick so the ROM sees an active PokeFlower bridge
+                val hbBuf = ByteArray(2)
+                putLe16(hbBuf, 0, pfHeartbeat)
+                pfHeartbeat = if (pfHeartbeat >= 65534) 1 else pfHeartbeat + 1
+                itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x1CL, hbBuf)
+
                 if (wantedTag != lastWantedTag) {
                     val tagBuf = ByteArray(2)
                     putLe16(tagBuf, 0, wantedTag)
@@ -377,7 +601,7 @@ object OnlineOverworldBridge {
                     consecutiveCoordErrors = 0
                 }
 
-                if (frame != lastFrame && mapId in 1..2000 && x in 1..4096 && z in 1..4096) {
+                if ((frame != lastFrame || pendingOutWfcAction != 0) && mapId in 1..2000 && x in 1..4096 && z in 1..4096) {
                     hasSeenValidFrame = true
                     lastFrame = frame
 
@@ -403,6 +627,8 @@ object OnlineOverworldBridge {
                         }
                     }
 
+                    val sendInvTarget = pendingOutWfcTargetHash
+                    val sendInvAction = pendingOutWfcAction
                     val syncRes = try {
                         withContext(Dispatchers.IO) {
                             hub.overworldSync(
@@ -423,6 +649,12 @@ object OnlineOverworldBridge {
                                 followerX = locFolX,
                                 followerZ = locFolZ,
                                 followerFacing = locFolFacing,
+                                clientKind = "pokeflower",
+                                dwcPid = localDwcPid,
+                                friendCode = localFriendCode,
+                                wfcCapable = wfcCapable,
+                                inviteTargetHash = sendInvTarget,
+                                inviteAction = sendInvAction,
                             )
                         }
                     } catch (e: CancellationException) {
@@ -441,6 +673,11 @@ object OnlineOverworldBridge {
                         continue
                     }
 
+                    if (sendInvAction != 0) {
+                        pendingOutWfcTargetHash = 0L
+                        pendingOutWfcAction = 0
+                    }
+
                     consecutiveNetErrors = 0
                     lastNetCheckMark = TimeSource.Monotonic.markNow()
 
@@ -451,20 +688,7 @@ object OnlineOverworldBridge {
                     val folSlotsBuf = ByteArray(PFO_MAX_REMOTE * PFOF_SLOT_SIZE)
                     for (i in 0 until count) {
                         val p = remote[i]
-                        val off = i * PFO_SLOT_SIZE
-                        slotsBuf[off + 0x00] = 1 // active
-                        slotsBuf[off + 0x01] = (if (p.gender != 0) 1 else 0).toByte()
-                        slotsBuf[off + 0x02] = (p.facing and 3).toByte()
-                        slotsBuf[off + 0x03] = (p.state and 0xFF).toByte()
-                        putLe16(slotsBuf, off + 0x04, p.mapId)
-                        putLe16(slotsBuf, off + 0x06, p.x)
-                        putLe16(slotsBuf, off + 0x08, p.z)
-                        putLe16(slotsBuf, off + 0x0A, p.spriteTag.coerceIn(0, 4095))
-                        putLe32(slotsBuf, off + 0x0C, stablePlayerHash(p.playerId))
-                        val enc = encodeGen4Name(p.trainerName, maxChars = 7)
-                        for (c in 0 until 8) {
-                            putLe16(slotsBuf, off + 0x10 + c * 2, enc[c])
-                        }
+                        packRemotePlayerSlot(slotsBuf, i * PFO_SLOT_SIZE, p)
 
                         // Populate remote follower slot (direct Hub follower if echoed, else lead party mon from lobby)
                         val fOff = i * PFOF_SLOT_SIZE
@@ -484,14 +708,46 @@ object OnlineOverworldBridge {
                         }
                     }
 
+                    val pendingInv = syncRes.pendingInvite
+                    if (pendingInv != null && pendingInv.invSeq != lastHandledServerInvSeq) {
+                        lastInFromDwcPid = pendingInv.fromDwcPid
+                    }
+
+                    val pfw1Buf = packPfw1Mailbox(
+                        localDwcPid = localDwcPid,
+                        wfcCapable = wfcCapable,
+                        remote = remote,
+                        inFromDwcPid = lastInFromDwcPid,
+                    )
+
                     val w1 = itemUse.writeOwRam(PFO_MAILBOX_ADDR + 0x06L, byteArrayOf(count.toByte()))
                     val w2 = itemUse.writeOwRam(PFO_MAILBOX_ADDR + PFO_HEADER_SIZE.toLong(), slotsBuf)
                     itemUse.writeOwRam(PFOF_MAILBOX_ADDR + PFOF_HEADER_SIZE.toLong(), folSlotsBuf)
+                    itemUse.writeOwRam(PFOW_MAILBOX_ADDR, pfw1Buf)
                     if (!w1 || !w2) {
                         consecutiveSyncErrors++
                     } else {
                         consecutiveSyncErrors = 0
                     }
+
+                    // Relay inbound WFC Wi-Fi Club invite from a DS/cross-play peer into PFI1 (Script 2077 case 8/9)
+                    if (pendingInv != null && pendingInv.invSeq != lastHandledServerInvSeq) {
+                        lastHandledServerInvSeq = pendingInv.invSeq
+                        val noticeId = if (pendingInv.invType == 4) PFOI_NOTICE_WFC_CLUB_ACCEPTED else PFOI_NOTICE_WFC_CLUB_INVITE
+                        writeInboundPrompt(
+                            itemUse = itemUse,
+                            inType = PFOI_IN_NOTICE,
+                            inNoticeId = noticeId,
+                            inSubFormat = 0,
+                            inSeq = allocInSeq(),
+                            challengeId = 0,
+                            fromHash = pendingInv.fromHash,
+                            trainerName = pendingInv.fromName,
+                        )
+                        val fcStr = if (pendingInv.fromDwcPid > 0L) " (FC: ${formatGen4FriendCode(pendingInv.fromDwcPid)})" else ""
+                        onWfcNotice("${pendingInv.fromName}$fcStr invited you to the Basement Wi-Fi Club!")
+                    }
+
                     onStatus(count)
                 } else if (lastNetCheckMark.elapsedNow().inWholeMilliseconds >= KEEPALIVE_INTERVAL_MS) {
                     // Silent lightweight Hub reachability check while idle in menus/battle/cutscene
@@ -616,6 +872,17 @@ object OnlineOverworldBridge {
                                         fromHash = stablePlayerHash(target.playerId),
                                         trainerName = target.trainerName,
                                     )
+                                } else if (outAction == PFOI_OUT_WFC_INVITE) {
+                                    // Cross-play WFC Wi-Fi Club invite to a DS/2DS/3DS peer: queue invite on next sync tick.
+                                    pendingOutWfcTargetHash = stablePlayerHash(target.playerId)
+                                    pendingOutWfcAction = 3
+                                    val fc = if (target.dwcPid > 0L) {
+                                        formatGen4FriendCode(target.dwcPid)
+                                    } else {
+                                        target.friendCode
+                                    }
+                                    val fcPart = if (fc.isNotBlank()) " (FC: $fc)" else ""
+                                    onWfcNotice("Invited ${target.trainerName} [DS]$fcPart to Basement Wi-Fi Club!")
                                 }
                             }
 
@@ -865,8 +1132,10 @@ object OnlineOverworldBridge {
                 delay(POLL_INTERVAL_MS)
             }
         } finally {
-            withContext(NonCancellable) {
-                runCatching { clearMailbox(itemUse) }
+            if (ownsMailbox) {
+                withContext(NonCancellable) {
+                    runCatching { clearMailbox(itemUse) }
+                }
             }
             onStatus(0)
             disconnectedReason?.let(onDisconnected)
