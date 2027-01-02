@@ -875,6 +875,23 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig, moveWatch: Move
 
     val card = readTrainerCard(client, cfg)
     val basics = readGbaTrainerBasics(client, cfg)
+    val badgesMask = if (cfg.partyMonLayout == QUETZAL_PARTY_MON) {
+        var mask = (card?.badges ?: 0) and 0xFF
+        if (progress != null) {
+            for (i in 0 until 8) {
+                if (progress.flag(0xA7F + i)) mask = mask or (1 shl i)
+            }
+            if (!cfg.quetzalV084) {
+                for (i in 0 until 8) {
+                    if (progress.flag(0x11B2 + i)) mask = mask or (1 shl (8 + i))
+                    if (progress.flag(0x2100 + i)) mask = mask or (1 shl (16 + i))
+                }
+            }
+        }
+        mask
+    } else {
+        card?.badges ?: 0
+    }
     return Telemetry(
         frameCounter = frameCounter,
         inBattle = inBattle,
@@ -911,7 +928,7 @@ fun readNativeTelemetry(client: MemoryReader, cfg: NativeConfig, moveWatch: Move
         money = readMoney(client, cfg),
         trainerName = basics?.name,
         trainerId = card?.trainerId ?: (basics?.trainerId ?: 0),
-        badgesMask = card?.badges ?: 0,
+        badgesMask = badgesMask,
         playMinutes = card?.let { it.hours * 60 + it.minutes } ?: (basics?.playMinutes ?: 0),
         moveLearning = moveLearning,
         catchRead = catchRead,

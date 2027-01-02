@@ -110,10 +110,11 @@ private val LEADERBOARD_SORTS = listOf("badges" to "BADGE", "wins" to "WINS", "e
 private val QUICK_CHATS = listOf("LF Battle!", "LF Trade!", "GG!", "Check GTS!")
 
 /**
- * Self-contained Overworld Co-op MP state holder shared between ONLINE > LOBBY and WORLD > SPRITES
- * when the host doesn't pass hoisted co-op callbacks. Keeps sync alive across tab switches.
+ * Process-scoped Overworld Co-op MP controller shared across Companion tabs and platforms.
+ * Survives iOS portrait DS touch-screen switching (which unmounts CompanionScreen) so PFO1/PFI1
+ * interactions and overworld ghosts stay alive until the player disconnects or closes the game.
  */
-internal object OverworldCoopController {
+object OverworldCoopController {
     var joined by mutableStateOf(false)
     var nearbyCount by mutableIntStateOf(0)
     var lastNotice by mutableStateOf<String?>(null)
@@ -121,6 +122,23 @@ internal object OverworldCoopController {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var syncJob: Job? = null
+
+    fun dismissNotice() {
+        lastNotice = null
+    }
+
+    fun stop(itemUse: ItemUse? = null) {
+        val wasJoined = joined
+        joined = false
+        nearbyCount = 0
+        syncJob?.cancel()
+        syncJob = null
+        if (wasJoined && itemUse != null) {
+            scope.launch {
+                runCatching { OnlineOverworldBridge.clearMailbox(itemUse) }
+            }
+        }
+    }
 
     fun toggle(itemUse: ItemUse?, playerId: String, trainerName: String, gameId: String) {
         if (joined) {

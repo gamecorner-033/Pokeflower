@@ -212,8 +212,9 @@ object QuetzalOnlineBridge {
             existingRaw.copyOf(MON_SIZE)
         } else {
             ByteArray(MON_SIZE).also { b ->
-                b[0x13] = 0x02 // hasSpecies flag
-                b[0x26] = 0x80.toByte() // Quetzal's standard non-status marker byte
+                b[0x13] = (0x02 or (if (mon.shiny) 0x08 else 0)).toByte() // hasSpecies + isShiny (never isRadiant)
+                wU16(b, 0x20, if (mon.shiny) 1 else 0xFFFF) // Quetzal shinyRoll (1..threshold = shiny; 0xFFFF = normal)
+                wU16(b, 0x26, 0xFFFF) // Quetzal radiantRoll (0xFFFF = non-radiant; 0x0080 would trigger Radiant!)
                 b[0x59] = 0xFF.toByte() // no mail
             }
         }
@@ -224,7 +225,18 @@ object QuetzalOnlineBridge {
         wU32(out, 0x04, fullOt)
         encodeGen3Text(mon.nickname.ifBlank { speciesName(species) }, out, 0x08, 10)
         wU8(out, 0x12, mon.language.coerceIn(1, 7))
-        out[0x13] = (out[0x13].toInt() or 0x02).toByte() // ensure hasSpecies
+        // Ensure hasSpecies (0x02) and sync Quetzal's native isShiny bit (0x08) + shinyRoll (+0x20),
+        // while preserving any existing isRadiant bit (0x10) & radiantRoll (+0x26) on PokeLab edits.
+        var flags13 = (out[0x13].toInt() and 0xFF) or 0x02
+        if (mon.shiny) {
+            flags13 = flags13 or 0x08
+            val curRoll = rU16(out, 0x20)
+            if (curRoll == 0 || curRoll == 0xFFFF) wU16(out, 0x20, 1)
+        } else {
+            flags13 = flags13 and 0x08.inv()
+            wU16(out, 0x20, 0xFFFF)
+        }
+        out[0x13] = flags13.toByte()
         encodeGen3Text(mon.otName.ifBlank { "Trainer" }, out, 0x14, 7)
         wU16(out, 0x1C, 0) // plaintext checksum = 0 in Quetzal
 
@@ -273,7 +285,6 @@ object QuetzalOnlineBridge {
         val curHp = stats[0].coerceIn(1, 0x3FF)
         val prev23 = rU16(out, 0x23)
         wU16(out, 0x23, (prev23 and 0xFC00) or (curHp and 0x03FF))
-        out[0x26] = (out[0x26].toInt() or 0x80).toByte()
         return out
     }
 

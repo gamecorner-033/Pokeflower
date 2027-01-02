@@ -40,7 +40,7 @@ object WhatsNew {
 
     /** Standalone PokeFlower releases (separate from upstream PokeDaisy versioning), newest first. */
     private val POKEFLOWER_RELEASES: List<Notes> by lazy {
-        listOf(NOTES_1_1_2, NOTES_1_1_1, NOTES_1_1_0, NOTES_1_0_1, NOTES_1_0_0)
+        listOf(NOTES_1_1_3, NOTES_1_1_2, NOTES_1_1_1, NOTES_1_1_0, NOTES_1_0_1, NOTES_1_0_0)
     }
 
     /** True for PokeFlower releases (standalone 1.0.0+ or legacy *-pokeflower.<N> tags). */
@@ -65,6 +65,20 @@ object WhatsNew {
             hotfix("1.5.0.1", NOTES_1_5_0, "1.5.0.1 HOTFIX: turning a Samsung Galaxy sideways no longer closes the game."),
         ) + OLDER
     }
+
+    private val NOTES_1_1_3 = Notes(
+        "1.1.3",
+        listOf(
+            Section(
+                FIXES,
+                listOf(
+                    "IOS OVERWORLD MULTIPLAYER STABILITY: Fixed iOS locking up when interacting with another player in HeartGold Reloaded Overworld Multiplayer — high-frequency RAM polling no longer triggers full Companion resamples, and switching between Companion and the DS touch screen no longer cancels live co-op sync.",
+                    "QUETZAL 24-BADGE LEADERBOARD: Pokémon Quetzal now tracks and displays all 24 badges across Hoenn (8), Johto (8), and Kanto (8) in Trainer Profiles and Online Leaderboards.",
+                    "QUETZAL GTS RADIANT SHINY FIX: Pokémon received from GTS, Wonder Trade, or cross-game transfers into Pokémon Quetzal now preserve their exact shiny state instead of defaulting to Radiant Shiny.",
+                ),
+            ),
+        ),
+    )
 
     private val NOTES_1_1_2 = Notes(
         "1.1.2",

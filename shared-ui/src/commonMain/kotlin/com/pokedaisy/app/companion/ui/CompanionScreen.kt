@@ -214,12 +214,12 @@ private fun CompanionScreenBody(
     // Compose can't observe - without the key a freshly launched game kept the
     // previous game's backdrop until something else happened to recompose.
     val gameFont = rememberGameFont(snapshot.game)
-    // Experimental Overworld Multiplayer (PFO1) & Character Sprite state — hoisted so MP stays active across tabs
-    val owScope = rememberCoroutineScope()
-    var owJoined by remember { mutableStateOf(false) }
-    var owNearbyCount by remember { mutableStateOf(0) }
-    var owDisconnectNotice by remember { mutableStateOf<String?>(null) }
-    var selectedSpriteTag by remember { mutableStateOf(0) }
+    // Overworld Multiplayer (PFO1) & Character Sprite state — backed by process-scoped OverworldCoopController
+    // so iOS portrait DS touch-screen switching (which unmounts CompanionScreen) never drops live MP or PFI1 prompts.
+    val owJoined = OverworldCoopController.joined
+    val owNearbyCount = OverworldCoopController.nearbyCount
+    val owDisconnectNotice = OverworldCoopController.lastNotice
+    val selectedSpriteTag = OverworldCoopController.selectedSpriteTag
     val owPlayerId = remember(snapshot.game, snapshot.trainerId, snapshot.trainerName) { OnlineHubClient.playerIdFor(snapshot) }
     val owGameId = remember(snapshot.game) { OnlineHubClient.gameIdFor(snapshot) }
     val owTrainerName = remember(snapshot.trainerName) { OnlineHubClient.trainerNameFor(snapshot) }
@@ -228,35 +228,9 @@ private fun CompanionScreenBody(
         if (!use.canOnlineBattle()) return@LaunchedEffect
         kotlinx.coroutines.delay(1_200)
         val romSprite = OnlineOverworldBridge.readLocalSprite(use)
-        if (romSprite != null && romSprite != selectedSpriteTag) {
-            selectedSpriteTag = romSprite
+        if (romSprite != null && romSprite != OverworldCoopController.selectedSpriteTag) {
+            OverworldCoopController.selectedSpriteTag = romSprite
         }
-    }
-    LaunchedEffect(owJoined, itemUse, owPlayerId, owTrainerName, owGameId) {
-        val use = itemUse ?: return@LaunchedEffect
-        if (!owJoined || !use.canOnlineBattle()) {
-            owNearbyCount = 0
-            return@LaunchedEffect
-        }
-        OnlineOverworldBridge.runSyncLoop(
-            itemUse = use,
-            hub = OnlineHubClient,
-            playerId = owPlayerId,
-            trainerName = owTrainerName,
-            gameId = owGameId,
-            localSpriteOverride = { selectedSpriteTag },
-            onLocalSpriteChanged = { selectedSpriteTag = it },
-            isEnabled = { owJoined },
-            onStatus = { owNearbyCount = it },
-            onDisconnected = { reason ->
-                owJoined = false
-                owNearbyCount = 0
-                owDisconnectNotice = "Online Overworld disconnected ($reason). Game saved — resumed in single player."
-                owScope.launch {
-                    runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
-                }
-            },
-        )
     }
 
     // The tab picked stays picked through the key below: the game being detected
@@ -1233,25 +1207,7 @@ private fun CompanionScreenBody(
                             AchievementsScreen(achievements, focus = achievementFocus, onFocused = { achievementFocus = null })
                         } else if (tab == "WORLD" || tab == "ONLINE") {
                             val toggleOverworldJoin: () -> Unit = {
-                                val joining = !owJoined
-                                if (joining) {
-                                    owDisconnectNotice = null
-                                    owJoined = true
-                                    itemUse?.let { use ->
-                                        owScope.launch {
-                                            runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
-                                        }
-                                    }
-                                } else {
-                                    owJoined = false
-                                    owNearbyCount = 0
-                                    itemUse?.let { use ->
-                                        owScope.launch {
-                                            runCatching { OnlineOverworldBridge.clearMailbox(use) }
-                                            runCatching { com.pokedaisy.app.companion.OnlineTradeBridge.triggerInGameSave(use) }
-                                        }
-                                    }
-                                }
+                                OverworldCoopController.toggle(itemUse, owPlayerId, owTrainerName, owGameId)
                             }
                             if (tab == "WORLD") {
                                 WorldToolsScreen(
@@ -1261,7 +1217,7 @@ private fun CompanionScreenBody(
                                     owNearbyCount = owNearbyCount,
                                     selectedSpriteTag = selectedSpriteTag,
                                     onToggleJoin = toggleOverworldJoin,
-                                    onSpriteSelected = { selectedSpriteTag = it },
+                                    onSpriteSelected = { OverworldCoopController.selectedSpriteTag = it },
                                     onOpenGuide = settings?.let { st -> { st.openUrl(AppLinks.GUIDE_URL) } },
                                     globalOnlineCount = OnlineHubClient.liveOnlineCount,
                                     owLastNotice = owDisconnectNotice,
@@ -1459,7 +1415,7 @@ private fun CompanionScreenBody(
                         Modifier.weight(1f),
                         maxLines = 3,
                     )
-                    OptionButton("OK", nm, emphasis = true, onClick = { owDisconnectNotice = null })
+                    OptionButton("OK", nm, emphasis = true, onClick = { OverworldCoopController.dismissNotice() })
                 }
             }
 

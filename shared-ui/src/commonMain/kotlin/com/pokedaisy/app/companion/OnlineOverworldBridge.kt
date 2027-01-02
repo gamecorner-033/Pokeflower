@@ -12,14 +12,21 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 import kotlin.time.TimeSource
 
+private const val OW_RAM_TIMEOUT_MS = 2_000L
+
 private suspend fun ItemUse.readOwRam(addr: Long, len: Int): ByteArray? =
-    suspendCancellableCoroutine { cont -> readOnlineRam(addr, len) { if (cont.isActive) cont.resume(it) } }
+    withTimeoutOrNull(OW_RAM_TIMEOUT_MS) {
+        suspendCancellableCoroutine { cont -> readOnlineRam(addr, len) { if (cont.isActive) cont.resume(it) } }
+    }
 
 private suspend fun ItemUse.writeOwRam(addr: Long, bytes: ByteArray): Boolean =
-    suspendCancellableCoroutine { cont -> writeOnlineRam(addr, bytes) { if (cont.isActive) cont.resume(it) } }
+    withTimeoutOrNull(OW_RAM_TIMEOUT_MS) {
+        suspendCancellableCoroutine { cont -> writeOnlineRam(addr, bytes) { if (cont.isActive) cont.resume(it) } }
+    } ?: false
 
 /**
  * Experimental Phase 2 — Live Overworld Multiplayer bridge for HeartGold Reloaded.

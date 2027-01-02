@@ -4689,6 +4689,7 @@ class PokeDaisyActivity : Activity(), GameSettingsScope {
     }
 
     override fun onDestroy() {
+        com.pokedaisy.app.companion.ui.OverworldCoopController.stop()
         SaveStates.openGames.decrementAndGet()
         if (::engine.isInitialized) engine.playback.quiesce()
         if (::touchControls.isInitialized) touchControls.releaseInputWindows()

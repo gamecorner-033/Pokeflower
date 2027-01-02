@@ -304,7 +304,7 @@ class OnlineTelemetryEngine(
             st.lastBadges = currentBadges
         } else if (currentBadges != prev) {
             st.lastBadges = currentBadges
-            val newlyEarned = (0 until 16).filter { bit ->
+            val newlyEarned = (0 until 24).filter { bit ->
                 ((prev shr bit) and 1) == 0 && ((currentBadges shr bit) and 1) == 1
             }
             val recentBattle = st.inBattle || (st.lastBattleEndedAtMs > 0L && (nowMs - st.lastBattleEndedAtMs) <= RECENT_BATTLE_WINDOW_MS)

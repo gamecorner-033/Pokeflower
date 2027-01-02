@@ -55,6 +55,7 @@ open class DsFieldActions(
     private val tradeEvoEnabled: () -> Boolean = { false },
     private val handedOver: () -> Unit,
     private val deliver: (() -> Unit) -> Unit,
+    private val deliverRam: (() -> Unit) -> Unit = deliver,
     private val pcUsed: () -> Unit = {},
     private val flyUsed: () -> Unit = {},
     private val postAction: (action: Int, a0: Int, a1: Int, a2: Int, a3: Int) -> Int,
@@ -80,6 +81,11 @@ open class DsFieldActions(
     private fun isCurrent(visit: Int): Boolean = generation.value == visit
 
     private fun send(visit: Int, block: () -> Unit) = deliver {
+        if (isCurrent(visit)) block()
+    }
+
+    /** Lightweight delivery for high-frequency online RAM reads/writes (avoids triggering a full telemetry resample on iOS). */
+    private fun sendRam(visit: Int, block: () -> Unit) = deliverRam {
         if (isCurrent(visit)) block()
     }
 
@@ -272,33 +278,33 @@ open class DsFieldActions(
     fun canOnlineBattle(): Boolean = session() != null && dsConfig()?.let { it.badges.kanto >= 0 } == true
 
     fun readOnlineParty(done: (List<ByteArray>) -> Unit) {
-        val cfg = dsConfig() ?: return deliver { done(emptyList()) }
-        val currentSession = session() ?: return deliver { done(emptyList()) }
+        val cfg = dsConfig() ?: return deliverRam { done(emptyList()) }
+        val currentSession = session() ?: return deliverRam { done(emptyList()) }
         val visit = generation.value
         currentSession.requestField(snapshot().inBattle) { calls, _ ->
             if (!isCurrent(visit)) return@requestField
             val out = runCatching { com.pokedaisy.app.companion.data.readGen4OnlinePartyPk4(cfg, calls) }.getOrDefault(emptyList())
-            send(visit) { done(out) }
+            sendRam(visit) { done(out) }
         }
     }
 
     fun readOnlineRam(addr: Long, len: Int, done: (ByteArray?) -> Unit) {
-        val currentSession = session() ?: return deliver { done(null) }
+        val currentSession = session() ?: return deliverRam { done(null) }
         val visit = generation.value
         currentSession.requestField(snapshot().inBattle) { calls, _ ->
             if (!isCurrent(visit)) return@requestField
             val out = runCatching { calls.read(addr, len) }.getOrNull()
-            send(visit) { done(out) }
+            sendRam(visit) { done(out) }
         }
     }
 
     fun writeOnlineRam(addr: Long, bytes: ByteArray, done: (Boolean) -> Unit) {
-        val currentSession = session() ?: return deliver { done(false) }
+        val currentSession = session() ?: return deliverRam { done(false) }
         val visit = generation.value
         currentSession.requestField(snapshot().inBattle) { calls, _ ->
             if (!isCurrent(visit)) return@requestField
             val out = runCatching { calls.write(addr, bytes) }.getOrDefault(false)
-            send(visit) { done(out) }
+            sendRam(visit) { done(out) }
         }
     }
 

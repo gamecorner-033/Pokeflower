@@ -982,6 +982,7 @@ object PokeDaisyHost {
             snapshot = { telemetry.snapshot.value },
             handedOver = { onMain { if (game === g && screen?.state?.side?.windowOpen == true) screen?.state?.hide() } },
             deliver = { result -> onMain { result(); if (companionLive()) sample() } },
+            deliverRam = { result -> onMain { result() } },
             pcUsed = { onMain { if (game === g) FeatureTips.used(TipId.PC) } },
             flyUsed = { onMain { if (game === g) FeatureTips.used(TipId.FLY) } },
             fieldState = { g.ndsFieldState },
@@ -1503,6 +1504,7 @@ object PokeDaisyHost {
         levelUp?.close()
         levelUp = null
         quickHatch = null
+        com.pokedaisy.app.companion.ui.OverworldCoopController.stop()
         dsFieldActions?.cancel()
         dsFieldActions = null
         items = null

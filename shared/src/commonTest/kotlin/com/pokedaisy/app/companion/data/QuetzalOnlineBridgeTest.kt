@@ -142,4 +142,41 @@ class QuetzalOnlineBridgeTest {
         assertEquals(1, remaining.size)
         assertEquals(25, remaining[0].species)
     }
+
+    @Test
+    fun incomingGtsMonDoesNotDefaultToRadiantOrShinyAndPokeLabPreservesRadiant() {
+        fun u16(b: ByteArray, o: Int) = (b[o].toInt() and 0xFF) or ((b[o + 1].toInt() and 0xFF) shl 8)
+
+        // 1. Non-shiny mon arriving via GTS from HG Reloaded (existingRaw == null)
+        val normalMon = PfMon(
+            personality = 0x12345678L, nationalSpecies = 248, heldItem = 0, otId = 12345, secretId = 54321,
+            experience = 125_000L, friendship = 70, ability = 0, language = 2,
+            evHp = 0, evAtk = 0, evDef = 0, evSpd = 0, evSpAtk = 0, evSpDef = 0,
+            moves = intArrayOf(242, 0, 0, 0), pp = intArrayOf(15, 0, 0, 0), ppUps = intArrayOf(0, 0, 0, 0),
+            ivWord = 0L, fatefulGenderForm = 0, nature = 0, nickname = "Tyranitar", otName = "Brookes",
+            originGame = 7, metLocation = 1, metLevel = 50, pokeball = 4, otGender = 0,
+        )
+        assertFalse(normalMon.shiny)
+        val rawNormal = QuetzalOnlineBridge.encodeQuetzalPartyMon(normalMon)
+        assertEquals(0x02, rawNormal[0x13].toInt() and 0x1A) // hasSpecies only: neither isShiny(0x08) nor isRadiant(0x10)
+        assertEquals(0xFFFF, u16(rawNormal, 0x20)) // shinyRoll = non-shiny
+        assertEquals(0xFFFF, u16(rawNormal, 0x26)) // radiantRoll = non-radiant
+
+        // 2. Shiny mon arriving via GTS (PID^OTID < 8) -> shiny only, NOT Radiant
+        val shinyMon = normalMon.copy(personality = 0x0000_0000L, otId = 0, secretId = 0)
+        assertTrue(shinyMon.shiny)
+        val rawShiny = QuetzalOnlineBridge.encodeQuetzalPartyMon(shinyMon)
+        assertEquals(0x0A, rawShiny[0x13].toInt() and 0x1A) // hasSpecies + isShiny, NOT isRadiant
+        assertEquals(1, u16(rawShiny, 0x20))
+        assertEquals(0xFFFF, u16(rawShiny, 0x26))
+
+        // 3. Existing Radiant Quetzal mon edited via PokeLab preserves isRadiant + radiantRoll
+        val existingRadiant = rawNormal.copyOf()
+        existingRadiant[0x13] = (existingRadiant[0x13].toInt() or 0x10).toByte()
+        existingRadiant[0x26] = 4
+        existingRadiant[0x27] = 0
+        val edited = QuetzalOnlineBridge.encodeQuetzalPartyMon(normalMon.copy(evAtk = 252), existingRaw = existingRadiant)
+        assertEquals(0x10, edited[0x13].toInt() and 0x10)
+        assertEquals(4, u16(edited, 0x26))
+    }
 }

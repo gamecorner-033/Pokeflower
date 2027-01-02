@@ -150,4 +150,29 @@ class OnlineTelemetryTrackerTest {
         assertTrue(rWin.urgentFlush)
         assertEquals(1, engine.pendingGymClearsFor("qtz_9001_may").size)
     }
+
+    @Test
+    fun quetzalTracksAll24BadgesAcrossHoennJohtoAndKanto() {
+        assertEquals(24, QUETZAL_BADGE_DEFS.size)
+        val engine = OnlineTelemetryEngine()
+        val hoennFull = 0xFF
+        val johto1 = hoennFull or (1 shl 8) // Falkner (Zephyr)
+        val kanto8 = johto1 or (1 shl 23) // Giovanni (Earth)
+
+        val r0 = engine.observe(snap(game = GameKind.QUETZAL, trainerName = "May", trainerId = 9002, badgesMask = hoennFull, location = "Violet Gym"), nowMs = 1_000L)
+        assertNotNull(r0)
+        engine.observe(snap(game = GameKind.QUETZAL, trainerName = "May", trainerId = 9002, badgesMask = hoennFull, inBattle = true, location = "Violet Gym", party = listOf(mon(257, "Blaziken", 52))), nowMs = 5_000L)
+        val rJohto = engine.observe(snap(game = GameKind.QUETZAL, trainerName = "May", trainerId = 9002, badgesMask = johto1, inBattle = false, location = "Violet Gym", party = listOf(mon(257, "Blaziken", 52))), nowMs = 10_000L)
+        assertNotNull(rJohto)
+        assertTrue(rJohto.urgentFlush)
+
+        engine.observe(snap(game = GameKind.QUETZAL, trainerName = "May", trainerId = 9002, badgesMask = johto1, inBattle = true, location = "Viridian Gym", party = listOf(mon(257, "Blaziken", 75))), nowMs = 20_000L)
+        val rKanto = engine.observe(snap(game = GameKind.QUETZAL, trainerName = "May", trainerId = 9002, badgesMask = kanto8, inBattle = false, location = "Viridian Gym", party = listOf(mon(257, "Blaziken", 75))), nowMs = 25_000L)
+        assertNotNull(rKanto)
+        assertTrue(rKanto.urgentFlush)
+
+        val pending = engine.pendingGymClearsFor("qtz_9002_may").map { it.badgeIndex }.sorted()
+        assertEquals(listOf(8, 23), pending)
+        assertEquals(kanto8, OnlineHubClient.badgesMaskFor(snap(game = GameKind.QUETZAL, badgesMask = kanto8)))
+    }
 }

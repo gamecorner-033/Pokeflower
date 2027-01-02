@@ -88,6 +88,22 @@ val QUETZAL_BADGE_DEFS = listOf(
     HubBadgeDef(5, "Feather", "Winona", "Hoenn"),
     HubBadgeDef(6, "Mind", "Tate & Liza", "Hoenn"),
     HubBadgeDef(7, "Rain", "Juan", "Hoenn"),
+    HubBadgeDef(8, "Zephyr", "Falkner", "Johto"),
+    HubBadgeDef(9, "Hive", "Bugsy", "Johto"),
+    HubBadgeDef(10, "Plain", "Whitney", "Johto"),
+    HubBadgeDef(11, "Fog", "Morty", "Johto"),
+    HubBadgeDef(12, "Storm", "Chuck", "Johto"),
+    HubBadgeDef(13, "Mineral", "Jasmine", "Johto"),
+    HubBadgeDef(14, "Glacier", "Pryce", "Johto"),
+    HubBadgeDef(15, "Rising", "Clair", "Johto"),
+    HubBadgeDef(16, "Boulder", "Brock", "Kanto"),
+    HubBadgeDef(17, "Cascade", "Misty", "Kanto"),
+    HubBadgeDef(18, "Thunder", "Lt. Surge", "Kanto"),
+    HubBadgeDef(19, "Rainbow", "Erika", "Kanto"),
+    HubBadgeDef(20, "Soul", "Koga", "Kanto"),
+    HubBadgeDef(21, "Marsh", "Sabrina", "Kanto"),
+    HubBadgeDef(22, "Volcano", "Blaine", "Kanto"),
+    HubBadgeDef(23, "Earth", "Giovanni", "Kanto"),
 )
 
 fun badgeDefsForGame(gameId: String): List<HubBadgeDef> = when (gameId) {
@@ -530,7 +546,7 @@ object OnlineHubClient {
     fun trainerNameFor(snapshot: SnapshotView): String =
         snapshot.trainerName?.takeIf { it.isNotBlank() } ?: "Trainer"
 
-    fun badgesMaskFor(snapshot: SnapshotView): Int = snapshot.badgesMask and 0xFFFF
+    fun badgesMaskFor(snapshot: SnapshotView): Int = snapshot.badgesMask and 0xFFFFFF
 
     fun partySummaries(party: List<MonView>): List<HubMonSummary> = party.take(6).map { m ->
         HubMonSummary(
@@ -651,7 +667,7 @@ object OnlineHubClient {
 
     private fun parsePlayer(o: JsonObject): HubPlayer {
         val gId = o.str("game_id", HubGameId.HGRELOADED)
-        val mask = o.int("badges_mask") and 0xFFFF
+        val mask = o.int("badges_mask") and 0xFFFFFF
         val parsedBadgeCount = o.int("badge_count")
         val resolvedBadgeCount = if (parsedBadgeCount > 0) parsedBadgeCount else mask.countOneBits()
         return HubPlayer(
